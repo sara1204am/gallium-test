@@ -2946,7 +2946,7 @@ model ReportTemplate {
   slug                      String   @unique @db.VarChar(100)
   category                  String   @db.VarChar(50)
   tags                      String[]
-  version                   String   @default("1.0") @db.VarChar(20)
+  version                   String   @default("1.0") @db.VarChar(20) // DB default unused — all create paths set version explicitly to integer "1"; publish uses nextIntegerVersion
   isPublic                  Boolean  @default(false) @map("is_public")
   isPublished               Boolean  @default(false) @map("is_published")
   // Marketplace lifecycle (brief §15.1): draft | in_review | published | deprecated.

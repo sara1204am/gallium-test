@@ -54,7 +54,7 @@ export function SignaturePadCanvas({ width = 360, height = 120, onChange }: Sign
             padRef.current?.clear();
             onChangeRef.current('');
           }}
-          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-[var(--color-muted)] transition hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-fg)]"
         >
           <i className="pi pi-eraser text-xs" />
           {t('clear')}
@@ -62,7 +62,7 @@ export function SignaturePadCanvas({ width = 360, height = 120, onChange }: Sign
       </div>
       <canvas
         ref={canvasRef}
-        className="rounded-lg border border-gray-300 bg-white"
+        className="rounded-lg border border-[var(--color-border)] bg-white"
         style={{ width, height, touchAction: 'none' }}
       />
     </div>

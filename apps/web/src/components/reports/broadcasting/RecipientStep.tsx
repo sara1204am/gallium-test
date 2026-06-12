@@ -159,7 +159,7 @@ export function RecipientStep({
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-gray-500">{t('filterStatus')}</label>
+              <label className="text-xs text-[var(--color-muted)]">{t('filterStatus')}</label>
               <Dropdown
                 value={status}
                 onChange={(e) => setStatus((e.value as string) ?? '')}
@@ -172,13 +172,13 @@ export function RecipientStep({
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-gray-500">{t('filterSearch')}</label>
+              <label className="text-xs text-[var(--color-muted)]">{t('filterSearch')}</label>
               <InputText value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('filterSearchPlaceholder')} className="w-full text-sm" />
             </div>
           </div>
 
-          <div className="rounded-md border border-gray-200 p-3 text-sm flex items-center justify-between">
-            <span className="text-gray-600">
+          <div className="rounded-md border border-[var(--color-border)] p-3 text-sm flex items-center justify-between">
+            <span className="text-[var(--color-muted)]">
               {loadingCount ? <i className="pi pi-spin pi-spinner mr-2" /> : null}
               {count == null ? '—' : t('matchCount', { count })}
             </span>
@@ -189,11 +189,11 @@ export function RecipientStep({
               onClick={useAllMatching}
             />
           </div>
-          <p className="text-xs text-gray-400">{t('officeScopeNote')}</p>
+          <p className="text-xs text-[var(--color-faint)]">{t('officeScopeNote')}</p>
 
           {/* Optional: pick specific ones instead of all */}
           <details className="text-sm">
-            <summary className="cursor-pointer text-gray-500">{t('pickSpecific')}</summary>
+            <summary className="cursor-pointer text-[var(--color-muted)]">{t('pickSpecific')}</summary>
             <div className="mt-2 space-y-2">
               <AutoComplete
                 suggestions={suggestions}
@@ -208,11 +208,11 @@ export function RecipientStep({
               />
               {picked.length > 0 && (
                 <div className="space-y-1">
-                  <p className="text-xs text-gray-500">{t('selectedCount', { count: picked.length, withEmail })}</p>
+                  <p className="text-xs text-[var(--color-muted)]">{t('selectedCount', { count: picked.length, withEmail })}</p>
                   <ul className="max-h-40 overflow-auto text-xs">
                     {picked.map((p) => (
                       <li key={p.externalId} className="flex items-center justify-between border-b py-1">
-                        <span>{p.name} {p.email ? <span className="text-gray-400">· {p.email}</span> : <span className="text-amber-600">· {t('noEmail')}</span>}</span>
+                        <span>{p.name} {p.email ? <span className="text-[var(--color-faint)]">· {p.email}</span> : <span className="text-[var(--color-warning)]">· {t('noEmail')}</span>}</span>
                         <Button icon="pi pi-times" text size="small" severity="danger" onClick={() => removeIndividual(p.externalId)} />
                       </li>
                     ))}
@@ -226,7 +226,7 @@ export function RecipientStep({
 
       {(!entityMode || mode === 'manual') && (
         <div className="space-y-4">
-          <div style={{ display: 'flex', borderBottom: '1px solid #e5e7eb', gap: 0 }}>
+          <div style={{ display: 'flex', borderBottom: '1px solid var(--color-border, #e5e7eb)', gap: 0 }}>
             {(['form', 'file'] as const).map((tType) => (
               <button
                 key={tType}
@@ -236,7 +236,7 @@ export function RecipientStep({
                   padding: '8px 18px',
                   fontSize: 13,
                   fontWeight: manualTab === tType ? 600 : 400,
-                  color: manualTab === tType ? 'var(--color-primary, #2563eb)' : '#6b7280',
+                  color: manualTab === tType ? 'var(--color-primary, #2563eb)' : 'var(--color-muted, #6b7280)',
                   borderBottom: `2px solid ${manualTab === tType ? 'var(--color-primary, #2563eb)' : 'transparent'}`,
                   background: 'none',
                   cursor: 'pointer',
@@ -251,20 +251,20 @@ export function RecipientStep({
           </div>
           
           {manualTab === 'form' && (
-            <div className="border border-gray-200 rounded-xl p-5 bg-white shadow-sm space-y-4">
+            <div className="border border-[var(--color-border)] rounded-xl p-5 bg-[var(--color-surface)] shadow-sm space-y-4">
                <div className="flex flex-col gap-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="flex flex-col gap-1.5">
-                       <label className="text-xs font-semibold text-gray-700">externalId <span className="text-red-500">*</span></label>
+                       <label className="text-xs font-semibold text-[var(--color-fg)]">externalId <span className="text-[var(--color-danger)]">*</span></label>
                        <InputText value={manualForm.externalId || ''} onChange={(e) => setManualForm({...manualForm, externalId: e.target.value})} className="p-2.5 text-sm" placeholder={t('manualExternalIdPlaceholder')} />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                       <label className="text-xs font-semibold text-gray-700">name <span className="text-red-500">*</span></label>
+                       <label className="text-xs font-semibold text-[var(--color-fg)]">name <span className="text-[var(--color-danger)]">*</span></label>
                        <InputText value={manualForm.name || ''} onChange={(e) => setManualForm({...manualForm, name: e.target.value})} className="p-2.5 text-sm" placeholder={t('manualNamePlaceholder')} />
                     </div>
                   </div>
                   <div className="flex flex-col gap-1.5">
-                     <label className="text-xs font-semibold text-gray-700">email <span className="text-gray-400 font-normal">{t('optionalSuffix')}</span></label>
+                     <label className="text-xs font-semibold text-[var(--color-fg)]">email <span className="text-[var(--color-faint)] font-normal">{t('optionalSuffix')}</span></label>
                      <InputText value={manualForm.email || ''} onChange={(e) => setManualForm({...manualForm, email: e.target.value})} className="p-2.5 text-sm" placeholder={t('manualEmailPlaceholder')} />
                   </div>
                   <Button
@@ -285,11 +285,11 @@ export function RecipientStep({
 
           {picked.length > 0 && manualTab === 'form' && (
              <div className="space-y-2 mt-2">
-                <p className="text-sm font-semibold text-gray-700">{t('selectedCount', { count: picked.length, withEmail })}</p>
-                <ul className="max-h-60 overflow-auto text-sm border border-gray-200 rounded-xl divide-y divide-gray-100 bg-white shadow-sm">
+                <p className="text-sm font-semibold text-[var(--color-fg)]">{t('selectedCount', { count: picked.length, withEmail })}</p>
+                <ul className="max-h-60 overflow-auto text-sm border border-[var(--color-border)] rounded-xl divide-y divide-[var(--color-border)] bg-[var(--color-surface)] shadow-sm">
                   {picked.map((p) => (
-                    <li key={p.externalId} className="flex items-center justify-between py-2.5 px-4 hover:bg-gray-50 transition-colors">
-                      <span className="font-medium text-gray-800">{p.name} <span className="font-normal text-xs font-mono ml-2 text-gray-400">({p.externalId})</span> {p.email ? <span className="text-gray-500 font-normal ml-2">· {p.email}</span> : <span className="text-amber-600 font-normal ml-2">· {t('noEmail')}</span>}</span>
+                    <li key={p.externalId} className="flex items-center justify-between py-2.5 px-4 hover:bg-[var(--color-surface-2)] transition-colors">
+                      <span className="font-medium text-[var(--color-fg)]">{p.name} <span className="font-normal text-xs font-mono ml-2 text-[var(--color-faint)]">({p.externalId})</span> {p.email ? <span className="text-[var(--color-muted)] font-normal ml-2">· {p.email}</span> : <span className="text-[var(--color-warning)] font-normal ml-2">· {t('noEmail')}</span>}</span>
                       <Button icon="pi pi-times" text size="small" severity="danger" onClick={() => removeIndividual(p.externalId)} className="w-8 h-8 p-0" />
                     </li>
                   ))}
@@ -297,7 +297,7 @@ export function RecipientStep({
              </div>
           )}
 
-          {bindingParam && <p className="text-xs text-amber-600">{t('manualEntityWarning')}</p>}
+          {bindingParam && <p className="text-xs text-[var(--color-warning)]">{t('manualEntityWarning')}</p>}
         </div>
       )}
     </div>

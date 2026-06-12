@@ -80,8 +80,11 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
     throw e;
   }
 
+  // Brief §15.2: you can only broadcast templates you OWN (your own + imported
+  // copies). Using someone else's published template requires importing it
+  // first via the Marketplace.
   const template = await prisma.reportTemplate.findFirst({
-    where: { id: body.templateId, isPublished: true },
+    where: { id: body.templateId, ownerId: claims.sub, softDelete: false },
     select: { id: true },
   });
   if (!template) throw new ValidationError({ code: 'template_not_found' });

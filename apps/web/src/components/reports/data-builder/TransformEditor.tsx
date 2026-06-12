@@ -54,12 +54,12 @@ export default function TransformEditor({ steps, onChange }: Props) {
       <ol className="space-y-2">
         {steps.map((step, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: static reorder not needed here
-          <li key={i} className="flex items-center gap-2 rounded border border-gray-200 p-2">
-            <span className="w-5 text-center text-xs text-gray-400">{i + 1}</span>
+          <li key={i} className="flex items-center gap-2 rounded border border-[var(--color-border)] p-2">
+            <span className="w-5 text-center text-xs text-[var(--color-faint)]">{i + 1}</span>
             <select
               value={step.type}
               onChange={(e) => updateStep(i, { type: e.target.value as TransformStep['type'] })}
-              className="rounded border border-gray-300 px-2 py-1 text-xs"
+              className="rounded border border-[var(--color-border)] px-2 py-1 text-xs"
             >
               {STEP_TYPES.map((st) => (
                 <option key={st} value={st}>{STEP_TYPE_LABELS[st]}</option>
@@ -70,12 +70,12 @@ export default function TransformEditor({ steps, onChange }: Props) {
               value={step.expression}
               onChange={(e) => updateStep(i, { expression: e.target.value })}
               placeholder={step.type === 'limit' ? '10' : t('expression')}
-              className="flex-1 rounded border border-gray-300 px-2 py-1 text-xs font-mono"
+              className="flex-1 rounded border border-[var(--color-border)] px-2 py-1 text-xs font-mono"
             />
             <button
               type="button"
               onClick={() => removeStep(i)}
-              className="text-xs text-red-600 hover:underline"
+              className="text-xs text-[var(--color-danger)] hover:underline"
             >
               ✕
             </button>

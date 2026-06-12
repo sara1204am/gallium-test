@@ -148,14 +148,14 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
 
   const header = (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <i className="pi pi-database" style={{ fontSize: 16, color: '#4f46e5' }} />
+      <i className="pi pi-database" style={{ fontSize: 16, color: 'var(--color-primary, #2563eb)' }} />
       <span style={{ fontWeight: 700, fontSize: 15 }}>{t('dataSource')}</span>
     </div>
   );
 
   const footer = (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
-      {saveError && <span style={{ flex: 1, fontSize: 11, color: '#dc2626', textAlign: 'left' }}>{saveError}</span>}
+      {saveError && <span style={{ flex: 1, fontSize: 11, color: 'var(--color-danger, #dc2626)', textAlign: 'left' }}>{saveError}</span>}
       <Button label={t('cancel')} severity="secondary" outlined size="small" onClick={onHide} disabled={saving} />
       <Button
         label={saving ? t('saveAndRefresh') : t('saveChanges')}
@@ -184,24 +184,24 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
         {/* Tipo + origen — readonly */}
         <div style={{
           display: 'flex', gap: 24, padding: '12px 16px',
-          background: '#f9fafb', borderRadius: 8, border: '1px solid #e5e7eb',
+          background: 'var(--color-surface-2, #f9fafb)', borderRadius: 8, border: '1px solid var(--color-border, #e5e7eb)',
         }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ fontSize: 10, fontWeight: 700, color: '#6b7280', letterSpacing: '0.05em' }}>{t('typeUpper')}</span>
-            <span style={{ fontSize: 12, fontWeight: 600, color: '#4f46e5', background: '#ede9fe', padding: '2px 10px', borderRadius: 99, whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--color-muted, #6b7280)', letterSpacing: '0.05em' }}>{t('typeUpper')}</span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-primary, #2563eb)', background: 'color-mix(in srgb, var(--color-primary) 14%, var(--color-surface, #fff))', padding: '2px 10px', borderRadius: 99, whiteSpace: 'nowrap' }}>
               {typeLabel(datasource.type, t)}
             </span>
           </div>
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-            <span style={{ fontSize: 10, fontWeight: 700, color: '#6b7280', letterSpacing: '0.05em' }}>{t('originUpper')}</span>
-            <span style={{ fontSize: 13, color: '#374151', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--color-muted, #6b7280)', letterSpacing: '0.05em' }}>{t('originUpper')}</span>
+            <span style={{ fontSize: 13, color: 'var(--color-fg, #111827)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {originLabel(datasource, t)}
             </span>
           </div>
           {datasource.name && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span style={{ fontSize: 10, fontWeight: 700, color: '#6b7280', letterSpacing: '0.05em' }}>{t('nameUpper')}</span>
-              <span style={{ fontSize: 13, color: '#374151', fontWeight: 500 }}>{datasource.name}</span>
+              <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--color-muted, #6b7280)', letterSpacing: '0.05em' }}>{t('nameUpper')}</span>
+              <span style={{ fontSize: 13, color: 'var(--color-fg, #111827)', fontWeight: 500 }}>{datasource.name}</span>
             </div>
           )}
         </div>
@@ -210,7 +210,7 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
         {datasource.type === 'prisma-query' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: '#374151' }}>{t('filtersWhere')}</label>
+              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-fg, #111827)' }}>{t('filtersWhere')}</label>
               <WhereBuilder
                 fields={whereFields}
                 value={where}
@@ -219,21 +219,21 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
               />
             </div>
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: '#374151' }}>{t('orderingOrderBy')}</label>
+              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-fg, #111827)' }}>{t('orderingOrderBy')}</label>
               <InputTextarea
                 value={orderByStr}
                 onChange={(e) => { setOrderByStr(e.target.value); setOrderByError(null); }}
                 rows={5}
                 style={{ fontFamily: 'monospace', fontSize: 11, width: '100%', resize: 'vertical' }}
               />
-              {orderByError && <span style={{ fontSize: 11, color: '#dc2626' }}>{orderByError}</span>}
+              {orderByError && <span style={{ fontSize: 11, color: 'var(--color-danger, #dc2626)' }}>{orderByError}</span>}
             </div>
           </div>
         )}
 
         {/* Columnas */}
         <div>
-          <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 8 }}>
+          <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-fg, #111827)', display: 'block', marginBottom: 8 }}>
             {t('columns')}
           </label>
           <ColumnManager
@@ -246,7 +246,7 @@ function DatasourceModalInner({ visible, datasource, onSave, onHide }: Props & {
         {/* Vista previa */}
         {sampleRows.length > 0 && (
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: '#374151', display: 'block', marginBottom: 8 }}>
+            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-fg, #111827)', display: 'block', marginBottom: 8 }}>
               {t('preview')}
             </label>
             <DataPreview
@@ -270,13 +270,13 @@ export function DatasourceModal({ datasource, visible, onHide, onSave }: Props) 
       <Dialog
         visible={visible}
         onHide={onHide}
-        header={<span style={{ fontWeight: 700 }}><i className="pi pi-database" style={{ marginRight: 8, color: '#4f46e5' }} />{t('dataSource')}</span>}
+        header={<span style={{ fontWeight: 700 }}><i className="pi pi-database" style={{ marginRight: 8, color: 'var(--color-primary, #2563eb)' }} />{t('dataSource')}</span>}
         style={{ width: 480 }}
         modal
         draggable={false}
       >
-        <div style={{ padding: '32px 0', textAlign: 'center', color: '#9ca3af' }}>
-          <i className="pi pi-database" style={{ fontSize: 36, display: 'block', marginBottom: 12, color: '#d1d5db' }} />
+        <div style={{ padding: '32px 0', textAlign: 'center', color: 'var(--color-faint, #9ca3af)' }}>
+          <i className="pi pi-database" style={{ fontSize: 36, display: 'block', marginBottom: 12, color: 'var(--color-border, #e5e7eb)' }} />
           <p style={{ fontSize: 14, margin: 0 }}>{t('noDatasourceConfigured')}</p>
           <p style={{ fontSize: 12, marginTop: 6 }}>{t('createFromWizardHint')}</p>
         </div>

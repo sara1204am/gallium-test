@@ -35,7 +35,7 @@ function StepBar({ current, total }: { current: number; total: number }) {
             {/* Connector line */}
             {idx < items.length - 1 && (
               <>
-                <div style={{ position: 'absolute', left: '50%', top: 16, width: '100%', height: 2, background: '#e5e7eb', zIndex: 0 }} />
+                <div style={{ position: 'absolute', left: '50%', top: 16, width: '100%', height: 2, background: 'var(--color-border, #e5e7eb)', zIndex: 0 }} />
                 {isCompleted && (
                   <div style={{ position: 'absolute', left: '50%', top: 16, width: '100%', height: 2, background: 'var(--color-primary, #2563eb)', zIndex: 1, transition: 'width 0.4s ease' }} />
                 )}
@@ -55,11 +55,11 @@ function StepBar({ current, total }: { current: number; total: number }) {
                   ? 'var(--color-primary, #2563eb)'
                   : isCompleted
                     ? 'var(--color-primary, #2563eb)'
-                    : '#fff',
+                    : 'var(--color-surface, #fff)',
                 border: isCurrent || isCompleted
                   ? 'none'
-                  : '2px solid #d1d5db',
-                color: isCurrent || isCompleted ? '#fff' : '#9ca3af',
+                  : '2px solid var(--color-border, #e5e7eb)',
+                color: isCurrent || isCompleted ? 'var(--color-primary-fg, #fff)' : 'var(--color-faint, #9ca3af)',
                 boxShadow: isCurrent ? '0 0 0 4px rgba(37,99,235,0.15)' : undefined,
                 transform: isCurrent ? 'scale(1.1)' : 'scale(1)',
               }}
@@ -79,8 +79,8 @@ function StepBar({ current, total }: { current: number; total: number }) {
                 color: isCurrent
                   ? 'var(--color-primary, #2563eb)'
                   : isCompleted
-                    ? '#374151'
-                    : '#9ca3af',
+                    ? 'var(--color-fg, #111827)'
+                    : 'var(--color-faint, #9ca3af)',
                 textAlign: 'center',
                 whiteSpace: 'nowrap',
                 transition: 'color 0.2s',
@@ -235,12 +235,12 @@ export default function WizardModal({ open, onClose }: Props) {
   const header = (
     <div style={{ paddingBottom: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-        <div style={{ width: 36, height: 36, borderRadius: 10, background: '#ecfdf5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <i className="pi pi-plus-circle" style={{ fontSize: 18, color: '#16a34a' }} />
+        <div style={{ width: 36, height: 36, borderRadius: 10, background: 'color-mix(in srgb, var(--color-success) 14%, var(--color-surface, #fff))', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <i className="pi pi-plus-circle" style={{ fontSize: 18, color: 'var(--color-success, #16a34a)' }} />
         </div>
         <div>
-          <div style={{ fontWeight: 700, fontSize: 16, color: '#111827' }}>{t('title')}</div>
-          <div style={{ fontSize: 12, color: '#6b7280' }}>{t('subtitle')}</div>
+          <div style={{ fontWeight: 700, fontSize: 16, color: 'var(--color-fg, #111827)' }}>{t('title')}</div>
+          <div style={{ fontSize: 12, color: 'var(--color-muted, #6b7280)' }}>{t('subtitle')}</div>
         </div>
       </div>
     </div>
@@ -249,7 +249,7 @@ export default function WizardModal({ open, onClose }: Props) {
   const footer = (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {finishError && (
-        <div style={{ fontSize: 12, color: '#dc2626', background: '#fef2f2', padding: '6px 12px', borderRadius: 6 }}>
+        <div style={{ fontSize: 12, color: 'var(--color-danger, #dc2626)', background: 'color-mix(in srgb, var(--color-danger) 14%, var(--color-surface, #fff))', padding: '6px 12px', borderRadius: 6 }}>
           <i className="pi pi-times-circle" style={{ marginRight: 6 }} />{finishError}
         </div>
       )}

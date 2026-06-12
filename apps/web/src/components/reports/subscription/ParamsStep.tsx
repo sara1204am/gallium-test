@@ -22,7 +22,7 @@ function PreviewRows({ rows, labelFor }: { rows: unknown[]; labelFor?: Record<st
     <div className="overflow-x-auto">
       <table className="text-xs border-collapse">
         <thead>
-          <tr>{cols.map((c) => <th key={c} className="border px-2 py-1 text-left text-gray-500">{headerFor(c)}</th>)}</tr>
+          <tr>{cols.map((c) => <th key={c} className="border px-2 py-1 text-left text-[var(--color-muted)]">{headerFor(c)}</th>)}</tr>
         </thead>
         <tbody>
           {sample.map((row, i) => (
@@ -113,33 +113,33 @@ export function ParamsStep({
   return (
     <div className="space-y-4">
       <div className="space-y-3">
-        {params.length === 0 && <p className="text-xs text-gray-400">{t('noParamsHint')}</p>}
+        {params.length === 0 && <p className="text-xs text-[var(--color-faint)]">{t('noParamsHint')}</p>}
         {params.map((p) => (
           <div key={p.name} className="flex flex-col gap-1">
-            <label className="text-xs text-gray-500">
-              {p.label ?? p.name}{p.required && <span className="text-red-500"> *</span>}
+            <label className="text-xs text-[var(--color-muted)]">
+              {p.label ?? p.name}{p.required && <span className="text-[var(--color-danger)]"> *</span>}
             </label>
             <ParamControl param={p} value={values[p.name] ?? ''} onChange={(v) => onChange(p.name, v)} />
           </div>
         ))}
       </div>
 
-      <div className="rounded-md border border-gray-200 p-3 text-sm">
-        {status === 'incomplete' && <p className="text-gray-400">{t('testIncomplete')}</p>}
+      <div className="rounded-md border border-[var(--color-border)] p-3 text-sm">
+        {status === 'incomplete' && <p className="text-[var(--color-faint)]">{t('testIncomplete')}</p>}
         {status === 'testing' && (
-          <p className="text-gray-500"><i className="pi pi-spin pi-spinner mr-2" />{t('testRunning')}</p>
+          <p className="text-[var(--color-muted)]"><i className="pi pi-spin pi-spinner mr-2" />{t('testRunning')}</p>
         )}
         {status === 'ok' && (
           <div className="space-y-2">
-            <p className="text-green-600"><i className="pi pi-check-circle mr-1" />{t('testOk', { count: rows.length })}</p>
+            <p className="text-[var(--color-success)]"><i className="pi pi-check-circle mr-1" />{t('testOk', { count: rows.length })}</p>
             <PreviewRows rows={rows} labelFor={labelFor} />
             <Button label={t('testRetry')} text size="small" onClick={() => void runTest()} />
           </div>
         )}
-        {status === 'empty' && <p className="text-amber-600">{t('testEmpty')}</p>}
-        {status === 'noDatasource' && <p className="text-amber-600">{t('testNoDatasource')}</p>}
+        {status === 'empty' && <p className="text-[var(--color-warning)]">{t('testEmpty')}</p>}
+        {status === 'noDatasource' && <p className="text-[var(--color-warning)]">{t('testNoDatasource')}</p>}
         {/* Only blame the parameters when there actually are some to check. */}
-        {status === 'error' && <p className="text-red-600">{t(params.length > 0 ? 'testErrorParams' : 'testError')}</p>}
+        {status === 'error' && <p className="text-[var(--color-danger)]">{t(params.length > 0 ? 'testErrorParams' : 'testError')}</p>}
       </div>
     </div>
   );

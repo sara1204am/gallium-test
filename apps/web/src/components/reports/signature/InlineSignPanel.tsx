@@ -235,23 +235,23 @@ export function InlineSignPanel({
 
   return (
     <div
-      className="flex flex-col font-sans text-gray-900"
+      className="flex flex-col font-sans text-[var(--color-fg)]"
       style={{ width: ready ? RENDER_WIDTH + SIGN_PANE_MIN + 56 : undefined, maxWidth: '100%' }}
     >
       {/* Header */}
-      <div className="mb-5 flex items-center justify-between border-b border-gray-100 pb-4">
+      <div className="mb-5 flex items-center justify-between border-b border-[var(--color-border)] pb-4">
         <div className="flex items-center gap-3">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100">
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 dark:bg-blue-950/40 text-[var(--color-primary)] ring-1 ring-blue-100">
             <i className="pi pi-pencil text-base" />
           </span>
-          <h2 className="m-0 text-[17px] font-semibold tracking-tight text-gray-900">{t('title')}</h2>
+          <h2 className="m-0 text-[17px] font-semibold tracking-tight text-[var(--color-fg)]">{t('title')}</h2>
         </div>
         {onClose && (
           <button
             type="button"
             onClick={onClose}
             aria-label="close"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-faint)] transition hover:bg-[var(--color-surface-raised)] hover:text-[var(--color-fg)]"
           >
             <i className="pi pi-times text-sm" />
           </button>
@@ -260,15 +260,15 @@ export function InlineSignPanel({
 
       {/* Brief resolving state (only when the opener didn't prefetch the area) */}
       {status === 'init' && (
-        <div className="flex items-center justify-center gap-2 py-10 text-gray-400">
+        <div className="flex items-center justify-center gap-2 py-10 text-[var(--color-faint)]">
           <i className="pi pi-spin pi-spinner text-xl text-blue-400" />
         </div>
       )}
 
       {/* No field */}
       {status === 'noField' && (
-        <div className="flex flex-col items-center justify-center gap-2.5 py-16 text-gray-500">
-          <i className="pi pi-info-circle text-3xl text-gray-300" />
+        <div className="flex flex-col items-center justify-center gap-2.5 py-16 text-[var(--color-muted)]">
+          <i className="pi pi-info-circle text-3xl text-[var(--color-faint)]" />
           <p className="m-0 text-sm">{t('noField')}</p>
         </div>
       )}
@@ -277,7 +277,7 @@ export function InlineSignPanel({
       {status === 'error' && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="flex items-start gap-2.5 rounded-xl border border-[var(--color-danger)] bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-[var(--color-danger)]"
         >
           <i className="pi pi-exclamation-triangle mt-0.5" />
           <span>
@@ -290,10 +290,10 @@ export function InlineSignPanel({
       {/* Signed success */}
       {status === 'signed' && (
         <div className="flex flex-col items-center justify-center gap-4 py-16">
-          <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600 ring-8 ring-green-50">
+          <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/40 text-[var(--color-success)] ring-8 ring-green-50">
             <i className="pi pi-check text-2xl" />
           </span>
-          <p className="m-0 text-base font-semibold text-gray-900">{t('signed')}</p>
+          <p className="m-0 text-base font-semibold text-[var(--color-fg)]">{t('signed')}</p>
           {downloadUrl && (
             <a
               href={downloadUrl}
@@ -316,7 +316,7 @@ export function InlineSignPanel({
         <div className="flex flex-wrap items-start gap-6">
           {/* Document */}
           <div
-            className="relative shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm"
+            className="relative shrink-0 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm"
             style={{ width: rendered?.width ?? RENDER_WIDTH }}
           >
             <canvas
@@ -329,22 +329,22 @@ export function InlineSignPanel({
               // signature box, until the real page renders.
               <div className="animate-pulse" style={{ height: A4_SKELETON_HEIGHT }}>
                 <div className="flex h-full flex-col gap-4 p-10">
-                  <div className="h-6 w-1/2 rounded bg-gray-200" />
-                  <div className="h-3 w-1/3 rounded bg-gray-100" />
-                  <div className="my-1 h-px w-full bg-gray-200" />
+                  <div className="h-6 w-1/2 rounded bg-[var(--color-muted-bg)]" />
+                  <div className="h-3 w-1/3 rounded bg-[var(--color-surface-raised)]" />
+                  <div className="my-1 h-px w-full bg-[var(--color-muted-bg)]" />
                   <div className="flex flex-col gap-2.5">
-                    <div className="h-3 w-full rounded bg-gray-100" />
-                    <div className="h-3 w-11/12 rounded bg-gray-100" />
-                    <div className="h-3 w-4/5 rounded bg-gray-100" />
+                    <div className="h-3 w-full rounded bg-[var(--color-surface-raised)]" />
+                    <div className="h-3 w-11/12 rounded bg-[var(--color-surface-raised)]" />
+                    <div className="h-3 w-4/5 rounded bg-[var(--color-surface-raised)]" />
                   </div>
-                  <div className="mt-3 h-40 w-full rounded-lg bg-gray-100" />
+                  <div className="mt-3 h-40 w-full rounded-lg bg-[var(--color-surface-raised)]" />
                   <div className="flex flex-col gap-2.5">
-                    <div className="h-3 w-full rounded bg-gray-100" />
-                    <div className="h-3 w-10/12 rounded bg-gray-100" />
-                    <div className="h-3 w-9/12 rounded bg-gray-100" />
+                    <div className="h-3 w-full rounded bg-[var(--color-surface-raised)]" />
+                    <div className="h-3 w-10/12 rounded bg-[var(--color-surface-raised)]" />
+                    <div className="h-3 w-9/12 rounded bg-[var(--color-surface-raised)]" />
                   </div>
                   <div className="mt-auto flex justify-end">
-                    <div className="h-16 w-44 rounded-lg border-2 border-dashed border-gray-200 bg-gray-50/60" />
+                    <div className="h-16 w-44 rounded-lg border-2 border-dashed border-[var(--color-border)] bg-gray-50/60" />
                   </div>
                 </div>
               </div>
@@ -354,7 +354,7 @@ export function InlineSignPanel({
                 className="flex w-full items-center justify-center"
                 style={{ height: A4_SKELETON_HEIGHT }}
               >
-                <span className="flex flex-col items-center gap-2 text-sm text-red-500">
+                <span className="flex flex-col items-center gap-2 text-sm text-[var(--color-danger)]">
                   <i className="pi pi-exclamation-triangle text-2xl" />
                   {t('error')}
                 </span>
@@ -384,7 +384,7 @@ export function InlineSignPanel({
             style={{ flex: `1 1 ${SIGN_PANE_MIN}px`, minWidth: SIGN_PANE_MIN, maxWidth: 460 }}
           >
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-gray-600">{t('signerNameLabel')}</span>
+              <span className="text-xs font-medium text-[var(--color-muted)]">{t('signerNameLabel')}</span>
               <div className="relative">
                 {signerNameMode === 'open' ? (
                   <input
@@ -392,7 +392,7 @@ export function InlineSignPanel({
                     onChange={(e) => setName(e.target.value)}
                     maxLength={200}
                     placeholder={t('typedPlaceholder')}
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 outline-none focus:border-blue-500 placeholder:text-gray-400"
+                    className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-fg)] outline-none focus:border-blue-500 placeholder:text-[var(--color-faint)]"
                   />
                 ) : (
                   <>
@@ -401,16 +401,16 @@ export function InlineSignPanel({
                       readOnly
                       disabled
                       placeholder={t('typedPlaceholder')}
-                      className="w-full cursor-not-allowed rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 pr-9 text-sm text-gray-600 outline-none placeholder:text-gray-400"
+                      className="w-full cursor-not-allowed rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-2 pr-9 text-sm text-[var(--color-muted)] outline-none placeholder:text-[var(--color-faint)]"
                     />
-                    <i className="pi pi-lock pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400" />
+                    <i className="pi pi-lock pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--color-faint)]" />
                   </>
                 )}
               </div>
             </label>
 
             {/* Segmented tab switch */}
-            <div role="tablist" className="flex gap-1 rounded-lg bg-gray-100 p-1">
+            <div role="tablist" className="flex gap-1 rounded-lg bg-[var(--color-surface-raised)] p-1">
               <button
                 type="button"
                 role="tab"
@@ -421,8 +421,8 @@ export function InlineSignPanel({
                 }}
                 className={`flex-1 rounded-md py-1.5 text-sm font-medium transition ${
                   tab === 'draw'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-500 hover:text-gray-700'
+                    ? 'bg-[var(--color-surface)] text-[var(--color-fg)] shadow-sm'
+                    : 'text-[var(--color-muted)] hover:text-[var(--color-fg)]'
                 }`}
               >
                 <i className="pi pi-pencil mr-1.5 text-xs" />
@@ -438,8 +438,8 @@ export function InlineSignPanel({
                 }}
                 className={`flex-1 rounded-md py-1.5 text-sm font-medium transition ${
                   tab === 'type'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-500 hover:text-gray-700'
+                    ? 'bg-[var(--color-surface)] text-[var(--color-fg)] shadow-sm'
+                    : 'text-[var(--color-muted)] hover:text-[var(--color-fg)]'
                 }`}
               >
                 <i className="pi pi-bars mr-1.5 text-xs" />
@@ -454,7 +454,7 @@ export function InlineSignPanel({
             )}
 
             {errorMsg && (
-              <p role="alert" className="m-0 flex items-center gap-1.5 text-xs text-red-600">
+              <p role="alert" className="m-0 flex items-center gap-1.5 text-xs text-[var(--color-danger)]">
                 <i className="pi pi-exclamation-circle" />
                 {t('error')}
               </p>

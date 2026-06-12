@@ -65,8 +65,8 @@ export function WizardStepDsType({ selected, onChange }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">{t('steps.dsType')}</h2>
-        <p className="text-sm text-gray-500 mt-1">{t('dsTypeSubtitle')}</p>
+        <h2 className="text-lg font-semibold text-[var(--color-fg)]">{t('steps.dsType')}</h2>
+        <p className="text-sm text-[var(--color-muted)] mt-1">{t('dsTypeSubtitle')}</p>
       </div>
 
       <Tooltip target="[data-wiz-ds-tooltip]" style={{ maxWidth: 280, fontSize: 12 }} />

@@ -52,22 +52,22 @@ function buildColumns(keys: string[], rows: Record<string, unknown>[]): WizardCo
 
 function SingleRowDisplay({ row, columns }: { row: Record<string, unknown>; columns: WizardColumn[] }) {
   return (
-    <div style={{ border: '1px solid #e5e7eb', borderRadius: 8, overflow: 'hidden' }}>
+    <div style={{ border: '1px solid var(--color-border, #e5e7eb)', borderRadius: 8, overflow: 'hidden' }}>
       {columns.filter((c) => c.visible).map((col, i) => (
         <div
           key={col.key}
           style={{
             display: 'flex',
             padding: '8px 12px',
-            background: i % 2 === 0 ? '#fff' : '#f9fafb',
-            borderBottom: i < columns.length - 1 ? '1px solid #f3f4f6' : 'none',
+            background: i % 2 === 0 ? 'var(--color-surface, #fff)' : 'var(--color-surface-2, #f9fafb)',
+            borderBottom: i < columns.length - 1 ? '1px solid var(--color-surface-raised, #f3f4f6)' : 'none',
             fontSize: 13,
           }}
         >
-          <span style={{ flex: '0 0 160px', fontWeight: 600, color: '#374151', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span style={{ flex: '0 0 160px', fontWeight: 600, color: 'var(--color-fg, #111827)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {col.label}
           </span>
-          <span style={{ flex: 1, color: '#6b7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span style={{ flex: 1, color: 'var(--color-muted, #6b7280)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {String(row[col.key] ?? '—')}
           </span>
         </div>
@@ -187,15 +187,15 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">{t('title')}</h2>
-        <p className="text-sm text-gray-500 mt-1">{t('subtitle')}</p>
+        <h2 className="text-lg font-semibold text-[var(--color-fg)]">{t('title')}</h2>
+        <p className="text-sm text-[var(--color-muted)] mt-1">{t('subtitle')}</p>
       </div>
 
       {/* Model selector */}
       <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-gray-700">{t('modelLabel')}</label>
+        <label className="text-sm font-medium text-[var(--color-fg)]">{t('modelLabel')}</label>
         {loading ? (
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', color: '#9ca3af', fontSize: 13 }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', color: 'var(--color-faint, #9ca3af)', fontSize: 13 }}>
             <i className="pi pi-spin pi-spinner" style={{ fontSize: 14 }} /> {t('loadingModels')}
           </div>
         ) : (
@@ -218,7 +218,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
         <>
           {/* Row mode radio */}
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-gray-700">{t('resultType')}</label>
+            <label className="text-sm font-medium text-[var(--color-fg)]">{t('resultType')}</label>
             <div style={{ display: 'flex', gap: 12 }}>
               {(['multiple', 'single'] as const).map((mode) => (
                 <label
@@ -228,10 +228,10 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
                     alignItems: 'center',
                     gap: 8,
                     padding: '10px 16px',
-                    border: `1.5px solid ${rowMode === mode ? 'var(--color-primary, #2563eb)' : '#e5e7eb'}`,
+                    border: `1.5px solid ${rowMode === mode ? 'var(--color-primary, #2563eb)' : 'var(--color-border, #e5e7eb)'}`,
                     borderRadius: 8,
                     cursor: 'pointer',
-                    background: rowMode === mode ? '#eff6ff' : '#fff',
+                    background: rowMode === mode ? 'color-mix(in srgb, var(--color-primary) 14%, var(--color-surface, #fff))' : 'var(--color-surface, #fff)',
                     transition: 'all 0.15s',
                     flex: 1,
                   }}
@@ -245,10 +245,10 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
                     style={{ accentColor: 'var(--color-primary, #2563eb)' }}
                   />
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: 13, color: rowMode === mode ? '#1d4ed8' : '#374151' }}>
+                    <div style={{ fontWeight: 600, fontSize: 13, color: rowMode === mode ? 'var(--color-primary, #2563eb)' : 'var(--color-fg, #111827)' }}>
                       {mode === 'multiple' ? t('multipleRecords') : t('singleRecord')}
                     </div>
-                    <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 2 }}>
+                    <div style={{ fontSize: 11, color: 'var(--color-faint, #9ca3af)', marginTop: 2 }}>
                       {mode === 'multiple' ? t('multipleRecordsDesc') : t('singleRecordDesc')}
                     </div>
                   </div>
@@ -258,16 +258,16 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
           </div>
 
           {/* Campos (Select) */}
-          <div className="flex flex-col gap-2 p-3 bg-gray-50 border border-gray-200 rounded-md">
+          <div className="flex flex-col gap-2 p-3 bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-md">
             <div className="flex justify-between items-center">
-              <label className="text-sm font-medium text-gray-700">{t('selectedFields')}</label>
+              <label className="text-sm font-medium text-[var(--color-fg)]">{t('selectedFields')}</label>
               <button type="button" onClick={handleSelectAll} className="text-xs text-primary hover:underline">
                 {select.length === currentMeta.fields.length ? t('deselectAll') : t('selectAll')}
               </button>
             </div>
             <div className="flex flex-wrap gap-3 mt-1">
               {currentMeta.fields.map(f => (
-                <div key={f} className="flex items-center gap-2 bg-white px-2 py-1 border border-gray-200 rounded shadow-sm">
+                <div key={f} className="flex items-center gap-2 bg-[var(--color-surface)] px-2 py-1 border border-[var(--color-border)] rounded shadow-sm">
                   <Checkbox inputId={`sel-${f}`} checked={select.includes(f)} onChange={() => toggleSelect(f)} />
                   <label htmlFor={`sel-${f}`} className="text-xs cursor-pointer select-none">{f}</label>
                 </div>
@@ -276,8 +276,8 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
           </div>
 
           {/* Where Builder */}
-          <div className="flex flex-col gap-2 p-3 bg-white border border-gray-200 rounded-md">
-            <label className="text-sm font-medium text-gray-700">{t('filters')}</label>
+          <div className="flex flex-col gap-2 p-3 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md">
+            <label className="text-sm font-medium text-[var(--color-fg)]">{t('filters')}</label>
             <WhereBuilder
               fields={currentMeta.fields}
               value={where}
@@ -288,14 +288,14 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
 
           {/* Test values for declared parameters (used to run the preview) */}
           {params.length > 0 && (
-            <div className="flex flex-col gap-2 p-3 bg-white border border-gray-200 rounded-md">
-              <label className="text-sm font-medium text-gray-700">{t('paramTestValues')}</label>
+            <div className="flex flex-col gap-2 p-3 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md">
+              <label className="text-sm font-medium text-[var(--color-fg)]">{t('paramTestValues')}</label>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {params.map((p) => (
                   <div key={p.name} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <label style={{ fontSize: 12, minWidth: 120, color: '#374151' }}>
+                    <label style={{ fontSize: 12, minWidth: 120, color: 'var(--color-fg, #111827)' }}>
                       {p.label ?? p.name}
-                      {p.required && <span style={{ color: '#ef4444' }}> *</span>}
+                      {p.required && <span style={{ color: 'var(--color-danger, #dc2626)' }}> *</span>}
                     </label>
                     <div style={{ flex: 1 }}>
                       <ParamControl
@@ -312,8 +312,8 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
 
           {/* Order By + TAKE — sólo para múltiples registros */}
           {rowMode === 'multiple' && (
-            <div className="flex flex-col gap-2 p-3 bg-white border border-gray-200 rounded-md">
-              <label className="text-sm font-medium text-gray-700">{t('ordering')}</label>
+            <div className="flex flex-col gap-2 p-3 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md">
+              <label className="text-sm font-medium text-[var(--color-fg)]">{t('ordering')}</label>
               <div className="flex flex-col gap-2">
                 {orderBy.map((o, i) => (
                   <div key={i} className="flex items-center gap-2">
@@ -342,7 +342,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
                     <button
                       type="button"
                       onClick={() => updateCfg({ orderBy: orderBy.filter((_, idx) => idx !== i) })}
-                      style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#ef4444', padding: '0 4px', display: 'flex', alignItems: 'center' }}
+                      style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-danger, #dc2626)', padding: '0 4px', display: 'flex', alignItems: 'center' }}
                     >
                       <i className="pi pi-times" style={{ fontSize: 12 }} />
                     </button>
@@ -359,14 +359,14 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
               </div>
 
               <div className="mt-3 flex items-center gap-2 border-t pt-3">
-                <label className="text-xs font-medium text-gray-700">{t('rowLimit')}</label>
+                <label className="text-xs font-medium text-[var(--color-fg)]">{t('rowLimit')}</label>
                 <InputText
                   type="number"
                   value={take.toString()}
                   onChange={(e) => updateCfg({ take: Math.max(1, Math.min(1000, Number(e.target.value) || 200)) })}
                   className="w-20 text-xs h-8 px-2"
                 />
-                <span className="text-xs text-gray-400">{t('max1000')}</span>
+                <span className="text-xs text-[var(--color-faint)]">{t('max1000')}</span>
               </div>
             </div>
           )}
@@ -380,7 +380,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
               onClick={() => void handlePreview()}
             />
             {preview && !preview.error && (
-              <span style={{ fontSize: 12, color: '#16a34a' }}>
+              <span style={{ fontSize: 12, color: 'var(--color-success, #16a34a)' }}>
                 <i className="pi pi-check-circle" style={{ marginRight: 4 }} />
                 {t('recordsFound', { count: preview.totalRows })}
               </span>
@@ -389,8 +389,8 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
 
           {/* Alerta: se encontraron varios registros en modo único */}
           {rowModeAlert !== null && (
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 14px', background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 8, fontSize: 13 }}>
-              <i className="pi pi-exclamation-triangle" style={{ color: '#d97706', fontSize: 16, marginTop: 1, flexShrink: 0 }} />
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 14px', background: 'color-mix(in srgb, var(--color-warning) 14%, var(--color-surface, #fff))', border: '1px solid #fcd34d', borderRadius: 8, fontSize: 13 }}>
+              <i className="pi pi-exclamation-triangle" style={{ color: 'var(--color-warning, #f59e0b)', fontSize: 16, marginTop: 1, flexShrink: 0 }} />
               <div style={{ flex: 1 }}>
                 <span style={{ fontWeight: 600, color: '#92400e' }}>{t('rowModeAlertTitle')}</span>
                 <span style={{ color: '#78350f' }}> {t('rowModeAlertBody', { count: rowModeAlert })}</span>
@@ -398,7 +398,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
               <button
                 type="button"
                 onClick={() => setRowModeAlert(null)}
-                style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#d97706', padding: 2, flexShrink: 0 }}
+                style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-warning, #f59e0b)', padding: 2, flexShrink: 0 }}
               >
                 <i className="pi pi-times" style={{ fontSize: 12 }} />
               </button>
@@ -407,7 +407,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
 
           {/* Error */}
           {preview?.error && (
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: '#dc2626', padding: '8px 12px', background: '#fef2f2', borderRadius: 6 }}>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: 'var(--color-danger, #dc2626)', padding: '8px 12px', background: 'color-mix(in srgb, var(--color-danger) 14%, var(--color-surface, #fff))', borderRadius: 6 }}>
               <i className="pi pi-times-circle" />
               <span>{typeof preview.error === 'string' ? preview.error : (preview.error as any).code || JSON.stringify(preview.error)}</span>
             </div>
@@ -416,7 +416,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
           {/* Preview results */}
           {preview && !preview.error && preview.rows.length > 0 && (
             <div>
-              <p className="text-sm font-medium text-gray-600 mb-2">{t('previewLabel')}</p>
+              <p className="text-sm font-medium text-[var(--color-muted)] mb-2">{t('previewLabel')}</p>
               {rowMode === 'single' ? (
                 <SingleRowDisplay row={preview.rows[0]!} columns={previewCols} />
               ) : (
@@ -426,7 +426,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
           )}
 
           {preview && !preview.error && preview.rows.length === 0 && (
-            <div style={{ textAlign: 'center', padding: '16px 0', fontSize: 13, color: '#9ca3af', fontStyle: 'italic' }}>
+            <div style={{ textAlign: 'center', padding: '16px 0', fontSize: 13, color: 'var(--color-faint, #9ca3af)', fontStyle: 'italic' }}>
               {t('noRecordsForParams')}
             </div>
           )}

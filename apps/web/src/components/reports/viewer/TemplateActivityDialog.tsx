@@ -44,11 +44,11 @@ export function TemplateActivityDialog({ templateId, templateName, visible, onHi
 
   // Signature status → label + color.
   const sigMeta: Record<string, { color: string; label: string }> = {
-    pending: { color: '#d97706', label: td('statusPending') },
-    signed: { color: '#16a34a', label: td('statusSigned') },
-    failed: { color: '#dc2626', label: td('statusFailed') },
-    declined: { color: '#dc2626', label: td('statusDeclined') },
-    expired: { color: '#dc2626', label: td('statusExpired') },
+    pending: { color: 'var(--color-warning, #f59e0b)', label: td('statusPending') },
+    signed: { color: 'var(--color-success, #16a34a)', label: td('statusSigned') },
+    failed: { color: 'var(--color-danger, #dc2626)', label: td('statusFailed') },
+    declined: { color: 'var(--color-danger, #dc2626)', label: td('statusDeclined') },
+    expired: { color: 'var(--color-danger, #dc2626)', label: td('statusExpired') },
   };
 
   function downloadSigned(generatedReportId: string) {
@@ -66,13 +66,13 @@ export function TemplateActivityDialog({ templateId, templateName, visible, onHi
       modal
     >
       {isLoading ? (
-        <p className="text-sm text-gray-500"><i className="pi pi-spin pi-spinner mr-2" />{t('loading')}</p>
+        <p className="text-sm text-[var(--color-muted)]"><i className="pi pi-spin pi-spinner mr-2" />{t('loading')}</p>
       ) : !rows || rows.length === 0 ? (
-        <p className="text-sm text-gray-500">{t('empty')}</p>
+        <p className="text-sm text-[var(--color-muted)]">{t('empty')}</p>
       ) : (
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b text-left text-xs text-gray-500">
+            <tr className="border-b text-left text-xs text-[var(--color-muted)]">
               <th className="py-2 pr-4">{t('columns.date')}</th>
               <th className="py-2 pr-4">{t('columns.user')}</th>
               <th className="py-2 pr-4">{t('columns.status')}</th>
@@ -85,14 +85,14 @@ export function TemplateActivityDialog({ templateId, templateName, visible, onHi
               const meta = r.signatureStatus ? sigMeta[r.signatureStatus] : null;
               return (
                 <tr key={r.generatedReportId} className="border-b">
-                  <td className="py-2 pr-4 text-xs text-gray-600">{new Date(r.createdAt).toLocaleString()}</td>
+                  <td className="py-2 pr-4 text-xs text-[var(--color-muted)]">{new Date(r.createdAt).toLocaleString()}</td>
                   <td className="py-2 pr-4 text-xs">{r.signerName}</td>
                   <td className="py-2 pr-4 text-xs">{r.status}</td>
                   <td className="py-2 pr-4 text-xs">
                     {meta ? (
                       <span style={{ color: meta.color }}>{meta.label}</span>
                     ) : (
-                      <span className="text-gray-400">{td('statusNone')}</span>
+                      <span className="text-[var(--color-faint)]">{td('statusNone')}</span>
                     )}
                   </td>
                   <td className="py-2">

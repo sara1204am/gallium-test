@@ -22,13 +22,13 @@ export function WizardStepName({ name, description, onChangeName, onChangeDescri
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">{t('steps.name')}</h2>
-        <p className="text-sm text-gray-500 mt-1">{t('nameStepSubtitle')}</p>
+        <h2 className="text-lg font-semibold text-[var(--color-fg)]">{t('steps.name')}</h2>
+        <p className="text-sm text-[var(--color-muted)] mt-1">{t('nameStepSubtitle')}</p>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-gray-700" htmlFor="wiz-name">
-          {t('nameLabel')} <span className="text-red-500">*</span>
+        <label className="text-sm font-medium text-[var(--color-fg)]" htmlFor="wiz-name">
+          {t('nameLabel')} <span className="text-[var(--color-danger)]">*</span>
         </label>
         <InputText
           id="wiz-name"
@@ -40,14 +40,14 @@ export function WizardStepName({ name, description, onChangeName, onChangeDescri
           autoFocus
         />
         <div className="flex items-center justify-between">
-          {nameError ? <p className="text-xs text-red-500">{nameError}</p> : <span />}
-          <span className="text-xs text-gray-400">{name.length}/{NAME_MAX}</span>
+          {nameError ? <p className="text-xs text-[var(--color-danger)]">{nameError}</p> : <span />}
+          <span className="text-xs text-[var(--color-faint)]">{name.length}/{NAME_MAX}</span>
         </div>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-gray-700" htmlFor="wiz-desc">
-          {t('descriptionLabel')} <span className="text-xs text-gray-400 font-normal">({t('optional')})</span>
+        <label className="text-sm font-medium text-[var(--color-fg)]" htmlFor="wiz-desc">
+          {t('descriptionLabel')} <span className="text-xs text-[var(--color-faint)] font-normal">({t('optional')})</span>
         </label>
         <InputTextarea
           id="wiz-desc"
@@ -59,7 +59,7 @@ export function WizardStepName({ name, description, onChangeName, onChangeDescri
           maxLength={DESCRIPTION_MAX}
           autoResize
         />
-        <span className="text-xs text-gray-400 self-end">{description.length}/{DESCRIPTION_MAX}</span>
+        <span className="text-xs text-[var(--color-faint)] self-end">{description.length}/{DESCRIPTION_MAX}</span>
       </div>
     </div>
   );

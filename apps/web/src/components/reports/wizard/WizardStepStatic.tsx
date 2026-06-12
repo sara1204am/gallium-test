@@ -74,7 +74,7 @@ function JsonTab({ rawJson, onChange, onParsed }: JsonTabProps) {
     } catch { /* already invalid */ }
   }
 
-  const statusColor = status === 'ok' ? '#16a34a' : status === 'warn' ? '#d97706' : '#dc2626';
+  const statusColor = status === 'ok' ? 'var(--color-success, #16a34a)' : status === 'warn' ? 'var(--color-warning, #f59e0b)' : 'var(--color-danger, #dc2626)';
   const statusIcon = status === 'ok' ? 'pi-check-circle' : status === 'warn' ? 'pi-exclamation-triangle' : 'pi-times-circle';
 
   return (
@@ -98,11 +98,11 @@ function JsonTab({ rawJson, onChange, onParsed }: JsonTabProps) {
           fontSize: 12,
           lineHeight: 1.5,
           padding: '10px 12px',
-          border: `1px solid ${status === 'error' ? '#fca5a5' : '#e5e7eb'}`,
+          border: `1px solid ${status === 'error' ? '#fca5a5' : 'var(--color-border, #e5e7eb)'}`,
           borderRadius: 8,
           resize: 'vertical',
           outline: 'none',
-          background: '#fafafa',
+          background: 'var(--color-surface-2, #f9fafb)',
           boxSizing: 'border-box',
         }}
       />
@@ -142,24 +142,24 @@ function InteractivePreview({
 
   return (
     <div className="flex flex-col gap-2 mt-4">
-      <div className="flex justify-between items-center text-xs text-gray-500">
+      <div className="flex justify-between items-center text-xs text-[var(--color-muted)]">
         <span>
           {t.rich('previewHint', {
-            x: (chunks) => <span className="text-red-500 font-bold">{chunks}</span>,
+            x: (chunks) => <span className="text-[var(--color-danger)] font-bold">{chunks}</span>,
           })}
         </span>
-        <span className="font-semibold text-gray-700">
+        <span className="font-semibold text-[var(--color-fg)]">
           {t('colsByRows', { columns: columns.length, rows: rows.length })}
         </span>
       </div>
 
-      <div style={{ overflowX: 'auto', border: '1px solid #e5e7eb', borderRadius: 8, boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+      <div style={{ overflowX: 'auto', border: '1px solid var(--color-border, #e5e7eb)', borderRadius: 8, boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
           <thead>
-            <tr style={{ background: '#f9fafb' }}>
+            <tr style={{ background: 'var(--color-surface-2, #f9fafb)' }}>
               {/* Row delete header */}
-              <th style={{ padding: '8px 10px', width: 40, borderBottom: '1px solid #e5e7eb', textAlign: 'center' }}>
-                <i className="pi pi-cog" style={{ color: '#9ca3af', fontSize: 11 }} />
+              <th style={{ padding: '8px 10px', width: 40, borderBottom: '1px solid var(--color-border, #e5e7eb)', textAlign: 'center' }}>
+                <i className="pi pi-cog" style={{ color: 'var(--color-faint, #9ca3af)', fontSize: 11 }} />
               </th>
               {columns.map((col) => (
                 <th
@@ -168,9 +168,9 @@ function InteractivePreview({
                     padding: '6px 10px',
                     textAlign: 'left',
                     fontWeight: 600,
-                    color: '#374151',
-                    borderBottom: '1px solid #e5e7eb',
-                    borderRight: '1px solid #f3f4f6',
+                    color: 'var(--color-fg, #111827)',
+                    borderBottom: '1px solid var(--color-border, #e5e7eb)',
+                    borderRight: '1px solid var(--color-surface-raised, #f3f4f6)',
                     whiteSpace: 'nowrap',
                     minWidth: 120,
                   }}
@@ -185,7 +185,7 @@ function InteractivePreview({
                         background: 'transparent',
                         fontWeight: 600,
                         fontSize: 12,
-                        color: '#374151',
+                        color: 'var(--color-fg, #111827)',
                         padding: '2px 4px',
                         borderRadius: 4,
                         width: '100%',
@@ -193,8 +193,8 @@ function InteractivePreview({
                         transition: 'all 0.15s',
                       }}
                       onFocus={(e) => {
-                        e.target.style.border = '1px solid #3b82f6';
-                        e.target.style.background = '#fff';
+                        e.target.style.border = '1px solid var(--color-primary, #2563eb)';
+                        e.target.style.background = 'var(--color-surface, #fff)';
                       }}
                       onBlur={(e) => {
                         e.target.style.border = '1px solid transparent';
@@ -209,7 +209,7 @@ function InteractivePreview({
                         border: 'none',
                         background: 'none',
                         cursor: 'pointer',
-                        color: '#9ca3af',
+                        color: 'var(--color-faint, #9ca3af)',
                         padding: '2px',
                         display: 'flex',
                         alignItems: 'center',
@@ -217,8 +217,8 @@ function InteractivePreview({
                         borderRadius: '50%',
                         transition: 'all 0.15s',
                       }}
-                      onMouseEnter={(e) => { e.currentTarget.style.color = '#ef4444'; e.currentTarget.style.background = '#fee2e2'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.color = '#9ca3af'; e.currentTarget.style.background = 'none'; }}
+                      onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--color-danger, #dc2626)'; e.currentTarget.style.background = '#fee2e2'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--color-faint, #9ca3af)'; e.currentTarget.style.background = 'none'; }}
                       title={t('deleteColumn')}
                     >
                       <i className="pi pi-times" style={{ fontSize: 9, fontWeight: 'bold' }} />
@@ -232,12 +232,12 @@ function InteractivePreview({
             {displayRows.map((row, ri) => (
               <tr
                 key={ri}
-                style={{ background: ri % 2 === 1 ? '#f9fafb' : '#fff', transition: 'background 0.15s' }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = '#f3f4f6'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = ri % 2 === 1 ? '#f9fafb' : '#fff'; }}
+                style={{ background: ri % 2 === 1 ? 'var(--color-surface-2, #f9fafb)' : 'var(--color-surface, #fff)', transition: 'background 0.15s' }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--color-surface-raised, #f3f4f6)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = ri % 2 === 1 ? 'var(--color-surface-2, #f9fafb)' : 'var(--color-surface, #fff)'; }}
               >
                 {/* Delete action cell */}
-                <td style={{ padding: '4px 10px', textAlign: 'center', borderBottom: '1px solid #f3f4f6', borderRight: '1px solid #f3f4f6' }}>
+                <td style={{ padding: '4px 10px', textAlign: 'center', borderBottom: '1px solid var(--color-surface-raised, #f3f4f6)', borderRight: '1px solid var(--color-surface-raised, #f3f4f6)' }}>
                   <button
                     type="button"
                     onClick={() => onDeleteRow(ri)}
@@ -245,7 +245,7 @@ function InteractivePreview({
                       border: 'none',
                       background: 'none',
                       cursor: 'pointer',
-                      color: '#9ca3af',
+                      color: 'var(--color-faint, #9ca3af)',
                       padding: '4px',
                       borderRadius: 4,
                       display: 'inline-flex',
@@ -253,8 +253,8 @@ function InteractivePreview({
                       justifyContent: 'center',
                       transition: 'all 0.15s',
                     }}
-                    onMouseEnter={(e) => { e.currentTarget.style.color = '#ef4444'; e.currentTarget.style.background = '#fee2e2'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.color = '#9ca3af'; e.currentTarget.style.background = 'none'; }}
+                    onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--color-danger, #dc2626)'; e.currentTarget.style.background = '#fee2e2'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--color-faint, #9ca3af)'; e.currentTarget.style.background = 'none'; }}
                     title={t('deleteRow')}
                   >
                     <i className="pi pi-trash" style={{ fontSize: 10 }} />
@@ -267,9 +267,9 @@ function InteractivePreview({
                       key={col.key}
                       style={{
                         padding: '6px 10px',
-                        borderBottom: '1px solid #f3f4f6',
-                        borderRight: '1px solid #f3f4f6',
-                        color: '#4b5563',
+                        borderBottom: '1px solid var(--color-surface-raised, #f3f4f6)',
+                        borderRight: '1px solid var(--color-surface-raised, #f3f4f6)',
+                        color: 'var(--color-muted, #6b7280)',
                         maxWidth: 200,
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -278,7 +278,7 @@ function InteractivePreview({
                       }}
                     >
                       {val === null || val === undefined ? (
-                        <span className="text-gray-300 italic">—</span>
+                        <span className="text-[var(--color-faint)] italic">—</span>
                       ) : typeof val === 'boolean' ? (
                         val ? '✓' : '✗'
                       ) : (
@@ -518,25 +518,25 @@ function FileTab({ data, onParsed }: FileTabProps) {
         onDrop={(e) => { e.preventDefault(); setDragOver(false); const f = e.dataTransfer.files[0]; if (f) handleFile(f); }}
         onClick={() => inputRef.current?.click()}
         style={{
-          border: `2px dashed ${dragOver ? '#3b82f6' : '#d1d5db'}`,
+          border: `2px dashed ${dragOver ? 'var(--color-primary, #2563eb)' : 'var(--color-border, #e5e7eb)'}`,
           borderRadius: 10,
           padding: '28px 20px',
           textAlign: 'center',
           cursor: 'pointer',
-          background: dragOver ? '#eff6ff' : '#fafafa',
+          background: dragOver ? 'color-mix(in srgb, var(--color-primary) 14%, var(--color-surface, #fff))' : 'var(--color-surface-2, #f9fafb)',
           transition: 'all 0.15s ease',
         }}
       >
         <input ref={inputRef} type="file" accept=".csv,.xlsx,.xls" style={{ display: 'none' }} onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
-        <i className="pi pi-upload" style={{ fontSize: 28, color: '#6b7280', marginBottom: 8, display: 'block' }} />
-        <div style={{ fontWeight: 600, fontSize: 14, color: '#374151' }}>
+        <i className="pi pi-upload" style={{ fontSize: 28, color: 'var(--color-muted, #6b7280)', marginBottom: 8, display: 'block' }} />
+        <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--color-fg, #111827)' }}>
           {fileName || t('dropzonePrompt')}
         </div>
-        <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>{t('dropzoneFormats')}</div>
+        <div style={{ fontSize: 12, color: 'var(--color-faint, #9ca3af)', marginTop: 4 }}>{t('dropzoneFormats')}</div>
       </div>
 
       {error && (
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: '#dc2626' }}>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: 'var(--color-danger, #dc2626)' }}>
           <i className="pi pi-times-circle" />
           <span>{error}</span>
         </div>
@@ -592,7 +592,7 @@ function FileTab({ data, onParsed }: FileTabProps) {
       )}
 
       {loading && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 0', gap: 8, color: '#6b7280' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 0', gap: 8, color: 'var(--color-muted, #6b7280)' }}>
           <i className="pi pi-spin pi-spinner" style={{ fontSize: 18 }} />
           <span style={{ fontSize: 13 }}>{t('processingFile')}</span>
         </div>
@@ -638,12 +638,12 @@ export function WizardStepStatic({ data, onUpdate }: Props) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">{t('title')}</h2>
-        <p className="text-sm text-gray-500 mt-1">{t('subtitle')}</p>
+        <h2 className="text-lg font-semibold text-[var(--color-fg)]">{t('title')}</h2>
+        <p className="text-sm text-[var(--color-muted)] mt-1">{t('subtitle')}</p>
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', borderBottom: '1px solid #e5e7eb', gap: 0 }}>
+      <div style={{ display: 'flex', borderBottom: '1px solid var(--color-border, #e5e7eb)', gap: 0 }}>
         {(['json', 'file'] as const).map((tabKey) => (
           <button
             key={tabKey}
@@ -653,7 +653,7 @@ export function WizardStepStatic({ data, onUpdate }: Props) {
               padding: '8px 18px',
               fontSize: 13,
               fontWeight: tab === tabKey ? 600 : 400,
-              color: tab === tabKey ? 'var(--color-primary, #2563eb)' : '#6b7280',
+              color: tab === tabKey ? 'var(--color-primary, #2563eb)' : 'var(--color-muted, #6b7280)',
               borderTop: 'none',
               borderLeft: 'none',
               borderRight: 'none',

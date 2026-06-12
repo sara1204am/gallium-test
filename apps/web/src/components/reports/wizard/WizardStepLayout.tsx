@@ -72,8 +72,8 @@ export function WizardStepLayout({ data, onUpdate, onFinish, onBusyChange }: Pro
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">{t('heading')}</h2>
-        <p className="text-sm text-gray-500 mt-1">
+        <h2 className="text-lg font-semibold text-[var(--color-fg)]">{t('heading')}</h2>
+        <p className="text-sm text-[var(--color-muted)] mt-1">
           {t('description')}
         </p>
       </div>
@@ -82,18 +82,18 @@ export function WizardStepLayout({ data, onUpdate, onFinish, onBusyChange }: Pro
         {/* Option 1: AI */}
         <div
           style={{
-            border: '2px solid #e5e7eb', borderRadius: 12, padding: 20,
-            background: '#fff', display: 'flex', flexDirection: 'column', gap: 12,
+            border: '2px solid var(--color-border, #e5e7eb)', borderRadius: 12, padding: 20,
+            background: 'var(--color-surface, #fff)', display: 'flex', flexDirection: 'column', gap: 12,
             cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.7 : 1, transition: 'all 0.2s',
           }}
           onClick={() => { if (!loading) void generateLayout(); }}
         >
-          <span style={{ fontSize: 10, fontWeight: 'bold', color: '#fff', background: '#3b82f6', padding: '2px 8px', borderRadius: 999, alignSelf: 'flex-start' }}>
+          <span style={{ fontSize: 10, fontWeight: 'bold', color: 'var(--color-primary-fg, #fff)', background: 'var(--color-primary, #2563eb)', padding: '2px 8px', borderRadius: 999, alignSelf: 'flex-start' }}>
             {t('recommendedBadge')}
           </span>
           <div>
-            <h3 className="font-semibold text-gray-800 text-base">{t('aiCardTitle')}</h3>
-            <p className="text-xs text-gray-500 mt-1">
+            <h3 className="font-semibold text-[var(--color-fg)] text-base">{t('aiCardTitle')}</h3>
+            <p className="text-xs text-[var(--color-muted)] mt-1">
               {t('aiCardDescription')}
             </p>
           </div>
@@ -110,18 +110,18 @@ export function WizardStepLayout({ data, onUpdate, onFinish, onBusyChange }: Pro
         {/* Option 2: Blank canvas */}
         <div
           style={{
-            border: '2px solid #e5e7eb', borderRadius: 12, padding: 20,
-            background: '#fff', display: 'flex', flexDirection: 'column', gap: 12,
+            border: '2px solid var(--color-border, #e5e7eb)', borderRadius: 12, padding: 20,
+            background: 'var(--color-surface, #fff)', display: 'flex', flexDirection: 'column', gap: 12,
             cursor: loading ? 'default' : 'pointer', opacity: loading ? 0.7 : 1, transition: 'all 0.2s',
           }}
           onClick={() => { if (!loading) handleManual(); }}
         >
-          <span style={{ fontSize: 10, fontWeight: 'bold', color: '#4b5563', background: '#e5e7eb', padding: '2px 8px', borderRadius: 999, alignSelf: 'flex-start' }}>
+          <span style={{ fontSize: 10, fontWeight: 'bold', color: 'var(--color-muted, #6b7280)', background: 'var(--color-border, #e5e7eb)', padding: '2px 8px', borderRadius: 999, alignSelf: 'flex-start' }}>
             {t('manualBadge')}
           </span>
           <div>
-            <h3 className="font-semibold text-gray-800 text-base">{t('manualCardTitle')}</h3>
-            <p className="text-xs text-gray-500 mt-1">
+            <h3 className="font-semibold text-[var(--color-fg)] text-base">{t('manualCardTitle')}</h3>
+            <p className="text-xs text-[var(--color-muted)] mt-1">
               {t('manualCardDescription')}
             </p>
           </div>
@@ -136,14 +136,14 @@ export function WizardStepLayout({ data, onUpdate, onFinish, onBusyChange }: Pro
       </div>
 
       {loading && (
-        <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg text-gray-500">
-          <i className="pi pi-spin pi-spinner text-lg text-blue-600" />
+        <div className="flex items-center gap-3 p-4 bg-[var(--color-surface-2)] rounded-lg text-[var(--color-muted)]">
+          <i className="pi pi-spin pi-spinner text-lg text-[var(--color-primary)]" />
           <span className="text-sm">{t('creatingTemplate')}</span>
         </div>
       )}
 
       {error && (
-        <div className="flex items-center gap-3 p-4 bg-red-50 rounded-lg text-red-700 text-sm">
+        <div className="flex items-center gap-3 p-4 bg-red-50 dark:bg-red-950/40 rounded-lg text-[var(--color-danger)] text-sm">
           <i className="pi pi-times-circle text-lg" />
           <span>{error}</span>
         </div>

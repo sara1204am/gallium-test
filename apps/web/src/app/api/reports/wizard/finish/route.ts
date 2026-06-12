@@ -42,7 +42,7 @@ export const POST = withAuth(async ({ req, claims }) => {
       slug: `template-${newId}`,
       category: 'general',
       tags: [],
-      version: '1.0',
+      version: '1',
       engine: 'auto',
       canvasJson: (body.canvasJson ?? BLANK_CANVAS) as Parameters<typeof prisma.reportTemplate.create>[0]['data']['canvasJson'],
       datasources: datasources as unknown as Parameters<typeof prisma.reportTemplate.create>[0]['data']['datasources'],

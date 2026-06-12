@@ -48,7 +48,7 @@ export const POST = withAuth(async ({ req, claims }) => {
       sampleData,
     });
 
-    const text = await cachedComplete({ feature: 'reports:layout', system: systemPrompt, user, json: true, maxTokens: 2000 });
+    const text = await cachedComplete({ feature: 'reports:layout', system: systemPrompt, user, json: true, maxTokens: 2000, log: { userId: claims.sub, officeId: claims.officeIds?.[0] } });
 
     const raw = text.trim()
       .replace(/^```(?:json)?\s*/i, '')

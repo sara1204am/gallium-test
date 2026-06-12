@@ -26,8 +26,8 @@ export default async function NewBroadcastingPage() {
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  page: { maxWidth: 1200, margin: '0 auto', padding: '24px 24px 64px' },
-  header: { paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 24 },
+  page: { padding: '24px 20px 48px' },
+  header: { paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 16 },
   crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13 },
   titleRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   title: { margin: 0, fontSize: 22, fontWeight: 600 },

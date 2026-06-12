@@ -10,6 +10,7 @@ import type { UseReportCanvasReturn } from '@/hooks/useReportCanvas';
 import type { PageSize, PageOrientation, Datasource } from '@ga10/shared';
 import { HeaderFooterPresetButton } from './HeaderFooterPresetButton';
 import { LayoutGalleryButton } from './LayoutGalleryButton';
+import { formatTemplateVersion } from '@/components/reports/format-version';
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 4;
@@ -47,9 +48,9 @@ const PAGE_SIZE_OPTIONS: { label: string; value: PageSize }[] = [
 ];
 
 const STATUS_DOT: Record<string, { color: string; labelKey: string }> = {
-  saved:   { color: '#22c55e', labelKey: 'statusSaved' },
-  unsaved: { color: '#f59e0b', labelKey: 'statusUnsaved' },
-  saving:  { color: '#6b7280', labelKey: 'statusSaving' },
+  saved:   { color: 'var(--color-success, #22c55e)', labelKey: 'statusSaved' },
+  unsaved: { color: 'var(--color-warning, #f59e0b)', labelKey: 'statusUnsaved' },
+  saving:  { color: 'var(--color-muted, #6b7280)', labelKey: 'statusSaving' },
 };
 
 // A visually-grouped cluster of related tools — a subtle "pill" that reads as one
@@ -341,7 +342,7 @@ export function DesignerToolbar({
                 background: 'var(--color-surface-secondary, #f3f4f6)',
               }}
             >
-              {tt('version')}: {templateVersion}
+              {tt('version')}: {formatTemplateVersion(templateVersion)}
             </span>
           )}
           <span style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -430,14 +431,14 @@ export function DesignerToolbar({
             icon="pi pi-window-maximize"
             severity="secondary"
             tooltip="Encabezado compartido"
-            style={canvasState.header?.enabled ? { color: '#6366f1' } : undefined}
+            style={canvasState.header?.enabled ? { color: 'var(--color-primary, #6366f1)' } : undefined}
             onClick={() => dispatch({ type: 'SET_ZONE', zone: 'header', enabled: !canvasState.header?.enabled })}
           />
           <Btn
             icon="pi pi-window-minimize"
             severity="secondary"
             tooltip={tt('sharedFooter')}
-            style={canvasState.footer?.enabled ? { color: '#10b981' } : undefined}
+            style={canvasState.footer?.enabled ? { color: 'var(--color-success, #10b981)' } : undefined}
             onClick={() => dispatch({ type: 'SET_ZONE', zone: 'footer', enabled: !canvasState.footer?.enabled })}
           />
           <HeaderFooterPresetButton
@@ -581,7 +582,7 @@ export function DesignerToolbar({
                   size="small"
                   severity="secondary"
                   text
-                  style={{ height: 26, width: 26, padding: 0, flexShrink: 0, color: '#6b7280' }}
+                  style={{ height: 26, width: 26, padding: 0, flexShrink: 0, color: 'var(--color-muted, #6b7280)' }}
                   tooltip={tt('unpublishTooltip')}
                   tooltipOptions={{ position: 'bottom' }}
                   onClick={onUnpublish}
@@ -593,7 +594,8 @@ export function DesignerToolbar({
                 <span style={{
                   display: 'inline-flex', alignItems: 'center', gap: 4,
                   height: 26, padding: '0 10px', borderRadius: 99,
-                  background: '#dcfce7', color: '#16a34a',
+                  background: 'color-mix(in srgb, var(--color-success, #16a34a) 18%, var(--color-surface, #fff))',
+                  color: 'var(--color-success, #16a34a)',
                   fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap',
                 }}>
                   <i className="pi pi-check-circle" style={{ fontSize: 10 }} />
@@ -604,7 +606,7 @@ export function DesignerToolbar({
                   size="small"
                   severity="secondary"
                   text
-                  style={{ height: 26, width: 26, padding: 0, flexShrink: 0, color: '#6b7280' }}
+                  style={{ height: 26, width: 26, padding: 0, flexShrink: 0, color: 'var(--color-muted, #6b7280)' }}
                   tooltip={tt('unpublishTooltip')}
                   tooltipOptions={{ position: 'bottom' }}
                   onClick={onUnpublish}

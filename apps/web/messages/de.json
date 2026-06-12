@@ -6279,6 +6279,7 @@
     }
   },
   "reports": {
+    "searchPlaceholder": "Suchen…",
     "generate": {
       "title": "Bericht erstellen",
       "run": "Erstellen",
@@ -6293,6 +6294,7 @@
       "subtitle": "Berichte erstellen, planen und verteilen.",
       "createReport": "Bericht erstellen",
       "createReportDesc": "Beginnen Sie bei null mit einem geführten Assistenten – keine technischen Kenntnisse erforderlich.",
+      "newBadge": "Neu",
       "templates": "Vorlagen",
       "templatesDesc": "Berichtsvorlagen entwerfen und veröffentlichen.",
       "subscriptions": "Abonnements",
@@ -6305,7 +6307,41 @@
       "marketplaceDesc": "Geteilte Berichtsvorlagen durchsuchen.",
       "adminSection": "Verwaltung",
       "settings": "Einstellungen",
-      "settingsDesc": "Einstellungen für Signatur, Generierung und Aufbewahrung."
+      "settingsDesc": "Einstellungen für Signatur, Generierung und Aufbewahrung.",
+      "help": {
+        "button": "Anleitung",
+        "aria": "Hilfe und Berichtsanleitung",
+        "title": "Berichtsanleitung",
+        "subtitle": "Wie man Berichte erstellt und Funktionen, die Sie vielleicht übersehen haben.",
+        "createTitle": "Wie ein Bericht entsteht",
+        "flowSource": "Datenquelle",
+        "flowColumns": "Spalten",
+        "flowDesign": "Design",
+        "flowDistribute": "Verteilung",
+        "openWizard": "Assistent öffnen",
+        "dsTitle": "Datenquellentypen",
+        "dsSubtitle": "Jeder Bericht wird von einer Quelle gespeist. Wählen Sie je nachdem, wo Ihre Daten liegen:",
+        "distTitle": "Verteilung: Abonnements und Rundsendung",
+        "subsName": "Geplante Abonnements",
+        "subsDesc": "Planen Sie die wiederkehrende Erstellung und Zustellung mit einem Cron-Ausdruck — oder beschreiben Sie den Zeitplan in natürlicher Sprache und lassen Sie ihn von der KI erstellen.",
+        "bcastName": "Massenrundsendung",
+        "bcastDesc": "Erstellen Sie einen personalisierten Bericht pro Empfänger und senden Sie ihn in großen Mengen an viele Personen über mehrere Kanäle, mit Zustellverfolgung pro Empfänger.",
+        "hiddenTitle": "Funktionen, die Sie vielleicht übersehen haben",
+        "hiddenSubtitle": "Leistungsstarke Optionen im Designer oder auf anderen Bildschirmen.",
+        "whereLabel": "Wo",
+        "featDocImport": "Ein Dokument mit KI importieren",
+        "featDocImportDesc": "Verwenden Sie im Designer die Anhang-Büroklammer, um ein Bild oder PDF in ein bearbeitbares Layout umzuwandeln.",
+        "featDocImportWhere": "Designer · Anhang-Büroklammer",
+        "featCondFormat": "Bedingte Formatierung für Tabellen",
+        "featCondFormatDesc": "Fügen Sie Datenbalken, Farbskalen und regelbasierte Zellenfarben hinzu.",
+        "featCondFormatWhere": "Designer · Tabelleneigenschaften",
+        "featLayoutGallery": "Galerie vorgefertigter Layouts",
+        "featLayoutGalleryDesc": "Wenden Sie ein ganzseitiges Layout mit einem Klick an und passen Sie es dann an.",
+        "featLayoutGalleryWhere": "Designer · Symbolleiste",
+        "featApi": "Bericht als API / öffentlicher Bericht",
+        "featApiDesc": "Veröffentlichen Sie eine Vorlage als Endpunkt und generieren Sie API-Schlüssel für externen Zugriff.",
+        "featApiWhere": "Vorlagen"
+      }
     },
     "wizard": {
       "title": "Bericht erstellen",
@@ -7866,7 +7902,7 @@
     },
     "signature": {
       "preparing": "Signatur wird vorbereitet…",
-      "clear":"[TODO] Clear",
+      "clear": "[TODO] Clear",
       "typedPlaceholder": "[TODO] Your name",
       "title": "[TODO] Sign report",
       "tabDraw": "[TODO] Draw",

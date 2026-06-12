@@ -1,12 +1,17 @@
 'use client';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { DataTable } from 'primereact/datatable';
+import { DataTable, type DataTableFilterMeta } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Tag } from 'primereact/tag';
 import { Button } from 'primereact/button';
 import { ProgressBar } from 'primereact/progressbar';
+import { InputText } from 'primereact/inputtext';
+import { Dropdown } from 'primereact/dropdown';
+import { FilterMatchMode } from 'primereact/api';
 import { useTranslations } from 'next-intl';
+import { ReportsTableShell } from '@/components/reports/ReportsTableShell';
 
 interface Broadcasting {
   id: string;
@@ -38,26 +43,68 @@ async function fetchBroadcasts(): Promise<Broadcasting[]> {
 
 export default function BroadcastingList() {
   const t = useTranslations('reports.broadcasting');
+  const tRoot = useTranslations('reports');
   const router = useRouter();
   const { data: broadcasts = [], isLoading } = useQuery({
     queryKey: ['report-broadcasts'],
     queryFn: fetchBroadcasts,
   });
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string | null>(null);
+  const [filters, setFilters] = useState<DataTableFilterMeta>({
+    global: { value: null, matchMode: FilterMatchMode.CONTAINS },
+  });
+  const STATUS_OPTIONS = ['pending', 'running', 'done', 'failed', 'paused', 'cancelled'].map((s) => ({
+    label: t(`status.${s}`),
+    value: s,
+  }));
+  const rows = statusFilter ? broadcasts.filter((b) => b.status === statusFilter) : broadcasts;
+  const header = (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      <InputText
+        value={search}
+        onChange={(e) => {
+          setSearch(e.target.value);
+          setFilters({ global: { value: e.target.value, matchMode: FilterMatchMode.CONTAINS } });
+        }}
+        placeholder={tRoot('searchPlaceholder')}
+        className="p-inputtext-sm"
+        style={{ width: 260 }}
+      />
+      <Dropdown
+        value={statusFilter}
+        options={STATUS_OPTIONS}
+        onChange={(e) => setStatusFilter(e.value ?? null)}
+        placeholder={t('columns.status')}
+        showClear
+        className="p-inputtext-sm"
+      />
+    </div>
+  );
 
   return (
+    <ReportsTableShell>
     <DataTable
-      value={broadcasts}
+      value={rows}
+      dataKey="id"
       loading={isLoading}
       emptyMessage={t('empty')}
       paginator
       rows={10}
+      size="small"
+      rowHover
+      removableSort
+      filters={filters}
+      globalFilterFields={['name', 'status']}
+      header={header}
       onRowClick={(e) => router.push(`/reports/broadcasting/${(e.data as Broadcasting).id}`)}
       rowClassName={() => 'cursor-pointer'}
     >
-      <Column field="name" header={t('columns.name')} />
+      <Column field="name" header={t('columns.name')} sortable />
       <Column
         field="status"
         header={t('columns.status')}
+        sortable
         body={(row: Broadcasting) => (
           <Tag
             value={t(`status.${row.status}`)}
@@ -74,7 +121,7 @@ export default function BroadcastingList() {
           return (
             <div className="space-y-1">
               <ProgressBar value={pct} showValue={false} style={{ height: '6px' }} />
-              <span className="text-xs text-gray-500">
+              <span className="text-xs text-[var(--color-muted)]">
                 {row.sentCount}/{row.totalCount}
                 {row.failedCount > 0 && ` (${row.failedCount} failed)`}
               </span>
@@ -85,6 +132,7 @@ export default function BroadcastingList() {
       <Column
         field="createdAt"
         header={t('columns.started')}
+        sortable
         body={(row: Broadcasting) =>
           row.startedAt ? new Date(row.startedAt).toLocaleString() : '—'
         }
@@ -100,5 +148,6 @@ export default function BroadcastingList() {
         )}
       />
     </DataTable>
+    </ReportsTableShell>
   );
 }

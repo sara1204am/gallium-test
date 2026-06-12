@@ -20,7 +20,7 @@ export async function VerifyResult({ data, rateLimited }: Props) {
   if (rateLimited) {
     return (
       <div className="flex flex-col items-center gap-4 py-16">
-        <i className="pi pi-exclamation-triangle text-4xl text-amber-500" />
+        <i className="pi pi-exclamation-triangle text-4xl text-[var(--color-warning)]" />
         <p className="text-lg font-semibold">{t('rateLimited')}</p>
       </div>
     );
@@ -29,18 +29,18 @@ export async function VerifyResult({ data, rateLimited }: Props) {
   if (!data) {
     return (
       <div className="flex flex-col items-center gap-4 py-16">
-        <i className="pi pi-times-circle text-4xl text-red-500" />
-        <p className="text-2xl font-bold text-red-600">{t('invalid')}</p>
+        <i className="pi pi-times-circle text-4xl text-[var(--color-danger)]" />
+        <p className="text-2xl font-bold text-[var(--color-danger)]">{t('invalid')}</p>
       </div>
     );
   }
 
   return (
     <div className="flex flex-col items-center gap-6 py-12 max-w-lg mx-auto">
-      <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center">
-        <i className="pi pi-shield text-4xl text-green-600" />
+      <div className="w-20 h-20 rounded-full bg-green-100 dark:bg-green-900/40 flex items-center justify-center">
+        <i className="pi pi-shield text-4xl text-[var(--color-success)]" />
       </div>
-      <p className="text-2xl font-bold text-green-700">{t('valid')}</p>
+      <p className="text-2xl font-bold text-[var(--color-success)]">{t('valid')}</p>
       <div className="w-full border border-[var(--color-border)] rounded-[var(--radius)] divide-y divide-[var(--color-border)]">
         <Row label={t('template')} value={data.templateName} />
         <Row label={t('generatedAt')} value={new Date(data.generatedAt).toLocaleString()} />

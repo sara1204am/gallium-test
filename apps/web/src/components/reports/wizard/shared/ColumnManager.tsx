@@ -79,7 +79,7 @@ function SortableColumnRow({
         alignItems: 'center',
         gap: 8,
         padding: '6px 8px',
-        background: isDragging ? 'var(--color-surface-secondary, #f9fafb)' : '#fff',
+        background: isDragging ? 'var(--color-surface-secondary, #f9fafb)' : 'var(--color-surface, #fff)',
         border: '1px solid var(--color-border, #e5e7eb)',
         borderRadius: 8,
         marginBottom: 4,
@@ -88,7 +88,7 @@ function SortableColumnRow({
       {/* Drag handle */}
       <span
         {...listeners}
-        style={{ cursor: 'grab', color: '#9ca3af', padding: '0 2px', flexShrink: 0, touchAction: 'none' }}
+        style={{ cursor: 'grab', color: 'var(--color-faint, #9ca3af)', padding: '0 2px', flexShrink: 0, touchAction: 'none' }}
         title={tc('dragToReorder')}
       >
         <i className="pi pi-bars" style={{ fontSize: 12 }} />
@@ -135,7 +135,7 @@ function SortableColumnRow({
         style={{
           flex: '0 0 90px',
           fontSize: 11,
-          color: '#9ca3af',
+          color: 'var(--color-faint, #9ca3af)',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
@@ -151,7 +151,7 @@ function SortableColumnRow({
         <button
           type="button"
           onClick={onEdit}
-          style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#6366f1', padding: '0 2px', flexShrink: 0 }}
+          style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-primary, #2563eb)', padding: '0 2px', flexShrink: 0 }}
           title={tc('editColumn')}
         >
           <i className="pi pi-pencil" style={{ fontSize: 11 }} />
@@ -163,7 +163,7 @@ function SortableColumnRow({
         <button
           type="button"
           onClick={onDelete}
-          style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#ef4444', padding: '0 2px', flexShrink: 0 }}
+          style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-danger, #dc2626)', padding: '0 2px', flexShrink: 0 }}
           title={tc('deleteColumn')}
         >
           <i className="pi pi-trash" style={{ fontSize: 11 }} />
@@ -172,7 +172,7 @@ function SortableColumnRow({
 
       {/* Calculated badge */}
       {col.isCalculated && (
-        <span style={{ fontSize: 10, background: '#dbeafe', color: '#1d4ed8', borderRadius: 4, padding: '1px 5px', flexShrink: 0 }}>
+        <span style={{ fontSize: 10, background: 'color-mix(in srgb, var(--color-primary) 14%, var(--color-surface, #fff))', color: 'var(--color-primary, #2563eb)', borderRadius: 4, padding: '1px 5px', flexShrink: 0 }}>
           ∑
         </span>
       )}
@@ -248,7 +248,7 @@ export function ColumnManager({ columns, onChange, sampleData, showDelete = fals
 
   if (columns.length === 0) {
     return (
-      <div className="text-center py-8 text-gray-400 text-sm italic border border-dashed border-gray-200 rounded-lg">
+      <div className="text-center py-8 text-[var(--color-faint)] text-sm italic border border-dashed border-[var(--color-border)] rounded-lg">
         {t('columnsEmpty')}
       </div>
     );
@@ -257,7 +257,7 @@ export function ColumnManager({ columns, onChange, sampleData, showDelete = fals
   return (
     <div>
       {/* Header row */}
-      <div style={{ display: 'flex', gap: 8, padding: '0 8px 6px', fontSize: 11, color: '#9ca3af', fontWeight: 600 }}>
+      <div style={{ display: 'flex', gap: 8, padding: '0 8px 6px', fontSize: 11, color: 'var(--color-faint, #9ca3af)', fontWeight: 600 }}>
         <span style={{ width: 16 }} />
         <span style={{ width: 16 }} />
         <span style={{ flex: '1 1 120px' }}>{tc('columnName')}</span>
@@ -285,7 +285,7 @@ export function ColumnManager({ columns, onChange, sampleData, showDelete = fals
 
       {/* Footer */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
-        <span style={{ fontSize: 11, color: '#9ca3af' }}>
+        <span style={{ fontSize: 11, color: 'var(--color-faint, #9ca3af)' }}>
           {tc('visibleCount', { visible: visibleCount, total: columns.length })}
         </span>
         <Button

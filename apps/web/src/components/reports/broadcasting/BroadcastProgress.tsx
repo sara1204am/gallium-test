@@ -81,15 +81,15 @@ export default function BroadcastProgress({
       <div className="space-y-1">
         <div className="flex items-center justify-between text-sm">
           <span>{t('title')}</span>
-          <span className="text-gray-500">
+          <span className="text-[var(--color-muted)]">
             {progress.sentCount + progress.failedCount} / {progress.totalCount}
           </span>
         </div>
         <ProgressBar value={percent} showValue={false} style={{ height: '8px' }} />
-        <div className="flex gap-4 text-xs text-gray-500">
-          <span className="text-green-600">{t('sent', { count: progress.sentCount })}</span>
+        <div className="flex gap-4 text-xs text-[var(--color-muted)]">
+          <span className="text-[var(--color-success)]">{t('sent', { count: progress.sentCount })}</span>
           {progress.failedCount > 0 && (
-            <span className="text-red-600">{t('failed', { count: progress.failedCount })}</span>
+            <span className="text-[var(--color-danger)]">{t('failed', { count: progress.failedCount })}</span>
           )}
         </div>
       </div>
@@ -122,7 +122,7 @@ export default function BroadcastProgress({
       {recipients.length > 0 && (
         <table className="w-full text-xs">
           <thead>
-            <tr className="border-b text-left text-gray-500">
+            <tr className="border-b text-left text-[var(--color-muted)]">
               <th className="py-1 pr-3">{t('columns.name')}</th>
               <th className="py-1 pr-3">{t('columns.email')}</th>
               <th className="py-1 pr-3">{t('columns.status')}</th>
@@ -133,17 +133,17 @@ export default function BroadcastProgress({
             {recipients.map((r) => (
               <tr key={r.id} className="border-b">
                 <td className="py-1 pr-3">{r.name}</td>
-                <td className="py-1 pr-3 text-gray-500">{r.email ?? '—'}</td>
+                <td className="py-1 pr-3 text-[var(--color-muted)]">{r.email ?? '—'}</td>
                 <td className="py-1 pr-3">
                   <span className={
-                    r.status === 'sent' ? 'text-green-600' :
-                    r.status === 'failed' ? 'text-red-600' :
-                    'text-gray-400'
+                    r.status === 'sent' ? 'text-[var(--color-success)]' :
+                    r.status === 'failed' ? 'text-[var(--color-danger)]' :
+                    'text-[var(--color-faint)]'
                   }>
                     {r.status}
                   </span>
                 </td>
-                <td className="py-1 text-gray-400">
+                <td className="py-1 text-[var(--color-faint)]">
                   {r.processedAt ? new Date(r.processedAt).toLocaleTimeString() : '—'}
                 </td>
               </tr>

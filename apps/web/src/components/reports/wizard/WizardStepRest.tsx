@@ -116,7 +116,7 @@ function KeyValEditor({
                 border: 'none',
                 background: 'none',
                 cursor: 'pointer',
-                color: '#ef4444',
+                color: 'var(--color-danger, #dc2626)',
                 padding: '0 4px',
                 opacity: rows.length === 1 && !r.key && !r.value ? 0.3 : 1,
               }}
@@ -258,10 +258,10 @@ export function WizardStepRest({ data, onUpdate }: Props) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">{t('title')}</h2>
-        <p className="text-sm text-gray-500 mt-1">
+        <h2 className="text-lg font-semibold text-[var(--color-fg)]">{t('title')}</h2>
+        <p className="text-sm text-[var(--color-muted)] mt-1">
           {t('subtitle')}{' '}
-          <code className="text-xs bg-gray-100 px-1 py-0.5 rounded text-primary">
+          <code className="text-xs bg-[var(--color-surface-raised)] px-1 py-0.5 rounded text-primary">
             {`{{params.mi_parametro}}`}
           </code>
         </p>
@@ -269,7 +269,7 @@ export function WizardStepRest({ data, onUpdate }: Props) {
 
       {/* URL & Method row */}
       <div className="flex flex-col gap-2">
-        <label className="text-sm font-medium text-gray-700">{t('endpointUrl')}</label>
+        <label className="text-sm font-medium text-[var(--color-fg)]">{t('endpointUrl')}</label>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <Dropdown
             value={method}
@@ -310,8 +310,8 @@ export function WizardStepRest({ data, onUpdate }: Props) {
 
       {/* POST Body Textarea */}
       {method === 'POST' && (
-        <div className="flex flex-col gap-1.5 p-3 bg-gray-50 border border-gray-200 rounded-md">
-          <label className="text-xs font-semibold text-gray-700">{t('requestBody')}</label>
+        <div className="flex flex-col gap-1.5 p-3 bg-[var(--color-surface-2)] border border-[var(--color-border)] rounded-md">
+          <label className="text-xs font-semibold text-[var(--color-fg)]">{t('requestBody')}</label>
           <textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}
@@ -319,23 +319,23 @@ export function WizardStepRest({ data, onUpdate }: Props) {
             rows={5}
             placeholder={t('bodyPlaceholder')}
             spellCheck={false}
-            className="w-full rounded border border-gray-300 p-2 font-mono text-xs focus:border-primary focus:outline-none"
+            className="w-full rounded border border-[var(--color-border)] p-2 font-mono text-xs focus:border-primary focus:outline-none"
           />
         </div>
       )}
 
       {/* Collapsible Headers Section */}
-      <div className="border border-gray-200 rounded-md overflow-hidden">
+      <div className="border border-[var(--color-border)] rounded-md overflow-hidden">
         <button
           type="button"
           onClick={() => setHeadersExpanded(!headersExpanded)}
-          className="w-full flex justify-between items-center px-3 py-2 bg-gray-50 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors"
+          className="w-full flex justify-between items-center px-3 py-2 bg-[var(--color-surface-2)] text-xs font-semibold text-[var(--color-fg)] hover:bg-[var(--color-surface-raised)] transition-colors"
         >
           <span>{t('optionalHeaders', { count: headersList.filter((h) => h.key.trim()).length })}</span>
           <i className={`pi pi-chevron-${headersExpanded ? 'up' : 'down'}`} style={{ fontSize: 10 }} />
         </button>
         {headersExpanded && (
-          <div className="p-3 border-t border-gray-200 bg-white">
+          <div className="p-3 border-t border-[var(--color-border)] bg-[var(--color-surface)]">
             <KeyValEditor
               list={headersList}
               onChange={(newList) => {
@@ -351,21 +351,21 @@ export function WizardStepRest({ data, onUpdate }: Props) {
       </div>
 
       {/* Collapsible Testing Parameters Section */}
-      <div className="border border-gray-200 rounded-md overflow-hidden">
+      <div className="border border-[var(--color-border)] rounded-md overflow-hidden">
         <button
           type="button"
           onClick={() => setParamsExpanded(!paramsExpanded)}
-          className="w-full flex justify-between items-center px-3 py-2 bg-gray-50 text-xs font-semibold text-gray-700 hover:bg-gray-100 transition-colors"
+          className="w-full flex justify-between items-center px-3 py-2 bg-[var(--color-surface-2)] text-xs font-semibold text-[var(--color-fg)] hover:bg-[var(--color-surface-raised)] transition-colors"
         >
           <span>{t('testParams', { count: paramsList.filter((p) => p.key.trim()).length })}</span>
           <i className={`pi pi-chevron-${paramsExpanded ? 'up' : 'down'}`} style={{ fontSize: 10 }} />
         </button>
         {paramsExpanded && (
-          <div className="p-3 border-t border-gray-200 bg-white">
-            <p className="text-[11px] text-gray-400 mb-2">
+          <div className="p-3 border-t border-[var(--color-border)] bg-[var(--color-surface)]">
+            <p className="text-[11px] text-[var(--color-faint)] mb-2">
               {t.rich('paramsHint', {
                 code: () => (
-                  <code className="text-[10px] bg-gray-50 px-1 py-0.2 rounded font-mono">{`{{params.mi_variable}}`}</code>
+                  <code className="text-[10px] bg-[var(--color-surface-2)] px-1 py-0.2 rounded font-mono">{`{{params.mi_variable}}`}</code>
                 ),
               })}
             </p>
@@ -392,7 +392,7 @@ export function WizardStepRest({ data, onUpdate }: Props) {
           onClick={() => void handleTestConnection()}
         />
         {preview && !preview.error && (
-          <span style={{ fontSize: 12, color: '#16a34a', display: 'flex', alignItems: 'center', gap: 4 }}>
+          <span style={{ fontSize: 12, color: 'var(--color-success, #16a34a)', display: 'flex', alignItems: 'center', gap: 4 }}>
             <i className="pi pi-check-circle" />
             {t('recordsFound', { count: preview.totalRows })}
           </span>
@@ -401,7 +401,7 @@ export function WizardStepRest({ data, onUpdate }: Props) {
 
       {/* Error display */}
       {preview?.error && (
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: '#dc2626', padding: '8px 12px', background: '#fef2f2', borderRadius: 6 }}>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: 'var(--color-danger, #dc2626)', padding: '8px 12px', background: 'color-mix(in srgb, var(--color-danger) 14%, var(--color-surface, #fff))', borderRadius: 6 }}>
           <i className="pi pi-times-circle" />
           <span>
             {preview.statusCode ? t('httpStatusPrefix', { status: preview.statusCode }) : ''}
@@ -413,13 +413,13 @@ export function WizardStepRest({ data, onUpdate }: Props) {
       {/* Preview results */}
       {preview && !preview.error && preview.rows.length > 0 && (
         <div>
-          <p className="text-sm font-medium text-gray-600 mb-2">{t('previewLabel')}</p>
+          <p className="text-sm font-medium text-[var(--color-muted)] mb-2">{t('previewLabel')}</p>
           <DataPreview columns={previewCols} rows={preview.rows} maxRows={10} totalRows={preview.totalRows} />
         </div>
       )}
 
       {preview && !preview.error && preview.rows.length === 0 && (
-        <div style={{ textAlign: 'center', padding: '16px 0', fontSize: 13, color: '#9ca3af', fontStyle: 'italic' }}>
+        <div style={{ textAlign: 'center', padding: '16px 0', fontSize: 13, color: 'var(--color-faint, #9ca3af)', fontStyle: 'italic' }}>
           {t('emptyList')}
         </div>
       )}

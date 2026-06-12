@@ -18,7 +18,7 @@ function PreviewRows({ rows }: { rows: unknown[] }) {
   return (
     <div className="overflow-x-auto">
       <table className="text-xs border-collapse">
-        <thead><tr>{cols.map((c) => <th key={c} className="border px-2 py-1 text-left text-gray-500">{c}</th>)}</tr></thead>
+        <thead><tr>{cols.map((c) => <th key={c} className="border px-2 py-1 text-left text-[var(--color-muted)]">{c}</th>)}</tr></thead>
         <tbody>
           {sample.map((row, i) => (
             <tr key={String(row.id ?? i)}>{cols.map((c) => <td key={c} className="border px-2 py-1">{String(row[c] ?? '')}</td>)}</tr>
@@ -106,32 +106,32 @@ export function BroadcastParamsStep({
         <div className="space-y-3">
           {shared.map((p) => (
             <div key={p.name} className="flex flex-col gap-1">
-              <label className="text-xs text-gray-500">
-                {p.label ?? p.name}{p.required && <span className="text-red-500"> *</span>}
+              <label className="text-xs text-[var(--color-muted)]">
+                {p.label ?? p.name}{p.required && <span className="text-[var(--color-danger)]"> *</span>}
               </label>
               <ParamControl param={p} value={values[p.name] ?? ''} onChange={(v) => onChange(p.name, v)} />
             </div>
           ))}
         </div>
       ) : (
-        <p className="text-xs text-gray-400">{t('noSharedParams')}</p>
+        <p className="text-xs text-[var(--color-faint)]">{t('noSharedParams')}</p>
       )}
 
-      {bindingParamName && <p className="text-xs text-gray-400">{t('perRecipientNote')}</p>}
+      {bindingParamName && <p className="text-xs text-[var(--color-faint)]">{t('perRecipientNote')}</p>}
 
-      <div className="rounded-md border border-gray-200 p-3 text-sm">
-        {status === 'no-sample' && <p className="text-gray-400">{t('previewNoSample')}</p>}
-        {status === 'incomplete' && <p className="text-gray-400">{t('previewIncomplete')}</p>}
-        {status === 'testing' && <p className="text-gray-500"><i className="pi pi-spin pi-spinner mr-2" />{t('previewRunning')}</p>}
+      <div className="rounded-md border border-[var(--color-border)] p-3 text-sm">
+        {status === 'no-sample' && <p className="text-[var(--color-faint)]">{t('previewNoSample')}</p>}
+        {status === 'incomplete' && <p className="text-[var(--color-faint)]">{t('previewIncomplete')}</p>}
+        {status === 'testing' && <p className="text-[var(--color-muted)]"><i className="pi pi-spin pi-spinner mr-2" />{t('previewRunning')}</p>}
         {status === 'ok' && (
           <div className="space-y-2">
-            <p className="text-green-600"><i className="pi pi-check-circle mr-1" />{t('previewOk')}</p>
+            <p className="text-[var(--color-success)]"><i className="pi pi-check-circle mr-1" />{t('previewOk')}</p>
             <PreviewRows rows={rows} />
             <Button label={t('previewRetry')} text size="small" onClick={() => void runTest()} />
           </div>
         )}
-        {status === 'empty' && <p className="text-amber-600">{t('previewEmpty')}</p>}
-        {status === 'error' && <p className="text-red-600">{t('previewError')}</p>}
+        {status === 'empty' && <p className="text-[var(--color-warning)]">{t('previewEmpty')}</p>}
+        {status === 'error' && <p className="text-[var(--color-danger)]">{t('previewError')}</p>}
       </div>
     </div>
   );

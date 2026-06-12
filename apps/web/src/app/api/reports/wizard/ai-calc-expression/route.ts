@@ -44,6 +44,7 @@ export const POST = withAuth(async ({ req, claims }) => {
       user,
       json: true,
       maxTokens: 500,
+      log: { userId: claims.sub, officeId: claims.officeIds?.[0] },
     });
 
     // Strip markdown code fences that some models add despite the system prompt

@@ -52,9 +52,13 @@ export default async function TemplatesPage() {
   const canReview = await enforceForUser(prisma, claims.sub, claims.roles, 'report:publish', 'write');
 
   const templates = await prisma.reportTemplate.findMany({
-    // D2: own templates (any status) + everyone's published/deprecated ones
-    // (so generation still works). Other users' drafts/in_review stay hidden.
-    where: { softDelete: false, OR: [{ ownerId: claims.sub }, { isPublished: true }] },
+    // Brief §15.1/§15.2 model: Templates is the user's OWN library — their
+    // templates (any status) plus imported copies (which become theirs via
+    // ownerId). Discovery of others' published templates lives in the
+    // Marketplace; to use one you import it first. Generation of others'
+    // published templates still works via /api/reports/generate (which allows
+    // isPublished), so nothing breaks by scoping this list to the owner.
+    where: { softDelete: false, ownerId: claims.sub },
     orderBy: { createdAt: 'desc' },
     select: {
       id: true,
@@ -103,8 +107,8 @@ export default async function TemplatesPage() {
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  page: { maxWidth: 1200, margin: '0 auto', padding: '24px 24px 64px' },
-  header: { paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 24 },
+  page: { padding: '24px 20px 48px' },
+  header: { paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 16 },
   crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13 },
   titleRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   title: { margin: 0, fontSize: 22, fontWeight: 600 },

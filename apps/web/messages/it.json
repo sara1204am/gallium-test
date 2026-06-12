@@ -6279,6 +6279,7 @@
     }
   },
   "reports": {
+    "searchPlaceholder": "Cerca…",
     "generate": {
       "title": "Genera report",
       "run": "Genera",
@@ -6293,6 +6294,7 @@
       "subtitle": "Genera, pianifica e distribuisci report.",
       "createReport": "Crea report",
       "createReportDesc": "Inizia da zero con una procedura guidata — non sono richieste competenze tecniche.",
+      "newBadge": "Nuovo",
       "templates": "Modelli",
       "templatesDesc": "Progetta e pubblica modelli di report.",
       "subscriptions": "Abbonamenti",
@@ -6305,7 +6307,41 @@
       "marketplaceDesc": "Esplora i modelli di report condivisi.",
       "adminSection": "Amministrazione",
       "settings": "Impostazioni",
-      "settingsDesc": "Impostazioni di firma, generazione e conservazione."
+      "settingsDesc": "Impostazioni di firma, generazione e conservazione.",
+      "help": {
+        "button": "Guida",
+        "aria": "Aiuto e guida ai report",
+        "title": "Guida ai report",
+        "subtitle": "Come creare report e funzionalità che potresti non aver notato.",
+        "createTitle": "Come si costruisce un report",
+        "flowSource": "Origine dati",
+        "flowColumns": "Colonne",
+        "flowDesign": "Design",
+        "flowDistribute": "Distribuzione",
+        "openWizard": "Apri la procedura guidata",
+        "dsTitle": "Tipi di origine dati",
+        "dsSubtitle": "Ogni report è alimentato da un'origine. Scegli in base a dove si trovano i tuoi dati:",
+        "distTitle": "Distribuzione: abbonamenti e diffusione",
+        "subsName": "Abbonamenti programmati",
+        "subsDesc": "Programma la generazione e l'invio ricorrenti con un'espressione cron — oppure descrivi la pianificazione in linguaggio naturale e lascia che l'IA la costruisca.",
+        "bcastName": "Diffusione di massa",
+        "bcastDesc": "Genera un report personalizzato per destinatario e invialo in blocco a molte persone su più canali, con tracciamento delle consegne per destinatario.",
+        "hiddenTitle": "Funzionalità che potresti non aver notato",
+        "hiddenSubtitle": "Opzioni potenti che si trovano nel designer o in altre schermate.",
+        "whereLabel": "Dove",
+        "featDocImport": "Importa un documento con l'IA",
+        "featDocImportDesc": "Nel designer, usa la graffetta di allegato per trasformare un'immagine o un PDF in un layout modificabile.",
+        "featDocImportWhere": "Designer · graffetta di allegato",
+        "featCondFormat": "Formattazione condizionale per le tabelle",
+        "featCondFormatDesc": "Aggiungi barre dei dati, scale di colori e colori delle celle basati su regole.",
+        "featCondFormatWhere": "Designer · Proprietà tabella",
+        "featLayoutGallery": "Galleria di layout predefiniti",
+        "featLayoutGalleryDesc": "Applica un layout a pagina intera con un clic e modificalo da lì.",
+        "featLayoutGalleryWhere": "Designer · barra degli strumenti",
+        "featApi": "Report come API / report pubblico",
+        "featApiDesc": "Pubblica un modello come endpoint e genera chiavi API per l'accesso esterno.",
+        "featApiWhere": "Modelli"
+      }
     },
     "wizard": {
       "title": "Crea report",
@@ -7866,7 +7902,7 @@
     },
     "signature": {
       "preparing": "Preparazione della firma…",
-      "clear":"[TODO] Clear",
+      "clear": "[TODO] Clear",
       "typedPlaceholder": "[TODO] Your name",
       "title": "[TODO] Sign report",
       "tabDraw": "[TODO] Draw",

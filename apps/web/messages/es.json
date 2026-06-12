@@ -7986,6 +7986,7 @@
     }
   },
   "reports": {
+    "searchPlaceholder": "Buscar…",
     "generate": {
       "title": "Generar reporte",
       "run": "Generar",
@@ -8000,6 +8001,7 @@
       "subtitle": "Generá, programá y distribuí reportes.",
       "createReport": "Crear reporte",
       "createReportDesc": "Empezá desde cero con un asistente guiado, sin conocimientos técnicos.",
+      "newBadge": "Nuevo",
       "templates": "Plantillas",
       "templatesDesc": "Diseñá y publicá plantillas de reportes.",
       "subscriptions": "Suscripciones",
@@ -8012,7 +8014,41 @@
       "marketplaceDesc": "Explorá plantillas de reportes compartidas.",
       "adminSection": "Administración",
       "settings": "Configuración",
-      "settingsDesc": "Ajustes de firma, generación y retención."
+      "settingsDesc": "Ajustes de firma, generación y retención.",
+      "help": {
+        "button": "Guía",
+        "aria": "Ayuda y guía de reportes",
+        "title": "Guía de reportes",
+        "subtitle": "Cómo crear reportes y funciones que quizás no viste.",
+        "createTitle": "Cómo se arma un reporte",
+        "flowSource": "Fuente de datos",
+        "flowColumns": "Columnas",
+        "flowDesign": "Diseño",
+        "flowDistribute": "Distribución",
+        "openWizard": "Abrir el asistente",
+        "dsTitle": "Tipos de fuente de datos",
+        "dsSubtitle": "Cada reporte se alimenta de una fuente. Elegí según de dónde vienen tus datos:",
+        "distTitle": "Distribución: suscripciones y difusión",
+        "subsName": "Suscripciones programadas",
+        "subsDesc": "Programá la generación y el envío recurrente con una expresión cron — o describí el horario en lenguaje natural y la IA lo arma por vos.",
+        "bcastName": "Difusión masiva",
+        "bcastDesc": "Generá un reporte personalizado por destinatario y envialo en lote a muchas personas por varios canales, con seguimiento de entrega por destinatario.",
+        "hiddenTitle": "Funciones que quizás no viste",
+        "hiddenSubtitle": "Opciones potentes que viven dentro del diseñador u otras pantallas.",
+        "whereLabel": "Dónde",
+        "featDocImport": "Importar un documento con IA",
+        "featDocImportDesc": "En el diseñador, usá el clip de adjuntar para convertir una imagen o PDF en un diseño editable.",
+        "featDocImportWhere": "Diseñador · clip de adjuntar",
+        "featCondFormat": "Formato condicional en tablas",
+        "featCondFormatDesc": "Agregá barras de datos, escalas de color y colores de celda por reglas.",
+        "featCondFormatWhere": "Diseñador · Propiedades de tabla",
+        "featLayoutGallery": "Galería de diseños prearmados",
+        "featLayoutGalleryDesc": "Aplicá un diseño de página completa en un clic y ajustá desde ahí.",
+        "featLayoutGalleryWhere": "Diseñador · barra de herramientas",
+        "featApi": "Reporte como API / reporte público",
+        "featApiDesc": "Publicá una plantilla como endpoint y generá API keys para acceso externo.",
+        "featApiWhere": "Plantillas"
+      }
     },
     "wizard": {
       "title": "Crear reporte",

@@ -1,6 +1,7 @@
 import { prisma } from '@/server/prisma';
 import { NotFoundError, ForbiddenError, ConflictError } from '@/server/http/errors';
 import { enforceForUser } from '@/server/auth/acl';
+import { nextIntegerVersion } from '@/server/reports/publish-template';
 
 export interface ReportMarketplaceFilters {
   category?: string;
@@ -247,16 +248,20 @@ export async function approveTemplate(id: string, auth: MarketplaceAuth) {
   await requirePublish(auth);
   const tpl = await loadForTransition(id);
   if (tpl.lifecycleStatus !== 'in_review') throw new ConflictError('invalid_transition');
+  // Integer versioning, consistent with publish-template.ts: next = max(existing)+1,
+  // and ReportTemplate.version is kept in sync with the new published snapshot.
+  const existing = await prisma.reportTemplateVersion.findMany({ where: { templateId: id }, select: { version: true } });
+  const version = nextIntegerVersion(existing.map((v) => v.version));
   await prisma.$transaction([
     prisma.reportTemplate.update({
       where: { id },
-      data: { lifecycleStatus: 'published', isPublished: true, updatedAt: Date.now() / 1000 },
+      data: { lifecycleStatus: 'published', isPublished: true, version, updatedAt: Date.now() / 1000 },
     }),
     prisma.reportTemplateVersion.create({
       data: {
         id: crypto.randomUUID(),
         templateId: id,
-        version: tpl.version,
+        version,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         canvasJson: tpl.canvasJson as any,
         changelog: 'Approved & published from review',
@@ -354,6 +359,11 @@ export async function syncImportedTemplate(id: string, auth: MarketplaceAuth) {
   });
   if (!source) throw new NotFoundError('source_not_found');
 
+  // Integer versioning: the synced snapshot takes the next version for this copy
+  // and ReportTemplate.version is kept in sync.
+  const existing = await prisma.reportTemplateVersion.findMany({ where: { templateId: id }, select: { version: true } });
+  const version = nextIntegerVersion(existing.map((v) => v.version));
+
   await prisma.$transaction([
     prisma.reportTemplate.update({
       where: { id },
@@ -366,6 +376,7 @@ export async function syncImportedTemplate(id: string, auth: MarketplaceAuth) {
         parameters: source.parameters as any,
         sourceVersion: source.version,
         sourceUpdatedAt: source.updatedAt,
+        version,
         updatedAt: Date.now() / 1000,
       },
     }),
@@ -373,7 +384,7 @@ export async function syncImportedTemplate(id: string, auth: MarketplaceAuth) {
       data: {
         id: crypto.randomUUID(),
         templateId: id,
-        version: copy.version,
+        version,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         canvasJson: source.canvasJson as any,
         changelog: 'Synced from marketplace source',

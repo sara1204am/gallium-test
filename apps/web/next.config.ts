@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 import withSerwist from '@serwist/next';
 import { withSentryConfig } from '@sentry/nextjs';
@@ -7,7 +8,10 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  output: 'standalone',
+  // DEPLOY mode (BUILD-MODES.md): pin the workspace root for output file tracing
+  // and allow opting out of standalone on Windows (symlink EPERM) via env flag.
+  outputFileTracingRoot: path.join(process.cwd(), '..', '..'),
+  output: process.env.NEXT_DISABLE_STANDALONE === '1' ? undefined : 'standalone',
   // Moved out of `experimental.typedRoutes` per Next 15.4 deprecation notice.
   typedRoutes: true,
   // jsdom (pulled in by isomorphic-dompurify on the server) reads CSS via

@@ -41,6 +41,7 @@ export const POST = withAuth(async ({ req, claims }) => {
       user,
       json: true,
       maxTokens: 1000,
+      log: { userId: claims.sub, officeId: claims.officeIds?.[0] },
     });
 
     const parsedJson = JSON.parse(text);

@@ -69,7 +69,7 @@ export default function DatasourceManager({ datasources, onChange }: Props) {
         {datasources.map((ds) => (
           <li
             key={ds.id}
-            className="flex items-center justify-between rounded border border-gray-200 px-3 py-2 text-sm"
+            className="flex items-center justify-between rounded border border-[var(--color-border)] px-3 py-2 text-sm"
           >
             <div>
               <span className="font-medium">{ds.queryKey ?? ds.url ?? t('staticFallback')}</span>
@@ -79,14 +79,14 @@ export default function DatasourceManager({ datasources, onChange }: Props) {
               <button
                 type="button"
                 onClick={() => setEditing(ds)}
-                className="text-xs text-blue-600 hover:underline"
+                className="text-xs text-[var(--color-primary)] hover:underline"
               >
                 {t('edit')}
               </button>
               <button
                 type="button"
                 onClick={() => handleDelete(ds.id)}
-                className="text-xs text-red-600 hover:underline"
+                className="text-xs text-[var(--color-danger)] hover:underline"
               >
                 {t('remove')}
               </button>

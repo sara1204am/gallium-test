@@ -25,9 +25,13 @@ const createSchema = z.object({
   name: z.string().min(1).max(120).default('Nueva plantilla'),
 });
 
-export const GET = withAuth(async () => {
+export const GET = withAuth(async ({ claims }) => {
+  // Picker used by the subscription/broadcast wizards. Brief §15.2 model:
+  // you schedule/broadcast templates you OWN (your own + imported copies).
+  // Others' published templates are discovered/imported via the Marketplace,
+  // not consumed directly here.
   const templates = await prisma.reportTemplate.findMany({
-    where: { isPublished: true, softDelete: false },
+    where: { ownerId: claims.sub, softDelete: false },
     select: { id: true, name: true, slug: true, category: true },
     orderBy: { name: 'asc' },
   });
@@ -44,7 +48,7 @@ export const POST = withAuth(async ({ req, claims }) => {
       slug: `template-${newId}`,
       category: 'general',
       tags: [],
-      version: '1.0',
+      version: '1',
       engine: 'auto',
       canvasJson: DEFAULT_CANVAS as unknown as Parameters<typeof prisma.reportTemplate.create>[0]['data']['canvasJson'],
       datasources: [],

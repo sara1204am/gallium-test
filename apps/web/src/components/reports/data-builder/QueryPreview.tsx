@@ -48,7 +48,7 @@ export default function QueryPreview({ datasource, paramDefs }: Props) {
         <div className="grid grid-cols-2 gap-2">
           {paramDefs.map((p) => (
             <div key={p.name}>
-              <label className="mb-1 block text-xs font-medium text-gray-600">
+              <label className="mb-1 block text-xs font-medium text-[var(--color-muted)]">
                 {p.label ?? p.name}
               </label>
               <input
@@ -58,7 +58,7 @@ export default function QueryPreview({ datasource, paramDefs }: Props) {
                   setTestParams((prev) => ({ ...prev, [p.name]: e.target.value }))
                 }
                 placeholder={t('testValue')}
-                className="w-full rounded border border-gray-300 px-2 py-1 text-xs"
+                className="w-full rounded border border-[var(--color-border)] px-2 py-1 text-xs"
               />
             </div>
           ))}
@@ -74,14 +74,14 @@ export default function QueryPreview({ datasource, paramDefs }: Props) {
         {loading ? t('running') : t('runPreview')}
       </button>
 
-      {error && <p className="text-xs text-red-600">{t('errorPrefix', { error })}</p>}
+      {error && <p className="text-xs text-[var(--color-danger)]">{t('errorPrefix', { error })}</p>}
 
       {result !== null && (
-        <div className="overflow-auto rounded border border-gray-200 bg-gray-50 p-2">
-          <p className="mb-1 text-xs text-gray-500">{t('rowCount', { count: result.length })}</p>
+        <div className="overflow-auto rounded border border-[var(--color-border)] bg-[var(--color-surface-2)] p-2">
+          <p className="mb-1 text-xs text-[var(--color-muted)]">{t('rowCount', { count: result.length })}</p>
           <pre className="text-xs">{JSON.stringify(result.slice(0, 10), null, 2)}</pre>
           {result.length > 10 && (
-            <p className="mt-1 text-xs text-gray-400">{t('moreRows', { count: result.length - 10 })}</p>
+            <p className="mt-1 text-xs text-[var(--color-faint)]">{t('moreRows', { count: result.length - 10 })}</p>
           )}
         </div>
       )}

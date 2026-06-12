@@ -167,7 +167,7 @@ export default function SubscriptionWizard() {
           return (
             <div key={item.label} className="flex-1 flex flex-col items-center relative group">
               {index < stepItems.length - 1 && (
-                <div className="absolute left-[50%] top-4 w-full h-[2px] bg-gray-200 z-0" />
+                <div className="absolute left-[50%] top-4 w-full h-[2px] bg-[var(--color-muted-bg)] z-0" />
               )}
               {index < stepItems.length - 1 && (
                 <div
@@ -182,15 +182,15 @@ export default function SubscriptionWizard() {
                     ? 'bg-[var(--color-primary,#2563eb)] text-[var(--color-primary-fg,#ffffff)] shadow-[0_0_0_4px_rgba(37,99,235,0.15)] scale-110'
                     : isCompleted
                       ? 'bg-[var(--color-primary,#2563eb)] text-[var(--color-primary-fg,#ffffff)]'
-                      : 'bg-white text-gray-400 border-2 border-gray-200'
+                      : 'bg-[var(--color-surface)] text-[var(--color-faint)] border-2 border-[var(--color-border)]'
                 }`}
               >
                 {isCompleted ? <span className="pi pi-check text-xs font-bold" /> : (index + 1)}
               </div>
               <span className={`mt-3 text-sm font-bold text-center transition-colors duration-300 ${
                 isCurrent ? 'text-[var(--color-primary,#2563eb)]' :
-                isCompleted ? 'text-gray-700 font-medium text-xs' :
-                'text-gray-400 font-medium text-xs'
+                isCompleted ? 'text-[var(--color-fg)] font-medium text-xs' :
+                'text-[var(--color-faint)] font-medium text-xs'
               }`}>
                 {item.label}
               </span>
@@ -224,7 +224,7 @@ export default function SubscriptionWizard() {
         <div className="space-y-3">
           <p className="text-sm font-medium">{t('paramsLabel')}</p>
           {detailLoading ? (
-            <p className="text-sm text-gray-500"><i className="pi pi-spin pi-spinner mr-2" />{t('loading')}</p>
+            <p className="text-sm text-[var(--color-muted)]"><i className="pi pi-spin pi-spinner mr-2" />{t('loading')}</p>
           ) : (
             <ParamsStep
               datasource={datasource}
@@ -282,7 +282,7 @@ export default function SubscriptionWizard() {
       {step === 4 && (
         <div className="space-y-4">
           <div className="flex flex-col gap-1">
-            <label className="text-sm font-medium">{t('nameLabel')} <span className="text-red-500">*</span></label>
+            <label className="text-sm font-medium">{t('nameLabel')} <span className="text-[var(--color-danger)]">*</span></label>
             <InputText
               value={name}
               onChange={(e) => setName(e.target.value.slice(0, NAME_MAX))}
@@ -290,15 +290,15 @@ export default function SubscriptionWizard() {
               className="w-full"
               maxLength={NAME_MAX}
             />
-            <span className="text-xs text-gray-400 self-end">{name.length}/{NAME_MAX}</span>
+            <span className="text-xs text-[var(--color-faint)] self-end">{name.length}/{NAME_MAX}</span>
           </div>
-          <div className="rounded-lg border border-gray-200 p-4 text-sm space-y-1">
+          <div className="rounded-lg border border-[var(--color-border)] p-4 text-sm space-y-1">
             <p><span className="font-medium">{t('summaryTemplate')}:</span> {templates.find((tpl) => tpl.id === templateId)?.name ?? templateId}</p>
             <p><span className="font-medium">{t('summaryCron')}:</span> <span className="font-mono">{cronExpr}</span> ({timezone})</p>
             <p><span className="font-medium">{t('summaryDelivery')}:</span> {deliveryChannel}</p>
           </div>
           {createMutation.isError && (
-            <p className="text-sm text-red-600">
+            <p className="text-sm text-[var(--color-danger)]">
               {createMutation.error instanceof Error ? createMutation.error.message : t('createError')}
             </p>
           )}

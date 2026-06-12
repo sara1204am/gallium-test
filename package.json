@@ -55,7 +55,8 @@
   "pnpm": {
     "comment-ioredis": "Pin ioredis to a single version; the lockfile otherwise resolves both 5.10.1 and 5.11.0, which makes bullmq's Queue.add() name generic fail typecheck repo-wide on a fresh install.",
     "overrides": {
-      "ioredis": "5.10.1"
+      "ioredis": "5.10.1",
+      "@playwright/test": "1.60.0"
     }
   }
 }

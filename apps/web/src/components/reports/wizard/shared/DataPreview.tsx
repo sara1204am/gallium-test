@@ -43,7 +43,7 @@ export function DataPreview({ columns, rows, loading = false, maxRows = 10, tota
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 0', gap: 8, color: '#6b7280' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 0', gap: 8, color: 'var(--color-muted, #6b7280)' }}>
         <i className="pi pi-spin pi-spinner" style={{ fontSize: 18 }} />
         <span style={{ fontSize: 13 }}>Cargando datos…</span>
       </div>
@@ -52,7 +52,7 @@ export function DataPreview({ columns, rows, loading = false, maxRows = 10, tota
 
   if (rows.length === 0) {
     return (
-      <div style={{ textAlign: 'center', padding: '24px 0', color: '#9ca3af', fontSize: 13, fontStyle: 'italic', border: '1px dashed #e5e7eb', borderRadius: 8 }}>
+      <div style={{ textAlign: 'center', padding: '24px 0', color: 'var(--color-faint, #9ca3af)', fontSize: 13, fontStyle: 'italic', border: '1px dashed var(--color-border, #e5e7eb)', borderRadius: 8 }}>
         Sin datos para mostrar
       </div>
     );
@@ -64,21 +64,21 @@ export function DataPreview({ columns, rows, loading = false, maxRows = 10, tota
     <div>
       {/* Badge */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <span style={{ fontSize: 12, color: '#6b7280' }}>
+        <span style={{ fontSize: 12, color: 'var(--color-muted, #6b7280)' }}>
           Mostrando <strong>{displayRows.length}</strong> de <strong>{total}</strong> filas
         </span>
         {visibleCols.length !== columns.length && (
-          <span style={{ fontSize: 11, color: '#9ca3af' }}>
+          <span style={{ fontSize: 11, color: 'var(--color-faint, #9ca3af)' }}>
             {columns.length - visibleCols.length} columna(s) ocultas
           </span>
         )}
       </div>
 
       {/* Table */}
-      <div style={{ overflowX: 'auto', border: '1px solid #e5e7eb', borderRadius: 8 }}>
+      <div style={{ overflowX: 'auto', border: '1px solid var(--color-border, #e5e7eb)', borderRadius: 8 }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
           <thead>
-            <tr style={{ background: '#f9fafb' }}>
+            <tr style={{ background: 'var(--color-surface-2, #f9fafb)' }}>
               {visibleCols.map((col) => (
                 <th
                   key={col.key}
@@ -86,14 +86,14 @@ export function DataPreview({ columns, rows, loading = false, maxRows = 10, tota
                     padding: '7px 10px',
                     textAlign: 'left',
                     fontWeight: 600,
-                    color: '#374151',
-                    borderBottom: '1px solid #e5e7eb',
+                    color: 'var(--color-fg, #111827)',
+                    borderBottom: '1px solid var(--color-border, #e5e7eb)',
                     whiteSpace: 'nowrap',
                   }}
                 >
                   {col.label}
                   {col.isCalculated && (
-                    <span style={{ marginLeft: 4, fontSize: 10, background: '#dbeafe', color: '#1d4ed8', borderRadius: 3, padding: '1px 4px' }}>∑</span>
+                    <span style={{ marginLeft: 4, fontSize: 10, background: 'color-mix(in srgb, var(--color-primary) 14%, var(--color-surface, #fff))', color: 'var(--color-primary, #2563eb)', borderRadius: 3, padding: '1px 4px' }}>∑</span>
                   )}
                 </th>
               ))}
@@ -103,15 +103,15 @@ export function DataPreview({ columns, rows, loading = false, maxRows = 10, tota
             {displayRows.map((row, ri) => (
               <tr
                 key={ri}
-                style={{ background: ri % 2 === 1 ? '#f9fafb' : '#fff' }}
+                style={{ background: ri % 2 === 1 ? 'var(--color-surface-2, #f9fafb)' : 'var(--color-surface, #fff)' }}
               >
                 {visibleCols.map((col) => (
                   <td
                     key={col.key}
                     style={{
                       padding: '5px 10px',
-                      borderBottom: '1px solid #f3f4f6',
-                      color: '#374151',
+                      borderBottom: '1px solid var(--color-surface-raised, #f3f4f6)',
+                      color: 'var(--color-fg, #111827)',
                       maxWidth: 200,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',

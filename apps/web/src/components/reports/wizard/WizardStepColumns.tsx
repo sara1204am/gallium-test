@@ -20,8 +20,8 @@ export function WizardStepColumns({ data, onUpdate }: Props) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">{t('heading')}</h2>
-        <p className="text-sm text-gray-500 mt-1">
+        <h2 className="text-lg font-semibold text-[var(--color-fg)]">{t('heading')}</h2>
+        <p className="text-sm text-[var(--color-muted)] mt-1">
           {t('description')}
         </p>
       </div>
@@ -35,7 +35,7 @@ export function WizardStepColumns({ data, onUpdate }: Props) {
 
       {rows.length > 0 && columns.length > 0 && (
         <div>
-          <p className="text-sm font-medium text-gray-600 mb-2">{t('previewLabel')}</p>
+          <p className="text-sm font-medium text-[var(--color-muted)] mb-2">{t('previewLabel')}</p>
           <DataPreview columns={columns} rows={rows} maxRows={5} totalRows={rows.length} />
         </div>
       )}

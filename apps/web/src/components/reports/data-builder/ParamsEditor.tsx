@@ -87,7 +87,7 @@ export default function ParamsEditor({ params, onChange }: Props) {
       </div>
 
       {editingIndex !== null && (
-        <div className="space-y-3 rounded border border-gray-200 p-3">
+        <div className="space-y-3 rounded border border-[var(--color-border)] p-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium">{t('paramName')}</label>
@@ -96,9 +96,9 @@ export default function ParamsEditor({ params, onChange }: Props) {
                 value={draft.name}
                 onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
                 placeholder="paramName"
-                className="w-full rounded border border-gray-300 px-2 py-1 text-sm"
+                className="w-full rounded border border-[var(--color-border)] px-2 py-1 text-sm"
               />
-              {nameError && <p className="mt-1 text-xs text-red-600">{nameError}</p>}
+              {nameError && <p className="mt-1 text-xs text-[var(--color-danger)]">{nameError}</p>}
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium">{t('paramLabel')}</label>
@@ -107,7 +107,7 @@ export default function ParamsEditor({ params, onChange }: Props) {
                 value={draft.label ?? ''}
                 onChange={(e) => setDraft((d) => ({ ...d, label: e.target.value }))}
                 placeholder={t('displayLabel')}
-                className="w-full rounded border border-gray-300 px-2 py-1 text-sm"
+                className="w-full rounded border border-[var(--color-border)] px-2 py-1 text-sm"
               />
             </div>
           </div>
@@ -118,7 +118,7 @@ export default function ParamsEditor({ params, onChange }: Props) {
               <select
                 value={draft.type}
                 onChange={(e) => setDraft((d) => ({ ...d, type: e.target.value as ParameterDef['type'] }))}
-                className="w-full rounded border border-gray-300 px-2 py-1 text-sm"
+                className="w-full rounded border border-[var(--color-border)] px-2 py-1 text-sm"
               >
                 {PARAM_TYPES.map((pt) => (
                   <option key={pt} value={pt}>{PARAM_TYPE_LABELS[pt]}</option>
@@ -150,7 +150,7 @@ export default function ParamsEditor({ params, onChange }: Props) {
                   }))
                 }
                 placeholder="option1, option2, option3"
-                className="w-full rounded border border-gray-300 px-2 py-1 text-sm"
+                className="w-full rounded border border-[var(--color-border)] px-2 py-1 text-sm"
               />
             </div>
           )}
@@ -159,7 +159,7 @@ export default function ParamsEditor({ params, onChange }: Props) {
             <button
               type="button"
               onClick={() => { setEditingIndex(null); setNameError(null); }}
-              className="rounded border border-gray-300 px-3 py-1 text-xs hover:bg-gray-50"
+              className="rounded border border-[var(--color-border)] px-3 py-1 text-xs hover:bg-[var(--color-surface-2)]"
             >
               {t('cancel')}
             </button>
@@ -182,26 +182,26 @@ export default function ParamsEditor({ params, onChange }: Props) {
         {params.map((p, i) => (
           <li
             key={p.name}
-            className="flex items-center justify-between rounded border border-gray-100 px-3 py-2 text-sm"
+            className="flex items-center justify-between rounded border border-[var(--color-border)] px-3 py-2 text-sm"
           >
             <div>
               <span className="font-medium">{p.name}</span>
               <span className="text-muted-foreground ml-2 text-xs">[{p.type}]</span>
-              {p.required && <span className="ml-1 text-xs text-red-500">*</span>}
+              {p.required && <span className="ml-1 text-xs text-[var(--color-danger)]">*</span>}
               {p.label && <span className="text-muted-foreground ml-2 text-xs">— {p.label}</span>}
             </div>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => openEdit(i)}
-                className="text-xs text-blue-600 hover:underline"
+                className="text-xs text-[var(--color-primary)] hover:underline"
               >
                 {t('edit')}
               </button>
               <button
                 type="button"
                 onClick={() => handleDelete(i)}
-                className="text-xs text-red-600 hover:underline"
+                className="text-xs text-[var(--color-danger)] hover:underline"
               >
                 {t('remove')}
               </button>

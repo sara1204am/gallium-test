@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { redis } from '../redis';
+import { prisma } from '../prisma';
+import { logger } from '../logger';
 import { llm } from './client';
 import { semanticCacheLookup, semanticCacheStore } from './semantic-cache';
 
@@ -30,6 +32,13 @@ function looksValid(text: string, json: boolean): boolean {
   return text.trim().length > 0;
 }
 
+/** Caller identity for AI spend attribution. `officeId` MUST be set for the spend
+ *  to count in the `ai_spend_monthly` view (it filters `office_id IS NOT NULL`). */
+export interface CachedCompleteLog {
+  userId?: string;
+  officeId?: string;
+}
+
 export interface CachedCompleteOptions {
   /** Namespace, e.g. 'reports:cron' — keeps features' caches separate. */
   feature: string;
@@ -39,6 +48,36 @@ export interface CachedCompleteOptions {
   maxTokens?: number;
   /** Enable the embedding-similarity layer (exact-match always applies). Default true. */
   semantic?: boolean;
+  /** When set, real LLM calls (cache misses) are logged to `ai_prompt_log` for cost
+   *  tracking. Cache hits incur no spend and are intentionally not logged. */
+  log?: CachedCompleteLog;
+}
+
+/** Fire-and-forget AI spend logging for report design-time AI. Writes to
+ *  `ai_prompt_log`, which the `ai_spend_monthly` materialized view aggregates by
+ *  office + month. Never throws — a logging failure must not fail the AI feature. */
+function logReportAiSpend(
+  log: CachedCompleteLog,
+  feature: string,
+  model: string,
+  usage: { inputTokens: number; outputTokens: number } | undefined,
+  durationMs: number,
+): void {
+  prisma.ai_prompt_log
+    .create({
+      data: {
+        userId: log.userId,
+        officeId: log.officeId,
+        feature,
+        surface: 'web',
+        model,
+        inputTokens: usage?.inputTokens ?? 0,
+        outputTokens: usage?.outputTokens ?? 0,
+        durationMs,
+        status: 'ok',
+      },
+    })
+    .catch((err: unknown) => logger.warn({ err, feature }, 'reports-ai: spend log write failed'));
 }
 
 /** Returns the raw completion text, served from cache when possible. */
@@ -68,8 +107,15 @@ export async function cachedComplete(opts: CachedCompleteOptions): Promise<strin
     }
   }
 
+  const startedAt = Date.now();
   const completion = await llm().complete({ system, user, json, maxTokens });
   const text = completion.text;
+
+  // Only real LLM calls (this miss path) cost money — cache hits returned above
+  // do not. Attribute the spend to the caller so it rolls up in ai_spend_monthly.
+  if (opts.log) {
+    logReportAiSpend(opts.log, feature, completion.model, completion.usage, Date.now() - startedAt);
+  }
 
   if (ready && looksValid(text, json)) {
     void redis.set(exactKey, text, 'EX', TTL_SECONDS).catch(() => {});

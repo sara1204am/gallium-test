@@ -133,17 +133,17 @@ export default function BroadcastingWizard() {
           const isCompleted = index < step;
           return (
             <div key={item.label} className="flex-1 flex flex-col items-center relative group">
-              {index < stepItems.length - 1 && <div className="absolute left-[50%] top-4 w-full h-[2px] bg-gray-200 z-0" />}
+              {index < stepItems.length - 1 && <div className="absolute left-[50%] top-4 w-full h-[2px] bg-[var(--color-muted-bg)] z-0" />}
               {index < stepItems.length - 1 && (
                 <div className={`absolute left-[50%] top-4 w-full h-[2px] z-0 transition-colors duration-500 ease-in-out ${isCompleted ? 'bg-[var(--color-primary,#2563eb)]' : 'bg-transparent'}`} />
               )}
               <div className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-300 ease-in-out ${
                 isCurrent ? 'bg-[var(--color-primary,#2563eb)] text-[var(--color-primary-fg,#ffffff)] shadow-[0_0_0_4px_rgba(37,99,235,0.15)] scale-110'
                   : isCompleted ? 'bg-[var(--color-primary,#2563eb)] text-[var(--color-primary-fg,#ffffff)]'
-                    : 'bg-white text-gray-400 border-2 border-gray-200'}`}>
+                    : 'bg-[var(--color-surface)] text-[var(--color-faint)] border-2 border-[var(--color-border)]'}`}>
                 {isCompleted ? <span className="pi pi-check text-xs font-bold" /> : (index + 1)}
               </div>
-              <span className={`mt-3 text-sm font-bold text-center transition-colors duration-300 ${isCurrent ? 'text-[var(--color-primary,#2563eb)]' : isCompleted ? 'text-gray-700 font-medium text-xs' : 'text-gray-400 font-medium text-xs'}`}>{item.label}</span>
+              <span className={`mt-3 text-sm font-bold text-center transition-colors duration-300 ${isCurrent ? 'text-[var(--color-primary,#2563eb)]' : isCompleted ? 'text-[var(--color-fg)] font-medium text-xs' : 'text-[var(--color-faint)] font-medium text-xs'}`}>{item.label}</span>
             </div>
           );
         })}
@@ -165,7 +165,7 @@ export default function BroadcastingWizard() {
             />
           </div>
           {bindingParam && (
-            <p className="text-xs text-gray-500">{t('onePerLabel', { entity: bindingParam.label ?? bindingParam.name })}</p>
+            <p className="text-xs text-[var(--color-muted)]">{t('onePerLabel', { entity: bindingParam.label ?? bindingParam.name })}</p>
           )}
         </div>
       )}
@@ -175,11 +175,11 @@ export default function BroadcastingWizard() {
         <div className="space-y-3">
           <p className="text-sm font-medium">{t('recipientsLabel')}</p>
           {detailLoading ? (
-            <p className="text-sm text-gray-500"><i className="pi pi-spin pi-spinner mr-2" />{t('loading')}</p>
+            <p className="text-sm text-[var(--color-muted)]"><i className="pi pi-spin pi-spinner mr-2" />{t('loading')}</p>
           ) : (
             <RecipientStep bindingParam={bindingParam} onChange={setSelection} />
           )}
-          {count > 0 && <p className="text-xs text-gray-500">{t('selectionSummary', { count })}</p>}
+          {count > 0 && <p className="text-xs text-[var(--color-muted)]">{t('selectionSummary', { count })}</p>}
         </div>
       )}
 
@@ -188,7 +188,7 @@ export default function BroadcastingWizard() {
         <div className="space-y-3">
           <p className="text-sm font-medium">{t('paramsLabel')}</p>
           {detailLoading ? (
-            <p className="text-sm text-gray-500"><i className="pi pi-spin pi-spinner mr-2" />{t('loading')}</p>
+            <p className="text-sm text-[var(--color-muted)]"><i className="pi pi-spin pi-spinner mr-2" />{t('loading')}</p>
           ) : (
             <BroadcastParamsStep
               datasource={datasource}
@@ -214,7 +214,7 @@ export default function BroadcastingWizard() {
             <div className="flex flex-col gap-1">
               <label className="text-sm font-medium">{t('emailSubject')}</label>
               <InputText value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={t('emailSubjectPlaceholder')} className="w-full" />
-              {count > 0 && withEmail < count && <p className="text-xs text-amber-600">{t('coverageWarning', { withEmail, count })}</p>}
+              {count > 0 && withEmail < count && <p className="text-xs text-[var(--color-warning)]">{t('coverageWarning', { withEmail, count })}</p>}
             </div>
           )}
           {(deliveryChannel === 'webhook' || deliveryChannel === 'both') && (
@@ -233,13 +233,13 @@ export default function BroadcastingWizard() {
             <label className="text-sm font-medium">{t('nameLabel')}</label>
             <InputText value={name} onChange={(e) => setName(e.target.value)} placeholder={t('namePlaceholder2')} className="w-full" />
           </div>
-          <div className="rounded-lg border border-gray-200 p-4 text-sm space-y-1">
+          <div className="rounded-lg border border-[var(--color-border)] p-4 text-sm space-y-1">
             <p><span className="font-medium">{t('summaryTemplate')}:</span> {templates.find((tpl) => tpl.id === templateId)?.name ?? templateId}</p>
             <p><span className="font-medium">{t('summaryRecipients')}:</span> {count}</p>
             <p><span className="font-medium">{t('summaryDelivery')}:</span> {deliveryChannel}{(deliveryChannel === 'email' || deliveryChannel === 'both') ? ` â†’ ${withEmail}/${count}` : ''}</p>
           </div>
           {createMutation.isError && (
-            <p className="text-sm text-red-600">{createMutation.error instanceof Error ? createMutation.error.message : t('createError')}</p>
+            <p className="text-sm text-[var(--color-danger)]">{createMutation.error instanceof Error ? createMutation.error.message : t('createError')}</p>
           )}
         </div>
       )}

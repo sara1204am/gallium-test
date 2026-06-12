@@ -138,7 +138,7 @@ export async function createTemplateFromSpec(
       slug: `template-${id}`,
       category: 'general',
       tags: [],
-      version: '1.0',
+      version: '1',
       engine: 'auto',
       canvasJson: canvas as unknown as Parameters<typeof ctx.prisma.reportTemplate.create>[0]['data']['canvasJson'],
       datasources: [],

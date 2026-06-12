@@ -7748,6 +7748,7 @@
     }
   },
   "reports": {
+    "searchPlaceholder": "Search…",
     "signature": {
       "preparing": "Preparing signature…",
       "clear":"Clear",
@@ -7778,6 +7779,7 @@
       "subtitle": "Generate, schedule, and distribute reports.",
       "createReport": "Create report",
       "createReportDesc": "Start from scratch with a guided wizard — no technical knowledge required.",
+      "newBadge": "New",
       "templates": "Templates",
       "templatesDesc": "Design and publish report templates.",
       "subscriptions": "Subscriptions",
@@ -7790,7 +7792,41 @@
       "marketplaceDesc": "Browse shared report templates.",
       "adminSection": "Administration",
       "settings": "Settings",
-      "settingsDesc": "Signing, generation, and retention settings."
+      "settingsDesc": "Signing, generation, and retention settings.",
+      "help": {
+        "button": "Guide",
+        "aria": "Help and reports guide",
+        "title": "Reports guide",
+        "subtitle": "How to create reports and features you may not have noticed.",
+        "createTitle": "How a report is built",
+        "flowSource": "Data source",
+        "flowColumns": "Columns",
+        "flowDesign": "Design",
+        "flowDistribute": "Distribute",
+        "openWizard": "Start the wizard",
+        "dsTitle": "Data source types",
+        "dsSubtitle": "Every report is fed by a source. Choose based on where your data lives:",
+        "distTitle": "Distribution: subscriptions & broadcasting",
+        "subsName": "Scheduled subscriptions",
+        "subsDesc": "Schedule recurring generation and delivery with a cron expression — or describe the schedule in plain language and let AI build it for you.",
+        "bcastName": "Mass broadcasting",
+        "bcastDesc": "Generate a personalized report per recipient and send it in bulk to many people across channels, with per-recipient delivery tracking.",
+        "hiddenTitle": "Features you may not have noticed",
+        "hiddenSubtitle": "Powerful options that live inside the designer or other screens.",
+        "whereLabel": "Where",
+        "featDocImport": "Import a document with AI",
+        "featDocImportDesc": "In the designer, use the attach clip to turn an image or PDF into an editable layout.",
+        "featDocImportWhere": "Designer · attach clip",
+        "featCondFormat": "Conditional formatting for tables",
+        "featCondFormatDesc": "Add data bars, color scales, and rule-based cell colors.",
+        "featCondFormatWhere": "Designer · table Properties",
+        "featLayoutGallery": "Pre-designed layout gallery",
+        "featLayoutGalleryDesc": "Apply a full-page layout in one click and tweak from there.",
+        "featLayoutGalleryWhere": "Designer · toolbar",
+        "featApi": "Report as an API / public report",
+        "featApiDesc": "Publish a template as an endpoint and generate API keys for external access.",
+        "featApiWhere": "Templates"
+      }
     },
     "wizard": {
       "title": "Create report",

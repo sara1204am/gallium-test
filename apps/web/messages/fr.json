@@ -6279,6 +6279,7 @@
     }
   },
   "reports": {
+    "searchPlaceholder": "Rechercher…",
     "generate": {
       "title": "Générer le rapport",
       "run": "Générer",
@@ -6293,6 +6294,7 @@
       "subtitle": "Générez, planifiez et distribuez des rapports.",
       "createReport": "Créer un rapport",
       "createReportDesc": "Partez de zéro avec un assistant guidé — aucune connaissance technique requise.",
+      "newBadge": "Nouveau",
       "templates": "Modèles",
       "templatesDesc": "Concevez et publiez des modèles de rapport.",
       "subscriptions": "Abonnements",
@@ -6305,7 +6307,41 @@
       "marketplaceDesc": "Parcourez les modèles de rapport partagés.",
       "adminSection": "Administration",
       "settings": "Paramètres",
-      "settingsDesc": "Paramètres de signature, génération et rétention."
+      "settingsDesc": "Paramètres de signature, génération et rétention.",
+      "help": {
+        "button": "Guide",
+        "aria": "Aide et guide des rapports",
+        "title": "Guide des rapports",
+        "subtitle": "Comment créer des rapports et des fonctionnalités que vous n'avez peut-être pas remarquées.",
+        "createTitle": "Comment se construit un rapport",
+        "flowSource": "Source de données",
+        "flowColumns": "Colonnes",
+        "flowDesign": "Conception",
+        "flowDistribute": "Distribution",
+        "openWizard": "Ouvrir l'assistant",
+        "dsTitle": "Types de source de données",
+        "dsSubtitle": "Chaque rapport est alimenté par une source. Choisissez selon l'emplacement de vos données :",
+        "distTitle": "Distribution : abonnements et diffusion",
+        "subsName": "Abonnements programmés",
+        "subsDesc": "Programmez la génération et l'envoi récurrents avec une expression cron — ou décrivez l'horaire en langage naturel et laissez l'IA le construire.",
+        "bcastName": "Diffusion de masse",
+        "bcastDesc": "Générez un rapport personnalisé par destinataire et envoyez-le en lot à de nombreuses personnes sur plusieurs canaux, avec suivi des envois par destinataire.",
+        "hiddenTitle": "Fonctionnalités que vous n'avez peut-être pas remarquées",
+        "hiddenSubtitle": "Des options puissantes qui se trouvent dans le concepteur ou d'autres écrans.",
+        "whereLabel": "Où",
+        "featDocImport": "Importer un document avec l'IA",
+        "featDocImportDesc": "Dans le concepteur, utilisez le trombone de pièce jointe pour transformer une image ou un PDF en mise en page modifiable.",
+        "featDocImportWhere": "Concepteur · trombone de pièce jointe",
+        "featCondFormat": "Mise en forme conditionnelle des tableaux",
+        "featCondFormatDesc": "Ajoutez des barres de données, des échelles de couleurs et des couleurs de cellule basées sur des règles.",
+        "featCondFormatWhere": "Concepteur · Propriétés du tableau",
+        "featLayoutGallery": "Galerie de mises en page prédéfinies",
+        "featLayoutGalleryDesc": "Appliquez une mise en page pleine page en un clic et ajustez ensuite.",
+        "featLayoutGalleryWhere": "Concepteur · barre d'outils",
+        "featApi": "Rapport en tant qu'API / rapport public",
+        "featApiDesc": "Publiez un modèle en tant que point de terminaison et générez des clés API pour un accès externe.",
+        "featApiWhere": "Modèles"
+      }
     },
     "wizard": {
       "title": "Créer un rapport",
@@ -7866,7 +7902,7 @@
     },
     "signature": {
       "preparing": "Préparation de la signature…",
-      "clear":"[TODO] Clear",
+      "clear": "[TODO] Clear",
       "typedPlaceholder": "[TODO] Your name",
       "title": "[TODO] Sign report",
       "tabDraw": "[TODO] Draw",

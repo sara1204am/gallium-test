@@ -820,8 +820,8 @@ function PresetChip({ preset, onApply, t }: { preset: StylePreset; onApply: (p: 
       onMouseLeave={() => setHovered(false)}
       style={{
         display: 'flex', flexDirection: 'column', alignItems: 'stretch',
-        background: hovered ? '#f8faff' : '#fff',
-        border: `1px solid ${hovered ? '#93c5fd' : '#e5e7eb'}`,
+        background: hovered ? 'color-mix(in srgb, var(--color-primary) 14%, var(--color-surface, #fff))' : 'var(--color-surface, #fff)',
+        border: `1px solid ${hovered ? '#93c5fd' : 'var(--color-border, #e5e7eb)'}`,
         borderRadius: 7,
         padding: '6px 6px 4px',
         cursor: 'pointer',
@@ -859,7 +859,7 @@ function PresetChip({ preset, onApply, t }: { preset: StylePreset; onApply: (p: 
       {/* Label */}
       <span style={{
         fontSize: 9, fontWeight: 500,
-        color: hovered ? '#2563eb' : '#9ca3af',
+        color: hovered ? 'var(--color-primary, #2563eb)' : 'var(--color-faint, #9ca3af)',
         textAlign: 'center', letterSpacing: '0.02em',
         whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
         transition: 'color 0.12s',

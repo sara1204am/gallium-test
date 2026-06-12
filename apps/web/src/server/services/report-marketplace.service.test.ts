@@ -21,7 +21,7 @@ vi.mock('@/server/prisma', () => ({
       update: vi.fn(),
       groupBy: vi.fn(),
     },
-    reportTemplateVersion: { create: vi.fn() },
+    reportTemplateVersion: { create: vi.fn(), findMany: vi.fn().mockResolvedValue([]) },
     $transaction: vi.fn(),
   },
 }));

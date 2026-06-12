@@ -31,6 +31,7 @@ export const POST = withAuth(async ({ req, claims }) => {
       user: userPrompt({ prompt, timezone }),
       json: true,
       maxTokens: 200,
+      log: { userId: claims.sub, officeId: claims.officeIds?.[0] },
     });
 
     const raw = text.trim()

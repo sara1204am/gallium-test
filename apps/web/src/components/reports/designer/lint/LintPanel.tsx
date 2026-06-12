@@ -94,7 +94,7 @@ export function LintPanel({ result, onSelectIssue, onClose }: LintPanelProps) {
       <ul style={{ listStyle: 'none', margin: 0, padding: 4, overflowY: 'auto' }}>
         {result.issues.map((issue, i) => {
           const isError = issue.severity === 'error';
-          const color = isError ? '#dc2626' : '#d97706';
+          const color = isError ? 'var(--color-danger, #dc2626)' : 'var(--color-warning, #d97706)';
           return (
             <li key={`${issue.code}-${issue.elementId ?? issue.datasourceId ?? i}`}>
               <button

@@ -152,7 +152,7 @@ export function GenerateReportDialog({ templateId, templateName, visible, onHide
       modal
     >
       {isLoading ? (
-        <p className="text-sm text-gray-500"><i className="pi pi-spin pi-spinner mr-2" />{t('loading')}</p>
+        <p className="text-sm text-[var(--color-muted)]"><i className="pi pi-spin pi-spinner mr-2" />{t('loading')}</p>
       ) : (
         <div className="space-y-4">
           <ParamsStep
@@ -163,17 +163,17 @@ export function GenerateReportDialog({ templateId, templateName, visible, onHide
             onValidChange={noop}
           />
 
-          {error && <p className="text-sm text-red-600">{t('failed')}: {error}</p>}
+          {error && <p className="text-sm text-[var(--color-danger)]">{t('failed')}: {error}</p>}
           {/* While we check for / open the signature panel, show a clear loading
               hint instead of the open-report link (which would imply it's done). */}
           {status === 'done' && (sigGate === 'checking' || sigGate === 'sign') && (
-            <p className="flex items-center gap-2 text-sm text-gray-600">
+            <p className="flex items-center gap-2 text-sm text-[var(--color-muted)]">
               <i className="pi pi-spin pi-spinner" />
               {ts('preparing')}
             </p>
           )}
           {status === 'done' && downloadUrl && sigGate === 'open-pdf' && (
-            <a href={downloadUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 underline">
+            <a href={downloadUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-[var(--color-primary)] underline">
               {t('open')}
             </a>
           )}

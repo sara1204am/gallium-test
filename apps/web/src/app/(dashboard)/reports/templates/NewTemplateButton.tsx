@@ -99,7 +99,7 @@ export default function NewTemplateButton() {
         closable={!isSubmitting}
       >
         <form id="new-template-form" onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-2 pt-1" noValidate>
-          <label className="text-sm font-medium text-gray-700">
+          <label className="text-sm font-medium text-[var(--color-fg)]">
             {t('createDialog.nameLabel')}
           </label>
           <InputText
@@ -109,8 +109,8 @@ export default function NewTemplateButton() {
             invalid={!!errors.name}
             disabled={isSubmitting}
           />
-          {errors.name && <p className="text-xs text-red-600">{errors.name.message}</p>}
-          {apiError && <p className="text-xs text-red-600">{apiError}</p>}
+          {errors.name && <p className="text-xs text-[var(--color-danger)]">{errors.name.message}</p>}
+          {apiError && <p className="text-xs text-[var(--color-danger)]">{apiError}</p>}
         </form>
       </Dialog>
     </>

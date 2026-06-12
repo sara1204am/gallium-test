@@ -124,16 +124,16 @@ export default function ApiKeysPanel() {
     <div className="space-y-6">
       {/* One-time key display — shown after successful creation */}
       {createdKey && (
-        <div className="rounded-lg border border-green-300 bg-green-50 p-4">
-          <p className="mb-1 text-sm font-semibold text-green-800">{t('keyCreated')}</p>
-          <p className="mb-2 text-xs text-green-700">{t('keyCreatedHint')}</p>
-          <code className="block break-all rounded bg-white px-3 py-2 font-mono text-xs text-gray-900 shadow-inner">
+        <div className="rounded-lg border border-[var(--color-success)] bg-green-50 dark:bg-green-950/40 p-4">
+          <p className="mb-1 text-sm font-semibold text-[var(--color-success)]">{t('keyCreated')}</p>
+          <p className="mb-2 text-xs text-[var(--color-success)]">{t('keyCreatedHint')}</p>
+          <code className="block break-all rounded bg-[var(--color-surface)] px-3 py-2 font-mono text-xs text-[var(--color-fg)] shadow-inner">
             {createdKey.fullKey}
           </code>
           <button
             type="button"
             onClick={() => setCreatedKey(null)}
-            className="mt-3 text-xs text-green-700 underline"
+            className="mt-3 text-xs text-[var(--color-success)] underline"
           >
             {t('dismiss')}
           </button>
@@ -156,7 +156,7 @@ export default function ApiKeysPanel() {
       ) : (
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b text-left text-xs text-gray-500">
+            <tr className="border-b text-left text-xs text-[var(--color-muted)]">
               <th className="py-2 pr-4">{t('columns.name')}</th>
               <th className="py-2 pr-4">{t('columns.prefix')}</th>
               <th className="py-2 pr-4">{t('columns.slugs')}</th>
@@ -167,12 +167,12 @@ export default function ApiKeysPanel() {
           </thead>
           <tbody>
             {(keys ?? []).map((key) => (
-              <tr key={key.id} className="border-b hover:bg-gray-50">
+              <tr key={key.id} className="border-b hover:bg-[var(--color-surface-2)]">
                 <td className="py-2 pr-4 font-medium">{key.name}</td>
                 <td className="py-2 pr-4 font-mono text-xs">{key.prefix}…</td>
                 <td className="py-2 pr-4 text-xs">{key.allowedSlugs.join(', ')}</td>
                 <td className="py-2 pr-4">{key.rateLimit}/h</td>
-                <td className="py-2 pr-4 text-xs text-gray-500">
+                <td className="py-2 pr-4 text-xs text-[var(--color-muted)]">
                   {key.lastUsedAt ? new Date(key.lastUsedAt).toLocaleDateString() : '—'}
                 </td>
                 <td className="py-2">
@@ -214,7 +214,7 @@ export default function ApiKeysPanel() {
         <div className="flex flex-col gap-4 pt-2">
           <div className="flex flex-col gap-1">
             <label htmlFor="api-key-name" className="text-sm font-medium">
-              {t('fields.name')} <span className="text-red-500">*</span>
+              {t('fields.name')} <span className="text-[var(--color-danger)]">*</span>
             </label>
             <InputText
               id="api-key-name"
@@ -237,7 +237,7 @@ export default function ApiKeysPanel() {
               placeholder="slug-1, slug-2"
               className="w-full"
             />
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-[var(--color-muted)]">
               Comma-separated. Leave empty to allow all templates.
             </span>
           </div>
@@ -258,7 +258,7 @@ export default function ApiKeysPanel() {
           </div>
 
           {createMutation.isError && (
-            <p className="text-sm text-red-600">
+            <p className="text-sm text-[var(--color-danger)]">
               {createMutation.error instanceof Error
                 ? createMutation.error.message
                 : 'Failed to create key'}

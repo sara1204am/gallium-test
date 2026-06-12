@@ -56,13 +56,13 @@ export function ReportViewer({
       {status === 'generating' && (
         <>
           <ProgressSpinner style={{ width: '48px', height: '48px' }} />
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-[var(--color-muted)]">
             {t('generating')}{progress !== null ? ` ${progress}%` : ''}
           </p>
         </>
       )}
       {status === 'error' && (
-        <p className="text-sm text-red-600">{error ?? t('error')}</p>
+        <p className="text-sm text-[var(--color-danger)]">{error ?? t('error')}</p>
       )}
       {status === 'done' && downloadUrl && (
         <iframe

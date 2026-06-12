@@ -61,7 +61,7 @@ export default async function DesignerPage(props: {
         slug: `template-${newId}`,
         category: 'general',
         tags: [],
-        version: '1.0',
+        version: '1',
         engine: 'auto',
         canvasJson: DEFAULT_CANVAS as unknown as Parameters<typeof prisma.reportTemplate.create>[0]['data']['canvasJson'],
         datasources: [],

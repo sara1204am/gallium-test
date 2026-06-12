@@ -255,18 +255,18 @@ export function WhereBuilder({ fields, value, params, onChange }: WhereBuilderPr
   return (
     <div className="flex flex-col gap-3">
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-gray-200">
+      <div className="flex gap-2 border-b border-[var(--color-border)]">
         <button
           type="button"
           onClick={() => setMode('simple')}
-          className={`px-3 py-1 text-xs font-medium border-b-2 ${mode === 'simple' ? 'border-primary text-primary' : 'border-transparent text-gray-500'}`}
+          className={`px-3 py-1 text-xs font-medium border-b-2 ${mode === 'simple' ? 'border-primary text-primary' : 'border-transparent text-[var(--color-muted)]'}`}
         >
           {t('tabVisual')}
         </button>
         <button
           type="button"
           onClick={() => setMode('advanced')}
-          className={`px-3 py-1 text-xs font-medium border-b-2 ${mode === 'advanced' ? 'border-primary text-primary' : 'border-transparent text-gray-500'}`}
+          className={`px-3 py-1 text-xs font-medium border-b-2 ${mode === 'advanced' ? 'border-primary text-primary' : 'border-transparent text-[var(--color-muted)]'}`}
         >
           {t('tabAdvanced')}
         </button>
@@ -275,14 +275,14 @@ export function WhereBuilder({ fields, value, params, onChange }: WhereBuilderPr
       {mode === 'simple' && (
         <div className="flex flex-col gap-2">
           {simpleConds.length === 0 && (
-            <p className="text-xs text-gray-400 italic">{t('noFilters')}</p>
+            <p className="text-xs text-[var(--color-faint)] italic">{t('noFilters')}</p>
           )}
 
           {/* AND / OR combinator — only meaningful with 2+ conditions */}
           {simpleConds.length >= 2 && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#6b7280' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--color-muted, #6b7280)' }}>
               <span>{t('matchLabel')}</span>
-              <div style={{ display: 'inline-flex', border: '1px solid #e5e7eb', borderRadius: 6, overflow: 'hidden' }}>
+              <div style={{ display: 'inline-flex', border: '1px solid var(--color-border, #e5e7eb)', borderRadius: 6, overflow: 'hidden' }}>
                 {(['AND', 'OR'] as const).map((comb) => (
                   <button
                     key={comb}
@@ -294,8 +294,8 @@ export function WhereBuilder({ fields, value, params, onChange }: WhereBuilderPr
                       padding: '4px 12px',
                       fontSize: 12,
                       fontWeight: 600,
-                      background: combinator === comb ? 'var(--color-primary, #2563eb)' : '#fff',
-                      color: combinator === comb ? '#fff' : '#6b7280',
+                      background: combinator === comb ? 'var(--color-primary, #2563eb)' : 'var(--color-surface, #fff)',
+                      color: combinator === comb ? 'var(--color-primary-fg, #fff)' : 'var(--color-muted, #6b7280)',
                     }}
                   >
                     {comb === 'AND' ? t('matchAll') : t('matchAny')}
@@ -317,7 +317,7 @@ export function WhereBuilder({ fields, value, params, onChange }: WhereBuilderPr
                   </span>
                 )}
 
-                <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', flexWrap: 'wrap', padding: '8px 10px', border: '1px solid #f1f1f4', borderRadius: 8, background: '#fafafa' }}>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', flexWrap: 'wrap', padding: '8px 10px', border: '1px solid #f1f1f4', borderRadius: 8, background: 'var(--color-surface-2, #f9fafb)' }}>
                   <Dropdown
                     value={c.field}
                     options={fieldOptions}
@@ -379,7 +379,7 @@ export function WhereBuilder({ fields, value, params, onChange }: WhereBuilderPr
                             style={{ height: 30, width: 100 }}
                             pt={{ input: { style: { height: '100%', padding: '0 8px', display: 'flex', alignItems: 'center', fontSize: 12 } } }}
                           />
-                          <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#4b5563', cursor: c.val ? 'pointer' : 'default', flexShrink: 0 }}>
+                          <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--color-muted, #6b7280)', cursor: c.val ? 'pointer' : 'default', flexShrink: 0 }}>
                             <Checkbox
                               checked={meta.required !== false}
                               disabled={!c.val}
@@ -409,7 +409,7 @@ export function WhereBuilder({ fields, value, params, onChange }: WhereBuilderPr
                     type="button"
                     onClick={() => handleSimpleChange(simpleConds.filter((_, idx) => idx !== i))}
                     title={t('removeFilter')}
-                    style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#ef4444', padding: '0 4px', display: 'flex', alignItems: 'center', height: 32 }}
+                    style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-danger, #dc2626)', padding: '0 4px', display: 'flex', alignItems: 'center', height: 32 }}
                   >
                     <i className="pi pi-times" style={{ fontSize: 12 }} />
                   </button>
@@ -429,7 +429,7 @@ export function WhereBuilder({ fields, value, params, onChange }: WhereBuilderPr
       {mode === 'advanced' && (
         <div className="flex flex-col gap-1">
           {parseWarn && (
-            <div className="text-xs text-amber-600 bg-amber-50 p-2 rounded border border-amber-200 mb-2">
+            <div className="text-xs text-[var(--color-warning)] bg-amber-50 dark:bg-amber-950/40 p-2 rounded border border-[var(--color-warning)] mb-2">
               <i className="pi pi-exclamation-triangle mr-1" />
               {t('tooComplex')}
             </div>
@@ -440,10 +440,10 @@ export function WhereBuilder({ fields, value, params, onChange }: WhereBuilderPr
             onBlur={handleJsonBlur}
             rows={6}
             spellCheck={false}
-            className="w-full rounded border border-gray-300 p-2 font-mono text-xs"
+            className="w-full rounded border border-[var(--color-border)] p-2 font-mono text-xs"
           />
-          {jsonError && <span className="text-xs text-red-500">{jsonError}</span>}
-          <p className="text-[10px] text-gray-400">
+          {jsonError && <span className="text-xs text-[var(--color-danger)]">{jsonError}</span>}
+          <p className="text-[10px] text-[var(--color-faint)]">
             {t('interpolationHint', { syntax: '{{paramName}}', example: '{"officeId": "{{officeId}}"}' })}
           </p>
         </div>

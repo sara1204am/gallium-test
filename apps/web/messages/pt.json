@@ -6279,6 +6279,7 @@
     }
   },
   "reports": {
+    "searchPlaceholder": "Pesquisar…",
     "generate": {
       "title": "Gerar relatório",
       "run": "Gerar",
@@ -6293,6 +6294,7 @@
       "subtitle": "Gere, agende e distribua relatórios.",
       "createReport": "Criar relatório",
       "createReportDesc": "Comece do zero com um assistente guiado — nenhum conhecimento técnico necessário.",
+      "newBadge": "Novo",
       "templates": "Modelos",
       "templatesDesc": "Crie e publique modelos de relatório.",
       "subscriptions": "Assinaturas",
@@ -6305,7 +6307,41 @@
       "marketplaceDesc": "Explore modelos de relatório compartilhados.",
       "adminSection": "Administração",
       "settings": "Configurações",
-      "settingsDesc": "Configurações de assinatura, geração e retenção."
+      "settingsDesc": "Configurações de assinatura, geração e retenção.",
+      "help": {
+        "button": "Guia",
+        "aria": "Ajuda e guia de relatórios",
+        "title": "Guia de relatórios",
+        "subtitle": "Como criar relatórios e recursos que você talvez não tenha notado.",
+        "createTitle": "Como um relatório é construído",
+        "flowSource": "Fonte de dados",
+        "flowColumns": "Colunas",
+        "flowDesign": "Design",
+        "flowDistribute": "Distribuição",
+        "openWizard": "Abrir o assistente",
+        "dsTitle": "Tipos de fonte de dados",
+        "dsSubtitle": "Cada relatório é alimentado por uma fonte. Escolha de acordo com onde seus dados estão:",
+        "distTitle": "Distribuição: assinaturas e difusão",
+        "subsName": "Assinaturas agendadas",
+        "subsDesc": "Agende a geração e o envio recorrentes com uma expressão cron — ou descreva o horário em linguagem natural e deixe a IA construí-lo.",
+        "bcastName": "Difusão em massa",
+        "bcastDesc": "Gere um relatório personalizado por destinatário e envie em lote para muitas pessoas em vários canais, com acompanhamento de entrega por destinatário.",
+        "hiddenTitle": "Recursos que você talvez não tenha notado",
+        "hiddenSubtitle": "Opções poderosas que ficam dentro do designer ou de outras telas.",
+        "whereLabel": "Onde",
+        "featDocImport": "Importar um documento com IA",
+        "featDocImportDesc": "No designer, use o clipe de anexo para transformar uma imagem ou PDF em um layout editável.",
+        "featDocImportWhere": "Designer · clipe de anexo",
+        "featCondFormat": "Formatação condicional para tabelas",
+        "featCondFormatDesc": "Adicione barras de dados, escalas de cores e cores de célula baseadas em regras.",
+        "featCondFormatWhere": "Designer · Propriedades da tabela",
+        "featLayoutGallery": "Galeria de layouts predefinidos",
+        "featLayoutGalleryDesc": "Aplique um layout de página inteira em um clique e ajuste a partir daí.",
+        "featLayoutGalleryWhere": "Designer · barra de ferramentas",
+        "featApi": "Relatório como API / relatório público",
+        "featApiDesc": "Publique um modelo como endpoint e gere chaves de API para acesso externo.",
+        "featApiWhere": "Modelos"
+      }
     },
     "wizard": {
       "title": "Criar relatório",
@@ -7866,7 +7902,7 @@
     },
     "signature": {
       "preparing": "Preparando a assinatura…",
-      "clear":"[TODO] Clear",
+      "clear": "[TODO] Clear",
       "typedPlaceholder": "[TODO] Your name",
       "title": "[TODO] Sign report",
       "tabDraw": "[TODO] Draw",
