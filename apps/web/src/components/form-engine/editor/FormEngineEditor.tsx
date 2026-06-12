@@ -113,6 +113,8 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
     removeElement,
     moveElement,
     reorder,
+    wrapSelection,
+    unwrapSelection,
     addColumn,
     removeColumn,
     applyServerSchema,
@@ -508,6 +510,8 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
       onRemove={handleRemove}
       onMove={moveElement}
       onReorder={reorder}
+      onGroup={wrapSelection}
+      onUngroup={unwrapSelection}
       onAddColumn={addColumn}
       onRemoveColumn={removeColumn}
     />

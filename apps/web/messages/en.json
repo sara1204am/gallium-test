@@ -6774,7 +6774,8 @@
         "selectedCount": "{count, plural, one {# field selected} other {# fields selected}}",
         "duplicate": "Duplicate selected",
         "delete": "Delete selected",
-        "clear": "Clear selection"
+        "clear": "Clear selection",
+        "groupInto": "Group into {type}"
       },
       "undo": "Undo",
       "redo": "Redo",
@@ -7363,6 +7364,14 @@
         "loading": "Loading catalogs…",
         "loadError": "Could not load catalogs.",
         "catalogOptionsCount": "{count, plural, =0 {No options} one {# option} other {# options}}"
+      },
+      "container": {
+        "row": "Row",
+        "accordion": "Accordion",
+        "tabs": "Tabs",
+        "wizard": "Wizard",
+        "childCount": "{count, plural, one {# field} other {# fields}}",
+        "ungroup": "Ungroup"
       }
     },
     "sample": {

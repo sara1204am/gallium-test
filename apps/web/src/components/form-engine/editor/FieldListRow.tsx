@@ -14,10 +14,11 @@ import { CSS } from '@dnd-kit/utilities';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Checkbox } from 'primereact/checkbox';
-import { isLeafField, isSectionSentinel } from '@ga10/shared';
+import { isAuthoringContainer, isLeafField, isSectionSentinel } from '@ga10/shared';
 import {
   displayLabel,
   elementIcon,
+  flattenContainer,
   isRequired,
   type EditorElement,
 } from './field-element';
@@ -44,6 +45,8 @@ export interface FieldListRowProps {
   onDuplicate: (cid: string) => void;
   onRemove: (cid: string) => void;
   onMove: (cid: string, direction: -1 | 1) => void;
+  /** Flatten this container row back to top-level (containers only). */
+  onUngroup?: (cid: string) => void;
 }
 
 function FieldListRowComponent({
@@ -62,16 +65,26 @@ function FieldListRowComponent({
   onDuplicate,
   onRemove,
   onMove,
+  onUngroup,
 }: FieldListRowProps) {
   const t = useTranslations('formEngine.editor');
   const tType = useTranslations('formEngine.editor.fieldType');
+  const tContainer = useTranslations('formEngine.editor.container');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: row.cid, disabled: reorderDisabled });
 
+  const container = isAuthoringContainer(row.element) ? row.element : null;
   const section = isSectionSentinel(row.element);
   const leaf = isLeafField(row.element) ? row.element : null;
-  const label = displayLabel(row.element);
-  const typeLabel = section ? t('sectionBreak') : tType(row.element.type);
+  const childCount = container ? flattenContainer(container).length : 0;
+  const label = container
+    ? tContainer(container.type)
+    : displayLabel(row.element);
+  const typeLabel = container
+    ? t('container.childCount', { count: childCount })
+    : section
+      ? t('sectionBreak')
+      : tType(row.element.type);
   const required = isRequired(row.element);
 
   return (
@@ -143,7 +156,9 @@ function FieldListRowComponent({
           )}
         </span>
         <span className="fe-ed-row-sub">
-          {section ? (
+          {container ? (
+            <span className="fe-ed-row-type-tag">{typeLabel}</span>
+          ) : section ? (
             <span className="fe-ed-row-type-tag">{t('sectionBreak')}</span>
           ) : (
             <>
@@ -181,6 +196,19 @@ function FieldListRowComponent({
       </button>
 
       <span className="fe-ed-row-actions">
+        {container && onUngroup && (
+          <Button
+            type="button"
+            icon="pi pi-arrows-out"
+            rounded
+            text
+            size="small"
+            disabled={readOnly}
+            onClick={() => onUngroup(row.cid)}
+            aria-label={t('container.ungroup')}
+            tooltip={t('container.ungroup')}
+          />
+        )}
         <Button
           type="button"
           icon="pi pi-arrow-up"
