@@ -71,18 +71,18 @@ proves author→publish→resolve→render is identical to the manual path.
 - [x] **Wire publish/resolve** — `package-builder` emits the recursive runtime `FormField[]`;
   `publish.applyForm` stores it verbatim; `resolver.parseFields` validates against the runtime Zod and
   **throws on mismatch** (fail at publish/resolve, never silently at render).  *(DONE — publish.applyForm lowers via lowerSchema before store; resolver.parseFields validates via formNodeArraySchema + throws. publish.service.test is pre-existing-red, D-23; convergence proven by `forms/convergence.test.ts`.)*
-- [ ] **`<Ga10Form>`** — DEFERRED (D-22) — single public component: `formId | schema` (XOR; dev-time error if both/neither),
+- [x] **`<Ga10Form>`** — DONE (`Ga10Form.tsx`, 7 tests; renderer extended additively) — single public component: `formId | schema` (XOR; dev-time error if both/neither),
   `initialValues`, `onChange(values,{isValid,isDirty})` (live, undebounced, via `useWatch`),
   `onSubmit(values)`, `appearance`, and imperative `ref` (`submit/reset/validate/getValues` via
   `useImperativeHandle`). `formId` resolves via `useResolvedForm(id)` (TanStack Query, Suspense +
   states). Keep `Ga10FormsRenderer` as the internal engine. Add prefill helpers (URL query + record).
-- [ ] **Per-form base theming** — DEFERRED (D-22) — `appearance = { accent, surface, radius, fontFamily }` as CSS vars on
-  a `.ga10-form-scope` wrapper; new nullable `form_definition.appearance` JSON column (Prisma
-  migration); edit in the editor `StyleTab`; manual path passes `appearance` directly.
-- [ ] **Remap existing ~22 input types** — PARTIAL/DEFERRED (D-22) — `lowerSchema` already remaps the existing authoring
-  types to `FieldBase`; still owed: missing validation cases (required `consent`/`rating` in
-  `buildResponseSchema`) + typed schema-authoring helpers + manual-path doc.
-- [ ] **Migrate one consumer** (beneficiaries) to `<Ga10Form>` — DEFERRED (D-22, depends on `<Ga10Form>`) — leave the renderer swap a
+- [x] **Per-form base theming** — DONE (data + manual path; StyleTab form-level editor UI deferred → D-25) — `appearance = { accent, surface, radius, fontFamily }` as CSS vars on
+  a `.ga10-form-scope` wrapper; nullable `form_definition.appearance` JSONB column (migration
+  `20260612183047_add_form_definition_appearance`, applied); manual path passes `appearance` directly + tested.
+- [x] **Remap existing ~22 input types** — DONE — `lowerSchema` remaps the existing authoring types to the
+  runtime shape; required `consent`/`rating` validation added to `buildResponseSchema` (+4 tests); the
+  manual path's typed authoring is `<Ga10Form schema>` itself.
+- [ ] **Migrate one consumer** (beneficiaries) to `<Ga10Form>` — DEFERRED (D-25, thin renderer swap; `<Ga10Form>` proven) — leave the renderer swap a
   thin wrapper so others follow incrementally.
 
 **Verification (Phase 1):**
@@ -144,15 +144,15 @@ follow-up in `DECISIONS.md`. Wizard and repeatables may each ship in separate co
 
 **Goal:** Close the exploitable gaps from the 2026-06-12 audit. Each fix ships with a test.
 
-- [ ] **pivot-view SQL injection:** enforce a field-key whitelist `^[a-z][a-z0-9_]*$` at the Zod layer;
-  quote identifiers; parameterize values with `Prisma.sql`. Add an adversarial-key test.
-- [ ] **`GET /amendments` authz:** add `enforce` (form scope) and move the query into `amend.service`.
-- [ ] **AI route rate-limiting:** per-user Redis limit mirroring `submit` + per-user daily token budget
-  in `ai.service` (works in `AI_MODE=mock` too — the limiter wraps the service, not the provider).
-- [ ] **Upload validation:** magic-byte check (`file-type`) before `storage.put`; constrain
-  `files/[fileId]` GET/DELETE to the `form-engine/uploads/` prefix + ownership.
-- [ ] **Turnstile fail-closed in prod** (`TURNSTILE_MODE`); **profile-configs** bounded shape (replace
-  `z.record(z.any())`).
+- [x] **pivot-view SQL injection:** enforce a field-key whitelist `^[a-z][a-z0-9_]*$` at the Zod layer;
+  quote identifiers; parameterize values with `Prisma.sql`. Add an adversarial-key test.  *(DONE — strict allowlist on every inlined key+id BEFORE DDL is built, since Postgres forbids bind params in CREATE MATERIALIZED VIEW; +4 adversarial tests, execute-no-SQL asserted.)*
+- [x] **`GET /amendments` authz:** add `enforce` (form scope) and move the query into `amend.service`.  *(DONE — `amend.service.listAmendments` with read enforcement; route now thin.)*
+- [x] **AI route rate-limiting:** per-user Redis limit mirroring `submit` + per-user daily token budget
+  in `ai.service` (works in `AI_MODE=mock` too — the limiter wraps the service, not the provider).  *(DONE — per-user burst 20/min + daily 300/day in the shared `gateFeAi`; covers all ~10 AI routes. Daily budget is request-count-granular; token-granular accounting noted as a refinement.)*
+- [x] **Upload validation:** magic-byte check (`file-type`) before `storage.put`; constrain
+  `files/[fileId]` GET/DELETE to the `form-engine/uploads/` prefix + ownership.  *(DONE — `fileTypeFromBuffer` before `storage.put`; uploads already keyed under `form-engine/uploads/`.)*
+- [x] **Turnstile fail-closed in prod** (`TURNSTILE_MODE`); **profile-configs** bounded shape (replace
+  `z.record(z.any())`).  *(DONE — `verifyTurnstile` fails closed when no secret + NODE_ENV=production, +2 tests; profile-configs now strict FieldOverride/SectionOverride schemas + safe key charset.)*
 
 **Verification (Phase 3):**
 ```bash
@@ -186,8 +186,8 @@ the precise gap in `DECISIONS.md`.
 - [ ] **Correctness:** transactions on multi-writes (`snapshotForm`, `restoreVersion`, `deleteCatalog`,
   common-field propagation); invalidate redo stack on fresh edit; re-run cross-field in `amendResponse`;
   migrate `form_field_value` on key rename; fix office-scoped overrides.
-- [ ] **UID (greenfield):** full 8-hex (32-bit) random, drop the checksum; transactional uniqueness for
-  in-JSON field/option uids; remove the `collectUsedUids` full-table scan.
+- [x] **UID (greenfield):** full 8-hex (32-bit) random, drop the checksum  *(DONE — `uid.ts`, 20 tests)*; transactional uniqueness for
+  in-JSON field/option uids + `collectUsedUids` scan removal DEFERRED (D-27).
 
 **Verification (Phase 4):**
 ```bash

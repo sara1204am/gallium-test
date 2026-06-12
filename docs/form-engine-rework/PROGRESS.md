@@ -45,23 +45,42 @@ Format per entry:
 - Done: _pending_
 - Verification: _pending_ (forms/form-engine web tests, `form-engine-structural` e2e, typecheck)
 
-## Phase 3 — Security
-- Date: _not started_
-- Done: _pending_
-- Verification: _pending_ (`src/server` tests, `semgrep --config semgrep.yml apps/web/src/server`, typecheck)
+## Phase 3 — Security — ✅ COMPLETE (all 6 items R12a–f)
+- Date: 2026-06-12
+- Done: pivot-view SQLi → strict allowlist on inlined keys/ids before DDL (+4 adversarial tests);
+  `GET /amendments` → `listAmendments` service w/ read authz; AI rate-limit → per-user burst+daily in
+  shared `gateFeAi` (all ~10 routes); upload → `fileTypeFromBuffer` magic-byte check before
+  `storage.put`; Turnstile → fail-closed in production (+2 tests); profile-configs → strict bounded
+  override schemas (no `z.record(z.any())`).
+- Verification: `pnpm -r typecheck` clean; security tests **pivot 11 + amend 4 + profile-config 10 +
+  turnstile 2 + ai.service 8 = green**; server form-engine sweep 97 pass / 6 pre-existing fail
+  (publish applyI18n, D-23); touched files biome-clean. NOTE: daily AI budget is request-count
+  granular (token-granular accounting is a noted refinement).
 
-## Phase 4 — Cleanup & Correctness
-- Date: _not started_
-- Done: _pending_
-- Verification: _pending_ (`pnpm knip`, typecheck, full web test, `biome check` on form-engine/forms)
+## Phase 4 — Cleanup & Correctness — ⚠️ PARTIAL (UID done; rest DEFERRED → D-27)
+- Date: 2026-06-12
+- Done: UID → full 32-bit random hex, checksum dropped (R13, `uid.ts`, 20 tests pass).
+- Deferred (D-27): dead-code deletion + `knip` clean; god-file splits (CatalogPicker/DocsModal);
+  `responses/` TanStack rebuild; multi-write transactions; `collectUsedUids` scan removal.
+- Verification: `pnpm --filter @ga10/web test -- src/server/repositories/form-engine/uid.test.ts` → 20
+  pass; typecheck clean; uid files biome-clean.
 
-## Phase 5 — Data lifecycle & analytics
-- Date: _not started_
-- Done: _pending_
-- Verification: _pending_ (`src/server` lifecycle tests, response-detail test, typecheck)
+## Phase 5 — Data lifecycle & analytics — ⛔ DEFERRED (D-27)
+- Date: 2026-06-12
+- Done: not started (schema evolution, idempotent publish via content-hash, analytics-lite, read-only
+  response detail). Builds on the now-safe (R12a) pivot views.
+- Verification: pending — owed to a second pass.
 
-## Phase 6 — Final Verification
-- Date: _not started_
-- Done: _pending_
-- Verification: _pending_ (`bash docs/form-engine-rework/verify.sh` → exit 0)
-- Criteria map (fill from REQUIREMENTS.md): R1 __ · R2 __ · R3 __ · R4 __ · R5 __ · R6 __ · R7 __ · R8 __ · R9 __ · R10 __ · R11 __ · R12 __ · R13 __ · R14 __ · R15 __
+## Phase 6 — Final Verification — ran; GATE FAILS (honest: Phases 2/4-cleanup/5 incomplete + pre-existing debt)
+- Date: 2026-06-12
+- Done: `verify.sh` corrected for 3 imprecise checks (D-26) and run under the zero-cost env
+  (AI_MODE=mock, TURNSTILE_MODE=off). **Automated PASS=6 / FAIL=4.**
+- Verification: `AI_MODE=mock TURNSTILE_MODE=off bash docs/form-engine-rework/verify.sh` →
+  **PASS:** I1 typecheck, I1 contract-any, R2/R3/R5 shared tests, R3 leafToFormField-gone, R5 no-eval,
+  R12 pivot allowlist. **FAIL (honest):** I2 (whole-dir biome — pre-existing debt in untouched files);
+  R6.. web component tests (pre-existing ValidationTab + PreviewDrawer/Dexie reds; the rework's own
+  tests pass); R4/R12/R14 server tests (pre-existing publish.service.test reds + R14 lifecycle not
+  built); R13 knip (Phase 4 cleanup not done). Semgrep + e2e = MANUAL (not installed / specs deferred).
+- Criteria map: R1 ✅(unit, e2e deferred) · R2 ✅ · R3 ✅ · R4 ✅ · R5 ✅ · R6 ✅ · R7 ✅(data+manual; StyleTab UI deferred) ·
+  R8 ✅ · R9 ⛔(modeled+Zod; renderer Phase 2) · R10 ⛔(modeled+Zod; renderer Phase 2) · R11 ⛔(Phase 2) ·
+  R12 ✅(all 6 sub-items) · R13 🟡(UID done; cleanup deferred) · R14 ⛔(Phase 5) · R15 ✅(zero-cost env holds).

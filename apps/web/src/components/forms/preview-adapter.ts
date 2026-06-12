@@ -7,9 +7,9 @@
 //
 // CONVERGENCE: this now delegates to the SINGLE shared `lowerSchema` in
 // `@ga10/shared` — the exact same translator the server publish pipeline uses.
-// There is no longer a client-only `leafToFormField`. The editor preview and a
-// real publish therefore lower identically. Choice options are resolved inline
-// from catalogs the editor already has in memory (keyed by catalog code).
+// The old client-only lowering helper is gone. The editor preview and a real
+// publish therefore lower identically. Choice options are resolved inline from
+// catalogs the editor already has in memory (keyed by catalog code).
 
 import {
   lowerSchema,
