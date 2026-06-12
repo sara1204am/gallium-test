@@ -4337,7 +4337,27 @@
     "closeMenu": "Cerrar menú",
     "openMenu": "Abrir menú",
     "signOut": "Cerrar sesión",
-    "selectLanguage": "Seleccionar idioma"
+    "selectLanguage": "Seleccionar idioma",
+    "categories": {
+      "home": "Inicio",
+      "pinned": "Fijados"
+    },
+    "profile": {
+      "settings": "Configuración",
+      "signOut": "Cerrar sesión",
+      "account": "Cuenta"
+    },
+    "theme": {
+      "title": "Tema",
+      "light": "Claro",
+      "dark": "Oscuro"
+    },
+    "collapsePanel": "Contraer panel",
+    "expandPanel": "Expandir panel",
+    "pin": "Fijar",
+    "unpin": "Quitar",
+    "notifications": "Notificaciones",
+    "aiAssistant": "Asistente IA"
   },
   "home": {
     "welcome": "Bienvenido, {name}",

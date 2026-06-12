@@ -4629,7 +4629,27 @@
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
-    "selectLanguage": "اختر اللغة"
+    "selectLanguage": "اختر اللغة",
+    "categories": {
+      "home": "الرئيسية",
+      "pinned": "المثبتة"
+    },
+    "profile": {
+      "settings": "الإعدادات",
+      "signOut": "تسجيل الخروج",
+      "account": "الحساب"
+    },
+    "theme": {
+      "title": "السمة",
+      "light": "فاتح",
+      "dark": "داكن"
+    },
+    "collapsePanel": "طي اللوحة",
+    "expandPanel": "توسيع اللوحة",
+    "pin": "تثبيت",
+    "unpin": "إلغاء التثبيت",
+    "notifications": "الإشعارات",
+    "aiAssistant": "المساعد الذكي"
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",

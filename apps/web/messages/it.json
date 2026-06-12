@@ -4629,7 +4629,27 @@
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
-    "selectLanguage": "Seleziona lingua"
+    "selectLanguage": "Seleziona lingua",
+    "categories": {
+      "home": "Home",
+      "pinned": "Fissati"
+    },
+    "profile": {
+      "settings": "Impostazioni",
+      "signOut": "Esci",
+      "account": "Account"
+    },
+    "theme": {
+      "title": "Tema",
+      "light": "Chiaro",
+      "dark": "Scuro"
+    },
+    "collapsePanel": "Comprimi pannello",
+    "expandPanel": "Espandi pannello",
+    "pin": "Fissa",
+    "unpin": "Rimuovi",
+    "notifications": "Notifiche",
+    "aiAssistant": "Assistente IA"
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",

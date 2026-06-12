@@ -5843,7 +5843,27 @@
     "closeMenu": "Close menu",
     "openMenu": "Open menu",
     "signOut": "Sign out",
-    "selectLanguage": "Select language"
+    "selectLanguage": "Select language",
+    "categories": {
+      "home": "Home",
+      "pinned": "Pinned"
+    },
+    "profile": {
+      "settings": "Settings",
+      "signOut": "Sign out",
+      "account": "Account"
+    },
+    "theme": {
+      "title": "Theme",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "collapsePanel": "Collapse panel",
+    "expandPanel": "Expand panel",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "notifications": "Notifications",
+    "aiAssistant": "AI Assistant"
   },
   "home": {
     "welcome": "Welcome, {name}",

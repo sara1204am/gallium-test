@@ -20,6 +20,19 @@ const TYPE_COLORS: Record<number, { bg: string; color: string }> = {
 
 const POLL_INTERVAL_MS = 60_000;
 
+// Scoped chrome for the rail fly-out: spring entrance, row hover, themed
+// scrollbar — mirrors the theme-picker popover (RailThemePanel) so both rail
+// popovers share one dark, saturated-brand aesthetic.
+const NOTIF_CSS = `
+@keyframes railNotifUpIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.rail-notif::-webkit-scrollbar{width:6px}
+.rail-notif::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:4px}
+.rail-notif::-webkit-scrollbar-track{background:transparent}
+.rail-notif-item{transition:background .12s}
+.rail-notif-item:hover{background:rgba(255,255,255,.09) !important}
+.rail-notif-link:hover{color:#fff !important}
+`;
+
 export function NotificationBell() {
   const router = useRouter();
   const t = useTranslations('notificationBell');
@@ -149,11 +162,12 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div style={styles.panel}>
+        <div style={styles.panel} className="rail-notif">
+          <style>{NOTIF_CSS}</style>
           <div style={styles.panelHeader}>
             <span style={styles.panelTitle}>{t('title')}</span>
             {unread > 0 && (
-              <button type="button" style={styles.markAllBtn} onClick={onMarkAllRead}>
+              <button type="button" className="rail-notif-link" style={styles.markAllBtn} onClick={onMarkAllRead}>
                 {t('markAllRead')}
               </button>
             )}
@@ -166,6 +180,7 @@ export function NotificationBell() {
               return (
                 <li
                   key={item.id}
+                  className="rail-notif-item"
                   style={{ ...styles.item, ...(item.read ? {} : styles.itemUnread) }}
                   onClick={() => onClickItem(item)}
                 >
@@ -181,7 +196,7 @@ export function NotificationBell() {
           </ul>
           {items.length > 0 && (
             <div style={styles.panelFooter}>
-              <button type="button" style={styles.viewAllBtn} onClick={() => { setOpen(false); router.push('/notifications'); }}>
+              <button type="button" className="rail-notif-link" style={styles.viewAllBtn} onClick={() => { setOpen(false); router.push('/notifications'); }}>
                 {t('viewAll')}
               </button>
             </div>
@@ -215,30 +230,49 @@ const styles: Record<string, React.CSSProperties> = {
   bell: { background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-fg)', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', padding: 6, borderRadius: 'var(--radius)' },
   badge: { position: 'absolute', top: 2, right: 2, background: '#dc2626', color: '#fff', fontSize: 10, fontWeight: 700, borderRadius: 8, minWidth: 16, height: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px' },
   panel: {
+    // The bell lives in the bottom of the 64px sidebar rail, so the dropdown
+    // flies out to the RIGHT and is bottom-aligned to the bell (so it never
+    // clips off the bottom of the viewport). Styled to match RailThemePanel:
+    // dark, saturated-brand chrome with always-white text.
     position: 'absolute',
-    top: 'calc(100% + 8px)',
-    right: 0,
-    width: 340,
-    maxHeight: 480,
+    bottom: 0,
+    left: 'calc(100% + 10px)',
+    width: 320,
+    maxHeight: 460,
     overflowY: 'auto',
-    background: 'var(--color-bg)',
-    border: '1px solid var(--color-border)',
-    borderRadius: 'var(--radius)',
-    boxShadow: '0 8px 24px rgba(0,0,0,0.12)',
+    overflowX: 'hidden',
+    background: 'var(--rail-hdr)',
+    border: '1px solid rgba(255,255,255,0.18)',
+    borderRadius: 12,
+    boxShadow: '0 14px 44px rgba(0,0,0,0.45)',
+    color: '#fff',
+    fontFamily: "'Inter', system-ui, sans-serif",
     zIndex: 100,
+    animation: 'railNotifUpIn .18s cubic-bezier(0.34,1.56,0.64,1)',
   },
-  panelHeader: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderBottom: '1px solid var(--color-border)' },
-  panelTitle: { fontSize: 14, fontWeight: 600 },
-  markAllBtn: { background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: 'var(--color-primary)' },
-  muted: { color: 'var(--color-muted)', fontSize: 13, padding: '12px 14px', margin: 0 },
+  panelHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    padding: '11px 14px 9px',
+    borderBottom: '1px solid rgba(255,255,255,0.10)',
+    position: 'sticky',
+    top: 0,
+    background: 'var(--rail-hdr)',
+    zIndex: 1,
+  },
+  panelTitle: { fontSize: 10.5, fontWeight: 700, letterSpacing: '.09em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.5)', flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+  markAllBtn: { background: 'none', border: 'none', cursor: 'pointer', fontSize: 11.5, fontWeight: 600, color: 'var(--rail-acc)', fontFamily: 'inherit', padding: 0, whiteSpace: 'nowrap', flexShrink: 0 },
+  muted: { color: 'rgba(255,255,255,0.5)', fontSize: 13, padding: '16px 14px', margin: 0, textAlign: 'center' },
   list: { listStyle: 'none', margin: 0, padding: 0 },
-  item: { padding: '10px 14px', cursor: 'pointer', borderBottom: '1px solid var(--color-border)' },
-  itemUnread: { background: 'color-mix(in srgb, var(--color-primary) 5%, transparent)' },
-  itemTop: { display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 },
-  typeDot: { width: 8, height: 8, borderRadius: '50%', flexShrink: 0 },
-  itemTitle: { fontSize: 13, fontWeight: 500, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  itemTime: { fontSize: 11, color: 'var(--color-muted)', flexShrink: 0 },
-  itemBody: { margin: 0, fontSize: 12, color: 'var(--color-muted)', lineHeight: 1.5, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
-  panelFooter: { padding: '10px 14px', borderTop: '1px solid var(--color-border)', textAlign: 'center' },
-  viewAllBtn: { background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: 'var(--color-primary)', fontWeight: 500 },
+  item: { padding: '10px 14px', cursor: 'pointer', borderBottom: '1px solid rgba(255,255,255,0.08)', borderLeft: '2px solid transparent' },
+  itemUnread: { background: 'rgba(255,255,255,0.05)', borderLeft: '2px solid var(--rail-acc)' },
+  itemTop: { display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4 },
+  typeDot: { width: 8, height: 8, borderRadius: '50%', flexShrink: 0, boxShadow: '0 0 0 2px rgba(255,255,255,0.12)' },
+  itemTitle: { fontSize: 13, fontWeight: 500, flex: 1, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  itemTime: { fontSize: 11, color: 'rgba(255,255,255,0.4)', flexShrink: 0 },
+  itemBody: { margin: 0, fontSize: 12, color: 'rgba(255,255,255,0.55)', lineHeight: 1.5, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
+  panelFooter: { padding: '10px 14px', borderTop: '1px solid rgba(255,255,255,0.10)', textAlign: 'center', position: 'sticky', bottom: 0, background: 'var(--rail-hdr)' },
+  viewAllBtn: { background: 'none', border: 'none', cursor: 'pointer', fontSize: 12.5, color: 'var(--rail-acc)', fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap', padding: 0 },
 };
