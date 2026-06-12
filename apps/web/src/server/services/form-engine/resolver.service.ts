@@ -155,7 +155,11 @@ async function loadFormI18n(
   });
   const out: FormI18nPayload = {};
   for (const row of rows) {
-    const bucket = (out[row.lang] ??= {});
+    let bucket = out[row.lang];
+    if (!bucket) {
+      bucket = {};
+      out[row.lang] = bucket;
+    }
     bucket[row.key] = row.value;
   }
   return out;
@@ -175,7 +179,11 @@ function mergeFieldTranslations(
     const tr = field.translations as FieldTranslations | undefined;
     if (!tr) continue;
     for (const [locale, strings] of Object.entries(tr)) {
-      const bucket = (out[locale] ??= { ...(base[locale] ?? {}) });
+      let bucket = out[locale];
+      if (!bucket) {
+        bucket = { ...(base[locale] ?? {}) };
+        out[locale] = bucket;
+      }
       const ns = `field.${field.key}`;
       if (strings.label != null) bucket[`${ns}.label`] = strings.label;
       if (strings.placeholder != null) bucket[`${ns}.placeholder`] = strings.placeholder;

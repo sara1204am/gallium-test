@@ -154,7 +154,7 @@ function makeDb() {
         return Promise.resolve({ count: catalogItems.size });
       },
     },
-    translation: {
+    form_engine_translation: {
       upsert: ({
         where,
         create,

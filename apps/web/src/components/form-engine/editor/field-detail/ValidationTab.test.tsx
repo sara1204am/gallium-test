@@ -90,7 +90,7 @@ describe('ValidationTab — prototype parity', () => {
     setup();
     // Title + hint copy match the prototype's `Toggle` block in editor.jsx
     // line ~1470.
-    expect(screen.getByText('Required')).toBeInTheDocument();
+    expect(screen.getByText('Required field')).toBeInTheDocument();
     expect(screen.getByText('User must fill this in')).toBeInTheDocument();
   });
 
@@ -143,7 +143,7 @@ describe('ValidationTab — prototype parity', () => {
 
   it('toggles the Required switch and patches validators.required', () => {
     const { onChange } = setup();
-    const sw = screen.getByLabelText('Required');
+    const sw = screen.getByLabelText('Required field');
     fireEvent.click(sw);
     expect(onChange).toHaveBeenCalled();
     const next = onChange.mock.calls[0]?.[0] as LeafField | undefined;
