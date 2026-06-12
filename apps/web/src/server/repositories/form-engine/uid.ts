@@ -132,14 +132,56 @@ export function mintUniqueUid(used: Set<string>): string | null {
 
 // ─── Field / choice-list UID stamping ─────────────────────────────────────────
 
-/** Stamp a UID on every field-shaped object that lacks one. Mutates `fields`. */
+const CONTAINER_TYPES_FOR_UID: ReadonlySet<string> = new Set([
+  'row',
+  'column',
+  'accordion',
+  'tabs',
+  'wizard',
+]);
+
+/** The nested child-element arrays of an authoring container. */
+function containerChildSlots(c: Record<string, unknown>): unknown[][] {
+  switch (c.type) {
+    case 'row':
+      return Array.isArray(c.fields) ? [c.fields] : [];
+    case 'column':
+      return Array.isArray(c.columns)
+        ? (c.columns as Array<Record<string, unknown>>).map((s) => s.fields as unknown[])
+        : [];
+    case 'accordion':
+      return Array.isArray(c.items)
+        ? (c.items as Array<Record<string, unknown>>).map((s) => s.fields as unknown[])
+        : [];
+    case 'tabs':
+      return Array.isArray(c.tabs)
+        ? (c.tabs as Array<Record<string, unknown>>).map((s) => s.fields as unknown[])
+        : [];
+    case 'wizard':
+      return Array.isArray(c.steps)
+        ? (c.steps as Array<Record<string, unknown>>).map((s) => s.fields as unknown[])
+        : [];
+    default:
+      return [];
+  }
+}
+
+/**
+ * Stamp a UID on every leaf field that lacks one. Mutates `fields`. Section
+ * sentinels (`type:'title'`) and layout CONTAINERS carry no value identity, so
+ * they are NOT stamped — but containers are RECURSED into so their nested leaves
+ * still get a stable uid (R11).
+ */
 export function ensureFieldUids(fields: unknown, used: Set<string>): void {
   if (!Array.isArray(fields)) return;
   for (const f of fields) {
     if (f && typeof f === 'object' && !Array.isArray(f)) {
       const fld = f as Record<string, unknown>;
-      // Section sentinels (`type: 'title'`) carry no stable identity.
       if (fld.type === 'title') continue;
+      if (typeof fld.type === 'string' && CONTAINER_TYPES_FOR_UID.has(fld.type)) {
+        for (const slot of containerChildSlots(fld)) ensureFieldUids(slot, used);
+        continue;
+      }
       if (!fld.uid) {
         const u = mintUniqueUid(used);
         if (u) fld.uid = u;

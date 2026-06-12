@@ -5684,7 +5684,8 @@
         "selectedCount": "[TODO] {count, plural, one {# field selected} other {# fields selected}}",
         "duplicate": "[TODO] Duplicate selected",
         "delete": "[TODO] Delete selected",
-        "clear": "[TODO] Clear selection"
+        "clear": "[TODO] Clear selection",
+        "groupInto": "[TODO] Group into {type}"
       },
       "collapse": "[TODO] Collapse",
       "expand": "[TODO] Expand",
@@ -5696,6 +5697,14 @@
         "unknownError": "[TODO] Something went wrong.",
         "confirmYes": "[TODO] Yes",
         "confirmNo": "[TODO] No"
+      },
+      "container": {
+        "row": "[TODO] Row",
+        "accordion": "[TODO] Accordion",
+        "tabs": "[TODO] Tabs",
+        "wizard": "[TODO] Wizard",
+        "childCount": "[TODO] {count, plural, one {# field} other {# fields}}",
+        "ungroup": "[TODO] Ungroup"
       }
     },
     "sample": {

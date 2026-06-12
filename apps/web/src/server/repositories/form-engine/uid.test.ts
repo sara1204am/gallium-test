@@ -189,3 +189,25 @@ describe('collectUsedUids', () => {
     expect(used.has('catoptuid1')).toBe(true);
   });
 });
+
+describe('ensureFieldUids — containers (R11)', () => {
+  it('does NOT stamp a uid on the container, but DOES stamp nested leaves', () => {
+    const schema = [
+      { type: 'row', fields: [{ type: 'text', key: 'a' }, { type: 'text', key: 'b' }] },
+    ];
+    ensureFieldUids(schema, new Set());
+    const row = schema[0] as Record<string, unknown>;
+    expect(row.uid).toBeUndefined();                          // container: no uid
+    const fields = row.fields as Array<Record<string, unknown>>;
+    expect(typeof fields[0]!.uid).toBe('string');             // nested leaf: uid stamped
+    expect(typeof fields[1]!.uid).toBe('string');
+  });
+  it('recurses into wizard steps', () => {
+    const schema = [
+      { type: 'wizard', steps: [{ key: 's', label: 'S', fields: [{ type: 'text', key: 'x' }] }] },
+    ];
+    ensureFieldUids(schema, new Set());
+    const step = (schema[0] as { steps: Array<{ fields: Array<Record<string, unknown>> }> }).steps[0]!;
+    expect(typeof step.fields[0]!.uid).toBe('string');
+  });
+});
