@@ -67,6 +67,12 @@ export interface FormFieldOption {
 export interface FormField {
   name: string;
   type: FieldType;
+  /**
+   * Stable 8-char hex field identity, carried through from the authoring
+   * `LeafField.uid` by `lowerSchema`. The renderer ignores it; the publish
+   * rename-diff reads it to migrate response data on a key change.
+   */
+  uid?: string;
   label?: string;
   help?: string;
   placeholder?: string;

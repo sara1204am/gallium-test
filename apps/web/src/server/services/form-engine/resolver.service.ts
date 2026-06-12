@@ -17,10 +17,11 @@
 //     module is off-limits to server code);
 //   - table columns are read from `fe_workbench_form.columns` (matched by uid).
 
-import type {
-  FieldTranslations,
-  FormField,
-  LeafField,
+import {
+  formNodeArraySchema,
+  type FieldTranslations,
+  type FormField,
+  type LeafField,
 } from '@ga10/shared';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { enforce } from '../../auth/acl';
@@ -64,9 +65,15 @@ function moduleForForm(slug: string): string {
   return `${FORM_MODULE_PREFIX}${slug}`;
 }
 
+/**
+ * Validate the stored `form_definition.fields` against the recursive runtime
+ * Zod and return the typed runtime node list. THROWS on mismatch — a malformed
+ * or un-lowered (authoring-shaped) publish fails here at resolve time, never
+ * silently at render. (Convergence guarantee, REQUIREMENTS R4.)
+ */
 function parseFields(raw: Prisma.JsonValue): FormField[] {
   if (!Array.isArray(raw)) return [];
-  return raw as unknown as FormField[];
+  return formNodeArraySchema.parse(raw) as unknown as FormField[];
 }
 
 function uniqueCatalogCodes(fields: FormField[]): string[] {

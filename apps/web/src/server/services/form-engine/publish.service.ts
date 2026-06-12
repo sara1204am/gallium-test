@@ -21,8 +21,15 @@
 //   §6.3  field-key rename migration, incoming-wins collision policy;
 //   §6.4  editable catalogs merge; non-editable overwrite.
 
-import { Prisma, type PrismaClient } from '@prisma/client';
-import type { FormEnginePackage, PackageCatalog, PackageForm, LeafField } from '@ga10/shared';
+import { Prisma } from '@prisma/client';
+import {
+  lowerSchema,
+  type FieldElement,
+  type FormEnginePackage,
+  type PackageCatalog,
+  type PackageForm,
+  type LeafField,
+} from '@ga10/shared';
 import type { RequestContext } from '../../http/context';
 import { buildPackage, slugify } from './package-builder.service';
 import type { ExpressionIssue } from './expression-eval';
@@ -87,8 +94,12 @@ function uidMapFromSchema(fields: unknown): Record<string, string> {
     if (!el || typeof el !== 'object') continue;
     const obj = el as Record<string, unknown>;
     if (obj.type === 'title') continue;
-    if (typeof obj.uid === 'string' && typeof obj.key === 'string') {
-      map[obj.uid] = obj.key;
+    // Authoring shape keys the name as `key`; the lowered runtime shape keys it
+    // as `name`. Read either so the rename-diff works against stored (lowered)
+    // fields as well as the incoming authoring schema.
+    const fieldKey = (obj.key ?? obj.name) as unknown;
+    if (typeof obj.uid === 'string' && typeof fieldKey === 'string') {
+      map[obj.uid] = fieldKey;
     }
   }
   return map;
@@ -160,10 +171,13 @@ async function applyForm(
     select: { id: true, fields: true, version: true },
   });
 
-  // The runtime `fields` payload IS the package form's `schema[]`. Each leaf
-  // carries both `uid` (stable) and `key` (current) — so the schema doubles
-  // as the `fieldUidMap` snapshot for the next publish's rename diff.
-  const fieldsJson = form.schema as unknown as Prisma.InputJsonValue;
+  // CONVERGENCE (REQUIREMENTS R1/R4): lower the authoring `schema[]` to the
+  // runtime `FormField[]` with the SAME shared `lowerSchema` the editor preview
+  // uses, then store THAT. The resolver validates this exact shape. `uid` is
+  // carried through, so the lowered fields still double as the `fieldUidMap`
+  // snapshot for the next publish's rename diff.
+  const loweredFields = lowerSchema(form.schema as FieldElement[]);
+  const fieldsJson = loweredFields as unknown as Prisma.InputJsonValue;
 
   if (!existing) {
     // First publish of this form — no instance data, so no rename migration.

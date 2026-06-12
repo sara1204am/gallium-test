@@ -106,6 +106,9 @@ export function lowerLeaf(field: LeafField, opts: LowerSchemaOptions = {}): Form
     label: resolveLabel(field, opts),
   };
 
+  // Carry the stable identity so the publish rename-diff still works after the
+  // stored shape is the lowered runtime shape (keyed by `name`, not `key`).
+  if (field.uid) out.uid = field.uid;
   if (help) out.help = help;
   if (placeholder) out.placeholder = placeholder;
   if (field.validators?.required) out.required = true;
