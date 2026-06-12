@@ -1,5 +1,5 @@
 'use client';
-import React, { useRef, useState, useCallback, useEffect } from 'react';
+import React, { useMemo, useRef, useState, useCallback, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   DndContext,
@@ -301,12 +301,17 @@ export function ReportCanvas({
   const headerZone = canvasState.header?.enabled ? canvasState.header : null;
   const footerZone = canvasState.footer?.enabled ? canvasState.footer : null;
 
-  // Build mockData: keyed by datasource id → sampleData rows (or static data)
-  const mockData: Record<string, unknown> = {};
-  for (const ds of datasources) {
-    const rows = ds.sampleData ?? (ds.type === 'static' ? ds.data : undefined);
-    if (rows !== undefined) mockData[ds.id] = rows;
-  }
+  // Build mockData: keyed by datasource id → sampleData rows (or static data).
+  // Memoized so editing/dragging one element doesn't rebuild this object and
+  // re-render every element renderer (mockData is passed down to all of them).
+  const mockData = useMemo(() => {
+    const data: Record<string, unknown> = {};
+    for (const ds of datasources) {
+      const rows = ds.sampleData ?? (ds.type === 'static' ? ds.data : undefined);
+      if (rows !== undefined) data[ds.id] = rows;
+    }
+    return data;
+  }, [datasources]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, overflow: 'hidden', position: 'relative' }}>

@@ -1,5 +1,5 @@
 'use client';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import type { CanvasElement } from '@ga10/shared';
@@ -151,9 +151,12 @@ function LayerItem({ element, isSelected, isHovered, index, pageId, dispatch, on
 
 export function LayersPanel({ elements, selectedIds, hoveredId, pageId, dispatch, onSelectElement, onHoverElement }: LayersPanelProps) {
   const t = useTranslations('reports.designer.layers');
-  const [collapsed, setCollapsed] = useState<boolean>(() => {
-    try { return localStorage.getItem('rpt-layers-collapsed') === 'true'; } catch { return false; }
-  });
+  // Start collapsed=false to match SSR (localStorage is client-only); read the
+  // persisted value after mount to avoid a hydration mismatch.
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    try { setCollapsed(localStorage.getItem('rpt-layers-collapsed') === 'true'); } catch { /* ignore */ }
+  }, []);
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
   // Drag-to-reorder (C-11): drop a layer onto another → move it to that array

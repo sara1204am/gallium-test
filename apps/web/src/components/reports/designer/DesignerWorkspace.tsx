@@ -1,5 +1,6 @@
 'use client';
 import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { Toast } from 'primereact/toast';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
@@ -11,9 +12,7 @@ import { CommandPalette, type PaletteCommand } from './CommandPalette';
 import { useReportCanvas } from '@/hooks/useReportCanvas';
 import { ReportCanvas } from './canvas/ReportCanvas';
 import { LayersPanel } from './layers/LayersPanel';
-import { PropertiesPanel } from './properties/PropertiesPanel';
 import { DesignerToolbar } from './toolbar/DesignerToolbar';
-import { LivePreviewPanel } from './preview/LivePreviewPanel';
 import { DataLineagePanel } from './lineage/DataLineagePanel';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
 import { DesignerOnboarding } from './DesignerOnboarding';
@@ -21,6 +20,15 @@ import { useReportKeyboard } from '@/hooks/useReportKeyboard';
 import { ComponentPalette } from './palette/ComponentPalette';
 import { CopilotCommandBox } from './copilot/CopilotCommandBox';
 import { normalizedDatasourceId } from './datasource-binding';
+
+// Heavy panels code-split out of the initial designer bundle. PropertiesPanel
+// (~2300 lines) is always mounted, so its placeholder reserves the panel width
+// to avoid a layout shift; LivePreviewPanel only mounts when preview is opened.
+const PropertiesPanel = dynamic(() => import('./properties/PropertiesPanel').then((m) => m.PropertiesPanel), {
+  ssr: false,
+  loading: () => <div style={{ width: 300, flexShrink: 0, borderLeft: '1px solid var(--color-border)', background: 'var(--color-surface, #fff)' }} />,
+});
+const LivePreviewPanel = dynamic(() => import('./preview/LivePreviewPanel').then((m) => m.LivePreviewPanel), { ssr: false });
 
 interface DesignerWorkspaceProps {
   templateId: string;
