@@ -6,6 +6,7 @@ import { enforce } from '../../auth/acl';
 import type { RequestContext } from '../../http/context';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../http/errors';
 import { formEnginePivotRefreshQueue } from '../../queues/form-engine-pivot-refresh.queue';
+import { evaluateCrossField, type CrossFieldRule } from './cross-field';
 
 export interface AmendInput {
   newValues: Record<string, unknown>;
@@ -36,6 +37,18 @@ function computeDiff(
 
 function parseFields(raw: Prisma.JsonValue): FormField[] {
   return Array.isArray(raw) ? (raw as unknown as FormField[]) : [];
+}
+
+/**
+ * Cross-field rules live under a `__crossField` marker inside the fields JSON
+ * envelope (same encoding `submit.service.ts` reads). Amendments must re-run
+ * these rules against the merged values so an amendment cannot smuggle in a
+ * combination that the original submit would have rejected.
+ */
+function readCrossFieldRules(raw: Prisma.JsonValue): CrossFieldRule[] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return [];
+  const cf = (raw as { __crossField?: unknown }).__crossField;
+  return Array.isArray(cf) ? (cf as CrossFieldRule[]) : [];
 }
 
 function flattenForIndexing(
@@ -118,6 +131,24 @@ export async function amendResponse(
   } catch (e) {
     if (e instanceof z.ZodError) throw new ValidationError(e.flatten());
     throw e;
+  }
+
+  // Re-run cross-field validation against the amended (full) value set, mirroring
+  // `submit.service.ts`. The amendment persists `parsed` as the complete response
+  // payload, so evaluating the rules against `parsed` reflects the post-amend state.
+  // Failures map to the same Zod-style `{ fieldErrors }` shape submit emits.
+  const crossRules = readCrossFieldRules(response.formDefinition.fields);
+  if (crossRules.length > 0) {
+    const failures = evaluateCrossField(crossRules, parsed);
+    if (failures.length > 0) {
+      const fieldErrors: Record<string, string[]> = {};
+      for (const f of failures) {
+        const bucket = fieldErrors[f.fieldKey] ?? [];
+        bucket.push(f.message);
+        fieldErrors[f.fieldKey] = bucket;
+      }
+      throw new ValidationError({ fieldErrors, formErrors: [] });
+    }
   }
 
   const previousValues = response.values as Record<string, unknown>;

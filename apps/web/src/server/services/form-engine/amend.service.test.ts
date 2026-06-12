@@ -178,4 +178,59 @@ describe('amendResponse', () => {
       }),
     ).rejects.toBeInstanceOf(ForbiddenError);
   });
+
+  // ── Cross-field re-validation on amend (Phase 4 item #1) ────────────────────
+
+  // Response whose fields envelope carries a `__crossField` gte rule
+  // (endDate must be >= startDate). `parseFields` yields [] for the
+  // object-shaped envelope, which only affects indexing — not validation.
+  const CROSS_FIELD_RESPONSE = {
+    ...BASE_RESPONSE,
+    values: { startDate: '2025-01-01', endDate: '2025-02-01' },
+    formDefinition: {
+      id: 'form-def-1',
+      slug: 'intake',
+      fields: {
+        __crossField: [
+          {
+            kind: 'gte',
+            fields: ['endDate', 'startDate'],
+            message: 'end before start',
+          },
+        ],
+      },
+    },
+  };
+
+  it('rejects an amendment that violates a cross-field rule', async () => {
+    const findUnique = vi.fn().mockResolvedValue(CROSS_FIELD_RESPONSE);
+    const createAmend = vi.fn();
+    const ctx = makeCtx({ findUnique, create: createAmend });
+
+    await expect(
+      amendResponse(ctx, 'resp-1', {
+        // endDate now BEFORE startDate → gte rule fails
+        newValues: { startDate: '2025-02-01', endDate: '2025-01-01' },
+      }),
+    ).rejects.toMatchObject({
+      details: { fieldErrors: { endDate: ['end before start'] } },
+    });
+
+    // The amendment must NOT have been written when the rule fails.
+    expect(createAmend).not.toHaveBeenCalled();
+  });
+
+  it('accepts an amendment that satisfies the cross-field rule', async () => {
+    const findUnique = vi.fn().mockResolvedValue(CROSS_FIELD_RESPONSE);
+    const createAmend = vi.fn().mockResolvedValue({ id: 'amend-1', version: 1 });
+    const ctx = makeCtx({ findUnique, create: createAmend });
+
+    const result = await amendResponse(ctx, 'resp-1', {
+      // endDate still after startDate, but changed → valid amendment
+      newValues: { startDate: '2025-01-01', endDate: '2025-03-01' },
+    });
+
+    expect(result.changedFields).toEqual(['endDate']);
+    expect(createAmend).toHaveBeenCalledTimes(1);
+  });
 });
