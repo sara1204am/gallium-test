@@ -38,8 +38,6 @@ export type {
 } from './ui/TemplateCard';
 export { IngestPipeline } from './ui/IngestPipeline';
 export type { IngestPipelineProps } from './ui/IngestPipeline';
-export { MasterDetail } from './ui/MasterDetail';
-export type { MasterDetailProps } from './ui/MasterDetail';
 export { I18nLabelEditor } from './ui/I18nLabelEditor';
 export type { I18nLabelEditorProps } from './ui/I18nLabelEditor';
 export {

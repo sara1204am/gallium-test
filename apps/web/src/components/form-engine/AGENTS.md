@@ -34,7 +34,7 @@ components/form-engine/
 │   ├── BrandLogo            gradient "G" mark (accent → pink)
 │   ├── Card                 themed surface card (interactive variant)
 │   ├── TemplateCard         starter-schema card (icon + Pill + preview chips)
-│   ├── StatusBadge / IngestPipeline / MasterDetail
+│   ├── StatusBadge / IngestPipeline
 │   ├── I18nLabelEditor      per-language label editor (project languages)
 │   ├── ExpressionInput      XLSForm expr field (+ extractRefs / unknownRefs)
 │   └── ResizableSplitter
