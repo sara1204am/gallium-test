@@ -7,6 +7,7 @@
 // callers move to the new sync registry, the v1 exports can be deleted.
 import Dexie, { type Table, type Transaction } from 'dexie';
 import type { SerializedFormDefinition, SyncEntityTypeV2 } from '@ga10/shared';
+import type { NestedMessages } from '@/lib/utils/unflatten-keys';
 
 // ─── Op-log entries (mirrors server SyncOp) ──────────────────────────────────
 
@@ -203,6 +204,16 @@ export interface ProfileConfigOfflineRecord {
   data: Record<string, unknown>;
 }
 
+// Cached i18n catalog per locale (DB published catalog merged over the static
+// fallback), stamped with the published version number so the client re-fetches
+// only when translations actually change.
+export interface I18nCatalogRecord {
+  lang: string;
+  version: number;
+  messages: NestedMessages;
+  updatedAt: number;
+}
+
 class Ga10OfflineDb extends Dexie {
   // Op-log + snapshots. Typed against the legacy v1 record shapes so the
   // existing engine + helpers compile unchanged in F0. The v7 *schema* (index
@@ -228,6 +239,7 @@ class Ga10OfflineDb extends Dexie {
   libraryOffline!: Table<LibraryOfflineRecord, string>;
   profileConfigs!: Table<ProfileConfigOfflineRecord, string>;
   pushSubscription!: Table<PushSubscriptionRecord, string>;
+  i18nCatalog!: Table<I18nCatalogRecord, string>;
 
   constructor() {
     super('ga10-offline');
@@ -278,6 +290,8 @@ class Ga10OfflineDb extends Dexie {
         pushSubscription: 'endpoint',
       })
       .upgrade(migrateV6ToV7);
+    // v8: client-side i18n catalog cache (DB-first translations; keyed by lang).
+    this.version(8).stores({ i18nCatalog: 'lang' });
   }
 }
 
@@ -602,6 +616,16 @@ export async function getAllCachedFormDefinitions(): Promise<FormDefinitionRecor
 
 export async function clearFormDefinitionsCache(): Promise<void> {
   await getOfflineDb().formDefinitions.clear();
+}
+
+// ─── i18n catalog cache (DB-first translations) ──────────────────────────────
+
+export async function getCachedCatalog(lang: string): Promise<I18nCatalogRecord | undefined> {
+  return getOfflineDb().i18nCatalog.get(lang);
+}
+
+export async function putCachedCatalog(record: I18nCatalogRecord): Promise<void> {
+  await getOfflineDb().i18nCatalog.put(record);
 }
 /** @deprecated */
 export async function listPendingOps(): Promise<OfflineOp[]> { return []; }

@@ -70,7 +70,7 @@ export default async function TemplatesPage() {
       lifecycleStatus: true,
       createdAt: true,
       sourceTemplateId: true,
-      sourceUpdatedAt: true,
+      sourceVersion: true,
       canvasJson: true,
       versions: { select: { id: true }, orderBy: { createdAt: 'desc' }, take: 1 },
     },

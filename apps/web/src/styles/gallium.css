@@ -114,6 +114,91 @@
   --g-shadow-pop: 0 10px 32px rgba(0,0,0,.6);
 }
 
+/* ============================================================
+   Rail + Panel sidebar tokens (AppShell redesign)
+   Source: tmp/design_handoff_rail_sidebar (README RPALS table).
+   The rail/panel is saturated brand chrome with ALWAYS-white text —
+   independent of the --color-primary inversion that flips the rest
+   of the UI in dark mode. One block per data-theme × data-mode:
+     --rail-bg   panel background        (lighter brand shade)
+     --rail-hdr  rail + panel-header bg   (darker brand shade)
+     --rail-acc  accent (logo, active bar/dot, pinned star)
+   The white-alpha chrome tokens are constant across all palettes,
+   so they live once on :root. The 'custom' theme removes data-theme,
+   so it inherits the default-brand rail palette below (acceptable).
+   ============================================================ */
+:root {
+  /* default · light */
+  --rail-bg:  #1b44cc;
+  --rail-hdr: #1535a8;
+  --rail-acc: #93c5fd;
+
+  /* constant white-alpha chrome (all palettes) */
+  --rail-text:          #ffffff;
+  --rail-text-muted:    rgba(255, 255, 255, 0.50);
+  --rail-text-dim:      rgba(255, 255, 255, 0.26);
+  --rail-border:        rgba(255, 255, 255, 0.10);
+  --rail-hover-bg:      rgba(255, 255, 255, 0.08);
+  --rail-active-bg:     rgba(255, 255, 255, 0.18);
+  --rail-active-border: rgba(255, 255, 255, 0.85);
+}
+/* default · dark (no data-theme) */
+[data-mode="dark"] {
+  --rail-bg:  #0f1e6e;
+  --rail-hdr: #0b1554;
+  --rail-acc: #818cf8;
+}
+[data-theme="ocean"] {
+  --rail-bg:  #0c7a9e;
+  --rail-hdr: #095e7a;
+  --rail-acc: #67e8f9;
+}
+[data-theme="ocean"][data-mode="dark"] {
+  --rail-bg:  #07475d;
+  --rail-hdr: #053342;
+  --rail-acc: #22d3ee;
+}
+[data-theme="forest"] {
+  --rail-bg:  #1a6e3d;
+  --rail-hdr: #145730;
+  --rail-acc: #6ee7a3;
+}
+[data-theme="forest"][data-mode="dark"] {
+  --rail-bg:  #0d3d22;
+  --rail-hdr: #092d18;
+  --rail-acc: #10b981;
+}
+[data-theme="sunset"] {
+  --rail-bg:  #c44e18;
+  --rail-hdr: #a03a10;
+  --rail-acc: #fdba74;
+}
+[data-theme="sunset"][data-mode="dark"] {
+  --rail-bg:  #7a2f0c;
+  --rail-hdr: #5c2209;
+  --rail-acc: #f97316;
+}
+
+/* Rail polish: hide the category scrollbar, and coerce the reused topbar
+   controls (AssistantFabToggle / NotificationBell) to white-on-brand so they
+   sit cleanly in the dark rail rather than carrying their light topbar skin. */
+.rail-cats { scrollbar-width: none; }
+.rail-cats::-webkit-scrollbar { width: 0; height: 0; }
+.rail-action > * { display: flex; align-items: center; justify-content: center; }
+/* Only the action trigger itself (AssistantFabToggle = direct child button;
+   NotificationBell = button nested one level inside its .wrap div). Buttons
+   DEEPER than this — e.g. the ones inside the bell's fly-out panel — must keep
+   their own styling, so they are intentionally NOT matched. */
+.rail-action > button,
+.rail-action > div > button {
+  width: 36px; height: 36px; border-radius: 9px;
+  color: #fff !important; background: transparent !important;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0; transition: background .1s;
+}
+.rail-action > button:hover,
+.rail-action > div > button:hover { background: var(--rail-active-bg) !important; }
+
 /* ---------- Scoped global resets (only when .g-app is mounted) ----------
    The app's own globals.css already provides *, html, body, a, button resets.
    These re-apply them only inside the alerts module root, so the rest of the

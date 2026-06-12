@@ -21,7 +21,7 @@ vi.mock('@/server/prisma', () => ({
       update: vi.fn(),
       groupBy: vi.fn(),
     },
-    reportTemplateVersion: { create: vi.fn(), findMany: vi.fn().mockResolvedValue([]) },
+    reportTemplateVersion: { create: vi.fn(), findMany: vi.fn().mockResolvedValue([]), findUnique: vi.fn() },
     $transaction: vi.fn(),
   },
 }));
@@ -55,6 +55,11 @@ const pt = prisma.reportTemplate as unknown as {
   groupBy: ReturnType<typeof vi.fn>;
 };
 const tx = prisma.$transaction as unknown as ReturnType<typeof vi.fn>;
+const ptv = prisma.reportTemplateVersion as unknown as {
+  create: ReturnType<typeof vi.fn>;
+  findMany: ReturnType<typeof vi.fn>;
+  findUnique: ReturnType<typeof vi.fn>;
+};
 
 const editor = { userId: 'u-editor', roles: ['editor'] };
 const viewer = { userId: 'u-viewer', roles: ['viewer'] };
@@ -68,6 +73,7 @@ beforeEach(() => {
   pt.update.mockReset();
   pt.groupBy.mockReset();
   tx.mockReset();
+  ptv.findUnique.mockReset();
 });
 
 // ─── BL-01 ACL: read gate ───────────────────────────────────────────────────
@@ -286,34 +292,42 @@ describe('lifecycle transitions', () => {
 // ─── BL-05: source-update detection + sync/ignore ───────────────────────────
 
 describe('getSourceUpdates — detection', () => {
-  it('flags copies whose source.updatedAt is newer than recorded sourceUpdatedAt', async () => {
+  it('flags copies whose source published version is newer than recorded sourceVersion', async () => {
+    // Only published sources are returned by the query (isPublished filter), so a
+    // saved-but-unpublished draft never appears here and never flags an update.
     pt.findMany.mockResolvedValue([
-      { id: 'srcA', updatedAt: 200 },
-      { id: 'srcB', updatedAt: 50 },
+      { id: 'srcA', version: '3' },
+      { id: 'srcB', version: '1' },
     ]);
     const result = await getSourceUpdates([
-      { id: 'copyA', sourceTemplateId: 'srcA', sourceUpdatedAt: 100 }, // 200 > 100 → updated
-      { id: 'copyB', sourceTemplateId: 'srcB', sourceUpdatedAt: 100 }, // 50 < 100 → not
-      { id: 'copyC', sourceTemplateId: null, sourceUpdatedAt: null },  // not imported
+      { id: 'copyA', sourceTemplateId: 'srcA', sourceVersion: '2' }, // 3 > 2 → updated
+      { id: 'copyB', sourceTemplateId: 'srcB', sourceVersion: '1' }, // 1 == 1 → not
+      { id: 'copyC', sourceTemplateId: null, sourceVersion: null },  // not imported
     ]);
     expect([...result]).toEqual(['copyA']);
   });
 
   it('returns empty set without querying when no copies are linked', async () => {
-    const result = await getSourceUpdates([{ id: 'x', sourceTemplateId: null, sourceUpdatedAt: null }]);
+    const result = await getSourceUpdates([{ id: 'x', sourceTemplateId: null, sourceVersion: null }]);
     expect(result.size).toBe(0);
     expect(pt.findMany).not.toHaveBeenCalled();
   });
 });
 
 describe('syncImportedTemplate / dismissSourceUpdate', () => {
-  it('sync pulls source content + re-baselines provenance + snapshots version', async () => {
+  it('sync pulls the PUBLISHED snapshot (not the live draft) + re-baselines provenance', async () => {
     vi.mocked(enforceForUser).mockResolvedValue(true);
     pt.findFirst
-      .mockResolvedValueOnce({ id: 't1', ownerId: editor.userId, sourceTemplateId: 'src1', version: '1.0' }) // copy
-      .mockResolvedValueOnce({ canvasJson: { a: 1 }, datasources: [], parameters: [], version: '2.0', updatedAt: 999 }); // source
+      .mockResolvedValueOnce({ id: 't1', ownerId: editor.userId, sourceTemplateId: 'src1', version: '1' }) // copy
+      .mockResolvedValueOnce({ canvasJson: { draft: true }, datasources: [], parameters: [], version: '2', updatedAt: 999, publishedVersionId: 'pv1' }); // source
+    ptv.findUnique.mockResolvedValue({ id: 'pv1', canvasJson: { published: true }, datasources: [], parameters: [] });
     tx.mockResolvedValue([{}, {}]);
     const result = await syncImportedTemplate('t1', editor);
+    expect(ptv.findUnique).toHaveBeenCalledWith({ where: { id: 'pv1' } });
+    // The copy receives the PUBLISHED canvas, never the source's { draft: true } draft.
+    const data = (pt.update.mock.calls[0]?.[0] as { data: Record<string, unknown> }).data;
+    expect(data.canvasJson).toEqual({ published: true });
+    expect(data).toMatchObject({ sourceVersion: '2' });
     expect(tx).toHaveBeenCalledOnce();
     expect(result).toMatchObject({ id: 't1', synced: true });
   });

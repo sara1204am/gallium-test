@@ -1,4 +1,9 @@
 {
+  "translationsRefresh": {
+    "message": "[TODO] New translations were published.",
+    "action": "[TODO] Refresh",
+    "dismiss": "[TODO] Later"
+  },
   "notificationsWatcher": {
     "newArrived": "New notifications",
     "newArrivedDetail": "You have {count} new notification(s).",
@@ -4626,7 +4631,27 @@
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
-    "selectLanguage": "Sprache wählen"
+    "selectLanguage": "Sprache wählen",
+    "categories": {
+      "home": "Startseite",
+      "pinned": "Angeheftet"
+    },
+    "profile": {
+      "settings": "Einstellungen",
+      "signOut": "Abmelden",
+      "account": "Konto"
+    },
+    "theme": {
+      "title": "Design",
+      "light": "Hell",
+      "dark": "Dunkel"
+    },
+    "collapsePanel": "Bereich einklappen",
+    "expandPanel": "Bereich ausklappen",
+    "pin": "Anheften",
+    "unpin": "Lösen",
+    "notifications": "Benachrichtigungen",
+    "aiAssistant": "KI-Assistent"
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",
@@ -8923,7 +8948,9 @@
         "documentation": "[TODO] Documentation",
         "aiChecks": "[TODO] AI Checks menu",
         "publish": "[TODO] Publish changes",
-        "openOverflow": "[TODO] Show more actions"
+        "openOverflow": "[TODO] Show more actions",
+        "previous": "Previous page",
+        "next": "Next page"
       }
     },
     "dashboard": {
@@ -8999,6 +9026,8 @@
         "checkPlaceholdersSub": "[TODO] Background job — notifies on completion",
         "checkLengths": "[TODO] Check translation lengths",
         "checkLengthsSub": "[TODO] Runs synchronously",
+        "checkTone": "[TODO] Check tone & consistency",
+        "checkToneSub": "[TODO] Opens the tone analysis panel",
         "checkGlossary": "[TODO] Check glossary consistency",
         "checkGlossarySub": "[TODO] Runs synchronously — results open in AI Reports"
       },
@@ -9027,7 +9056,12 @@
       "columnCode": "Code",
       "copyCode": "{code} kopieren",
       "present": "Vorhanden",
-      "needsReview": "Prüfen"
+      "needsReview": "Prüfen",
+      "emptyMessageBody": "Try adjusting your search or filter, or create a new key.",
+      "actionActions": "Row actions",
+      "showing": "Showing",
+      "of": "of",
+      "keys": "keys"
     },
     "multiSelect": {
       "selectedLabel": "[TODO] {count, plural, one {# key selected} other {# keys selected}}",
@@ -9093,7 +9127,8 @@
       "codeLabel": "Code (optional)",
       "keyPathTaken": "Dieser Schlüsselpfad wird bereits verwendet.",
       "valueAria": "{lang}-Übersetzung",
-      "valuePlaceholder": "{lang}-Übersetzung eingeben…"
+      "valuePlaceholder": "{lang}-Übersetzung eingeben…",
+      "valueAriaTemplate": "{lang} value"
     },
     "modals": {
       "import": {
@@ -9174,6 +9209,7 @@
         "summary": "[TODO] {added} added · {modified} modified · {removed} removed",
         "publish": "[TODO] Publish",
         "publishing": "[TODO] Publishing…",
+        "publishingSub": "[TODO] Promoting drafts & rewriting message files…",
         "cancel": "[TODO] Cancel",
         "noChanges": "[TODO] No draft changes to publish."
       },
@@ -9311,6 +9347,7 @@
       "diff": "[TODO] View diff",
       "noVersions": "[TODO] No versions published yet.",
       "col": {
+        "summary": "[TODO] Summary",
         "actions": "Aktionen",
         "by": "Von",
         "keys": "Schlüssel",
@@ -9729,6 +9766,16 @@
       "breadcrumbCurrent": "Übersetzungen",
       "title": "Übersetzungsmanager",
       "subtitle": "Erstelle, prüfe und veröffentliche jeden für Nutzer sichtbaren Text in Gallium-10."
+    },
+    "valueEditor": {
+      "ratio": "{pct}% of base length",
+      "chars": "chars",
+      "generate": "Generate",
+      "suggestions": "Suggestions",
+      "saveFirst": "Save the key first to generate with AI",
+      "saveFirstSuggestions": "Save the key first to fetch suggestions",
+      "placeholderMismatch": "Placeholders differ from the base. Base has {base}; this value has {current}.",
+      "none": "none"
     }
   },
   "offline": {

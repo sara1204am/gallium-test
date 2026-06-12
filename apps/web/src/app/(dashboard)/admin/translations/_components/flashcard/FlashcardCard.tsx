@@ -4,6 +4,7 @@ import { forwardRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { Btn } from '../ui';
+import { Flag } from '@/components/Flag';
 
 export interface FlashcardCardProps {
   mode: 'fill' | 'review';
@@ -100,7 +101,7 @@ export const FlashcardCard = forwardRef<HTMLTextAreaElement, FlashcardCardProps>
                   marginBottom: 8,
                 }}
               >
-                <span aria-hidden>{baseLang.flag ?? ''}</span>{' '}
+                <Flag code={baseLang.code} height={12} title={baseLang.name} />{' '}
                 {t('referenceLabel', { lang: baseLang.name })}
               </div>
               <div
@@ -141,7 +142,7 @@ export const FlashcardCard = forwardRef<HTMLTextAreaElement, FlashcardCardProps>
                   marginBottom: 8,
                 }}
               >
-                <span aria-hidden>{targetLang.flag ?? ''}</span>{' '}
+                <Flag code={targetLang.code} height={12} title={targetLang.name} />{' '}
                 {mode === 'review'
                   ? t('targetLabelReview', { lang: targetLang.name })
                   : targetLang.name}

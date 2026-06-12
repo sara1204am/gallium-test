@@ -138,6 +138,7 @@ export function AIBulkReviewDialog({ batchId, onClose, onApplied }: AIBulkReview
       header="AI generation review"
       visible={Boolean(batchId)}
       onHide={onClose}
+      className="tm-root"
       style={{ width: 1000, maxWidth: '95vw' }}
       modal
       dismissableMask

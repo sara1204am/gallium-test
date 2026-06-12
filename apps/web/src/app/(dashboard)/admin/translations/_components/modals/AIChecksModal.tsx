@@ -524,6 +524,7 @@ export function AIChecksModal({ open, onClose, languages, initialTab = 0 }: AICh
       modal
       dismissableMask
       header="AI Checks"
+      className="tm-root"
       style={{ width: 'min(700px, 95vw)' }}
     >
       <div style={{ fontFamily: 'var(--tm-font)' }}>

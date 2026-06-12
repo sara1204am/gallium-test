@@ -1,4 +1,9 @@
 {
+  "translationsRefresh": {
+    "message": "Se publicaron nuevas traducciones.",
+    "action": "Actualizar",
+    "dismiss": "Más tarde"
+  },
   "notificationsWatcher": {
     "newArrived": "Te llegaron nuevas notificaciones",
     "newArrivedDetail": "Tienes {count} notificación(es) nueva(s).",
@@ -4334,7 +4339,27 @@
     "closeMenu": "Cerrar menú",
     "openMenu": "Abrir menú",
     "signOut": "Cerrar sesión",
-    "selectLanguage": "Seleccionar idioma"
+    "selectLanguage": "Seleccionar idioma",
+    "categories": {
+      "home": "Inicio",
+      "pinned": "Fijados"
+    },
+    "profile": {
+      "settings": "Configuración",
+      "signOut": "Cerrar sesión",
+      "account": "Cuenta"
+    },
+    "theme": {
+      "title": "Tema",
+      "light": "Claro",
+      "dark": "Oscuro"
+    },
+    "collapsePanel": "Contraer panel",
+    "expandPanel": "Expandir panel",
+    "pin": "Fijar",
+    "unpin": "Quitar",
+    "notifications": "Notificaciones",
+    "aiAssistant": "Asistente IA"
   },
   "home": {
     "welcome": "Bienvenido, {name}",
@@ -6923,7 +6948,9 @@
         "documentation": "Documentación",
         "aiChecks": "Menú de comprobaciones de IA",
         "publish": "Publicar cambios",
-        "openOverflow": "Mostrar más acciones"
+        "openOverflow": "Mostrar más acciones",
+        "previous": "Previous page",
+        "next": "Next page"
       }
     },
     "dashboard": {
@@ -6999,6 +7026,8 @@
         "checkPlaceholdersSub": "Trabajo en segundo plano — notifica al completar",
         "checkLengths": "Verificar longitudes de traducción",
         "checkLengthsSub": "Se ejecuta sincrónicamente",
+        "checkTone": "Revisar tono y coherencia",
+        "checkToneSub": "Abre el panel de análisis de tono",
         "checkGlossary": "Verificar coherencia del glosario",
         "checkGlossarySub": "Sincrónico — los resultados se abren en AI Reports"
       },
@@ -7027,7 +7056,12 @@
       "columnCode": "Código",
       "copyCode": "Copiar {code}",
       "present": "Presente",
-      "needsReview": "Revisar"
+      "needsReview": "Revisar",
+      "emptyMessageBody": "Try adjusting your search or filter, or create a new key.",
+      "actionActions": "Row actions",
+      "showing": "Showing",
+      "of": "of",
+      "keys": "keys"
     },
     "multiSelect": {
       "selectedLabel": "{count, plural, one {# clave seleccionada} other {# claves seleccionadas}}",
@@ -7093,7 +7127,8 @@
       "codeLabel": "Código (opcional)",
       "keyPathTaken": "Esta ruta de clave ya está en uso.",
       "valueAria": "Traducción en {lang}",
-      "valuePlaceholder": "Escribe la traducción en {lang}…"
+      "valuePlaceholder": "Escribe la traducción en {lang}…",
+      "valueAriaTemplate": "{lang} value"
     },
     "modals": {
       "import": {
@@ -7174,6 +7209,7 @@
         "summary": "{added} añadidas · {modified} modificadas · {removed} eliminadas",
         "publish": "Publicar",
         "publishing": "Publicando…",
+        "publishingSub": "Promoviendo borradores y reescribiendo los archivos de mensajes…",
         "cancel": "Cancelar",
         "noChanges": "No hay cambios en borrador que publicar."
       },
@@ -7311,6 +7347,7 @@
       "diff": "Ver diferencias",
       "noVersions": "Aún no se ha publicado ninguna versión.",
       "col": {
+        "summary": "Resumen",
         "actions": "Acciones",
         "by": "Por",
         "keys": "Claves",
@@ -7729,6 +7766,16 @@
       "breadcrumbCurrent": "Traducciones",
       "title": "Gestor de traducciones",
       "subtitle": "Crea, revisa y publica cada texto visible para el usuario en Gallium-10."
+    },
+    "valueEditor": {
+      "ratio": "{pct}% of base length",
+      "chars": "chars",
+      "generate": "Generate",
+      "suggestions": "Suggestions",
+      "saveFirst": "Save the key first to generate with AI",
+      "saveFirstSuggestions": "Save the key first to fetch suggestions",
+      "placeholderMismatch": "Placeholders differ from the base. Base has {base}; this value has {current}.",
+      "none": "none"
     }
   },
   "offline": {

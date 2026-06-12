@@ -4,7 +4,7 @@ description: Create the per-module AGENTS.md when a new module directory is adde
 
 # New module AGENTS.md
 
-Per the AI-friendly docs system (`MIGRATION_PLAN.md §22`), every important directory has its own `AGENTS.md`. This skill creates the one for a new feature module.
+Per the AI-friendly docs system (one `AGENTS.md` per important directory, as stated in the root `AGENTS.md`), every important directory has its own `AGENTS.md`. This skill creates the one for a new feature module.
 
 ## Inputs
 

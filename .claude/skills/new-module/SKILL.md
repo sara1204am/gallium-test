@@ -42,11 +42,11 @@ All of: `prisma.md`, `server-layer.md`, `data-layer.md`, `auth-acl.md`, `testing
 
 ```
 apps/web/src/app/(dashboard)/<plural>/
-├── page.tsx               # List page (Ga10Browser)
+├── page.tsx               # List page (DataBrowser)
 ├── [id]/
-│   ├── page.tsx           # Detail (Ga10Viewer or Ga10Forms)
+│   ├── page.tsx           # Detail (Ga10FormsRenderer, read-only mode or edit)
 │   └── edit/
-│       └── page.tsx       # Edit form (Ga10Forms)
+│       └── page.tsx       # Edit form (Ga10FormsRenderer, mode="form")
 ├── loading.tsx
 ├── error.tsx
 ├── _components/           # Module-specific components
@@ -57,9 +57,8 @@ apps/web/src/app/(dashboard)/<plural>/
 ## AI integration hooks (pick by use case)
 
 - `useAIAutoSuggest` — text/select fields where users repeatedly enter similar values.
-- `useAIFormAssistant` — long or wizard-like forms (registration, intake).
-- `useAIDataValidation` — bulk import or complex business-rule validation.
-- `useAIPatternDetection` — dashboards or admin views over historical data.
+- `useAICapability('<key>')` — generic bridge for everything else (form assist, validation, pattern detection, chat, summarize). Declare a capability key; there are no per-use-case hooks.
+- `useAIAgent` — multi-step tool-use tasks (Command Palette / agent UI).
 
 `LocalSuggestionEngine` (Dexie) auto-learns from user input — no extra wiring needed once the hook is in place.
 

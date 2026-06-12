@@ -1,4 +1,9 @@
 {
+  "translationsRefresh": {
+    "message": "New translations were published.",
+    "action": "Refresh",
+    "dismiss": "Later"
+  },
   "notificationsWatcher": {
     "newArrived": "New notifications",
     "newArrivedDetail": "You have {count} new notification(s).",
@@ -30,7 +35,9 @@
         "documentation": "Documentation",
         "aiChecks": "AI Checks menu",
         "publish": "Publish changes",
-        "openOverflow": "Show more actions"
+        "openOverflow": "Show more actions",
+        "previous": "Previous page",
+        "next": "Next page"
       }
     },
     "dashboard": {
@@ -106,6 +113,8 @@
         "checkPlaceholdersSub": "Background job — notifies on completion",
         "checkLengths": "Check translation lengths",
         "checkLengthsSub": "Runs synchronously",
+        "checkTone": "Check tone & consistency",
+        "checkToneSub": "Opens the tone analysis panel",
         "checkGlossary": "Check glossary consistency",
         "checkGlossarySub": "Runs synchronously — results open in AI Reports"
       },
@@ -124,9 +133,14 @@
       "columnStatus": "Status",
       "columnActions": "Actions",
       "emptyMessage": "No keys match your filters.",
+      "emptyMessageBody": "Try adjusting your search or filter, or create a new key.",
       "actionEdit": "Edit",
       "actionHistory": "History",
       "actionDelete": "Delete",
+      "actionActions": "Row actions",
+      "showing": "Showing",
+      "of": "of",
+      "keys": "keys",
       "selected": "{count, plural, one {# row selected} other {# rows selected}}",
       "clearSelection": "Clear selection",
       "emptyValue": "Empty",
@@ -168,6 +182,9 @@
       "aiSuggest": "AI suggest",
       "aiValidate": "AI validate",
       "aiExplain": "Explain this key",
+      "valueAria": "Value for {lang}",
+      "valuePlaceholder": "Type the translation for {lang}",
+      "valueAriaTemplate": "{lang} value",
       "metadata": "Metadata",
       "history": "History",
       "showHistory": "Show history",
@@ -201,6 +218,16 @@
       "previewButton": "Preview",
       "previewButtonAria": "Preview in current language",
       "sharedBadge": "Shared translation"
+    },
+    "valueEditor": {
+      "ratio": "{pct}% of base length",
+      "chars": "chars",
+      "generate": "Generate",
+      "suggestions": "Suggestions",
+      "saveFirst": "Save the key first to generate with AI",
+      "saveFirstSuggestions": "Save the key first to fetch suggestions",
+      "placeholderMismatch": "Placeholders differ from the base. Base has {base}; this value has {current}.",
+      "none": "none"
     },
     "modals": {
       "import": {
@@ -281,6 +308,7 @@
         "summary": "{added} added · {modified} modified · {removed} removed",
         "publish": "Publish",
         "publishing": "Publishing…",
+        "publishingSub": "Promoting drafts & rewriting message files…",
         "cancel": "Cancel",
         "noChanges": "No draft changes to publish."
       },
@@ -418,6 +446,7 @@
       "diff": "View diff",
       "noVersions": "No versions published yet.",
       "col": {
+        "summary": "Summary",
         "actions": "Actions",
         "by": "By",
         "keys": "Keys",
@@ -5816,7 +5845,27 @@
     "closeMenu": "Close menu",
     "openMenu": "Open menu",
     "signOut": "Sign out",
-    "selectLanguage": "Select language"
+    "selectLanguage": "Select language",
+    "categories": {
+      "home": "Home",
+      "pinned": "Pinned"
+    },
+    "profile": {
+      "settings": "Settings",
+      "signOut": "Sign out",
+      "account": "Account"
+    },
+    "theme": {
+      "title": "Theme",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "collapsePanel": "Collapse panel",
+    "expandPanel": "Expand panel",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "notifications": "Notifications",
+    "aiAssistant": "AI Assistant"
   },
   "home": {
     "welcome": "Welcome, {name}",

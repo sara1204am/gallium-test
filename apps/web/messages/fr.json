@@ -1,4 +1,9 @@
 {
+  "translationsRefresh": {
+    "message": "De nouvelles traductions ont été publiées.",
+    "action": "Actualiser",
+    "dismiss": "Plus tard"
+  },
   "notificationsWatcher": {
     "newArrived": "New notifications",
     "newArrivedDetail": "You have {count} new notification(s).",
@@ -4626,7 +4631,27 @@
     "closeMenu": "[TODO] Close menu",
     "openMenu": "[TODO] Open menu",
     "signOut": "[TODO] Sign out",
-    "selectLanguage": "Choisir la langue"
+    "selectLanguage": "Choisir la langue",
+    "categories": {
+      "home": "Accueil",
+      "pinned": "Épinglés"
+    },
+    "profile": {
+      "settings": "Paramètres",
+      "signOut": "Se déconnecter",
+      "account": "Compte"
+    },
+    "theme": {
+      "title": "Thème",
+      "light": "Clair",
+      "dark": "Sombre"
+    },
+    "collapsePanel": "Réduire le panneau",
+    "expandPanel": "Développer le panneau",
+    "pin": "Épingler",
+    "unpin": "Détacher",
+    "notifications": "Notifications",
+    "aiAssistant": "Assistant IA"
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",
@@ -8923,7 +8948,9 @@
         "documentation": "Documentation",
         "aiChecks": "Menu des vérifications IA",
         "publish": "Publier les changements",
-        "openOverflow": "Afficher plus d’actions"
+        "openOverflow": "Afficher plus d’actions",
+        "previous": "Previous page",
+        "next": "Next page"
       }
     },
     "dashboard": {
@@ -8999,6 +9026,8 @@
         "checkPlaceholdersSub": "Tâche en arrière-plan — notification à la fin",
         "checkLengths": "Vérifier les longueurs de traduction",
         "checkLengthsSub": "Exécution synchrone",
+        "checkTone": "Vérifier le ton et la cohérence",
+        "checkToneSub": "Ouvre le panneau d’analyse du ton",
         "checkGlossary": "Vérifier la cohérence du glossaire",
         "checkGlossarySub": "Synchrone — les résultats s'ouvrent dans AI Reports"
       },
@@ -9027,7 +9056,12 @@
       "columnCode": "Code",
       "copyCode": "Copier {code}",
       "present": "Présent",
-      "needsReview": "À vérifier"
+      "needsReview": "À vérifier",
+      "emptyMessageBody": "Try adjusting your search or filter, or create a new key.",
+      "actionActions": "Row actions",
+      "showing": "Showing",
+      "of": "of",
+      "keys": "keys"
     },
     "multiSelect": {
       "selectedLabel": "{count, plural, one {# clé sélectionnée} other {# clés sélectionnées}}",
@@ -9093,7 +9127,8 @@
       "codeLabel": "Code (optionnel)",
       "keyPathTaken": "Ce chemin de clé est déjà utilisé.",
       "valueAria": "Traduction en {lang}",
-      "valuePlaceholder": "Saisissez la traduction en {lang}…"
+      "valuePlaceholder": "Saisissez la traduction en {lang}…",
+      "valueAriaTemplate": "{lang} value"
     },
     "modals": {
       "import": {
@@ -9174,6 +9209,7 @@
         "summary": "{added} ajoutées · {modified} modifiées · {removed} supprimées",
         "publish": "Publier",
         "publishing": "Publication…",
+        "publishingSub": "Promotion des brouillons et réécriture des fichiers de messages…",
         "cancel": "Annuler",
         "noChanges": "Aucun changement en brouillon à publier."
       },
@@ -9311,6 +9347,7 @@
       "diff": "Voir les différences",
       "noVersions": "Aucune version publiée pour l’instant.",
       "col": {
+        "summary": "Résumé",
         "actions": "Actions",
         "by": "Par",
         "keys": "Clés",
@@ -9729,6 +9766,16 @@
       "breadcrumbCurrent": "Traductions",
       "title": "Gestionnaire de traductions",
       "subtitle": "Rédigez, révisez et publiez chaque texte visible par lutilisateur dans Gallium-10."
+    },
+    "valueEditor": {
+      "ratio": "{pct}% of base length",
+      "chars": "chars",
+      "generate": "Generate",
+      "suggestions": "Suggestions",
+      "saveFirst": "Save the key first to generate with AI",
+      "saveFirstSuggestions": "Save the key first to fetch suggestions",
+      "placeholderMismatch": "Placeholders differ from the base. Base has {base}; this value has {current}.",
+      "none": "none"
     }
   },
   "offline": {

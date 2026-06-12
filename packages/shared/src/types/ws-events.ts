@@ -183,6 +183,19 @@ export interface FormEngineTranslateErrorEvent {
   error: string;
 }
 
+/**
+ * Broadcast to ALL connected clients after a translation version's
+ * `messages/*.json` files have been (re)written on disk. Clients compare
+ * `versionNumber` against the version they were rendered with and, if newer,
+ * prompt the user to reload (next-intl loads messages statically at request
+ * time, so a full page reload is required to pick up the new strings).
+ */
+export interface TranslationsPublishedEvent {
+  versionNumber: number;
+  langs: string[];
+  publishedAt: string;
+}
+
 // ─── Event maps ───────────────────────────────────────────────────────────────
 
 export interface ServerToClientEvents {
@@ -208,6 +221,7 @@ export interface ServerToClientEvents {
   'form-engine:translate:progress': (e: FormEngineTranslateProgressEvent) => void;
   'form-engine:translate:done': (e: FormEngineTranslateDoneEvent) => void;
   'form-engine:translate:error': (e: FormEngineTranslateErrorEvent) => void;
+  'translations:published': (e: TranslationsPublishedEvent) => void;
 }
 
 export interface ClientToServerEvents {

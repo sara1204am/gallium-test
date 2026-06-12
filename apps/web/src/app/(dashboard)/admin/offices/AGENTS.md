@@ -18,8 +18,8 @@ offices/
 │   ├── TreeSearch.tsx        # toolbar (search, / shortcut, count, collapse/expand all)
 │   ├── TreeNode.tsx          # recursive row (class-name contract) + drag-and-drop
 │   ├── TreeNodeActions.tsx   # PRMenu popup (Edit/Add child/Quick-add/View detail/Delete) + confirmDialog
-│   ├── NodePreviewDialog.tsx # 480px preview on row click
-│   └── QuickAddDialog.tsx    # 400px quick child create
+│   ├── NodePreviewDialog.tsx # 480px preview on row click (canonical AppDialog @/components/ui/AppDialog)
+│   └── QuickAddDialog.tsx    # 400px quick child create (canonical AppDialog @/components/ui/AppDialog)
 └── hooks/
     └── useTreeState.ts       # expand/collapse + client-side search (filteredIds, ancestor auto-expand, restore-on-clear)
 ```

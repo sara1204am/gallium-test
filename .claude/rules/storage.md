@@ -21,8 +21,8 @@ export interface Storage {
 
 ## Implementations
 
-- `MinioStorage` (the only S3-compatible implementation): MinIO across **all tiers** — dev and prod. No AWS S3, no GCS. Locked 2026-05-12 (`OPEN_DECISIONS.md` 2026-05-12 storage pivot; supersedes 2026-05-09 §1.3).
-- `LocalDiskStorage`: out of scope (per `MIGRATION_PLAN.md` §1.3).
+- `MinioStorage` (the only S3-compatible implementation): MinIO across **all tiers** — dev and prod. No AWS S3, no GCS. Locked 2026-05-12 (storage pivot; supersedes the 2026-05-09 decision).
+- `LocalDiskStorage`: out of scope.
 
 ## Key Conventions
 

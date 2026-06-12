@@ -6,6 +6,7 @@
  */
 import { repoGetMany, repoGetOne } from '@/lib/data/repo-helpers';
 import { selectBackend } from '@/lib/data/selector';
+import type { NestedMessages } from '@/lib/utils/unflatten-keys';
 import { ApiError } from './auth';
 
 function readCookie(name: string): string | null {
@@ -304,6 +305,18 @@ export function publishVersion(
 
 export function getVersionDiff(): Promise<DiffSummary> {
   return call('/api/translations/versions/diff');
+}
+
+/** Latest published version number (0 if none). */
+export function getPublishedVersion(): Promise<{ version: number }> {
+  return call('/api/translations/published-version');
+}
+
+/** Full runtime catalog for a locale + its published version (for the browser cache). */
+export function getI18nCatalog(
+  lang: string,
+): Promise<{ version: number; messages: NestedMessages }> {
+  return call(`/api/i18n/catalog?lang=${encodeURIComponent(lang)}`);
 }
 
 export function restoreVersion(id: string): Promise<{ ok: true }> {

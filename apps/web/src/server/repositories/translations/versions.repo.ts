@@ -26,6 +26,21 @@ export function getCurrentPublished(tx: Tx) {
   });
 }
 
+/**
+ * Highest published versionNumber (0 if none). The app reads translations from
+ * the DB at request time, so this is the stamp clients compare against to
+ * detect "new translations available" (live broadcast or on reconnect) and to
+ * invalidate the browser-side catalog cache.
+ */
+export async function latestPublishedVersionNumber(tx: Tx): Promise<number> {
+  const row = await tx.translation_version.findFirst({
+    where: { status: 'PUBLISHED' },
+    orderBy: { versionNumber: 'desc' },
+    select: { versionNumber: true },
+  });
+  return row?.versionNumber ?? 0;
+}
+
 export function create(tx: Tx, data: Prisma.translation_versionUncheckedCreateInput) {
   return tx.translation_version.create({ data });
 }

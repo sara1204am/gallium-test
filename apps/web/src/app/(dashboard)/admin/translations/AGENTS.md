@@ -10,8 +10,18 @@
 End-to-end authoring environment for every user-visible string in Gallium-10.
 Replaces the legacy `/admin/i18n` flat-table editor (whose `translation` DB
 table is now renamed to `form_engine_translation` and reserved for form-engine
-runtime chrome). The module owns the draft → publish → JSON-sync workflow,
-version history, AI generation/validation, import/export, and onboarding.
+runtime chrome). The module owns the draft → publish workflow, version history,
+AI generation/validation, import/export, and onboarding.
+
+**Runtime model (DB-first).** The app renders translations from the DB at
+request time: `apps/web/src/i18n/request.ts` → `@/server/i18n/published-messages`
+merges the latest PUBLISHED `snapshotData` **over** the committed
+`messages/<locale>.json` **fallback** (Redis-cached `tm:published:db:<lang>`,
+cleared on publish). **Publishing no longer rewrites `messages/*.json`** — they
+are a build fallback only. On publish the worker broadcasts
+`translations:published`; open tabs prompt a reload (`TranslationsRefreshBanner`)
+and the browser mirrors the catalog into Dexie (`I18nCatalogCache` +
+`GET /api/i18n/catalog`). Add new strings DB-first (New key → Publish).
 
 ## Routes owned
 
@@ -34,7 +44,7 @@ API (admin-gated):
   `POST/GET …/check-tone/[lang]` (POST enqueues; GET reads the Redis tone cache),
   `…/run-all-checks`, `…/bulk-review/[batchId]`, `…/jobs/[jobId]`
 - `GET /api/translations/sync`
-- `GET /api/translations/docs` — internal MDX docs feed for DocsSidebar.
+- `GET /api/translations/docs` — internal MDX docs feed (endpoint retained; the former `DocsSidebar` consumer was removed).
 
 Pages (5-tab IA — `_components/TabsBar.tsx`):
 - `/admin/translations` — Translations tab: main dashboard (table + side panel + modals).
@@ -82,7 +92,9 @@ All under `apps/web/src/server/services/translations/`:
 - `import.service.ts` / `export.service.ts` — JSON / ZIP I/O.
 - `settings.service.ts` — singleton settings row.
 - `notifications.service.ts` — in-app notification queue.
-- `sync.service.ts` — JSON file writer (called by worker).
+- `sync.service.ts` — `reloadFromSource()` (JSON → DB non-destructive merge; manual).
+  NOTE: the worker's `post-publish-sync` no longer writes `messages/*.json`; the
+  app reads from the DB at request time (see Runtime model above).
 - `docs.service.ts` — reads MDX docs for the sidebar.
 - `ai/` — unified AI helper (`ai-client.ts`), prompts (`prompts.ts`),
   per-capability services (`generate`, `suggest`, `validate`, `explain-key`,
@@ -126,11 +138,17 @@ Module entry points:
 - `_components/BootstrapGate.tsx` — full-page spinner while bootstrap runs.
 - `_components/TranslationsClient.tsx` — owns URL state, modals, view-mode.
 - `_components/edit-panel/EditPanel.tsx` — the central editor surface (~1200 LOC).
-- `_components/edit-panel/KeyHistoryList.tsx` — inline per-key history list.
+  Per-key history was extracted out of the panel body: a clock IconBtn in the panel
+  header opens `_components/modals/KeyHistoryModal.tsx` (an `AppDialog` wrapping
+  `KeyHistoryList`).
+- `_components/edit-panel/KeyHistoryList.tsx` — per-key history list (rendered inside
+  `KeyHistoryModal`, no longer inline in `EditPanel`).
+- `_components/VariationsShowcase.tsx` — dev-only artboards (`VarDrawer`/`VarColumns`/
+  `VarSplit`) of the EditPanel layout variations; imported lazily only by the
+  `__design` route (see the `__design` section below). Not part of the production UI.
 - `_components/table/KeyTable.tsx` — the main key table.
 - `_components/tree/NamespaceTreeView.tsx` — alternate hierarchical view.
 - `_components/dashboard/CompletionDashboard.tsx` — coverage rings header.
-- `_components/modals/DocsSidebar.tsx` — reads `/api/translations/docs`.
 - `_components/modals/ConfirmDialog.tsx` — generic, frozen confirmation modal
   (translated strings passed in). Replaces all `window.confirm` in the module.
 - `_components/table/MobileKeyCards.tsx` — compact per-key card list shown at
@@ -181,6 +199,8 @@ regression gate (desktop + mobile 375×812 matrix, no-500 / no-overflow / axe).
 - `.claude/rules/auth-acl.md` — all admin routes use `withAuth(..., { roles: [...] })`.
 - `.claude/rules/react-patterns.md` — client components are `'use client'`
   and live under `_components/`.
+- Flags use `<Flag code height />` from `@/components/Flag`, never emoji — see the
+  `components/AGENTS.md` Conventions note (flag emojis don't render on Windows).
 
 ## Skills
 
@@ -212,10 +232,11 @@ When the HTML prototype and `translation-manager-spec.md` disagree, the HTML win
 ### Chrome layout (in-order stacking)
 
 ```
-CompletionDashboard  ← single white card (no gray page wrapper)
-RecentlyEdited       ← inline chip strip, always visible, max 7 chips (no collapse toggle)
-TranslationsToolbar  ← 2-row sticky strip (see below)
-KeyTable            ← PrimeReact DataTable (not CSS grid — Q1 decision kept)
+CompletionDashboard  ← single white card (no outer padded wrapper)
+RecentlyEdited       ← inline chip strip (no card-style background)
+TranslationsToolbar  ← two-row plain flex column (no sticky, no card wrapper)
+KeyTable            ← custom CSS grid + sticky header + pinned footer (NOT PrimeReact DataTable)
+NamespaceTreeView   ← custom recursive component (NOT PrimeReact TreeTable)
 EditPanel           ← URL-driven centred Dialog (not side drawer)
 MultiSelectToolbar  ← fixed-bottom dark pill (#1f2738, bottom:26px, fade-in)
 ```
@@ -223,9 +244,14 @@ MultiSelectToolbar  ← fixed-bottom dark pill (#1f2738, bottom:26px, fade-in)
 ### TranslationsToolbar rows
 
 **Row 1:** search input + spacer + AI Checks ghost-btn + Export outline-btn + Import outline-btn +
-AI Jobs progress + divider + Publish warm-orange-btn + New key primary-btn.
+Publish warm-orange-btn + New key primary-btn.
 **Row 2:** status chips (All / Drafts / Incomplete / Needs review) + spacer + density IconBtn +
-view toggle + Tweaks IconBtn.
+view toggle.
+**No AIJobsProgress, no Tweaks trigger, no vertical divider** — the toolbar ref has none of
+those. Tweaks state still flows through `useTweaks`/`useTweaksStore` so density, accent,
+default view, and sidebar-collapsed keep applying globally, but the floating panel is
+intentionally not mounted in the chrome (the v2 ref exposes Tweaks via the global topbar's
+settings IconBtn, not in the module chrome).
 **No namespace dropdown, no missing-lang dropdown** — those filters were driven by URL state
 (`?namespace=`, `?missingLang=`) which is now ignored at the chrome level. `KeyTable`
 reads `?search`, `?status`, `?needsReview` only.
@@ -234,27 +260,69 @@ reads `?search`, `?status`, `?needsReview` only.
 
 Single white card. Left: overall CoverageRing (size 76) + per-language CoverageBars with base-chip.
 Right: 2×2 stat tiles (Total keys / Drafts / AI-generated / Needs review), each tile is an
-interactive `<button>` that applies the corresponding filter via `onFilterClick`. No outer gray
-wrapper — the module page background (`--tm-bg`) is the page fill.
+interactive `<button>` that applies the corresponding filter via `onFilterClick`. No outer
+padded wrapper (the card sits flush in the page padding). No `AttentionChip` data pipeline
+— the prototype has no attention chips in the dashboard.
 
 ### RecentlyEdited
 
 Always-visible inline chip strip between the dashboard and the toolbar. Max 7 chips, each chip
 is the leaf segment of the keyPath (e.g. `auth.login.submit` → chip text `submit`). Click
-navigates to `?edit=<id>`. Collapsible toggle removed.
+navigates to `?edit=<id>`. Collapsible toggle removed. Eyebrow icon: `history` (not `clock`).
 
-### EditPanel language UI
+### KeyTable
 
-Horizontal underline strip (not PrimeReact TabView). Each language tab has a status dot
-(green = has value, gray = empty). Active tab: `--tm-accent` underline. History list removed
-from the panel body; a clock IconBtn in the panel header opens `KeyHistoryModal`.
+Custom CSS grid (root.jsx:142-198 in the v2 ref). Column track list:
+`34px minmax(220px, 1.4fr) 110px repeat(3, minmax(150px, 1fr)) 96px 40px` →
+checkbox · keyPath · code (mono, no copy button) · en · es · fr · status · row-actions.
+Sticky header (top:0 z:3, surface-2 background). Row hover bg surface-2; selected bg
+accent-tint. Footer pinned below the scroll: "Showing 1–N of {total} keys" + chevronLeft /
+{page} / {totalPages} / chevronRight. Mobile (≤767px) renders `MobileKeyCards` (kept as an
+intentional accessibility improvement).
+
+### NamespaceTreeView
+
+Custom recursive component (tree.jsx in the v2 ref). Folder nodes use indent
+`12 + depth*22 px`, chevronRight rotates 90° when open (default open), layers icon in accent,
+mono name, "N keys" count, hover bg surface-2. Leaves use indent `12 + depth*22 + 6 px`, a
+7px dot, mono leaf (min-width 200), en value (truncated, text-2), per-non-base-language
+presence pills (mono code, success-light if present / border-light if missing), a StatusTag,
+and a kebab IconBtn that fades in on row hover. Card: surface, border, radius 14, shadow sm,
+padding 10px 8px, scrolls internally. Loading: 7 tm-skeleton bars. Empty: centered
+EmptyState (icon=tree).
+
+### EditPanel
+
+Header: "New key" / "Edit key" eyebrow (accent, uppercase 11.5/700) + StatusTag + the key path
+in mono 15/500 + a helpCircle IconBtn that toggles an inline AI-tint callout (the
+"Explain this key" affordance, fetched lazily from
+`/api/translations/ai/explain-key/{id}`) + a close IconBtn. No clock IconBtn in the header;
+the history modal is opened from `RowActionsMenu` in the table instead.
+
+Body: metadata (key path, code, description) → translate-from-English banner → language
+underline tabs → `ValueEditor` (one per language) → cross-language validation section. The
+v2 ref has no "Context breadcrumb" re-displaying the key path in the body, and no
+preview-iframe eye button on the tab strip — both were removed in the v2 fidelity pass.
+No `PreviewIframeDialog` mount, no `useEffect` fetching `/api/translations/settings` for
+preview URL. The `onOpenHistory` prop is gone from `EditPanelProps`.
+
+### ValueEditor
+
+Badge row (StatusTag + AIBadge), textarea with shimmer overlay while generating, meta row
+("{pct}% of base length · {inferredUiType}" in success/warning/danger color, "{n} chars",
+then a "Generate" Btn and a "Suggestions" Btn for non-base languages), and a warning panel
+below the meta row when placeholders differ from the base. No inline "Placeholder mismatch
+vs EN" badge in the row. No EN reference card below the textarea — the base value is
+already surfaced in the "Translate from English" banner and the optional `ExplainKeyOverlay`
+callout. Generates and Suggestions are disabled with explanatory title in create mode.
 
 ### Tweaks
 
-Floating `TweaksHost` mounted from `TranslationsClient`. Values persist to
-`localStorage["tm-tweaks-v2"]` via `useTweaksStore` (Zustand). `useTweaks` writes
-`--tm-accent` to `:root` and `data-density` to `.tm-root`. Controls: accent color,
-row density (comfortable/compact), default view (table/tree), collapse sidebar.
+`TweaksHost` and `useTweaksStore` remain in the codebase (future v3 mount point) but the
+floating panel is intentionally not rendered anywhere in the Translation Manager chrome.
+The store still drives `--tm-accent` on `:root`, `data-density` on `.tm-root`, and
+`defaultView` / `collapsed` persistence — so the runtime behavior is preserved; only the
+trigger UI is gone.
 
 ### Tone unification
 

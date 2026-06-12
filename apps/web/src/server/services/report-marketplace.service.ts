@@ -312,24 +312,27 @@ export async function restoreTemplate(id: string, auth: MarketplaceAuth) {
 // ─── BL-05: source-update detection + sync/ignore (brief §15.2) ───────────────
 
 /**
- * For a set of imported copies, returns the ids whose SOURCE has changed since
- * import (source still exists, not soft-deleted, and its `updatedAt` is newer
- * than the copy's recorded `sourceUpdatedAt`). Batched — no N+1.
+ * For a set of imported copies, returns the ids whose SOURCE has a NEWER PUBLISHED
+ * version than the copy recorded at import/sync time. Detection is keyed on the
+ * source's published integer `version` (only `isPublished` sources count), so a
+ * saved-but-unpublished draft edit on the source never notifies importers — it
+ * mirrors end-user generation, which also renders the published snapshot, not the
+ * draft. Batched — no N+1.
  */
 export async function getSourceUpdates(
-  copies: Array<{ id: string; sourceTemplateId?: string | null; sourceUpdatedAt?: number | null }>,
+  copies: Array<{ id: string; sourceTemplateId?: string | null; sourceVersion?: string | null }>,
 ): Promise<Set<string>> {
   const linked = copies.filter((c) => c.sourceTemplateId);
   if (linked.length === 0) return new Set();
   const sources = await prisma.reportTemplate.findMany({
-    where: { id: { in: linked.map((c) => c.sourceTemplateId as string) }, softDelete: false },
-    select: { id: true, updatedAt: true },
+    where: { id: { in: linked.map((c) => c.sourceTemplateId as string) }, softDelete: false, isPublished: true },
+    select: { id: true, version: true },
   });
-  const sourceUpdatedAt = new Map(sources.map((s) => [s.id, s.updatedAt]));
+  const sourceVersion = new Map(sources.map((s) => [s.id, parseInt(s.version, 10) || 0]));
   const updated = new Set<string>();
   for (const c of linked) {
-    const srcUpdated = sourceUpdatedAt.get(c.sourceTemplateId as string);
-    if (srcUpdated !== undefined && srcUpdated > (c.sourceUpdatedAt ?? 0)) updated.add(c.id);
+    const srcVersion = sourceVersion.get(c.sourceTemplateId as string);
+    if (srcVersion !== undefined && srcVersion > (parseInt(c.sourceVersion ?? '0', 10) || 0)) updated.add(c.id);
   }
   return updated;
 }
@@ -354,10 +357,20 @@ export async function syncImportedTemplate(id: string, auth: MarketplaceAuth) {
   await requireMarketplaceRead(auth);
   const copy = await loadImportedCopy(id, auth);
   const source = await prisma.reportTemplate.findFirst({
-    where: { id: copy.sourceTemplateId as string, softDelete: false },
-    select: { canvasJson: true, datasources: true, parameters: true, version: true, updatedAt: true },
+    where: { id: copy.sourceTemplateId as string, softDelete: false, isPublished: true },
+    select: { canvasJson: true, datasources: true, parameters: true, version: true, updatedAt: true, publishedVersionId: true },
   });
   if (!source) throw new NotFoundError('source_not_found');
+
+  // Pull the source's PUBLISHED snapshot, not its live draft, so unpublished
+  // edits on the source never leak into the imported copy. Fall back to the
+  // draft columns only for legacy sources whose publish predates the snapshot.
+  const published = source.publishedVersionId
+    ? await prisma.reportTemplateVersion.findUnique({ where: { id: source.publishedVersionId } })
+    : null;
+  const snapCanvas = published?.canvasJson ?? source.canvasJson;
+  const snapDatasources = published?.datasources ?? source.datasources;
+  const snapParameters = published?.parameters ?? source.parameters;
 
   // Integer versioning: the synced snapshot takes the next version for this copy
   // and ReportTemplate.version is kept in sync.
@@ -369,11 +382,13 @@ export async function syncImportedTemplate(id: string, auth: MarketplaceAuth) {
       where: { id },
       data: {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        canvasJson: source.canvasJson as any,
+        canvasJson: snapCanvas as any,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        datasources: source.datasources as any,
+        datasources: snapDatasources as any,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        parameters: source.parameters as any,
+        parameters: snapParameters as any,
+        // Re-baseline provenance to the source's PUBLISHED version, so detection
+        // (getSourceUpdates) won't re-flag until the source publishes again.
         sourceVersion: source.version,
         sourceUpdatedAt: source.updatedAt,
         version,
@@ -386,7 +401,7 @@ export async function syncImportedTemplate(id: string, auth: MarketplaceAuth) {
         templateId: id,
         version,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        canvasJson: source.canvasJson as any,
+        canvasJson: snapCanvas as any,
         changelog: 'Synced from marketplace source',
         createdBy: auth.userId,
       },
@@ -404,10 +419,13 @@ export async function dismissSourceUpdate(id: string, auth: MarketplaceAuth) {
   await requireMarketplaceRead(auth);
   const copy = await loadImportedCopy(id, auth);
   const source = await prisma.reportTemplate.findFirst({
-    where: { id: copy.sourceTemplateId as string, softDelete: false },
+    where: { id: copy.sourceTemplateId as string, softDelete: false, isPublished: true },
     select: { updatedAt: true, version: true },
   });
   if (!source) throw new NotFoundError('source_not_found');
+  // Re-baseline to the source's current PUBLISHED version so the notice stays
+  // dismissed until the source publishes a newer version (consistent with
+  // getSourceUpdates' version-based detection).
   return prisma.reportTemplate.update({
     where: { id },
     data: { sourceUpdatedAt: source.updatedAt, sourceVersion: source.version },

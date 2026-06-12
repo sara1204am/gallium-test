@@ -32,8 +32,8 @@ description: Add a new page (route) to the Next.js App Router. Use when the user
 
 ## For data pages (list + detail)
 
-- List page: `Ga10Browser` + TanStack Query.
-- Detail page: `Ga10Viewer` (read-only) or `Ga10Forms` (edit).
+- List page: `DataBrowser` (`@/components/DataBrowser`) + TanStack Query.
+- Detail page: `Ga10FormsRenderer` (`@/components/forms`) — a non-`form` `mode` for read-only display, `mode="form"` for edit.
 - `loading.tsx`: PrimeReact `<Skeleton>` matching the page layout.
 - `error.tsx`: Error Boundary fallback with retry button + i18n error message.
 

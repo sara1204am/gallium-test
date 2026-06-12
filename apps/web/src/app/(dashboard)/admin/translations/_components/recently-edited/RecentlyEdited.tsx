@@ -26,49 +26,41 @@ export function RecentlyEdited({ onEdit }: RecentlyEditedProps) {
   return (
     <div
       style={{
-        background: 'var(--tm-surface-2)',
-        borderBottom: '1px solid var(--tm-border)',
-        padding: '8px 20px 10px',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 10,
+        flexWrap: 'wrap',
       }}
     >
-      <div
+      <span
         style={{
-          display: 'flex',
+          fontSize: 12,
+          fontWeight: 600,
+          color: 'var(--tm-text-3)',
+          display: 'inline-flex',
           alignItems: 'center',
-          gap: 10,
-          flexWrap: 'wrap',
+          gap: 6,
+          whiteSpace: 'nowrap',
         }}
       >
-        <span
-          style={{
-            fontSize: 12,
-            fontWeight: 600,
-            color: 'var(--tm-text-3)',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            whiteSpace: 'nowrap',
-          }}
-        >
-          <Icon name="clock" size={14} color="currentColor" />
-          {t('title')}
-        </span>
-        {visible.map((k) => {
-          const segments = k.keyPath.split('.');
-          const leaf = segments[segments.length - 1] ?? k.keyPath;
-          return (
-            <Chip
-              key={k.id}
-              mono
-              onClick={() => onEdit?.(k.id)}
-              title={k.keyPath}
-              style={{ fontSize: 12 }}
-            >
-              {leaf}
-            </Chip>
-          );
-        })}
-      </div>
+        <Icon name="history" size={14} color="currentColor" />
+        {t('title')}
+      </span>
+      {visible.map((k) => {
+        const segments = k.keyPath.split('.');
+        const leaf = segments[segments.length - 1] ?? k.keyPath;
+        return (
+          <Chip
+            key={k.id}
+            mono
+            onClick={() => onEdit?.(k.id)}
+            title={k.keyPath}
+            style={{ fontSize: 12 }}
+          >
+            {leaf}
+          </Chip>
+        );
+      })}
     </div>
   );
 }

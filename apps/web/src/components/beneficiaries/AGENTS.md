@@ -1,0 +1,37 @@
+# beneficiaries — Beneficiary module components
+
+Reusable form-engine wrapper, catalog hook and presentational helpers for the
+beneficiaries module. Consumed across `app/(dashboard)/beneficiaries/*` — the list
+(`_browser-schema.tsx`, `beneficiary-list-client.tsx`), detail header + `tabs/SummaryTab`,
+`new`/`[id]/edit` pages, and the `@modal/(.)beneficiaries/new` / `.../[id]/edit`
+interceptors.
+
+## Critical files
+
+- `BeneficiaryFormEngine.tsx` — the keystone. Create/edit body rendered by the Form Engine
+  (`Ga10FormsRenderer` from `@/components/forms`) against the in-code `beneficiary_base`
+  schema. Chrome-agnostic (static footer via `formId`; `onDirtyChange`/`onSavingChange`
+  for the host modal). Calls `@/lib/api/beneficiary` `createBeneficiary` /
+  `updateBeneficiary` / `getBeneficiary`, plus `listOffices` and `getDownload` (DMS photo).
+  Maps field values 1:1 to the API (no `form_response`). i18n `beneficiaries.form`.
+- `beneficiary-form-schema.ts` — `BENEFICIARY_FORM_FIELDS: FormField[]`. Field `name`s
+  match the `beneficiary` columns. Kept in sync with the seeded `beneficiary_base`
+  form_definition (`prisma/seed.ts`) — this code copy is what renders at runtime.
+- `useBeneficiaryCatalogs.ts` — loads the form's catalogs once (TanStack Query, shared
+  cache) via `listCatalogs`/`listItems` for codes GENDER, GRADE_LEVEL, CITY,
+  MARITAL_STATUS, EDUCATION_LEVEL, COUNTRY. Returns locale-aware `options` + a
+  code→label `labelOf` resolver. Used by the form, the list table and the detail summary.
+- `BeneficiaryAvatar.tsx` — hashed-colour initials avatar (or photo when a presigned url
+  is given); size-scaled radius for the large header.
+- `StatusBadge.tsx` — active / inactive / deleted pill, shared by list + detail.
+- `TagChip.tsx` / `tag-color.ts` — tag pill + deterministic hash→colour heuristic
+  (`getTagColor`), so the same label always renders the same colour.
+- `*.test.ts` — co-located test (`beneficiary-form-schema`).
+
+## Notes
+
+- This module is purely presentational/form helpers — no `AppDialog` here; modal chrome
+  comes from the route interceptors, and rich detail tabs/notes live under the route, not
+  in this directory.
+- When the `beneficiary` columns change, update both `beneficiary-form-schema.ts` and the
+  seed in lockstep.

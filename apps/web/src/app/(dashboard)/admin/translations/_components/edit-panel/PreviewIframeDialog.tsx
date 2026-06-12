@@ -59,6 +59,7 @@ export function PreviewIframeDialog({
       modal
       dismissableMask
       header={`Preview · ${lang.name}`}
+      className="tm-root"
       style={{ width: '80vw', height: '80vh' }}
       contentStyle={{ padding: 0, display: 'flex', flexDirection: 'column', flex: 1 }}
     >
