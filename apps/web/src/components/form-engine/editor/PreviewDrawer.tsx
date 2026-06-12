@@ -32,13 +32,13 @@ import {
   toRenderFields,
   type PreviewCatalogs,
 } from '@/components/forms';
-import { walkLeafFields, type FieldElement, type FormField, type FormNode } from '@ga10/shared';
+import { walkLeafFields, type FormElement, type FormField, type FormNode } from '@ga10/shared';
 import { generateSampleValues, type SampleValues } from './preview-samples';
 
 export interface PreviewDrawerProps {
   visible: boolean;
   onHide: () => void;
-  schema: FieldElement[];
+  schema: FormElement[];
   /** catalogCode → renderer options, for inline choice resolution. */
   catalogs: PreviewCatalogs;
 }
@@ -151,7 +151,7 @@ export function PreviewDrawer({
 
 // (PreviewBody) fields is the runtime node tree; leaves are derived where needed.
 interface PreviewBodyProps {
-  schema: FieldElement[];
+  schema: FormElement[];
   fields: FormNode[];
   values: SampleValues;
   catalogs: PreviewCatalogs;

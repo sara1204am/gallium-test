@@ -20,8 +20,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   isLeafField,
+  type AuthoringContainer,
   type ColumnDef,
   type FieldElement,
+  type FormElement,
   type FormEngineFieldType,
   type LeafField,
 } from '@ga10/shared';
@@ -36,6 +38,8 @@ import {
   toEditorElements,
   toSchema,
   uniqueCopyKey,
+  unwrapContainer as unwrapContainerHelper,
+  wrapInContainer as wrapInContainerHelper,
   type EditorElement,
 } from './field-element';
 import { renameKeyInElements } from './rename-refs';
@@ -71,6 +75,10 @@ export interface UseFormSchemaResult {
   removeElement: (cid: string) => void;
   moveElement: (cid: string, direction: -1 | 1) => void;
   reorder: (fromCid: string, toCid: string) => void;
+  /** Wrap the selected top-level rows into a layout container (R11). */
+  wrapSelection: (cids: ReadonlySet<string>, type: AuthoringContainer['type']) => void;
+  /** Flatten a container (by cid) back to top-level rows. */
+  unwrapSelection: (cid: string) => void;
 
   // Column mutations ────────────────────────────────────────────────────────────
   addColumn: (name: string, type: ColumnDef['type']) => void;
@@ -98,7 +106,7 @@ export function useFormSchema(
 
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Snapshot of the latest working state so a debounced flush sends fresh data.
-  const pendingRef = useRef<{ schema: FieldElement[]; columns: ColumnDef[] } | null>(
+  const pendingRef = useRef<{ schema: FormElement[]; columns: ColumnDef[] } | null>(
     null,
   );
 
@@ -320,6 +328,25 @@ export function useFormSchema(
     [commit, elements, readOnly],
   );
 
+  // ── Container nesting (R11) ──────────────────────────────────────────────────
+  // Wrap the selected top-level rows into a layout container; unwrap flattens one
+  // container back to top level. Containers are opaque units in the flat list.
+  const wrapSelection = useCallback(
+    (cids: ReadonlySet<string>, type: AuthoringContainer['type']): void => {
+      if (readOnly || cids.size === 0) return;
+      commit(wrapInContainerHelper(elements, cids, type));
+    },
+    [commit, elements, readOnly],
+  );
+
+  const unwrapSelection = useCallback(
+    (cid: string): void => {
+      if (readOnly) return;
+      commit(unwrapContainerHelper(elements, cid));
+    },
+    [commit, elements, readOnly],
+  );
+
   // ── Column mutations ──────────────────────────────────────────────────────────
   const addColumn = useCallback(
     (name: string, type: ColumnDef['type']) => {
@@ -382,6 +409,8 @@ export function useFormSchema(
       removeElement,
       moveElement,
       reorder,
+      wrapSelection,
+      unwrapSelection,
       addColumn,
       updateColumn,
       removeColumn,
@@ -402,6 +431,8 @@ export function useFormSchema(
       removeElement,
       moveElement,
       reorder,
+      wrapSelection,
+      unwrapSelection,
       addColumn,
       updateColumn,
       removeColumn,

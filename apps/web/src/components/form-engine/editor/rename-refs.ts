@@ -9,7 +9,7 @@
 // Pure + side-effect free (no React, no I/O) so it is unit-testable in
 // isolation and can run inside a single atomic editor state update.
 
-import { isLeafField, type FieldElement } from '@ga10/shared';
+import { isLeafField, type FormElement } from '@ga10/shared';
 
 /** Escape regex metacharacters so an arbitrary key is matched literally. */
 function escapeRegExp(value: string): string {
@@ -52,10 +52,10 @@ function rewriteExpression(
  * and the total number of references rewritten.
  */
 export function renameKeyInElements(
-  elements: FieldElement[],
+  elements: FormElement[],
   oldKey: string,
   newKey: string,
-): { elements: FieldElement[]; refsRewritten: number } {
+): { elements: FormElement[]; refsRewritten: number } {
   // No-op fast paths: nothing to rewrite when the key is unchanged or empty.
   if (oldKey === newKey || oldKey.length === 0) {
     return { elements, refsRewritten: 0 };

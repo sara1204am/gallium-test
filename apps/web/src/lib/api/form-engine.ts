@@ -16,6 +16,7 @@
 
 import type {
   FieldElement,
+  FormElement,
   FormEngineComponent,
   FormEngineFormUndoLogEntry,
   FormEngineProject,
@@ -286,7 +287,8 @@ export interface WorkbenchFormCreateInput {
   fileKey?: string | null;
   status?: WorkbenchForm['status'];
   serviceGroup?: string | null;
-  schema?: FieldElement[];
+  /** Authoring schema (leaves, sections, and recursive layout containers). */
+  schema?: FormElement[];
   choiceLists?: Record<string, unknown>;
   choiceListMeta?: Record<string, unknown>;
   columns?: WorkbenchForm['columns'];

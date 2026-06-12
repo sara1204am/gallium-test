@@ -242,14 +242,14 @@ export function isAuthoringContainer(el: FormElement): el is AuthoringContainer 
  */
 export type FormElement = FieldElement | AuthoringContainer;
 
-/** Narrowing guard: is this element a section sentinel? */
-export function isSectionSentinel(el: FieldElement): el is SectionSentinel {
-  return el.type === 'title';
+/** Narrowing guard: is this element a section sentinel? Accepts any FormElement. */
+export function isSectionSentinel(el: FormElement): el is SectionSentinel {
+  return (el as { type: string }).type === 'title';
 }
 
-/** Narrowing guard: is this element a leaf field? */
-export function isLeafField(el: FieldElement): el is LeafField {
-  return el.type !== 'title';
+/** Narrowing guard: is this element a leaf field (not a section or container)? */
+export function isLeafField(el: FormElement): el is LeafField {
+  return (el as { type: string }).type !== 'title' && !isAuthoringContainer(el);
 }
 
 /**
