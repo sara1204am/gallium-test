@@ -19,32 +19,20 @@ type Tx = PrismaClient | Prisma.TransactionClient;
 
 // ─── UID generation ───────────────────────────────────────────────────────────
 
-/** Generate an 8-char hex UID with a XOR checksum in the last nibble. */
+// UID scheme (REQUIREMENTS R13, greenfield): full 8-hex = 32 bits of randomness.
+// The previous scheme spent the 8th nibble on an XOR checksum, giving only
+// 28 bits and zero real integrity value (it caught no realistic corruption).
+// Greenfield = no stored UIDs to stay compatible with, so we take the full 32.
+const FORM_UID_REGEX = /^[0-9a-f]{8}$/;
+
+/** Generate an 8-char hex UID with full 32-bit randomness (no checksum). */
 export function generateFormUid(): string {
-  const buf = randomBytes(4);
-  const nibbles: number[] = [];
-  for (let i = 0; i < 4; i++) {
-    nibbles.push((buf[i]! >> 4) & 0xf);
-    nibbles.push(buf[i]! & 0xf);
-  }
-  const seven = nibbles.slice(0, 7);
-  let checksum = 0;
-  for (const n of seven) checksum ^= n;
-  return seven.map((n) => n.toString(16)).join('') + checksum.toString(16);
+  return randomBytes(4).toString('hex');
 }
 
-/** True if uid is 8 hex chars and the XOR checksum matches. */
+/** True if uid is exactly 8 lowercase hex chars. */
 export function validateFormUid(uid: unknown): boolean {
-  if (typeof uid !== 'string' || uid.length !== 8) return false;
-  const nibbles: number[] = [];
-  for (const c of uid) {
-    const n = parseInt(c, 16);
-    if (Number.isNaN(n)) return false;
-    nibbles.push(n);
-  }
-  let checksum = 0;
-  for (let i = 0; i < 7; i++) checksum ^= nibbles[i] ?? 0;
-  return checksum === (nibbles[7] ?? -1);
+  return typeof uid === 'string' && FORM_UID_REGEX.test(uid);
 }
 
 /** Generate a row id of the form `<prefix>_<hex(now)>`. */

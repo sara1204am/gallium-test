@@ -19,10 +19,18 @@ describe('generateFormUid', () => {
     expect(/^[0-9a-f]{8}$/.test(uid)).toBe(true);
   });
 
-  it('produces a valid UID (checksum round-trips)', () => {
+  it('produces a UID that validates (32-bit random hex)', () => {
     for (let i = 0; i < 20; i++) {
       expect(validateFormUid(generateFormUid())).toBe(true);
     }
+  });
+
+  it('uses the full 32-bit space (8th nibble is not a derived checksum)', () => {
+    // With a checksum the last nibble is determined by the first 7; without it
+    // all 16 last-nibble values must appear across enough samples.
+    const lastNibbles = new Set<string>();
+    for (let i = 0; i < 400; i++) lastNibbles.add(generateFormUid()[7]!);
+    expect(lastNibbles.size).toBe(16);
   });
 });
 
@@ -45,12 +53,10 @@ describe('validateFormUid', () => {
     expect(validateFormUid('ABCDEF12')).toBe(false); // must be lowercase
   });
 
-  it('rejects a UID with wrong checksum', () => {
-    const uid = generateFormUid();
-    const flipped = uid.slice(0, 7) + (uid[7] === '0' ? '1' : '0');
-    if (flipped !== uid) {
-      expect(validateFormUid(flipped)).toBe(false);
-    }
+  it('accepts any 8-char lowercase hex (no checksum constraint — greenfield R13)', () => {
+    expect(validateFormUid('00000000')).toBe(true);
+    expect(validateFormUid('deadbeef')).toBe(true);
+    expect(validateFormUid('ffffffff')).toBe(true);
   });
 });
 
