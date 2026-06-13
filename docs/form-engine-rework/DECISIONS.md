@@ -358,4 +358,30 @@ Anchor convention: give each entry an `### D-NN` heading so `PROGRESS.md`/code c
   NOT sufficient — locale-specific i18n and the real autosave/validation round-trip are only caught by
   running the actual app. Both gaps are now closed and re-verified end-to-end.
 
+- **D-35 — Manual-path (hand-written `<Ga10Form schema>`) verification — 3 MORE real bugs found & fixed.**
+  Built a temp page exercising the developer-authored path from the SPEC: every implemented field type
+  (24/24 render, 0 unsupported), initial data, special configs (required/validators/catalogs/visibleIf/
+  structured showOn/appearance), containers (row/accordion/tabs), a wizard, an array repeatable, live
+  onChange, onSubmit, and imperative ref. Driven live in a real browser (authenticated; the page was
+  public at the edge but the app shell still client-redirects unauthenticated users). Temp page +
+  middleware allowlist entry have been fully removed; no trace remains. Fixes committed in `fix(forms):
+  enforce structured showOn at runtime + fix onChange loop & schema prop`:
+  1. **showOn NOT enforced at runtime (canonical-model gap):** the renderer evaluated only the legacy
+     `visibleIf` string DSL; structured `showOn` — which `show-on.ts` declares the canonical model that
+     REPLACES `visibleIf`, which `lowerSchema` carries through, and which `evaluateShowOn` (unit-tested)
+     implements — was never called. A field gated purely by `showOn` was ALWAYS visible and was never
+     stripped from the submit payload. Fixed: wired `evaluateShowOn` into the visibility set (DOM hide +
+     payload strip via `isHidden`), fail-open. Regression: `Ga10Form.showon.test.tsx`.
+  2. **onChange infinite render loop:** a stateful inline `onChange` (the most common manual usage) caused
+     "Maximum update depth exceeded" — the emit effect depended on the prop + a fresh-every-render watched
+     object. Fixed with an `onChangeRef` + serialized-snapshot guard. Regression: `Ga10Form.onchange.test.tsx`.
+  3. **`schema` prop mistyped:** `<Ga10Form schema>` was `FormField[]`, so manual forms using recursive
+     container/wizard/array nodes did not typecheck. Widened to `FormNode[]`.
+  Re-confirmed in-browser after the fix: visibleIf gates (guardian hides at age<18), showOn gates
+  (regression test proves hide→reveal→hide), 0 loop errors, required blocks submit, appearance scope
+  applies. Full forms suite green (177 web + 43 shared); gate 9/0; tsc + biome clean.
+- **Lesson (extends D-34):** even live editor/admin-path verification missed the showOn gap because the
+  admin previews happened to also carry `visibleIf`; only a pure-`showOn` hand-written form surfaced it.
+  The manual authoring path is a distinct surface and must be exercised directly.
+
 <!-- Append further D-NN below as you make autonomous choices during the build. -->
