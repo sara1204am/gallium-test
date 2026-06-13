@@ -18,7 +18,7 @@
 
 import { forwardRef } from 'react';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import type { FormField } from '@ga10/shared';
+import type { FormField, FormNode } from '@ga10/shared';
 import { resolveForm } from '@/lib/api/form-engine';
 import { Ga10FormsRenderer } from './Ga10FormsRenderer';
 import type {
@@ -30,8 +30,9 @@ import type {
 } from './types';
 
 export interface Ga10FormProps {
-  /** Hand-written runtime schema (manual path). XOR with `formId`. */
-  schema?: FormField[];
+  /** Hand-written runtime schema (manual path) — leaves and/or recursive
+   *  container/wizard/array nodes. XOR with `formId`. */
+  schema?: FormNode[];
   /** Published form id to resolve and render (admin path). XOR with `schema`. */
   formId?: string;
   /** Initial values; merged over resolved/record values. */
@@ -128,7 +129,7 @@ export const Ga10Form = forwardRef<Ga10FormHandle, Ga10FormProps>(function Ga10F
   if (hasSchema) {
     return (
       <Ga10FormsRenderer
-        fields={schema as FormField[]}
+        fields={schema as FormNode[]}
         imperativeRef={ref}
         formId={domId}
         {...rest}

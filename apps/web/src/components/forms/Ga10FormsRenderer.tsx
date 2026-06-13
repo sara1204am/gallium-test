@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useImperativeHandle, useMemo, type CSSProperties, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, type CSSProperties, type Ref } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
@@ -10,6 +10,7 @@ import {
   buildResponseSchema,
   collectValueNodes,
   evaluate,
+  evaluateShowOn,
   isRepeatableNode,
   parse,
   toBool,
@@ -292,7 +293,20 @@ function Ga10FormsRendererInternal({
     return out;
   }, [visibleIfAsts, watchedValues]);
 
-  const isHidden = (name: string) => hidden.has(name) || visibleIfHidden.has(name);
+  // Structured `showOn` is the canonical conditional model (it supersedes the
+  // legacy `visibleIf` string DSL). `lowerSchema` carries authored `showOn`
+  // through to the runtime schema, so the renderer evaluates it here against the
+  // live values. Undefined `showOn` → always visible; evaluation never throws.
+  const showOnHidden = useMemo(() => {
+    const out = new Set<string>();
+    for (const f of inputFields) {
+      if (f.showOn && !evaluateShowOn(f.showOn, watchedValues ?? {})) out.add(f.name);
+    }
+    return out;
+  }, [inputFields, watchedValues]);
+
+  const isHidden = (name: string) =>
+    hidden.has(name) || visibleIfHidden.has(name) || showOnHidden.has(name);
 
   const submit = handleSubmit(async (vals) => {
     // Dynamic required check (RHF's resolver runs the static Zod schema, which
@@ -329,12 +343,21 @@ function Ga10FormsRendererInternal({
     if (saved) reset(saved as FormValues);
   }
 
-  // Live value emit (undebounced). Fires on every watched-value change so a
-  // parent can mirror values / drive a live preview / enable an external submit.
+  // Live value emit (undebounced). Fires only when the watched values (or the
+  // valid/dirty meta) ACTUALLY change — not on every render. `onChange` is held
+  // in a ref so an inline (unmemoized) callback that calls setState in the parent
+  // does NOT create a re-render loop. `useWatch` returns a fresh object each
+  // render, so a serialized snapshot is the change signal.
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const lastEmitRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!onChange) return;
-    onChange((watchedValues ?? {}) as FormValues, { isValid, isDirty });
-  }, [onChange, watchedValues, isValid, isDirty]);
+    if (!onChangeRef.current) return;
+    const snapshot = JSON.stringify({ v: watchedValues ?? {}, isValid, isDirty });
+    if (snapshot === lastEmitRef.current) return;
+    lastEmitRef.current = snapshot;
+    onChangeRef.current((watchedValues ?? {}) as FormValues, { isValid, isDirty });
+  }, [watchedValues, isValid, isDirty]);
 
   // Imperative handle for hosts that drive the form from outside.
   useImperativeHandle(
