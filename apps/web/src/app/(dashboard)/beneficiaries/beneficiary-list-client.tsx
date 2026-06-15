@@ -119,6 +119,18 @@ export function BeneficiaryListClient() {
     },
   };
 
+  // Wait for the catalogs before mounting the browser so the columns are built
+  // once with resolved labels/options. DataBrowser snapshots `columns` at mount,
+  // so building them after an async catalog load would leave catalog cells (gender
+  // /grade) showing raw codes with empty edit selects.
+  if (cat.isLoading) {
+    return (
+      <div className="flex flex-1 items-center justify-center p-8" role="status" aria-live="polite">
+        <span className="pi pi-spin pi-spinner" style={{ fontSize: 22, color: 'var(--g-muted)' }} aria-hidden="true" />
+      </div>
+    );
+  }
+
   return (
     <DataBrowser<BeneficiaryRow>
       moduleId="beneficiaries"
