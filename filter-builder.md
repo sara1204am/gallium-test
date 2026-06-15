@@ -1,0 +1,792 @@
+- generic [ref=e1]:
+  - generic [ref=e2]:
+    - complementary [ref=e3]:
+      - generic [ref=e4]:
+        - generic [ref=e6]: G
+        - generic [ref=e7]:
+          - button " Pinned" [ref=e246] [cursor=pointer]:
+            - generic [ref=e247]: 
+            - generic [ref=e248]: Pinned
+          - button " Home" [ref=e8] [cursor=pointer]:
+            - generic [ref=e9]: 
+            - generic [ref=e10]: Home
+          - button " Operatio·" [ref=e11] [cursor=pointer]:
+            - generic [ref=e12]: 
+            - generic [ref=e13]: Operatio·
+          - button " Tools" [ref=e16] [cursor=pointer]:
+            - generic [ref=e17]: 
+            - generic [ref=e18]: Tools
+          - button " Administ·" [ref=e19] [cursor=pointer]:
+            - generic [ref=e20]: 
+            - generic [ref=e21]: Administ·
+        - generic [ref=e22]:
+          - button "Show AI assistant" [ref=e249] [cursor=pointer]:
+            - generic [ref=e25]: 
+          - button "Notifications" [ref=e28] [cursor=pointer]:
+            - img [ref=e29]
+            - generic [ref=e250]: "3"
+          - button "Theme" [ref=e32] [cursor=pointer]
+        - button "Account" [ref=e853] [cursor=pointer]:
+          - img "Super Admin" [ref=e854]
+      - generic [ref=e34]:
+        - generic [ref=e36]:
+          - generic [ref=e37]: Operations
+          - button "Collapse panel" [ref=e38] [cursor=pointer]:
+            - generic [ref=e39]: 
+        - link " Beneficiaries" [ref=e42] [cursor=pointer]:
+          - /url: /beneficiaries
+          - generic [ref=e43]: 
+          - generic [ref=e44]: Beneficiaries
+        - button "Super Admin Super Admin Lasst Name super_admin " [ref=e855] [cursor=pointer]:
+          - img "Super Admin" [ref=e856]
+          - generic [ref=e46]:
+            - generic [ref=e47]: Super Admin Lasst Name
+            - generic [ref=e857]: super_admin
+          - generic [ref=e48]: 
+    - generic [ref=e49]:
+      - banner [ref=e50]:
+        - button "Close menu" [expanded] [ref=e251] [cursor=pointer]:
+          - generic [ref=e52]: 
+        - button "Open search" [ref=e53] [cursor=pointer]:
+          - generic [ref=e54]: 
+          - generic [ref=e55]: Search…
+          - generic [ref=e56]: ⌘K
+        - text: 
+        - button "Select language" [ref=e58] [cursor=pointer]:
+          - generic [ref=e59]: 
+          - img "EN" [ref=e60]
+          - generic [ref=e61]: 
+      - main [ref=e62]:
+        - main [ref=e63]:
+          - generic [ref=e64]:
+            - paragraph [ref=e65]:
+              - link "Gallium" [ref=e66] [cursor=pointer]:
+                - /url: /
+              - text: / Beneficiaries
+            - generic [ref=e67]:
+              - heading "Beneficiaries" [level=1] [ref=e68]
+              - link "Add beneficiary" [ref=e69] [cursor=pointer]:
+                - /url: /beneficiaries/new
+          - generic [ref=e71]:
+            - generic [ref=e72]:
+              - generic [ref=e73]:
+                - generic [ref=e74]:
+                  - generic: 
+                  - searchbox "Search" [ref=e75]
+                - button " Filter" [active] [ref=e76] [cursor=pointer]:
+                  - generic [ref=e77]: 
+                  - text: Filter
+                - button " Columns" [ref=e78] [cursor=pointer]:
+                  - generic [ref=e79]: 
+                  - text: Columns
+                - button "Views" [ref=e81] [cursor=pointer]:
+                  - generic [ref=e82]: 
+                  - text: Views
+              - generic [ref=e83]:
+                - generic [ref=e84]:
+                  - button "Compact" [ref=e85] [cursor=pointer]:
+                    - generic [ref=e86]: 
+                  - button "Normal" [pressed] [ref=e87] [cursor=pointer]:
+                    - generic [ref=e88]: 
+                  - button "Comfortable" [ref=e89] [cursor=pointer]:
+                    - generic [ref=e90]: 
+                - generic [ref=e91]:
+                  - button "Table" [pressed] [ref=e92] [cursor=pointer]:
+                    - generic [ref=e93]: 
+                  - button "Cards" [ref=e94] [cursor=pointer]:
+                    - generic [ref=e95]: 
+                  - button "Kanban" [ref=e96] [cursor=pointer]:
+                    - generic [ref=e97]: 
+                - button "Settings" [ref=e99] [cursor=pointer]:
+                  - generic [ref=e100]: 
+                - button "Export" [ref=e102] [cursor=pointer]:
+                  - generic [ref=e103]: 
+                  - text: Export
+                - button "Refresh" [ref=e104] [cursor=pointer]:
+                  - generic [ref=e105]: 
+            - generic [ref=e106]:
+              - table [ref=e112]:
+                - rowgroup [ref=e113]:
+                  - row "All items unselected Name Show Filter Menu Email Show Filter Menu Username Show Filter Menu Status Show Filter Menu Gender Show Filter Menu Grade Show Filter Menu Birth date Show Filter Menu Office Show Filter Menu Tags Show Filter Menu Created Show Filter Menu" [ref=e901]:
+                    - columnheader "All items unselected" [ref=e902]:
+                      - checkbox "All items unselected" [ref=e905]:
+                        - checkbox "All items unselected" [ref=e906] [cursor=pointer]
+                    - columnheader "Name Show Filter Menu" [ref=e115] [cursor=pointer]:
+                      - generic [ref=e116]:
+                        - generic [ref=e253]: Name
+                        - img [ref=e2902]
+                        - button "Show Filter Menu" [ref=e124]:
+                          - img [ref=e125]
+                    - columnheader "Email Show Filter Menu" [ref=e127] [cursor=pointer]:
+                      - generic [ref=e128]:
+                        - generic [ref=e255]: Email
+                        - img [ref=e130]
+                        - button "Show Filter Menu" [ref=e136]:
+                          - img [ref=e137]
+                    - columnheader "Username Show Filter Menu" [ref=e139] [cursor=pointer]:
+                      - generic [ref=e140]:
+                        - generic [ref=e257]: Username
+                        - img [ref=e142]
+                        - button "Show Filter Menu" [ref=e148]:
+                          - img [ref=e149]
+                    - columnheader "Status Show Filter Menu" [ref=e151] [cursor=pointer]:
+                      - generic [ref=e152]:
+                        - generic [ref=e259]: Status
+                        - img [ref=e154]
+                        - button "Show Filter Menu" [ref=e160]:
+                          - img [ref=e161]
+                    - columnheader "Gender Show Filter Menu" [ref=e163] [cursor=pointer]:
+                      - generic [ref=e164]:
+                        - generic [ref=e261]: Gender
+                        - img [ref=e166]
+                        - button "Show Filter Menu" [ref=e172]:
+                          - img [ref=e173]
+                    - columnheader "Grade Show Filter Menu" [ref=e175] [cursor=pointer]:
+                      - generic [ref=e176]:
+                        - generic [ref=e263]: Grade
+                        - img [ref=e178]
+                        - button "Show Filter Menu" [ref=e184]:
+                          - img [ref=e185]
+                    - columnheader "Birth date Show Filter Menu" [ref=e187] [cursor=pointer]:
+                      - generic [ref=e188]:
+                        - generic [ref=e265]: Birth date
+                        - img [ref=e190]
+                        - button "Show Filter Menu" [ref=e196]:
+                          - img [ref=e197]
+                    - columnheader "Office Show Filter Menu" [ref=e199] [cursor=pointer]:
+                      - generic [ref=e200]:
+                        - generic [ref=e267]: Office
+                        - img [ref=e202]
+                        - button "Show Filter Menu" [ref=e208]:
+                          - img [ref=e209]
+                    - columnheader "Tags Show Filter Menu" [ref=e211]:
+                      - generic [ref=e212]:
+                        - generic [ref=e269]: Tags
+                        - button "Show Filter Menu" [ref=e214] [cursor=pointer]:
+                          - img [ref=e215]
+                    - columnheader "Created Show Filter Menu" [ref=e217] [cursor=pointer]:
+                      - generic [ref=e218]:
+                        - generic [ref=e271]: Created
+                        - img [ref=e220]
+                        - button "Show Filter Menu" [ref=e226]:
+                          - img [ref=e227]
+                    - columnheader [ref=e908]
+                - rowgroup [ref=e272]:
+                  - row "Row Selected seed-beneficiary-09-000000000000000 Charlene2 Schumm student09@example.com student09 Active female 2nd 06 Jan 1990 Regional Office - North mentorship medical transport 01 Jun 2026 Row actions" [ref=e2907]:
+                    - cell "Row Selected seed-beneficiary-09-000000000000000" [ref=e2908]:
+                      - checkbox "Row Selected seed-beneficiary-09-000000000000000" [ref=e2909]:
+                        - checkbox "Row Selected seed-beneficiary-09-000000000000000" [ref=e2910] [cursor=pointer]
+                    - cell "Charlene2 Schumm" [ref=e2912]
+                    - cell "student09@example.com" [ref=e2913]:
+                      - button "student09@example.com" [ref=e2914] [cursor=pointer]
+                    - cell "student09" [ref=e2915]
+                    - cell "Active" [ref=e2916]:
+                      - button "Active" [ref=e2917] [cursor=pointer]:
+                        - generic [ref=e2918]: Active
+                    - cell "female" [ref=e2919]:
+                      - button "female" [ref=e2920] [cursor=pointer]
+                    - cell "2nd" [ref=e2921]:
+                      - button "2nd" [ref=e2922] [cursor=pointer]
+                    - cell "06 Jan 1990" [ref=e2923]
+                    - cell "Regional Office - North" [ref=e2924]
+                    - cell "mentorship medical transport" [ref=e2925]:
+                      - generic [ref=e2926]:
+                        - generic [ref=e2927]: mentorship
+                        - generic [ref=e2929]: medical
+                        - generic [ref=e2931]: transport
+                    - cell "01 Jun 2026" [ref=e2933]
+                    - cell "Row actions" [ref=e2934]:
+                      - button "Row actions" [ref=e2935] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-91-000000000000000 Celestino DuBuque student91@example.com student91 Active female 2nd 06 Jul 1991 Headquarters — 21 May 2026 Row actions" [ref=e2936]:
+                    - cell "Row Selected seed-beneficiary-91-000000000000000" [ref=e2937]:
+                      - checkbox "Row Selected seed-beneficiary-91-000000000000000" [ref=e2938]:
+                        - checkbox "Row Selected seed-beneficiary-91-000000000000000" [ref=e2939] [cursor=pointer]
+                    - cell "Celestino DuBuque" [ref=e2941]
+                    - cell "student91@example.com" [ref=e2942]:
+                      - button "student91@example.com" [ref=e2943] [cursor=pointer]
+                    - cell "student91" [ref=e2944]
+                    - cell "Active" [ref=e2945]:
+                      - button "Active" [ref=e2946] [cursor=pointer]:
+                        - generic [ref=e2947]: Active
+                    - cell "female" [ref=e2948]:
+                      - button "female" [ref=e2949] [cursor=pointer]
+                    - cell "2nd" [ref=e2950]:
+                      - button "2nd" [ref=e2951] [cursor=pointer]
+                    - cell "06 Jul 1991" [ref=e2952]
+                    - cell "Headquarters" [ref=e2953]
+                    - cell "—" [ref=e2954]
+                    - cell "21 May 2026" [ref=e2955]
+                    - cell "Row actions" [ref=e2956]:
+                      - button "Row actions" [ref=e2957] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-36-000000000000000 Stevie Bechtelar student36@example.com student36 Active prefer_not_to_say 12th 05 Jul 2006 Regional Office - North at-risk 18 May 2026 Row actions" [ref=e2542]:
+                    - cell "Row Selected seed-beneficiary-36-000000000000000" [ref=e2543]:
+                      - checkbox "Row Selected seed-beneficiary-36-000000000000000" [ref=e2544]:
+                        - checkbox "Row Selected seed-beneficiary-36-000000000000000" [ref=e2545] [cursor=pointer]
+                    - cell "Stevie Bechtelar" [ref=e2547]
+                    - cell "student36@example.com" [ref=e2548]:
+                      - button "student36@example.com" [ref=e2549] [cursor=pointer]
+                    - cell "student36" [ref=e2550]
+                    - cell "Active" [ref=e2551]:
+                      - button "Active" [ref=e2552] [cursor=pointer]:
+                        - generic [ref=e2553]: Active
+                    - cell "prefer_not_to_say" [ref=e2554]:
+                      - button "prefer_not_to_say" [ref=e2555] [cursor=pointer]
+                    - cell "12th" [ref=e2556]:
+                      - button "12th" [ref=e2557] [cursor=pointer]
+                    - cell "05 Jul 2006" [ref=e2558]
+                    - cell "Regional Office - North" [ref=e2559]
+                    - cell "at-risk" [ref=e2560]:
+                      - generic [ref=e2562]: at-risk
+                    - cell "18 May 2026" [ref=e2564]
+                    - cell "Row actions" [ref=e2565]:
+                      - button "Row actions" [ref=e2566] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-37-000000000000000 Josiane Lynch student37@example.com student37 Inactive male University 13 Apr 1990 Regional Office - North medical at-risk transport 03 May 2026 Row actions" [ref=e2958]:
+                    - cell "Row Selected seed-beneficiary-37-000000000000000" [ref=e2959]:
+                      - checkbox "Row Selected seed-beneficiary-37-000000000000000" [ref=e2960]:
+                        - checkbox "Row Selected seed-beneficiary-37-000000000000000" [ref=e2961] [cursor=pointer]
+                    - cell "Josiane Lynch" [ref=e2963]
+                    - cell "student37@example.com" [ref=e2964]:
+                      - button "student37@example.com" [ref=e2965] [cursor=pointer]
+                    - cell "student37" [ref=e2966]
+                    - cell "Inactive" [ref=e2967]:
+                      - button "Inactive" [ref=e2968] [cursor=pointer]:
+                        - generic [ref=e2969]: Inactive
+                    - cell "male" [ref=e2970]:
+                      - button "male" [ref=e2971] [cursor=pointer]
+                    - cell "University" [ref=e2972]:
+                      - button "University" [ref=e2973] [cursor=pointer]
+                    - cell "13 Apr 1990" [ref=e2974]
+                    - cell "Regional Office - North" [ref=e2975]
+                    - cell "medical at-risk transport" [ref=e2976]:
+                      - generic [ref=e2977]:
+                        - generic [ref=e2978]: medical
+                        - generic [ref=e2980]: at-risk
+                        - generic [ref=e2982]: transport
+                    - cell "03 May 2026" [ref=e2984]
+                    - cell "Row actions" [ref=e2985]:
+                      - button "Row actions" [ref=e2986] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-67-000000000000000 Wiley West student67@example.com student67 Inactive male 5th 29 Jan 1989 Regional Office - South at-risk 03 May 2026 Row actions" [ref=e2340]:
+                    - cell "Row Selected seed-beneficiary-67-000000000000000" [ref=e2341]:
+                      - checkbox "Row Selected seed-beneficiary-67-000000000000000" [ref=e2342]:
+                        - checkbox "Row Selected seed-beneficiary-67-000000000000000" [ref=e2343] [cursor=pointer]
+                    - cell "Wiley West" [ref=e2345]
+                    - cell "student67@example.com" [ref=e2346]:
+                      - button "student67@example.com" [ref=e2347] [cursor=pointer]
+                    - cell "student67" [ref=e2348]
+                    - cell "Inactive" [ref=e2349]:
+                      - button "Inactive" [ref=e2350] [cursor=pointer]:
+                        - generic [ref=e2351]: Inactive
+                    - cell "male" [ref=e2352]:
+                      - button "male" [ref=e2353] [cursor=pointer]
+                    - cell "5th" [ref=e2354]:
+                      - button "5th" [ref=e2355] [cursor=pointer]
+                    - cell "29 Jan 1989" [ref=e2356]
+                    - cell "Regional Office - South" [ref=e2357]
+                    - cell "at-risk" [ref=e2358]:
+                      - generic [ref=e2360]: at-risk
+                    - cell "03 May 2026" [ref=e2362]
+                    - cell "Row actions" [ref=e2363]:
+                      - button "Row actions" [ref=e2364] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-33-000000000000000 Adrien Romaguera student33@example.com student33 Active male 12th 26 Mar 1992 Regional Office - North mentorship 03 May 2026 Row actions" [ref=e2987]:
+                    - cell "Row Selected seed-beneficiary-33-000000000000000" [ref=e2988]:
+                      - checkbox "Row Selected seed-beneficiary-33-000000000000000" [ref=e2989]:
+                        - checkbox "Row Selected seed-beneficiary-33-000000000000000" [ref=e2990] [cursor=pointer]
+                    - cell "Adrien Romaguera" [ref=e2992]
+                    - cell "student33@example.com" [ref=e2993]:
+                      - button "student33@example.com" [ref=e2994] [cursor=pointer]
+                    - cell "student33" [ref=e2995]
+                    - cell "Active" [ref=e2996]:
+                      - button "Active" [ref=e2997] [cursor=pointer]:
+                        - generic [ref=e2998]: Active
+                    - cell "male" [ref=e2999]:
+                      - button "male" [ref=e3000] [cursor=pointer]
+                    - cell "12th" [ref=e3001]:
+                      - button "12th" [ref=e3002] [cursor=pointer]
+                    - cell "26 Mar 1992" [ref=e3003]
+                    - cell "Regional Office - North" [ref=e3004]
+                    - cell "mentorship" [ref=e3005]:
+                      - generic [ref=e3007]: mentorship
+                    - cell "03 May 2026" [ref=e3009]
+                    - cell "Row actions" [ref=e3010]:
+                      - button "Row actions" [ref=e3011] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-82-000000000000000 Gudrun Cremin student82@example.com student82 Inactive female 9th 02 Jul 1989 Regional Office - South medical 02 May 2026 Row actions" [ref=e3012]:
+                    - cell "Row Selected seed-beneficiary-82-000000000000000" [ref=e3013]:
+                      - checkbox "Row Selected seed-beneficiary-82-000000000000000" [ref=e3014]:
+                        - checkbox "Row Selected seed-beneficiary-82-000000000000000" [ref=e3015] [cursor=pointer]
+                    - cell "Gudrun Cremin" [ref=e3017]
+                    - cell "student82@example.com" [ref=e3018]:
+                      - button "student82@example.com" [ref=e3019] [cursor=pointer]
+                    - cell "student82" [ref=e3020]
+                    - cell "Inactive" [ref=e3021]:
+                      - button "Inactive" [ref=e3022] [cursor=pointer]:
+                        - generic [ref=e3023]: Inactive
+                    - cell "female" [ref=e3024]:
+                      - button "female" [ref=e3025] [cursor=pointer]
+                    - cell "9th" [ref=e3026]:
+                      - button "9th" [ref=e3027] [cursor=pointer]
+                    - cell "02 Jul 1989" [ref=e3028]
+                    - cell "Regional Office - South" [ref=e3029]
+                    - cell "medical" [ref=e3030]:
+                      - generic [ref=e3032]: medical
+                    - cell "02 May 2026" [ref=e3034]
+                    - cell "Row actions" [ref=e3035]:
+                      - button "Row actions" [ref=e3036] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-99-000000000000000 Solon Leuschke student99@example.com student99 Active prefer_not_to_say 12th 29 Nov 2009 Headquarters graduating esl 21 Apr 2026 Row actions" [ref=e2567]:
+                    - cell "Row Selected seed-beneficiary-99-000000000000000" [ref=e2568]:
+                      - checkbox "Row Selected seed-beneficiary-99-000000000000000" [ref=e2569]:
+                        - checkbox "Row Selected seed-beneficiary-99-000000000000000" [ref=e2570] [cursor=pointer]
+                    - cell "Solon Leuschke" [ref=e2572]
+                    - cell "student99@example.com" [ref=e2573]:
+                      - button "student99@example.com" [ref=e2574] [cursor=pointer]
+                    - cell "student99" [ref=e2575]
+                    - cell "Active" [ref=e2576]:
+                      - button "Active" [ref=e2577] [cursor=pointer]:
+                        - generic [ref=e2578]: Active
+                    - cell "prefer_not_to_say" [ref=e2579]:
+                      - button "prefer_not_to_say" [ref=e2580] [cursor=pointer]
+                    - cell "12th" [ref=e2581]:
+                      - button "12th" [ref=e2582] [cursor=pointer]
+                    - cell "29 Nov 2009" [ref=e2583]
+                    - cell "Headquarters" [ref=e2584]
+                    - cell "graduating esl" [ref=e2585]:
+                      - generic [ref=e2586]:
+                        - generic [ref=e2587]: graduating
+                        - generic [ref=e2589]: esl
+                    - cell "21 Apr 2026" [ref=e2591]
+                    - cell "Row actions" [ref=e2592]:
+                      - button "Row actions" [ref=e2593] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-44-000000000000000 Caleigh Bernhard student44@example.com student44 Active male 6th 04 Oct 1988 Regional Office - North new-intake 16 Apr 2026 Row actions" [ref=e3037]:
+                    - cell "Row Selected seed-beneficiary-44-000000000000000" [ref=e3038]:
+                      - checkbox "Row Selected seed-beneficiary-44-000000000000000" [ref=e3039]:
+                        - checkbox "Row Selected seed-beneficiary-44-000000000000000" [ref=e3040] [cursor=pointer]
+                    - cell "Caleigh Bernhard" [ref=e3042]
+                    - cell "student44@example.com" [ref=e3043]:
+                      - button "student44@example.com" [ref=e3044] [cursor=pointer]
+                    - cell "student44" [ref=e3045]
+                    - cell "Active" [ref=e3046]:
+                      - button "Active" [ref=e3047] [cursor=pointer]:
+                        - generic [ref=e3048]: Active
+                    - cell "male" [ref=e3049]:
+                      - button "male" [ref=e3050] [cursor=pointer]
+                    - cell "6th" [ref=e3051]:
+                      - button "6th" [ref=e3052] [cursor=pointer]
+                    - cell "04 Oct 1988" [ref=e3053]
+                    - cell "Regional Office - North" [ref=e3054]
+                    - cell "new-intake" [ref=e3055]:
+                      - generic [ref=e3057]: new-intake
+                    - cell "16 Apr 2026" [ref=e3059]
+                    - cell "Row actions" [ref=e3060]:
+                      - button "Row actions" [ref=e3061] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-16-000000000000000 Danial Marks student16@example.com student16 Active male University 19 Dec 1981 Regional Office - North graduating new-intake at-risk 11 Apr 2026 Row actions" [ref=e3062]:
+                    - cell "Row Selected seed-beneficiary-16-000000000000000" [ref=e3063]:
+                      - checkbox "Row Selected seed-beneficiary-16-000000000000000" [ref=e3064]:
+                        - checkbox "Row Selected seed-beneficiary-16-000000000000000" [ref=e3065] [cursor=pointer]
+                    - cell "Danial Marks" [ref=e3067]
+                    - cell "student16@example.com" [ref=e3068]:
+                      - button "student16@example.com" [ref=e3069] [cursor=pointer]
+                    - cell "student16" [ref=e3070]
+                    - cell "Active" [ref=e3071]:
+                      - button "Active" [ref=e3072] [cursor=pointer]:
+                        - generic [ref=e3073]: Active
+                    - cell "male" [ref=e3074]:
+                      - button "male" [ref=e3075] [cursor=pointer]
+                    - cell "University" [ref=e3076]:
+                      - button "University" [ref=e3077] [cursor=pointer]
+                    - cell "19 Dec 1981" [ref=e3078]
+                    - cell "Regional Office - North" [ref=e3079]
+                    - cell "graduating new-intake at-risk" [ref=e3080]:
+                      - generic [ref=e3081]:
+                        - generic [ref=e3082]: graduating
+                        - generic [ref=e3084]: new-intake
+                        - generic [ref=e3086]: at-risk
+                    - cell "11 Apr 2026" [ref=e3088]
+                    - cell "Row actions" [ref=e3089]:
+                      - button "Row actions" [ref=e3090] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-87-000000000000000 Leone Will student87@example.com student87 Active male 8th 07 Dec 2001 Regional Office - South esl mentorship 06 Apr 2026 Row actions" [ref=e3091]:
+                    - cell "Row Selected seed-beneficiary-87-000000000000000" [ref=e3092]:
+                      - checkbox "Row Selected seed-beneficiary-87-000000000000000" [ref=e3093]:
+                        - checkbox "Row Selected seed-beneficiary-87-000000000000000" [ref=e3094] [cursor=pointer]
+                    - cell "Leone Will" [ref=e3096]
+                    - cell "student87@example.com" [ref=e3097]:
+                      - button "student87@example.com" [ref=e3098] [cursor=pointer]
+                    - cell "student87" [ref=e3099]
+                    - cell "Active" [ref=e3100]:
+                      - button "Active" [ref=e3101] [cursor=pointer]:
+                        - generic [ref=e3102]: Active
+                    - cell "male" [ref=e3103]:
+                      - button "male" [ref=e3104] [cursor=pointer]
+                    - cell "8th" [ref=e3105]:
+                      - button "8th" [ref=e3106] [cursor=pointer]
+                    - cell "07 Dec 2001" [ref=e3107]
+                    - cell "Regional Office - South" [ref=e3108]
+                    - cell "esl mentorship" [ref=e3109]:
+                      - generic [ref=e3110]:
+                        - generic [ref=e3111]: esl
+                        - generic [ref=e3113]: mentorship
+                    - cell "06 Apr 2026" [ref=e3115]
+                    - cell "Row actions" [ref=e3116]:
+                      - button "Row actions" [ref=e3117] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-65-000000000000000 Cecile Paucek student65@example.com student65 Active prefer_not_to_say 10th 02 Nov 1988 Regional Office - South needs-follow-up volunteer-family 05 Apr 2026 Row actions" [ref=e3118]:
+                    - cell "Row Selected seed-beneficiary-65-000000000000000" [ref=e3119]:
+                      - checkbox "Row Selected seed-beneficiary-65-000000000000000" [ref=e3120]:
+                        - checkbox "Row Selected seed-beneficiary-65-000000000000000" [ref=e3121] [cursor=pointer]
+                    - cell "Cecile Paucek" [ref=e3123]
+                    - cell "student65@example.com" [ref=e3124]:
+                      - button "student65@example.com" [ref=e3125] [cursor=pointer]
+                    - cell "student65" [ref=e3126]
+                    - cell "Active" [ref=e3127]:
+                      - button "Active" [ref=e3128] [cursor=pointer]:
+                        - generic [ref=e3129]: Active
+                    - cell "prefer_not_to_say" [ref=e3130]:
+                      - button "prefer_not_to_say" [ref=e3131] [cursor=pointer]
+                    - cell "10th" [ref=e3132]:
+                      - button "10th" [ref=e3133] [cursor=pointer]
+                    - cell "02 Nov 1988" [ref=e3134]
+                    - cell "Regional Office - South" [ref=e3135]
+                    - cell "needs-follow-up volunteer-family" [ref=e3136]:
+                      - generic [ref=e3137]:
+                        - generic [ref=e3138]: needs-follow-up
+                        - generic [ref=e3140]: volunteer-family
+                    - cell "05 Apr 2026" [ref=e3142]
+                    - cell "Row actions" [ref=e3143]:
+                      - button "Row actions" [ref=e3144] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-97-000000000000000 Ebba Luettgen student97@example.com student97 Active prefer_not_to_say 11th 15 Jul 1998 Headquarters — 02 Apr 2026 Row actions" [ref=e3145]:
+                    - cell "Row Selected seed-beneficiary-97-000000000000000" [ref=e3146]:
+                      - checkbox "Row Selected seed-beneficiary-97-000000000000000" [ref=e3147]:
+                        - checkbox "Row Selected seed-beneficiary-97-000000000000000" [ref=e3148] [cursor=pointer]
+                    - cell "Ebba Luettgen" [ref=e3150]
+                    - cell "student97@example.com" [ref=e3151]:
+                      - button "student97@example.com" [ref=e3152] [cursor=pointer]
+                    - cell "student97" [ref=e3153]
+                    - cell "Active" [ref=e3154]:
+                      - button "Active" [ref=e3155] [cursor=pointer]:
+                        - generic [ref=e3156]: Active
+                    - cell "prefer_not_to_say" [ref=e3157]:
+                      - button "prefer_not_to_say" [ref=e3158] [cursor=pointer]
+                    - cell "11th" [ref=e3159]:
+                      - button "11th" [ref=e3160] [cursor=pointer]
+                    - cell "15 Jul 1998" [ref=e3161]
+                    - cell "Headquarters" [ref=e3162]
+                    - cell "—" [ref=e3163]
+                    - cell "02 Apr 2026" [ref=e3164]
+                    - cell "Row actions" [ref=e3165]:
+                      - button "Row actions" [ref=e3166] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-34-000000000000000 Glenna Schimmel student34@example.com student34 Active male 12th 14 Feb 1988 Regional Office - North esl new-intake mentorship 16 Mar 2026 Row actions" [ref=e3167]:
+                    - cell "Row Selected seed-beneficiary-34-000000000000000" [ref=e3168]:
+                      - checkbox "Row Selected seed-beneficiary-34-000000000000000" [ref=e3169]:
+                        - checkbox "Row Selected seed-beneficiary-34-000000000000000" [ref=e3170] [cursor=pointer]
+                    - cell "Glenna Schimmel" [ref=e3172]
+                    - cell "student34@example.com" [ref=e3173]:
+                      - button "student34@example.com" [ref=e3174] [cursor=pointer]
+                    - cell "student34" [ref=e3175]
+                    - cell "Active" [ref=e3176]:
+                      - button "Active" [ref=e3177] [cursor=pointer]:
+                        - generic [ref=e3178]: Active
+                    - cell "male" [ref=e3179]:
+                      - button "male" [ref=e3180] [cursor=pointer]
+                    - cell "12th" [ref=e3181]:
+                      - button "12th" [ref=e3182] [cursor=pointer]
+                    - cell "14 Feb 1988" [ref=e3183]
+                    - cell "Regional Office - North" [ref=e3184]
+                    - cell "esl new-intake mentorship" [ref=e3185]:
+                      - generic [ref=e3186]:
+                        - generic [ref=e3187]: esl
+                        - generic [ref=e3189]: new-intake
+                        - generic [ref=e3191]: mentorship
+                    - cell "16 Mar 2026" [ref=e3193]
+                    - cell "Row actions" [ref=e3194]:
+                      - button "Row actions" [ref=e3195] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-52-000000000000000 Domenico Cronin student52@example.com student52 Active prefer_not_to_say 5th 03 Aug 1982 Regional Office - South scholarship priority 03 Feb 2026 Row actions" [ref=e3196]:
+                    - cell "Row Selected seed-beneficiary-52-000000000000000" [ref=e3197]:
+                      - checkbox "Row Selected seed-beneficiary-52-000000000000000" [ref=e3198]:
+                        - checkbox "Row Selected seed-beneficiary-52-000000000000000" [ref=e3199] [cursor=pointer]
+                    - cell "Domenico Cronin" [ref=e3201]
+                    - cell "student52@example.com" [ref=e3202]:
+                      - button "student52@example.com" [ref=e3203] [cursor=pointer]
+                    - cell "student52" [ref=e3204]
+                    - cell "Active" [ref=e3205]:
+                      - button "Active" [ref=e3206] [cursor=pointer]:
+                        - generic [ref=e3207]: Active
+                    - cell "prefer_not_to_say" [ref=e3208]:
+                      - button "prefer_not_to_say" [ref=e3209] [cursor=pointer]
+                    - cell "5th" [ref=e3210]:
+                      - button "5th" [ref=e3211] [cursor=pointer]
+                    - cell "03 Aug 1982" [ref=e3212]
+                    - cell "Regional Office - South" [ref=e3213]
+                    - cell "scholarship priority" [ref=e3214]:
+                      - generic [ref=e3215]:
+                        - generic [ref=e3216]: scholarship
+                        - generic [ref=e3218]: priority
+                    - cell "03 Feb 2026" [ref=e3220]
+                    - cell "Row actions" [ref=e3221]:
+                      - button "Row actions" [ref=e3222] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-48-000000000000000 Tessie Predovic student48@example.com student48 Active female 12th 04 Jan 1989 Regional Office - South new-intake 02 Feb 2026 Row actions" [ref=e2468]:
+                    - cell "Row Selected seed-beneficiary-48-000000000000000" [ref=e2469]:
+                      - checkbox "Row Selected seed-beneficiary-48-000000000000000" [ref=e2470]:
+                        - checkbox "Row Selected seed-beneficiary-48-000000000000000" [ref=e2471] [cursor=pointer]
+                    - cell "Tessie Predovic" [ref=e2473]
+                    - cell "student48@example.com" [ref=e2474]:
+                      - button "student48@example.com" [ref=e2475] [cursor=pointer]
+                    - cell "student48" [ref=e2476]
+                    - cell "Active" [ref=e2477]:
+                      - button "Active" [ref=e2478] [cursor=pointer]:
+                        - generic [ref=e2479]: Active
+                    - cell "female" [ref=e2480]:
+                      - button "female" [ref=e2481] [cursor=pointer]
+                    - cell "12th" [ref=e2482]:
+                      - button "12th" [ref=e2483] [cursor=pointer]
+                    - cell "04 Jan 1989" [ref=e2484]
+                    - cell "Regional Office - South" [ref=e2485]
+                    - cell "new-intake" [ref=e2486]:
+                      - generic [ref=e2488]: new-intake
+                    - cell "02 Feb 2026" [ref=e2490]
+                    - cell "Row actions" [ref=e2491]:
+                      - button "Row actions" [ref=e2492] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-24-000000000000000 Trycia Kilback student24@example.com student24 Active male 4th 05 Jun 1995 Regional Office - North volunteer-family esl 17 Jan 2026 Row actions" [ref=e2441]:
+                    - cell "Row Selected seed-beneficiary-24-000000000000000" [ref=e2442]:
+                      - checkbox "Row Selected seed-beneficiary-24-000000000000000" [ref=e2443]:
+                        - checkbox "Row Selected seed-beneficiary-24-000000000000000" [ref=e2444] [cursor=pointer]
+                    - cell "Trycia Kilback" [ref=e2446]
+                    - cell "student24@example.com" [ref=e2447]:
+                      - button "student24@example.com" [ref=e2448] [cursor=pointer]
+                    - cell "student24" [ref=e2449]
+                    - cell "Active" [ref=e2450]:
+                      - button "Active" [ref=e2451] [cursor=pointer]:
+                        - generic [ref=e2452]: Active
+                    - cell "male" [ref=e2453]:
+                      - button "male" [ref=e2454] [cursor=pointer]
+                    - cell "4th" [ref=e2455]:
+                      - button "4th" [ref=e2456] [cursor=pointer]
+                    - cell "05 Jun 1995" [ref=e2457]
+                    - cell "Regional Office - North" [ref=e2458]
+                    - cell "volunteer-family esl" [ref=e2459]:
+                      - generic [ref=e2460]:
+                        - generic [ref=e2461]: volunteer-family
+                        - generic [ref=e2463]: esl
+                    - cell "17 Jan 2026" [ref=e2465]
+                    - cell "Row actions" [ref=e2466]:
+                      - button "Row actions" [ref=e2467] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-41-000000000000000 Madisyn Feest student41@example.com student41 Active prefer_not_to_say 10th 21 Dec 1986 Regional Office - North scholarship new-intake 07 Jan 2026 Row actions" [ref=e3223]:
+                    - cell "Row Selected seed-beneficiary-41-000000000000000" [ref=e3224]:
+                      - checkbox "Row Selected seed-beneficiary-41-000000000000000" [ref=e3225]:
+                        - checkbox "Row Selected seed-beneficiary-41-000000000000000" [ref=e3226] [cursor=pointer]
+                    - cell "Madisyn Feest" [ref=e3228]
+                    - cell "student41@example.com" [ref=e3229]:
+                      - button "student41@example.com" [ref=e3230] [cursor=pointer]
+                    - cell "student41" [ref=e3231]
+                    - cell "Active" [ref=e3232]:
+                      - button "Active" [ref=e3233] [cursor=pointer]:
+                        - generic [ref=e3234]: Active
+                    - cell "prefer_not_to_say" [ref=e3235]:
+                      - button "prefer_not_to_say" [ref=e3236] [cursor=pointer]
+                    - cell "10th" [ref=e3237]:
+                      - button "10th" [ref=e3238] [cursor=pointer]
+                    - cell "21 Dec 1986" [ref=e3239]
+                    - cell "Regional Office - North" [ref=e3240]
+                    - cell "scholarship new-intake" [ref=e3241]:
+                      - generic [ref=e3242]:
+                        - generic [ref=e3243]: scholarship
+                        - generic [ref=e3245]: new-intake
+                    - cell "07 Jan 2026" [ref=e3247]
+                    - cell "Row actions" [ref=e3248]:
+                      - button "Row actions" [ref=e3249] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-18-000000000000000 Jess Jaskolski student18@example.com student18 Active female 3rd 25 Sep 2007 Regional Office - North — 06 Jan 2026 Row actions" [ref=e3250]:
+                    - cell "Row Selected seed-beneficiary-18-000000000000000" [ref=e3251]:
+                      - checkbox "Row Selected seed-beneficiary-18-000000000000000" [ref=e3252]:
+                        - checkbox "Row Selected seed-beneficiary-18-000000000000000" [ref=e3253] [cursor=pointer]
+                    - cell "Jess Jaskolski" [ref=e3255]
+                    - cell "student18@example.com" [ref=e3256]:
+                      - button "student18@example.com" [ref=e3257] [cursor=pointer]
+                    - cell "student18" [ref=e3258]
+                    - cell "Active" [ref=e3259]:
+                      - button "Active" [ref=e3260] [cursor=pointer]:
+                        - generic [ref=e3261]: Active
+                    - cell "female" [ref=e3262]:
+                      - button "female" [ref=e3263] [cursor=pointer]
+                    - cell "3rd" [ref=e3264]:
+                      - button "3rd" [ref=e3265] [cursor=pointer]
+                    - cell "25 Sep 2007" [ref=e3266]
+                    - cell "Regional Office - North" [ref=e3267]
+                    - cell "—" [ref=e3268]
+                    - cell "06 Jan 2026" [ref=e3269]
+                    - cell "Row actions" [ref=e3270]:
+                      - button "Row actions" [ref=e3271] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-21-000000000000000 Mohammad Murray student21@example.com student21 Active prefer_not_to_say 10th 22 Sep 1984 Regional Office - North at-risk volunteer-family new-intake 29 Dec 2025 Row actions" [ref=e3272]:
+                    - cell "Row Selected seed-beneficiary-21-000000000000000" [ref=e3273]:
+                      - checkbox "Row Selected seed-beneficiary-21-000000000000000" [ref=e3274]:
+                        - checkbox "Row Selected seed-beneficiary-21-000000000000000" [ref=e3275] [cursor=pointer]
+                    - cell "Mohammad Murray" [ref=e3277]
+                    - cell "student21@example.com" [ref=e3278]:
+                      - button "student21@example.com" [ref=e3279] [cursor=pointer]
+                    - cell "student21" [ref=e3280]
+                    - cell "Active" [ref=e3281]:
+                      - button "Active" [ref=e3282] [cursor=pointer]:
+                        - generic [ref=e3283]: Active
+                    - cell "prefer_not_to_say" [ref=e3284]:
+                      - button "prefer_not_to_say" [ref=e3285] [cursor=pointer]
+                    - cell "10th" [ref=e3286]:
+                      - button "10th" [ref=e3287] [cursor=pointer]
+                    - cell "22 Sep 1984" [ref=e3288]
+                    - cell "Regional Office - North" [ref=e3289]
+                    - cell "at-risk volunteer-family new-intake" [ref=e3290]:
+                      - generic [ref=e3291]:
+                        - generic [ref=e3292]: at-risk
+                        - generic [ref=e3294]: volunteer-family
+                        - generic [ref=e3296]: new-intake
+                    - cell "29 Dec 2025" [ref=e3298]
+                    - cell "Row actions" [ref=e3299]:
+                      - button "Row actions" [ref=e3300] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-89-000000000000000 Candida Osinski student89@example.com student89 Active prefer_not_to_say 5th 25 Jan 2008 Regional Office - South needs-follow-up graduating medical 27 Dec 2025 Row actions" [ref=e3301]:
+                    - cell "Row Selected seed-beneficiary-89-000000000000000" [ref=e3302]:
+                      - checkbox "Row Selected seed-beneficiary-89-000000000000000" [ref=e3303]:
+                        - checkbox "Row Selected seed-beneficiary-89-000000000000000" [ref=e3304] [cursor=pointer]
+                    - cell "Candida Osinski" [ref=e3306]
+                    - cell "student89@example.com" [ref=e3307]:
+                      - button "student89@example.com" [ref=e3308] [cursor=pointer]
+                    - cell "student89" [ref=e3309]
+                    - cell "Active" [ref=e3310]:
+                      - button "Active" [ref=e3311] [cursor=pointer]:
+                        - generic [ref=e3312]: Active
+                    - cell "prefer_not_to_say" [ref=e3313]:
+                      - button "prefer_not_to_say" [ref=e3314] [cursor=pointer]
+                    - cell "5th" [ref=e3315]:
+                      - button "5th" [ref=e3316] [cursor=pointer]
+                    - cell "25 Jan 2008" [ref=e3317]
+                    - cell "Regional Office - South" [ref=e3318]
+                    - cell "needs-follow-up graduating medical" [ref=e3319]:
+                      - generic [ref=e3320]:
+                        - generic [ref=e3321]: needs-follow-up
+                        - generic [ref=e3323]: graduating
+                        - generic [ref=e3325]: medical
+                    - cell "27 Dec 2025" [ref=e3327]
+                    - cell "Row actions" [ref=e3328]:
+                      - button "Row actions" [ref=e3329] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-38-000000000000000 Kirk Bernhard student38@example.com student38 Active female 11th 28 Jul 1986 Regional Office - North needs-follow-up 02 Dec 2025 Row actions" [ref=e3330]:
+                    - cell "Row Selected seed-beneficiary-38-000000000000000" [ref=e3331]:
+                      - checkbox "Row Selected seed-beneficiary-38-000000000000000" [ref=e3332]:
+                        - checkbox "Row Selected seed-beneficiary-38-000000000000000" [ref=e3333] [cursor=pointer]
+                    - cell "Kirk Bernhard" [ref=e3335]
+                    - cell "student38@example.com" [ref=e3336]:
+                      - button "student38@example.com" [ref=e3337] [cursor=pointer]
+                    - cell "student38" [ref=e3338]
+                    - cell "Active" [ref=e3339]:
+                      - button "Active" [ref=e3340] [cursor=pointer]:
+                        - generic [ref=e3341]: Active
+                    - cell "female" [ref=e3342]:
+                      - button "female" [ref=e3343] [cursor=pointer]
+                    - cell "11th" [ref=e3344]:
+                      - button "11th" [ref=e3345] [cursor=pointer]
+                    - cell "28 Jul 1986" [ref=e3346]
+                    - cell "Regional Office - North" [ref=e3347]
+                    - cell "needs-follow-up" [ref=e3348]:
+                      - generic [ref=e3350]: needs-follow-up
+                    - cell "02 Dec 2025" [ref=e3352]
+                    - cell "Row actions" [ref=e3353]:
+                      - button "Row actions" [ref=e3354] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-96-000000000000000 Beryl Klocko student96@example.com student96 Active male 9th 07 May 2008 Headquarters scholarship volunteer-family 01 Dec 2025 Row actions" [ref=e3355]:
+                    - cell "Row Selected seed-beneficiary-96-000000000000000" [ref=e3356]:
+                      - checkbox "Row Selected seed-beneficiary-96-000000000000000" [ref=e3357]:
+                        - checkbox "Row Selected seed-beneficiary-96-000000000000000" [ref=e3358] [cursor=pointer]
+                    - cell "Beryl Klocko" [ref=e3360]
+                    - cell "student96@example.com" [ref=e3361]:
+                      - button "student96@example.com" [ref=e3362] [cursor=pointer]
+                    - cell "student96" [ref=e3363]
+                    - cell "Active" [ref=e3364]:
+                      - button "Active" [ref=e3365] [cursor=pointer]:
+                        - generic [ref=e3366]: Active
+                    - cell "male" [ref=e3367]:
+                      - button "male" [ref=e3368] [cursor=pointer]
+                    - cell "9th" [ref=e3369]:
+                      - button "9th" [ref=e3370] [cursor=pointer]
+                    - cell "07 May 2008" [ref=e3371]
+                    - cell "Headquarters" [ref=e3372]
+                    - cell "scholarship volunteer-family" [ref=e3373]:
+                      - generic [ref=e3374]:
+                        - generic [ref=e3375]: scholarship
+                        - generic [ref=e3377]: volunteer-family
+                    - cell "01 Dec 2025" [ref=e3379]
+                    - cell "Row actions" [ref=e3380]:
+                      - button "Row actions" [ref=e3381] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-62-000000000000000 Demetrius Dooley student62@example.com student62 Active prefer_not_to_say 11th 11 Jan 1987 Regional Office - South new-intake 23 Nov 2025 Row actions" [ref=e3382]:
+                    - cell "Row Selected seed-beneficiary-62-000000000000000" [ref=e3383]:
+                      - checkbox "Row Selected seed-beneficiary-62-000000000000000" [ref=e3384]:
+                        - checkbox "Row Selected seed-beneficiary-62-000000000000000" [ref=e3385] [cursor=pointer]
+                    - cell "Demetrius Dooley" [ref=e3387]
+                    - cell "student62@example.com" [ref=e3388]:
+                      - button "student62@example.com" [ref=e3389] [cursor=pointer]
+                    - cell "student62" [ref=e3390]
+                    - cell "Active" [ref=e3391]:
+                      - button "Active" [ref=e3392] [cursor=pointer]:
+                        - generic [ref=e3393]: Active
+                    - cell "prefer_not_to_say" [ref=e3394]:
+                      - button "prefer_not_to_say" [ref=e3395] [cursor=pointer]
+                    - cell "11th" [ref=e3396]:
+                      - button "11th" [ref=e3397] [cursor=pointer]
+                    - cell "11 Jan 1987" [ref=e3398]
+                    - cell "Regional Office - South" [ref=e3399]
+                    - cell "new-intake" [ref=e3400]:
+                      - generic [ref=e3402]: new-intake
+                    - cell "23 Nov 2025" [ref=e3404]
+                    - cell "Row actions" [ref=e3405]:
+                      - button "Row actions" [ref=e3406] [cursor=pointer]: ⋮
+                  - row "Row Selected seed-beneficiary-71-000000000000000 Sabrina Reinger student71@example.com student71 Active male 10th 30 Nov 1989 Regional Office - South priority esl 19 Nov 2025 Row actions" [ref=e2623]:
+                    - cell "Row Selected seed-beneficiary-71-000000000000000" [ref=e2624]:
+                      - checkbox "Row Selected seed-beneficiary-71-000000000000000" [ref=e2625]:
+                        - checkbox "Row Selected seed-beneficiary-71-000000000000000" [ref=e2626] [cursor=pointer]
+                    - cell "Sabrina Reinger" [ref=e2628]
+                    - cell "student71@example.com" [ref=e2629]:
+                      - button "student71@example.com" [ref=e2630] [cursor=pointer]
+                    - cell "student71" [ref=e2631]
+                    - cell "Active" [ref=e2632]:
+                      - button "Active" [ref=e2633] [cursor=pointer]:
+                        - generic [ref=e2634]: Active
+                    - cell "male" [ref=e2635]:
+                      - button "male" [ref=e2636] [cursor=pointer]
+                    - cell "10th" [ref=e2637]:
+                      - button "10th" [ref=e2638] [cursor=pointer]
+                    - cell "30 Nov 1989" [ref=e2639]
+                    - cell "Regional Office - South" [ref=e2640]
+                    - cell "priority esl" [ref=e2641]:
+                      - generic [ref=e2642]:
+                        - generic [ref=e2643]: priority
+                        - generic [ref=e2645]: esl
+                    - cell "19 Nov 2025" [ref=e2647]
+                    - cell "Row actions" [ref=e2648]:
+                      - button "Row actions" [ref=e2649] [cursor=pointer]: ⋮
+                - rowgroup [ref=e2887]:
+                  - row "Σ 25 shown 22 active" [ref=e3407]:
+                    - cell [ref=e2889]
+                    - cell "Σ 25 shown" [ref=e2890]
+                    - cell [ref=e2891]
+                    - cell [ref=e2892]
+                    - cell "22 active" [ref=e3408]
+                    - cell [ref=e2894]
+                    - cell [ref=e2895]
+                    - cell [ref=e2896]
+                    - cell [ref=e2897]
+                    - cell [ref=e2898]
+                    - cell [ref=e2899]
+                    - cell [ref=e2900]
+              - button "Back to top": ▲
+            - generic [ref=e2901]: 100 total
+    - button "Open bug report form" [ref=e232] [cursor=pointer]:
+      - generic: 
+  - button "Open Next.js Dev Tools" [ref=e848] [cursor=pointer]:
+    - img [ref=e849]
+  - alert [ref=e852]
+  - dialog "Filter builder Combine conditions with AND / OR" [ref=e3409]:
+    - generic [ref=e3410]:
+      - generic [ref=e3412]:
+        - img [ref=e3414]
+        - generic [ref=e3416]:
+          - text: Filter builder
+          - generic [ref=e3417]: Combine conditions with AND / OR
+      - button "Close" [ref=e3419] [cursor=pointer]:
+        - img [ref=e3420]
+    - button "+ group" [ref=e3424] [cursor=pointer]:
+      - generic [ref=e3425]: 
+      - text: + group
+    - generic [ref=e3426]:
+      - button "Clear all" [disabled] [ref=e3427]
+      - button "Cancel" [ref=e3428] [cursor=pointer]
+      - button "Apply" [ref=e3429] [cursor=pointer]
