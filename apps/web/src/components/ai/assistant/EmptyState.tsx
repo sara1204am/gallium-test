@@ -15,6 +15,7 @@ const WRITE_SUGGESTIONS: Suggestion[] = [
   { icon: 'pi-send', key: 'takeMeBeneficiaries' },
   { icon: 'pi-search', key: 'openRecord' },
   { icon: 'pi-question-circle', key: 'reorganiseOffices' },
+  { icon: 'pi-palette', key: 'changeTheme' },
 ];
 
 const READ_SUGGESTIONS: Suggestion[] = [

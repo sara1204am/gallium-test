@@ -155,6 +155,7 @@ export function useAssistant(role: AssistantRole, settings: AssistantSettings, e
 
   const onConfirmCard = useCallback(
     (card: ActionCard) => {
+      if (card.type === 'style') return; // style cards have their own Apply; nothing to do here
       if (card.type === 'navigate' || card.type === 'record') {
         router.push(card.dest);
         addToast({ kind: 'info', text: t('toast.navigating', { title: card.title }) });

@@ -214,7 +214,7 @@ export const agentWorker = new Worker<AgentJobData>(
           const found = await searchRecordCards(args);
           cards.push(...found);
           const resultText = found.length
-            ? `Found ${found.length} matching record(s): ${found.map((c) => c.title).join('; ')}`
+            ? `Found ${found.length} matching record(s): ${found.map((c) => ('title' in c ? c.title : '')).join('; ')}`
             : 'No matching records found.';
           executedToolCalls.push({ name: tc.function.name, args, result: resultText });
           messages.push({ role: 'tool', content: resultText, tool_call_id: tc.id });
