@@ -40,13 +40,14 @@ import { useDerivedRows } from './hooks/useDerivedRows';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useDataBrowserState } from './hooks/useDataBrowserState';
 import { useStaleRefetch } from './hooks/useStaleRefetch';
+import { useBrowserPersistence, type BrowserPrefs } from './hooks/useBrowserPersistence';
 import { useInfiniteScrollSentinel } from './hooks/useInfiniteScrollSentinel';
 import { rowsToTsv } from './hooks/clipboardTsv';
 import { cl } from './styles';
 import { Banner, ConfirmDialog, EmptyState as EmptyStatePrimitive, ErrorBox, Modal } from '@/components/databrowser-ui';
 import { useToast } from '@/context/ToastContext';
 import { formatCount } from '@/lib/format/datetime';
-import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
+import { useInfiniteQuery, useIsFetching, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { Paginator, type PaginatorPageChangeEvent } from 'primereact/paginator';
 
 // Client-side evaluation of per-column header filters (FN9). A value is either a
@@ -132,6 +133,12 @@ interface Props<R extends Row> {
   enablePdfExport?: boolean;
   /** Use PrimeReact DataTable instead of the custom table view. */
   usePrimeDataTable?: boolean;
+  /**
+   * The consumer's `fetchData` translates `filterGroups` server-side. When true,
+   * the client-side `useDerivedRows`/per-column filtering is bypassed so rows are
+   * not double-filtered (the server already returned the matching set).
+   */
+  serverFilter?: boolean;
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
@@ -173,6 +180,7 @@ export function DataBrowser<R extends Row>({
   enableBulkEdit = false,
   enablePdfExport = true,
   usePrimeDataTable = true,
+  serverFilter = false,
 }: Props<R>) {
   const t = useTranslations('dataBrowser');
   const router = useRouter();
@@ -220,6 +228,7 @@ export function DataBrowser<R extends Row>({
     showGroupByMenu, setShowGroupByMenu,
     autoRefresh, setAutoRefresh,
     summaryRowVisible, setSummaryRowVisible,
+    selectionMode, setSelectionMode,
     menuRef, contextMenuRef, searchDebounceRef,
   } = s;
 
@@ -237,6 +246,55 @@ export function DataBrowser<R extends Row>({
       return next;
     });
   }, []);
+
+  // ── Config persistence (B10) — snapshot of layout/filters/options, restored
+  //    on mount. Default ON; toggled from the settings menu. With `syncUrl`,
+  //    the URL still wins for sort/search (applied by the effect above).
+  const prefsSnapshot: BrowserPrefs = useMemo(
+    () => ({
+      columns: columns.map((c) => ({ key: c.key, hidden: c.hidden, pinned: c.pinned ?? false, width: c.width })),
+      sort,
+      filterGroups,
+      colFilters,
+      scrollMode,
+      density: internalDensity,
+      pageSize,
+      summaryRowVisible,
+      selectionMode,
+    }),
+    [columns, sort, filterGroups, colFilters, scrollMode, internalDensity, pageSize, summaryRowVisible, selectionMode],
+  );
+  const restorePrefs = useCallback(
+    (prefs: BrowserPrefs) => {
+      if (prefs.columns) {
+        const persistedColumns = prefs.columns;
+        setColumns((prev) => {
+          const byKey = new Map(prev.map((c) => [c.key, c]));
+          const seen = new Set(persistedColumns.map((p) => p.key));
+          const ordered: typeof prev = [];
+          for (const pc of persistedColumns) {
+            const col = byKey.get(pc.key);
+            if (col) {
+              ordered.push({ ...col, hidden: pc.hidden, pinned: (pc.pinned ?? false) as 'left' | false, width: pc.width ?? col.width });
+            }
+          }
+          // Keep columns added since the snapshot was saved (appended, visible).
+          for (const c of prev) if (!seen.has(c.key)) ordered.push(c);
+          return ordered;
+        });
+      }
+      if (!syncUrl && prefs.sort !== undefined) setSort(prefs.sort);
+      if (prefs.filterGroups) setFilterGroups(prefs.filterGroups);
+      if (prefs.colFilters) setColFilters(prefs.colFilters);
+      if (prefs.scrollMode) setScrollMode(prefs.scrollMode);
+      if (prefs.density) setInternalDensity(prefs.density);
+      if (prefs.pageSize) setPageSize(prefs.pageSize);
+      if (typeof prefs.summaryRowVisible === 'boolean') setSummaryRowVisible(prefs.summaryRowVisible);
+      if (typeof prefs.selectionMode === 'boolean') setSelectionMode(prefs.selectionMode);
+    },
+    [syncUrl, setColumns, setSort, setFilterGroups, setScrollMode, setInternalDensity, setPageSize, setSummaryRowVisible, setSelectionMode],
+  );
+  const persistence = useBrowserPersistence({ moduleId, snapshot: prefsSnapshot, restore: restorePrefs });
 
   // ── Parse initial state from URL if syncUrl ──
   function readUrl(): {
@@ -313,9 +371,12 @@ export function DataBrowser<R extends Row>({
 
   // ── Data loading (TanStack Query) ──
   const queryClient = useQueryClient();
+  // Filter groups only enter the query key (→ trigger refetch) when the consumer
+  // resolves them server-side; client-side consumers post-filter via useDerivedRows.
+  const serverFilterGroups = serverFilter ? filterGroups : undefined;
   const dataQueryKey = useMemo(
-    () => [moduleId, 'list', { sort, filters, search: debouncedSearch, pageSize }] as const,
-    [moduleId, sort, filters, debouncedSearch, pageSize],
+    () => [moduleId, 'list', { sort, filters, search: debouncedSearch, pageSize, filterGroups: serverFilterGroups }] as const,
+    [moduleId, sort, filters, debouncedSearch, pageSize, serverFilterGroups],
   );
   const dataQuery = useInfiniteQuery({
     queryKey: dataQueryKey,
@@ -326,6 +387,7 @@ export function DataBrowser<R extends Row>({
         sort,
         filters,
         search: debouncedSearch || undefined,
+        filterGroups: serverFilterGroups,
       }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
@@ -360,6 +422,9 @@ export function DataBrowser<R extends Row>({
 
   // ── Stale-data bar (FN3) — true when a background refetch runs > 500ms ──
   const isStale = useStaleRefetch([moduleId, 'list']);
+  // ── Refresh feedback — true while ANY list fetch is in flight (manual
+  //    refresh, auto-refresh, or page/filter change). Drives the spinning icon.
+  const isRefreshing = useIsFetching({ queryKey: [moduleId, 'list'] }) > 0;
 
   // ── Infinite-scroll sentinel (IS1/IS5) — replaces the "Load more" button ──
   const { sentinelRef } = useInfiniteScrollSentinel({
@@ -389,6 +454,11 @@ export function DataBrowser<R extends Row>({
     setCurrentPage(0);
   }, [scrollMode, setCurrentPage]);
 
+  // Leaving selection mode clears any active selection (and hides the bulk bar).
+  useEffect(() => {
+    if (!selectionMode) setSelected(new Set());
+  }, [selectionMode, setSelected]);
+
   useEffect(() => {
     if (groupBy !== undefined) setActiveGroupBy(groupBy);
   }, [groupBy, setActiveGroupBy]);
@@ -396,8 +466,10 @@ export function DataBrowser<R extends Row>({
   // ── Sort ──
   const toggleSort = useCallback((field: string) => {
     setSort((prev) => {
-      if (prev?.field === field) return { field, dir: prev.dir === 'asc' ? 'desc' : 'asc' };
-      return { field, dir: 'asc' };
+      // Cycle asc → desc → unsorted (3rd click clears, restoring the backend default).
+      if (prev?.field !== field) return { field, dir: 'asc' };
+      if (prev.dir === 'asc') return { field, dir: 'desc' };
+      return undefined;
     });
   }, [setSort]);
 
@@ -553,11 +625,18 @@ export function DataBrowser<R extends Row>({
   const pageRows = scrollMode === 'paginate'
     ? (dataQuery.data?.pages[currentPage]?.rows ?? [])
     : rows;
-  const derivedRows = useDerivedRows(pageRows, filterGroups);
+  // When the consumer resolves filters server-side, skip client post-filtering
+  // entirely (the fetched page already reflects the active filter groups).
+  const derivedRows = useDerivedRows(pageRows, serverFilter ? [] : filterGroups);
   // Apply per-column header filters (FN9) client-side over the derived rows.
   const displayedRows = useMemo(
-    () => (Object.keys(colFilters).length === 0 ? derivedRows : derivedRows.filter((r) => matchesColFilters(r, colFilters))),
-    [derivedRows, colFilters],
+    () => {
+      if (serverFilter) return pageRows;
+      return Object.keys(colFilters).length === 0
+        ? derivedRows
+        : derivedRows.filter((r) => matchesColFilters(r, colFilters));
+    },
+    [serverFilter, pageRows, derivedRows, colFilters],
   );
 
   // ── Keyboard shortcuts: Escape (close overlays) · ⌘C (copy TSV) ──
@@ -657,7 +736,8 @@ export function DataBrowser<R extends Row>({
     const laneValues = new Set(visibleLanes.map((l) => l.value));
     return displayedRows.filter((r) => laneValues.has(String(r[kanbanGroupBy!])));
   }, [isKanban, displayedRows, visibleLanes, hasMoreLanes, kanbanGroupBy]);
-  const hasCheckboxCol = !!(bulkActions || showCheckboxes || enableBulkEdit);
+  // Selection UI is opt-in: only render checkboxes when selection mode is on.
+  const hasCheckboxCol = selectionMode && !!(bulkActions || showCheckboxes || enableBulkEdit);
   const editableColumns = visibleCols.filter((c) => c.editable && onUpdate);
   const summaryCells = useMemo(() => {
     if (!summaryRow) return new Map<string, React.ReactNode>();
@@ -781,6 +861,7 @@ export function DataBrowser<R extends Row>({
         density={density}
         setInternalDensity={setInternalDensity}
         refreshList={refreshList}
+        isRefreshing={isRefreshing}
         showSettings={showSettings}
         setShowSettings={setShowSettings}
         scrollMode={scrollMode}
@@ -790,6 +871,11 @@ export function DataBrowser<R extends Row>({
         setSummaryRowVisible={setSummaryRowVisible}
         autoRefresh={autoRefresh}
         setAutoRefresh={setAutoRefresh}
+        selectionMode={selectionMode}
+        setSelectionMode={setSelectionMode}
+        persistEnabled={persistence.enabled}
+        setPersistEnabled={persistence.setEnabled}
+        onResetPrefs={persistence.reset}
         enableGrouping={enableGrouping}
         groupByOptions={groupByOptions}
         activeGroupBy={activeGroupBy}
@@ -829,8 +915,8 @@ export function DataBrowser<R extends Row>({
           onClearAll={() => setFilterGroups([])}
         />
       )}
-      {/* ── Bulk action bar ── */}
-      {selected.size > 0 && (bulkActions || (enableBulkEdit && editableColumns.length > 0)) && (
+      {/* ── Bulk action bar ── (only in selection mode) */}
+      {selectionMode && selected.size > 0 && (bulkActions || (enableBulkEdit && editableColumns.length > 0)) && (
         <div className={cl.bulkBar}>
           <span className={cl.bulkCount}>{t('bulk.selected', { count: selected.size })}</span>
           <span className="grow" />

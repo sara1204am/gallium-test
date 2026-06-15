@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState, useRef, useEffect } from 'react';
 import type { RefObject, ReactNode, Dispatch, SetStateAction } from 'react';
+import { useTranslations } from 'next-intl';
 import { DataTable } from 'primereact/datatable';
 import type { DataTableRowClickEvent } from 'primereact/datatable';
 import { Column } from 'primereact/column';
@@ -97,6 +98,7 @@ interface DataTablePrimeViewProps<R extends Row> {
 function filterMatchMode(filterType?: string): string {
   switch (filterType) {
     case 'select': return 'equals';
+    case 'boolean': return 'equals';
     case 'number': return 'gte';
     case 'date-range': return 'gte';
     default: return 'contains';
@@ -175,6 +177,7 @@ export function DataTablePrimeView<R extends Row>({
   setSelected,
   setColumns,
 }: DataTablePrimeViewProps<R>) {
+  const t = useTranslations('dataBrowser');
   // ── Sort ──────────────────────────────────────────────────
   const sortField = sort?.field;
   const sortOrder = sort ? (sort.dir === 'asc' ? 1 : -1) : 0;
@@ -309,6 +312,21 @@ export function DataTablePrimeView<R extends Row>({
   // ── Density ──────────────────────────────────────────────
   const densityClass = density === 'compact' ? 'p-datatable-sm' : density === 'comfortable' ? 'p-datatable-lg' : '';
 
+  // ── Summary footer ───────────────────────────────────────
+  // The PrimeReact view renders the summary row as per-column `<Column footer>`
+  // (the legacy TableView used a custom <tr>). Works for paginate + infinite:
+  // `summaryCells` is derived from the displayed rows by the orchestrator.
+  const showFooter = !!summaryRow && summaryRowVisible && displayedRows.length > 0;
+  const summaryLabel =
+    typeof summaryRow === 'object' && summaryRow?.label ? summaryRow.label : t('summary.label');
+  const footerFor = (col: BrowserColumn<R>, colIndex: number): ReactNode => {
+    if (!showFooter) return undefined;
+    const cell = summaryCells.get(col.key);
+    if (cell !== undefined && cell !== null && cell !== '') return cell;
+    if (colIndex === 0) return <span style={{ color: 'var(--g-muted)' }}>{`Σ ${summaryLabel}`}</span>;
+    return undefined;
+  };
+
   // ── Frozen width ─────────────────────────────────────────
   const frozenWidth = useMemo(() => {
     if (pinnedCols.length === 0) return undefined;
@@ -422,7 +440,10 @@ export function DataTablePrimeView<R extends Row>({
         sortOrder={sortOrder}
         onSort={handleSort}
         sortMode="single"
-        selectionMode="multiple"
+        // `checkbox` mode: only the checkbox column selects — a row-body click
+        // never toggles selection, so it is free to navigate to the detail view
+        // (and editable cells can edit) without crossing wires.
+        selectionMode="checkbox"
         selection={selection}
         onSelectionChange={handleSelectionChange}
         resizableColumns
@@ -482,12 +503,13 @@ export function DataTablePrimeView<R extends Row>({
           />
         )}
 
-        {visibleCols.map((col) => (
+        {visibleCols.map((col, colIndex) => (
           <Column
             key={col.key}
             field={col.key}
             header={col.header}
             body={colBody(col)}
+            footer={showFooter ? footerFor(col, colIndex) : undefined}
             sortable={col.sortable}
             frozen={pinnedKeys.has(col.key) || undefined}
             alignFrozen={pinnedKeys.has(col.key) ? 'left' : undefined}

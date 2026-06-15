@@ -28,7 +28,7 @@ function opsFor(filterType: ColumnFilterType | undefined): { value: FilterOp; la
       { value: 'lte', label: '≤' },
     ];
   }
-  if (filterType === 'select') {
+  if (filterType === 'select' || filterType === 'boolean') {
     return [
       { value: 'eq', label: 'is' },
       { value: 'neq', label: 'is not' },
@@ -155,7 +155,7 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange }: Prop
                     ))}
                   </select>
 
-                  {filterType === 'select' ? (
+                  {filterType === 'select' || filterType === 'boolean' ? (
                     <select
                       value={cond.value}
                       onChange={(e) => updateCondition(group.id, cond.id, { value: e.target.value })}

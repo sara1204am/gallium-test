@@ -85,6 +85,9 @@ export interface DataBrowserState<R extends Row> {
   setAutoRefresh: Dispatch<SetStateAction<AutoRefresh>>;
   summaryRowVisible: boolean;
   setSummaryRowVisible: Dispatch<SetStateAction<boolean>>;
+  /** When false the row-selection UI (checkboxes + bulk bar) is hidden entirely. */
+  selectionMode: boolean;
+  setSelectionMode: Dispatch<SetStateAction<boolean>>;
   menuRef: RefObject<HTMLDivElement | null>;
   contextMenuRef: RefObject<HTMLDivElement | null>;
   searchDebounceRef: RefObject<ReturnType<typeof setTimeout> | null>;
@@ -134,6 +137,9 @@ export function useDataBrowserState<R extends Row>({
   const [showGroupByMenu, setShowGroupByMenu] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState<AutoRefresh>('off');
   const [summaryRowVisible, setSummaryRowVisible] = useState(true);
+  // Bulk selection is opt-in: hidden by default so a stray row click never shows
+  // the "(N) selected" bar. A "Selection mode" toggle in settings turns it on.
+  const [selectionMode, setSelectionMode] = useState(false);
 
   const menuRef = useRef<HTMLDivElement>(null);
   const contextMenuRef = useRef<HTMLDivElement>(null);
@@ -174,6 +180,7 @@ export function useDataBrowserState<R extends Row>({
     showGroupByMenu, setShowGroupByMenu,
     autoRefresh, setAutoRefresh,
     summaryRowVisible, setSummaryRowVisible,
+    selectionMode, setSelectionMode,
     menuRef, contextMenuRef, searchDebounceRef,
   };
 }

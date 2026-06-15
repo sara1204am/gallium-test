@@ -15,6 +15,11 @@ interface BrowserSettingsProps {
   hasSummaryRow: boolean;
   autoRefresh: AutoRefresh;
   setAutoRefresh: (value: AutoRefresh) => void;
+  selectionMode: boolean;
+  setSelectionMode: (updater: (v: boolean) => boolean) => void;
+  persistEnabled: boolean;
+  setPersistEnabled: (next: boolean) => void;
+  onResetPrefs: () => void;
 }
 
 const AUTO_REFRESH_VALUES: AutoRefresh[] = ['off', '1m', '5m', '15m'];
@@ -29,6 +34,11 @@ export function BrowserSettings({
   hasSummaryRow,
   autoRefresh,
   setAutoRefresh,
+  selectionMode,
+  setSelectionMode,
+  persistEnabled,
+  setPersistEnabled,
+  onResetPrefs,
 }: BrowserSettingsProps) {
   const t = useTranslations('dataBrowser');
 
@@ -99,6 +109,28 @@ export function BrowserSettings({
                 <span className="grow">{t(`settings.autoRefreshOption.${value}`)}</span>
               </button>
             ))}
+
+            <div className="g-menu-sep" />
+            <div className="g-menu-label">{t('settings.behavior')}</div>
+            <button type="button" role="menuitem" onClick={() => setSelectionMode((v) => !v)} className="g-menu-item">
+              <span className="pi pi-check-square g-menu-ico" style={{ fontSize: 12 }} aria-hidden="true" />
+              <span className="grow">{t('settings.selectionMode')}</span>
+              {selectionMode && <span className="pi pi-check check" aria-hidden="true" />}
+            </button>
+            <button type="button" role="menuitem" onClick={() => setPersistEnabled(!persistEnabled)} className="g-menu-item">
+              <span className="pi pi-save g-menu-ico" style={{ fontSize: 12 }} aria-hidden="true" />
+              <span className="grow">{t('settings.persist')}</span>
+              {persistEnabled && <span className="pi pi-check check" aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => { onResetPrefs(); setOpen(() => false); }}
+              className="g-menu-item"
+            >
+              <span className="pi pi-refresh g-menu-ico" style={{ fontSize: 12 }} aria-hidden="true" />
+              <span className="grow">{t('settings.resetPrefs')}</span>
+            </button>
           </div>
         </>
       )}

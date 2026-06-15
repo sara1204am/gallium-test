@@ -1317,7 +1317,11 @@
         "1m": "Every 1 min",
         "5m": "Every 5 min",
         "15m": "Every 15 min"
-      }
+      },
+      "behavior": "Behavior",
+      "selectionMode": "Selection mode",
+      "persist": "Remember settings",
+      "resetPrefs": "Reset settings"
     },
     "filter": {
       "builderTitle": "Filter builder",

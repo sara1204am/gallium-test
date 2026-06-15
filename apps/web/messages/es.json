@@ -322,7 +322,11 @@
         "1m": "Cada 1 min",
         "5m": "Cada 5 min",
         "15m": "Cada 15 min"
-      }
+      },
+      "behavior": "Comportamiento",
+      "selectionMode": "Modo selección",
+      "persist": "Recordar configuración",
+      "resetPrefs": "Restablecer configuración"
     },
     "header": {
       "shown": "mostrados",

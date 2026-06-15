@@ -1,12 +1,6 @@
 import { createElement } from 'react';
 import type { ColumnDef, Row } from './types';
-
-function getNestedValue(row: Row, key: string): unknown {
-  return key.split('.').reduce<unknown>((acc, part) => {
-    if (acc === null || acc === undefined || typeof acc !== 'object') return undefined;
-    return (acc as Record<string, unknown>)[part];
-  }, row);
-}
+import { cellExportValue } from './exportValue';
 
 function displayValue(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—';
@@ -17,15 +11,19 @@ function displayValue(value: unknown): string {
 
 export async function exportToPdf(filename: string, columns: ColumnDef[], rows: Row[]) {
   const { Document, Page, Text, View, StyleSheet, pdf } = await import('@react-pdf/renderer');
-  const visibleCols = columns.filter((c) => !c.hidden).slice(0, 8);
+  // Export every visible column (no hard cap). Scale the font down as the column
+  // count grows so wide tables stay within the A4-landscape width.
+  const visibleCols = columns.filter((c) => !c.hidden);
+  const fontSize = visibleCols.length > 12 ? 6 : visibleCols.length > 8 ? 7 : 9;
+  const cellPad = visibleCols.length > 8 ? 3 : 5;
   const styles = StyleSheet.create({
-    page: { padding: 24, fontSize: 9, fontFamily: 'Helvetica', color: '#111827' },
+    page: { padding: 24, fontSize, fontFamily: 'Helvetica', color: '#111827' },
     title: { fontSize: 16, fontWeight: 700, marginBottom: 4 },
     meta: { fontSize: 9, color: '#6b7280', marginBottom: 14 },
     table: { borderWidth: 1, borderColor: '#e5e7eb' },
     row: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#e5e7eb' },
     header: { backgroundColor: '#f3f4f6' },
-    cell: { flexGrow: 1, flexBasis: 0, padding: 5, minHeight: 20 },
+    cell: { flexGrow: 1, flexBasis: 0, padding: cellPad, minHeight: 18 },
     headerText: { fontWeight: 700 },
   });
 
@@ -59,7 +57,7 @@ export async function exportToPdf(filename: string, columns: ColumnDef[], rows: 
               createElement(
                 View,
                 { key: col.key, style: styles.cell },
-                createElement(Text, null, displayValue(getNestedValue(row, col.key))),
+                createElement(Text, null, displayValue(cellExportValue(col, row))),
               ),
             ),
           ),

@@ -93,7 +93,8 @@ export function translateFilterGroups(
       if (clause) condClauses.push(clause);
     }
     if (condClauses.length === 0) continue;
-    groupClauses.push(condClauses.length === 1 ? condClauses[0]! : { [group.operator]: condClauses });
+    if (condClauses.length === 1) groupClauses.push(condClauses[0] as Clause);
+    else groupClauses.push({ [group.operator]: condClauses });
   }
 
   if (groupClauses.length === 0) return undefined;
