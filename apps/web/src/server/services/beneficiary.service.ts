@@ -89,6 +89,7 @@ export const listBeneficiariesService = createListService<BeneficiaryListQuery, 
   resource: 'beneficiary:*',
   cacheEntity: 'beneficiary',
   ttl: QC_TTL.beneficiary,
+  columnModule: 'beneficiaries',
   buildParams: ({ query, scope, sort, filterGroups }) => ({
     cursor: query.cursor,
     limit: query.limit,

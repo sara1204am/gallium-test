@@ -4,6 +4,7 @@ import { ForbiddenError } from '../../http/errors';
 import { enforce } from '../../auth/acl';
 import { resolveOfficeScope } from '../../auth/office-scope';
 import { decodeFilterParam, parseSort } from '../../http/schemas/list-query';
+import { getHiddenColumnsForRole, pickEffectiveRole, stripHiddenColumns } from '../browser-column-permissions';
 import type { FilterGroupDto, ListResult, SortDir } from '../../repositories/_list/types';
 
 // Factory for the repeated list-service template:
@@ -37,6 +38,8 @@ export interface CreateListServiceOptions<Q extends ListQueryBase, Row, P> {
   cacheEntity?: string;
   /** Cache TTL in seconds (default 60). */
   ttl?: number;
+  /** Column-ACL module key (browser-column-permissions). Strips PII by role. */
+  columnModule?: string;
   /** Map the parsed query (+ scope/sort/filterGroups) to repository params. */
   buildParams: (input: BuildParamsInput<Q>) => P;
   /** Repository list function returning `{ rows, nextCursor, total }`. */
@@ -61,7 +64,18 @@ export function createListService<Q extends ListQueryBase, Row, P>(
       filterGroups: decodeFilterParam(query.filter),
     });
     const run = () => opts.repoList(ctx.prisma, params);
-    if (!opts.cacheEntity) return run();
-    return ctx.qc.wrap(ctx.qc.key(opts.cacheEntity, params), opts.ttl ?? 60, run);
+    const result = opts.cacheEntity
+      ? await ctx.qc.wrap(ctx.qc.key(opts.cacheEntity, params), opts.ttl ?? 60, run)
+      : await run();
+
+    // Column ACL: strip PII fields the caller's role may not see. Applied after
+    // the cache so a single cached payload serves every role correctly.
+    if (opts.columnModule) {
+      const hidden = getHiddenColumnsForRole(opts.columnModule, pickEffectiveRole(ctx.user?.roles));
+      if (hidden.length > 0) {
+        return { ...result, rows: stripHiddenColumns(result.rows as Array<Record<string, unknown>>, hidden) as Row[] };
+      }
+    }
+    return result;
   };
 }
