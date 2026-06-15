@@ -39,8 +39,9 @@ live in `apps/web/src/styles/ai-assistant.css` (`.ai-*` classes), imported via `
   `EmptyState` shows write / read / portal (`beneficiary`) suggestion sets; the engine and
   `AssistantSettingsModal` lock the `prefillBeneficiary` / `prefillAlert` features behind
   `beneficiary:* write` / `alert:* write` for non-write roles.
-- **Card types** (`ActionCard.tsx`): `navigate`, `record`, `report`, `open-form`
-  (beneficiary | alert). Types are SHARED with the backend agent via `@ga10/shared`.
+- **Card types** (`ActionCard.tsx` + `../styling/StylingCard.tsx`): `navigate`, `record`, `report`, `open-form`
+  (beneficiary | alert), and `style` (visual styling preview — see ai-styling-assistant skill).
+  Types are SHARED with the backend agent via `@ga10/shared` (`AgentCard` union).
 
 ## API endpoints
 
@@ -61,6 +62,10 @@ prompt. The conversation `AssistantPanel` is NOT a dialog component: it is a por
 - Namespace **`aiAssistant.*`** — every component calls `useTranslations('aiAssistant')`.
 - Demo copy inside `engine.ts` is intentionally English/untranslated (it stands in for model
   output, not app chrome). All actual UI strings go through next-intl.
+- The `style` card adds `aiAssistant.cards.style.*` (10 keys: kicker, title, apply, applying,
+  applied, applyError, editInAdmin, scopeTheme/Branding/Login/Portal). These must exist in
+  all 7 language files (`messages/{en,es,ca?,gl?,fr,it,de,pt,ar}.json`); new languages ship
+  with `[TODO]` placeholders.
 
 ## Critical files
 
@@ -73,7 +78,7 @@ prompt. The conversation `AssistantPanel` is NOT a dialog component: it is a por
 - `AssistantPanel.tsx` + `PanelHeader.tsx` / `MessageList.tsx` / `InputBar.tsx` — panel shell.
 - `AssistantFabs.tsx` + `AssistantFabToggle.tsx` — launcher FAB + topbar toggle.
 - `AssistantSettingsModal.tsx` — `AppDialog` settings form.
-- `ActionCard.tsx` + `EmptyState.tsx` — card renderers + role-based suggestions.
+- `ActionCard.tsx` + `EmptyState.tsx` + `../styling/StylingCard.tsx` — card renderers + role-based suggestions.
 
 ## Read first
 
