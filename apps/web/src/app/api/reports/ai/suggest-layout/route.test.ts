@@ -5,7 +5,6 @@
  *  - @/server/http/with-auth (withAuth + requireAuth passthrough)
  *  - @/server/auth/csrf (verifyCsrf)
  *  - @/server/auth/rate-limit (checkAiUserRate)
- *  - @/server/services/ai-budget.service (checkAiBudget)
  *  - @/server/ai/client (llm)
  *  - @/server/http/context (buildContext, extractIp)
  *
@@ -80,10 +79,6 @@ vi.mock('@/server/auth/csrf', () => ({
 
 vi.mock('@/server/auth/rate-limit', () => ({
   checkAiUserRate: vi.fn().mockResolvedValue(undefined),
-}));
-
-vi.mock('@/server/services/ai-budget.service', () => ({
-  checkAiBudget: vi.fn().mockResolvedValue(undefined),
 }));
 
 const mockComplete = vi.fn();

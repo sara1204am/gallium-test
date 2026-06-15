@@ -31,6 +31,13 @@ vi.mock('@/lib/api/office', () => ({
   createOffice: vi.fn(),
   updateOffice: vi.fn(),
   getOffice: vi.fn(),
+  getOfficeStats: vi.fn().mockResolvedValue({
+    beneficiaryCount: 0,
+    documentCount: 0,
+    contactCount: 0,
+    userCount: 0,
+    childCount: 0,
+  }),
   listOffices: vi.fn().mockResolvedValue({ rows: [], total: 0 }),
   fillOfficeGps: vi.fn(),
   standardizeOfficeAddress: vi.fn(),
@@ -124,7 +131,6 @@ describe('OfficeForm', () => {
       officeDependencyId: null,
       softDelete: false,
       status: true,
-      aiMonthlyLimitUsd: 0,
       createdAt: new Date().toISOString(),
     } satisfies OfficeRow;
     vi.mocked(api.createOffice).mockResolvedValue(fakeOffice);
@@ -180,7 +186,6 @@ describe('OfficeForm', () => {
       officeDependencyId: null,
       softDelete: false,
       status: true,
-      aiMonthlyLimitUsd: 0,
       createdAt: new Date().toISOString(),
     } satisfies OfficeRow;
     vi.mocked(api.getOffice).mockResolvedValue(officeData);
@@ -214,7 +219,6 @@ describe('OfficeForm', () => {
       officeDependencyId: null,
       softDelete: false,
       status: true,
-      aiMonthlyLimitUsd: 0,
       createdAt: new Date().toISOString(),
     } satisfies OfficeRow;
     vi.mocked(api.getOffice).mockResolvedValue(officeData);

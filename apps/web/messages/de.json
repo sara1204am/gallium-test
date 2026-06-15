@@ -1428,7 +1428,7 @@
       "actions": {
         "edit": "Bearbeiten",
         "delete": "Löschen",
-        "cancel": "[TODO] Cancel"
+        "cancel": "Abbrechen"
       },
       "errors": {
         "forbidden": "Sie haben keine Berechtigung, diese Aktion durchzuführen.",
@@ -1436,7 +1436,8 @@
         "parentNotFound": "Das Ziel-Elternbüro existiert nicht mehr.",
         "notFound": "Büro nicht gefunden.",
         "generic": "Ein Fehler ist aufgetreten.",
-        "unknown": "Unbekannter Fehler."
+        "unknown": "Unbekannter Fehler.",
+        "officeHasDependents": "Deaktivieren oder Löschen nicht möglich: Dieses Büro hat noch aktive Benutzer, Begünstigte oder Unterbüros."
       },
       "detail": {
         "loading": "Wird geladen…",
@@ -1461,24 +1462,24 @@
         "historyLoading": "Wird geladen…",
         "historyLoad": "Verlauf laden",
         "historyRefresh": "Aktualisieren",
-        "generalInfo": "[TODO] General Information",
-        "statisticsTitle": "[TODO] Statistics",
-        "operatingHours": "[TODO] Operating Hours",
-        "subOffices": "[TODO] Sub-offices",
-        "subOfficesMore": "[TODO] +{count} more",
-        "parent": "[TODO] Parent",
-        "fieldType": "[TODO] Type",
-        "restore": "[TODO] Restore",
-        "restoring": "[TODO] Restoring…",
-        "restored": "[TODO] Office restored successfully.",
-        "restoredTitle": "[TODO] Restored",
-        "deleted": "[TODO] Deleted",
-        "backBtn": "[TODO] Back",
-        "historyEmpty": "[TODO] Click \"Load history\" to see audit entries.",
-        "historyNone": "[TODO] No history entries.",
-        "hoursDays": "[TODO] Days",
-        "hoursOpen": "[TODO] Open",
-        "hoursClose": "[TODO] Close"
+        "generalInfo": "Allgemeine Informationen",
+        "statisticsTitle": "Statistiken",
+        "operatingHours": "Öffnungszeiten",
+        "subOffices": "Unterbüros",
+        "subOfficesMore": "+{count} weitere",
+        "parent": "Übergeordnetes Büro",
+        "fieldType": "Typ",
+        "restore": "Wiederherstellen",
+        "restoring": "Wird wiederhergestellt…",
+        "restored": "Büro erfolgreich wiederhergestellt.",
+        "restoredTitle": "Wiederhergestellt",
+        "deleted": "Gelöscht",
+        "backBtn": "Zurück",
+        "historyEmpty": "Klicken Sie auf „Verlauf laden“, um die Audit-Einträge anzuzeigen.",
+        "historyNone": "Keine Verlaufseinträge.",
+        "hoursDays": "Tage",
+        "hoursOpen": "Öffnet",
+        "hoursClose": "Schließt"
       },
       "tree": {
         "loading": "Büros werden geladen…",
@@ -1486,83 +1487,116 @@
         "emptyLink": "Erstes hinzufügen.",
         "hint": "Ziehen und ablegen Sie Büros, um die Hierarchie neu zu organisieren.",
         "dropToTopLevel": "Hier ablegen, um auf oberste Ebene zu verschieben",
+        "moveConfirmHeader": "Büro verschieben?",
+        "moveConfirm": "\"{name}\" hat {beneficiaries, plural, =0 {keine Begünstigten} one {# Begünstigten} other {# Begünstigte}} und {users, plural, =0 {keine aktiven Benutzer} one {# aktiven Benutzer} other {# aktive Benutzer}}. Trotzdem verschieben?",
+        "moveConfirmAccept": "Verschieben",
         "deleteConfirm": "Büro \"{name}\" löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
         "collapse": "Einklappen",
         "expand": "Ausklappen",
         "actionsLabel": "Aktionen",
         "addChild": "Unterbüro hinzufügen",
-        "searchPlaceholder": "[TODO] Search offices… (press / to focus)",
-        "officesCount": "[TODO] offices",
-        "collapseAll": "[TODO] Collapse",
-        "expandAll": "[TODO] Expand",
-        "quickAdd": "[TODO] Quick-add",
-        "viewDetail": "[TODO] View detail",
-        "deleteHeader": "[TODO] Delete office",
-        "noResults": "[TODO] No results for \"{query}\"",
-        "clearSearch": "[TODO] Clear search",
-        "resultCount": "[TODO] {count} result(s) for \"{query}\"",
-        "createSuccess": "[TODO] \"{name}\" created.",
-        "deleteSuccess": "[TODO] \"{name}\" moved to trash."
+        "searchPlaceholder": "Büros suchen… (/ zum Fokussieren)",
+        "officesCount": "Büros",
+        "collapseAll": "Einklappen",
+        "expandAll": "Ausklappen",
+        "quickAdd": "Schnell hinzufügen",
+        "viewDetail": "Details anzeigen",
+        "deleteHeader": "Büro löschen",
+        "noResults": "Keine Ergebnisse für „{query}“",
+        "clearSearch": "Suche löschen",
+        "resultCount": "{count} Ergebnis(se) für „{query}“",
+        "createSuccess": "„{name}“ erstellt.",
+        "deleteSuccess": "„{name}“ in den Papierkorb verschoben.",
+        "moveSuccess": "„{name}“ verschoben.",
+        "moving": "Wird verschoben…",
+        "childCount": "{count, plural, one {# Unterbüro} other {# Unterbüros}}",
+        "level": {
+          "label": "Ebenen",
+          "collapseAll": "Alle einklappen",
+          "collapseOne": "Eine Ebene einklappen",
+          "expandOne": "Eine Ebene ausklappen",
+          "expandAll": "Alle ausklappen",
+          "currentHint": "Aktuelle Tiefe",
+          "altClickHint": "Alt-Klick: ganzer Zweig"
+        }
       },
-      "statusDeleted": "[TODO] Deleted",
-      "viewMap": "[TODO] Map",
+      "statusDeleted": "Gelöscht",
+      "viewMap": "Karte",
       "map": {
-        "searchPlaceholder": "[TODO] Search…",
-        "withGps": "[TODO] {count} offices with GPS",
-        "viewDetails": "[TODO] View details →",
-        "noGps": "[TODO] No offices with GPS coordinates. Add coordinates in the office form."
+        "searchPlaceholder": "Suchen…",
+        "withGps": "{count} Büros mit GPS",
+        "viewDetails": "Details anzeigen →",
+        "noGps": "Keine Büros mit GPS-Koordinaten. Fügen Sie Koordinaten im Büroformular hinzu."
       },
       "stats": {
-        "beneficiaries": "[TODO] Beneficiaries",
-        "documents": "[TODO] Documents",
-        "aiBudget": "[TODO] AI Budget"
+        "beneficiaries": "Begünstigte",
+        "documents": "Dokumente",
+        "aiBudget": "KI-Budget",
+        "contacts": "Kontakte",
+        "viewAll": "Alle anzeigen",
+        "users": "Benutzer",
+        "empty": "Noch keine zugehörigen Datensätze."
       },
       "preview": {
-        "parent": "[TODO] Parent",
-        "fullDetails": "[TODO] Full details",
-        "close": "[TODO] Close"
+        "parent": "Übergeordnetes Büro",
+        "fullDetails": "Vollständige Details",
+        "close": "Schließen"
       },
       "quickAddDialog": {
-        "titleUnder": "[TODO] Quick-add under {parentName}",
-        "title": "[TODO] Quick-add",
-        "codeLabel": "[TODO] Code",
-        "nameLabel": "[TODO] Name",
-        "typeLabel": "[TODO] Type",
-        "codePlaceholder": "[TODO] e.g. CLINIC-NYC-04",
-        "namePlaceholder": "[TODO] Display name (optional)",
-        "typePlaceholder": "[TODO] — Select type",
-        "add": "[TODO] Add office",
-        "adding": "[TODO] Adding…",
-        "errRequired": "[TODO] Code is required",
-        "errFormat": "[TODO] Letters, numbers, - and _ only",
-        "errTaken": "[TODO] Code already in use"
+        "titleUnder": "Schnell hinzufügen unter {parentName}",
+        "title": "Schnell hinzufügen",
+        "codeLabel": "Code",
+        "nameLabel": "Name",
+        "typeLabel": "Typ",
+        "codePlaceholder": "z. B. CLINIC-NYC-04",
+        "namePlaceholder": "Anzeigename (optional)",
+        "typePlaceholder": "— Typ auswählen",
+        "add": "Büro hinzufügen",
+        "adding": "Wird hinzugefügt…",
+        "errRequired": "Code ist erforderlich",
+        "errFormat": "Nur Buchstaben, Zahlen, - und _",
+        "errTaken": "Code wird bereits verwendet"
       },
       "hours": {
-        "none": "[TODO] No hours configured.",
-        "add": "[TODO] + Add hours",
-        "days": "[TODO] Days",
-        "open": "[TODO] Open",
-        "close": "[TODO] Close",
-        "to": "[TODO] to",
-        "remove": "[TODO] Remove"
+        "none": "Keine Zeiten konfiguriert.",
+        "add": "+ Zeiten hinzufügen",
+        "days": "Tage",
+        "open": "Öffnet",
+        "close": "Schließt",
+        "to": "bis",
+        "remove": "Entfernen"
       },
       "iconPicker": {
-        "pick": "[TODO] Pick an icon",
-        "change": "[TODO] Click to change",
-        "clear": "[TODO] Clear icon"
+        "pick": "Symbol auswählen",
+        "change": "Zum Ändern klicken",
+        "clear": "Symbol entfernen"
       },
       "trash": {
-        "title": "[TODO] Trash",
-        "back": "[TODO] Back to offices",
-        "emptyTitle": "[TODO] Trash is empty",
-        "emptyHint": "[TODO] Deleted offices appear here and can be restored at any time.",
-        "colName": "[TODO] Name",
-        "colCode": "[TODO] Code",
-        "colType": "[TODO] Type",
-        "colDeleted": "[TODO] Deleted",
-        "restore": "[TODO] Restore",
-        "restoring": "[TODO] Restoring…",
-        "restored": "[TODO] \"{name}\" restored."
+        "title": "Papierkorb",
+        "back": "Zurück zu den Büros",
+        "emptyTitle": "Der Papierkorb ist leer",
+        "emptyHint": "Gelöschte Büros erscheinen hier und können jederzeit wiederhergestellt werden.",
+        "colName": "Name",
+        "colCode": "Code",
+        "colType": "Typ",
+        "colDeleted": "Gelöscht",
+        "restore": "Wiederherstellen",
+        "restoring": "Wird wiederhergestellt…",
+        "restored": "„{name}“ wiederhergestellt."
+      },
+      "relations": {
+        "title": "Bürobeziehungen",
+        "empty": "Keine zugehörigen Datensätze.",
+        "loadMore": "Mehr laden",
+        "loading": "Wird geladen…",
+        "denied": "Sie haben keine Berechtigung, diese Datensätze anzuzeigen.",
+        "colName": "Name",
+        "colEmail": "E-Mail",
+        "colRole": "Rolle",
+        "colOrganization": "Organisation",
+        "colCategory": "Kategorie",
+        "colDate": "Datum",
+        "colStatus": "Status"
       }
     },
     "reports": {
@@ -6411,10 +6445,10 @@
   "modal": {
     "close": "[TODO] Close",
     "discard": {
-      "title": "[TODO] Discard changes?",
-      "message": "[TODO] You have unsaved changes. If you close now they will be lost.",
-      "confirm": "[TODO] Discard changes",
-      "cancel": "[TODO] Keep editing"
+      "title": "Änderungen verwerfen?",
+      "message": "Sie haben ungespeicherte Änderungen. Wenn Sie jetzt schließen, gehen sie verloren.",
+      "confirm": "Änderungen verwerfen",
+      "cancel": "Weiter bearbeiten"
     }
   },
   "beneficiaries": {
@@ -6799,57 +6833,103 @@
     }
   },
   "offices": {
-    "breadcrumbRoot": "[TODO] Gallium",
-    "breadcrumbList": "[TODO] Offices",
+    "breadcrumbRoot": "Gallium",
+    "breadcrumbList": "Büros",
     "modal": {
-      "createTitle": "[TODO] Add office",
-      "editTitle": "[TODO] Edit office"
+      "createTitle": "Büro hinzufügen",
+      "editTitle": "Büro bearbeiten"
     },
     "form": {
-      "createTitle": "[TODO] Add office",
-      "editTitle": "[TODO] Edit office",
-      "identityGroup": "[TODO] Identity",
-      "locationGroup": "[TODO] Location",
-      "contactGroup": "[TODO] Contact",
+      "createTitle": "Büro hinzufügen",
+      "editTitle": "Büro bearbeiten",
+      "identityGroup": "Identität",
+      "locationGroup": "Standort",
+      "contactGroup": "Kontakt",
       "fields": {
-        "code": "[TODO] Code",
-        "codeHint": "[TODO] Unique, alphanumeric.",
-        "name": "[TODO] Display name",
-        "parentId": "[TODO] Parent office ID",
-        "parentIdPlaceholder": "[TODO] Leave blank for a top-level office",
-        "typeId": "[TODO] Type ID",
-        "icon": "[TODO] Icon",
-        "iconPlaceholder": "[TODO] e.g. 🏢",
-        "status": "[TODO] Status",
-        "country": "[TODO] Country",
-        "region": "[TODO] Region",
-        "city": "[TODO] City",
-        "gps": "[TODO] GPS coordinates",
-        "gpsPlaceholder": "[TODO] lat,lng",
-        "address": "[TODO] Address",
-        "phone": "[TODO] Phone",
-        "hours": "[TODO] Hours",
-        "hoursPlaceholder": "[TODO] Mon-Fri 9-18",
-        "notes": "[TODO] Notes"
+        "code": "Code",
+        "codeHint": "Eindeutig, alphanumerisch.",
+        "name": "Anzeigename",
+        "parentId": "Übergeordnetes Büro",
+        "parentIdPlaceholder": "Leer lassen für ein Büro der obersten Ebene",
+        "typeId": "Typ",
+        "icon": "Symbol",
+        "iconPlaceholder": "z. B. 🏢",
+        "status": "Status",
+        "country": "Land",
+        "region": "Region",
+        "city": "Stadt",
+        "gps": "GPS-Koordinaten",
+        "gpsPlaceholder": "lat,lng",
+        "address": "Adresse",
+        "phone": "Telefon",
+        "hours": "Öffnungszeiten",
+        "hoursPlaceholder": "Mo-Fr 9-18",
+        "notes": "Notizen",
+        "codePlaceholder": "z. B. HQ-01",
+        "namePlaceholder": "z. B. Hauptsitz",
+        "iconHint": "Wählen Sie ein Emoji für dieses Büro.",
+        "addressPlaceholder": "Straße, Nummer, Stadt, Land",
+        "addressStreet": "Straße",
+        "addressPostalCode": "Postleitzahl",
+        "addressCity": "Stadt",
+        "addressCountry": "Land",
+        "phonePlaceholder": "z. B. +1 555 0100",
+        "notesPlaceholder": "Interne Notizen zu diesem Büro"
       },
       "status": {
-        "active": "[TODO] Active",
-        "inactive": "[TODO] Inactive"
+        "active": "Aktiv",
+        "inactive": "Inaktiv"
       },
       "actions": {
-        "create": "[TODO] Create office",
-        "creating": "[TODO] Creating...",
-        "save": "[TODO] Save changes",
-        "saving": "[TODO] Saving..."
+        "create": "Büro erstellen",
+        "creating": "Wird erstellt...",
+        "save": "Änderungen speichern",
+        "saving": "Wird gespeichert..."
       },
       "errors": {
-        "required": "[TODO] This field is required.",
-        "code": "[TODO] Use letters, numbers, hyphens and underscores only.",
-        "codeTaken": "[TODO] This office code is already in use.",
-        "parentNotFound": "[TODO] Parent office not found. Check the ID and try again.",
-        "forbidden": "[TODO] You do not have permission to manage offices.",
-        "invalid": "[TODO] Some fields are invalid. Check the form and try again.",
-        "generic": "[TODO] Something went wrong. Try again."
+        "required": "Dieses Feld ist erforderlich.",
+        "code": "Nur Buchstaben, Zahlen, Bindestriche und Unterstriche verwenden.",
+        "codeTaken": "Dieser Bürocode wird bereits verwendet.",
+        "parentNotFound": "Übergeordnetes Büro nicht gefunden. Überprüfen Sie die ID und versuchen Sie es erneut.",
+        "forbidden": "Sie haben keine Berechtigung, Büros zu verwalten.",
+        "invalid": "Einige Felder sind ungültig. Überprüfen Sie das Formular und versuchen Sie es erneut.",
+        "generic": "Etwas ist schiefgelaufen. Versuchen Sie es erneut.",
+        "hours": "Jede Zeitzeile benötigt einen Tag und gültige Öffnungs-/Schließzeiten (HH:MM).",
+        "officeHasDependents": "Deaktivieren nicht möglich: Dieses Büro hat noch aktive Benutzer, Begünstigte oder Unterbüros. Weisen Sie diese zuerst neu zu oder deaktivieren Sie sie.",
+        "cycleDetected": "Dieses übergeordnete Büro kann nicht festgelegt werden – es würde eine Schleife im Bürobaum erzeugen."
+      },
+      "parentNone": "— Kein übergeordnetes Büro (oberste Ebene)",
+      "parentSearch": "Büros suchen…",
+      "typeNone": "— Typ auswählen",
+      "tabs": {
+        "identity": "Identität",
+        "location": "Standort",
+        "contact": "Kontakt"
+      },
+      "ai": {
+        "fillGps": "GPS ausfüllen",
+        "loading": "Wird lokalisiert…",
+        "standardize": "Standardisieren",
+        "standardizing": "Wird standardisiert…",
+        "standardizeHint": "KI verwenden, um die Adresse in strukturierte Felder aufzuteilen.",
+        "aiBadge": "KI",
+        "structuredAddress": "Strukturierte Adresse"
+      },
+      "toasts": {
+        "created": "Büro erstellt.",
+        "saved": "Änderungen gespeichert.",
+        "gpsFilled": "GPS-Koordinaten ausgefüllt.",
+        "gpsMissing": "Fügen Sie zuerst eine Adresse, Stadt oder ein Land hinzu.",
+        "aiError": "Die KI-Anfrage ist fehlgeschlagen. Versuchen Sie es erneut.",
+        "addressStandardized": "Adresse standardisiert.",
+        "addressEmpty": "Geben Sie zuerst eine Adresse ein."
+      },
+      "disableBlocked": {
+        "title": "Büro kann nicht deaktiviert werden. Es hat:",
+        "users": "{count, plural, one {# aktiver Benutzer} other {# aktive Benutzer}}",
+        "beneficiaries": "{count, plural, one {# Begünstigter} other {# Begünstigte}}",
+        "children": "{count, plural, one {# aktives Unterbüro} other {# aktive Unterbüros}}",
+        "hint": "Weisen Sie diese zuerst neu zu oder deaktivieren Sie sie."
       }
     }
   },

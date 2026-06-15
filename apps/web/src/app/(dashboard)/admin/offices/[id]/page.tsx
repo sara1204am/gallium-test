@@ -1,21 +1,22 @@
-// Office detail page — read-only (SD-1: detail vs edit split).
+// Office detail page — read-only view (SD-1: detail vs edit split).
 //
-// Editing lives at `offices/[id]/edit`. This page shows the office detail +
+// Editing opens in a controlled `<OfficeEditDialog>` over this page (the former
+// `offices/[id]/edit` route was removed, D2). Shows the office detail +
 // history read-only, faithful to the prototype design (spec §10): hero with
 // badges + parent link, det-card sections (General Information, Statistics,
 // Sub-offices, Operating Hours, Audit History) with indigo header icons,
 // uppercase det-field labels, a styled hours-table and a history-timeline.
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useQuery } from '@tanstack/react-query';
 import {
   getOffice,
   getOfficeTree,
   restoreOffice,
-  type OfficeRow,
   type OfficeNode,
   type OperatingHours,
 } from '@/lib/api/office';
@@ -24,6 +25,9 @@ import { trackRecentItem } from '@/hooks/useRecentItems';
 import { StatusBadge, TypeBadge, CodeBadge } from '@/components/offices/badges';
 import { OFFICE_TYPE_LABELS } from '@/components/offices/office-types';
 import { OfficeStats } from '@/components/offices/OfficeStats';
+import { OfficeRelations } from '@/components/offices/OfficeRelations';
+import type { OfficeRelationEntity } from '@/lib/api/office';
+import { OfficeEditDialog } from '@/components/offices/OfficeEditDialog';
 import { useToast } from '@/context/ToastContext';
 import './../offices.css';
 
@@ -31,6 +35,7 @@ interface EntityAuditEntry {
   id: string;
   operation: string;
   userId: string | null;
+  userName: string | null;
   createdAt: string;
 }
 
@@ -60,14 +65,38 @@ export default function OfficeDetailPage() {
   const toast = useToast();
   const t = useTranslations('dashboardPages');
 
-  const [row, setRow] = useState<OfficeRow | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [children, setChildren] = useState<OfficeNode[]>([]);
-  const [parent, setParent] = useState<OfficeNode | null>(null);
   const [history, setHistory] = useState<EntityAuditEntry[]>([]);
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [activeRelation, setActiveRelation] = useState<OfficeRelationEntity>('users');
+  const relationsRef = useRef<HTMLDivElement>(null);
+
+  const handleSelectRelation = useCallback((entity: OfficeRelationEntity) => {
+    setActiveRelation(entity);
+    relationsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
+  // Detail row + tree are react-query-backed so OfficeForm's invalidateQueries
+  // (['office', id] / ['office-tree']) refreshes this page after an edit/move
+  // instead of leaving it on stale data fetched once on mount.
+  const officeQuery = useQuery({ queryKey: ['office', id], queryFn: () => getOffice(id) });
+  const treeQuery = useQuery({ queryKey: ['office-tree'], queryFn: getOfficeTree });
+  const row = officeQuery.data ?? null;
+
+  // Resolve sub-offices + parent from the tree (children aren't on the row).
+  const { node, parent } = treeQuery.data
+    ? findNodeAndParent(treeQuery.data, id)
+    : { node: null, parent: null };
+  const children: OfficeNode[] = (node?.children ?? []).filter((c) => !c.softDelete);
+
+  // Track recent item once the row loads.
+  useEffect(() => {
+    if (row) {
+      trackRecentItem({ href: `/admin/offices/${id}`, label: row.name ?? row.code, module: 'office' });
+    }
+  }, [row, id]);
 
   const loadHistory = useCallback(() => {
     setHistoryLoading(true);
@@ -79,45 +108,6 @@ export default function OfficeDetailPage() {
       })
       .catch(() => {})
       .finally(() => setHistoryLoading(false));
-  }, [id]);
-
-  useEffect(() => {
-    let cancelled = false;
-    getOffice(id)
-      .then((r) => {
-        if (cancelled) return;
-        setRow(r);
-        trackRecentItem({ href: `/admin/offices/${id}`, label: r.name ?? r.code, module: 'office' });
-      })
-      .catch((e) => {
-        if (cancelled) return;
-        if (e instanceof ApiError) {
-          if (e.status === 404) setLoadError(t('offices.detail.errorNotFound'));
-          else if (e.status === 403) setLoadError(t('offices.detail.errorForbidden'));
-          else setLoadError(t('offices.errors.generic'));
-        } else {
-          setLoadError(e instanceof Error ? e.message : t('offices.errors.unknown'));
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [id, t]);
-
-  // Resolve sub-offices + parent from the tree (children aren't on the row).
-  useEffect(() => {
-    let cancelled = false;
-    getOfficeTree()
-      .then((tree) => {
-        if (cancelled) return;
-        const { node, parent: p } = findNodeAndParent(tree, id);
-        setChildren((node?.children ?? []).filter((c) => !c.softDelete));
-        setParent(p);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
   }, [id]);
 
   const handleRestore = useCallback(() => {
@@ -133,7 +123,16 @@ export default function OfficeDetailPage() {
       });
   }, [id, router, t, toast]);
 
-  if (loadError) {
+  if (officeQuery.isError) {
+    const e = officeQuery.error;
+    let loadError: string;
+    if (e instanceof ApiError) {
+      if (e.status === 404) loadError = t('offices.detail.errorNotFound');
+      else if (e.status === 403) loadError = t('offices.detail.errorForbidden');
+      else loadError = t('offices.errors.generic');
+    } else {
+      loadError = e instanceof Error ? e.message : t('offices.errors.unknown');
+    }
     return (
       <main className="detail-page">
         <div
@@ -155,11 +154,7 @@ export default function OfficeDetailPage() {
     );
   }
   if (!row) {
-    return (
-      <main className="detail-page">
-        <p style={{ color: '#94a3b8', fontSize: 14 }}>{t('offices.detail.loading')}</p>
-      </main>
-    );
+    return <DetailSkeleton />;
   }
 
   const displayName = row.name ?? row.code;
@@ -209,10 +204,10 @@ export default function OfficeDetailPage() {
               {restoring ? t('offices.detail.restoring') : t('offices.detail.restore')}
             </button>
           ) : (
-            <Link href={`/admin/offices/${id}/edit`} className="det-btn det-btn-primary">
+            <button type="button" className="det-btn det-btn-primary" onClick={() => setEditing(true)}>
               <i className="pi pi-pencil" aria-hidden="true" />
               {t('offices.detail.editLink')}
-            </Link>
+            </button>
           )}
           <Link href="/admin/offices" className="det-btn det-btn-secondary">
             <i className="pi pi-arrow-left" aria-hidden="true" />
@@ -247,7 +242,7 @@ export default function OfficeDetailPage() {
 
         <div className="detail-right-col">
           <DetCard title={t('offices.detail.statisticsTitle')} icon="pi pi-chart-bar">
-            <OfficeStats officeId={id} />
+            <OfficeStats officeId={id} onSelect={handleSelectRelation} />
           </DetCard>
 
           {children.length > 0 && (
@@ -269,6 +264,15 @@ export default function OfficeDetailPage() {
             </DetCard>
           )}
         </div>
+      </div>
+
+      {/* ── Relations (records linked by officeId) ── */}
+      <div ref={relationsRef} style={{ scrollMarginTop: 16 }}>
+        <OfficeRelations
+          officeId={id}
+          active={activeRelation}
+          onActiveChange={setActiveRelation}
+        />
       </div>
 
       {/* ── Operating Hours ── */}
@@ -332,8 +336,8 @@ export default function OfficeDetailPage() {
                         })}
                       </span>
                     </div>
-                    <div style={{ fontSize: 11, color: '#94a3b8', fontFamily: 'monospace' }}>
-                      {entry.userId ? `${entry.userId.slice(0, 8)}…` : 'system'}
+                    <div style={{ fontSize: 11, color: '#94a3b8' }}>
+                      {entry.userName ?? (entry.userId ? `${entry.userId.slice(0, 8)}…` : 'system')}
                     </div>
                   </div>
                 </div>
@@ -342,6 +346,13 @@ export default function OfficeDetailPage() {
           </div>
         )}
       </DetCard>
+
+      {/* Edit dialog (controlled — replaces the former /edit route) */}
+      <OfficeEditDialog
+        officeId={editing ? id : null}
+        onClose={() => setEditing(false)}
+        onSaved={() => setEditing(false)}
+      />
     </main>
   );
 }
@@ -393,5 +404,32 @@ function DetField({
         {value || '—'}
       </div>
     </div>
+  );
+}
+
+// ── Loading skeleton ────────────────────────────────────────────────────────────
+const shimmer: React.CSSProperties = {
+  background: 'linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%)',
+  backgroundSize: '200% 100%',
+  animation: 'shimmer 1.4s infinite',
+};
+
+function DetailSkeleton() {
+  return (
+    <main className="detail-page" aria-busy="true">
+      <div className="detail-hero">
+        <div className="detail-hero-left">
+          <div style={{ width: 56, height: 56, borderRadius: 14, ...shimmer }} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ width: 200, height: 22, borderRadius: 6, ...shimmer }} />
+            <div style={{ width: 140, height: 14, borderRadius: 5, ...shimmer }} />
+          </div>
+        </div>
+      </div>
+      <div className="detail-grid-2" style={{ marginTop: 16 }}>
+        <div style={{ height: 240, borderRadius: 12, ...shimmer }} />
+        <div style={{ height: 240, borderRadius: 12, ...shimmer }} />
+      </div>
+    </main>
   );
 }

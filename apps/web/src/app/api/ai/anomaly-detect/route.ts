@@ -6,7 +6,6 @@ import { checkAiUserRate } from '@/server/auth/rate-limit';
 import { isCapabilityEnabled } from '@/server/ai/capabilities';
 import { anomalyDetectInputSchema } from '@/server/http/schemas/ai';
 import { detectAnomalies } from '@/server/services/ai-anomaly.service';
-import { checkAiBudget } from '@/server/services/ai-budget.service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,7 +16,6 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
   }
 
   await checkAiUserRate(claims.sub);
-  await checkAiBudget(ctx);
 
   const raw = await req.json().catch(() => { throw new ValidationError('invalid_json'); });
   const input = anomalyDetectInputSchema.parse(raw);

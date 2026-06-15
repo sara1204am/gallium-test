@@ -7,9 +7,12 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { confirmDialog, ConfirmDialog } from 'primereact/confirmdialog';
+
 import {
   createOffice,
   deleteOffice,
+  getOfficeStats,
   getOfficeTree,
   moveOffice,
   type OfficeNode,
@@ -28,6 +31,7 @@ import {
 } from './components/TreeNodeActions';
 import { NodePreviewDialog } from './components/NodePreviewDialog';
 import { QuickAddDialog } from './components/QuickAddDialog';
+import { OfficeEditDialog } from '@/components/offices/OfficeEditDialog';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -51,17 +55,26 @@ function resolveError(e: unknown, t: TFn): string {
     if (e.status === 403) return t('errors.forbidden');
     if (e.code === 'cycle_detected') return t('errors.cycleDetected');
     if (e.code === 'parent_not_found') return t('errors.parentNotFound');
+    if (e.code === 'office_has_dependents') return t('errors.officeHasDependents');
     if (e.code === 'not_found') return t('errors.notFound');
     return t('errors.generic');
   }
   return e instanceof Error ? e.message : t('errors.unknown');
 }
 
+// Dedicated group so the move confirmation targets ONLY this dialog instance and
+// never collides with the app-wide / delete ConfirmDialogs (same reasoning as
+// TreeNodeActions' OFFICE_CONFIRM_GROUP).
+const OFFICE_MOVE_CONFIRM_GROUP = 'offices-tree-move';
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function OfficeTreeClient() {
   const router = useRouter();
   const t = useTranslations('dashboardPages.offices');
+  // The offices `actions.cancel` fallback is untranslated ([TODO]); use the
+  // canonical, fully-translated common cancel for the confirm dialog.
+  const tCommon = useTranslations('common');
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -80,34 +93,45 @@ export function OfficeTreeClient() {
     expandedKeys,
     toggleExpand,
     forceExpand,
-    expandAll,
-    collapseAll,
+    maxDepth,
+    level,
+    levelExact,
+    expandToLevel,
+    expandSubtree,
     filter,
     setFilter,
     filteredIds,
     visibleRoots,
   } = useTreeState(flatOffices);
 
-  // Show the whole tree expanded on entry (once data first loads). The user can
-  // still collapse/expand afterwards — the ref guard prevents re-expanding on
-  // later refetches (create/delete/move).
+  // Open the first two levels on entry (once data first loads). The user adjusts
+  // depth via the level control afterwards — the ref guard prevents re-applying
+  // on later refetches (create/delete/move).
   const didInitialExpand = useRef(false);
   useEffect(() => {
     if (didInitialExpand.current || flatOffices.length === 0) return;
     didInitialExpand.current = true;
-    expandAll();
-  }, [flatOffices.length, expandAll]);
+    expandToLevel(2); // open the first two levels by default — not the whole tree
+  }, [flatOffices.length, expandToLevel]);
 
-  // ── DnD state ─────────────────────────────────────────────────────────────
+  // ── DnD state (pointer-based) ────────────────────────────────────────────────
+  // Native HTML5 drag was unreliable here and conflicted with the row click that
+  // opens the preview, so dragging is driven by pointer events instead.
 
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | 'root' | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
 
+  // Bookkeeping kept in refs so the global pointer listeners read fresh values
+  // without having to re-subscribe on every render.
+  const pointerDrag = useRef<{ id: string; startX: number; startY: number; dragging: boolean } | null>(null);
+  const dropTargetRef = useRef<string | 'root' | null>(null);
+
   // ── Dialog state ──────────────────────────────────────────────────────────
 
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [quickAddParentId, setQuickAddParentId] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
 
   // ── Refs ───────────────────────────────────────────────────────────────────
 
@@ -123,19 +147,26 @@ export function OfficeTreeClient() {
       if (e.key === '/') {
         e.preventDefault();
         searchRef.current?.focus();
+        return;
+      }
+      // Quick depth: digit keys set the level (clamped to maxDepth); 0 collapses.
+      if (maxDepth > 0 && /^[0-9]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        expandToLevel(Math.min(Number(e.key), maxDepth));
       }
     }
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [maxDepth, expandToLevel]);
 
   // ── Mutations ──────────────────────────────────────────────────────────────
 
   const moveMutation = useMutation({
     mutationFn: ({ id, parentId }: { id: string; parentId: string | null }) =>
       moveOffice(id, parentId),
-    onSuccess: () => {
+    onSuccess: (row) => {
       queryClient.invalidateQueries({ queryKey: ['office-tree'] });
+      toast.success(t('tree.moveSuccess', { name: row.name ?? row.code }));
     },
     onError: (e: unknown) => {
       setMoveError(resolveError(e, t));
@@ -169,54 +200,137 @@ export function OfficeTreeClient() {
     },
   });
 
-  // ── DnD handlers ──────────────────────────────────────────────────────────
+  // ── DnD handlers (pointer-based) ────────────────────────────────────────────
 
-  const handleDragStart = useCallback((id: string) => {
-    setDraggingId(id);
-    setMoveError(null);
+  // Before committing a move, check the office for active beneficiaries/users and
+  // ask for confirmation when present (moving reparents everything under it).
+  // Cancelling leaves the tree untouched.
+  const commitMove = useCallback(
+    async (id: string, parentId: string | null) => {
+      let stats;
+      try {
+        stats = await getOfficeStats(id);
+      } catch {
+        // Stats unavailable (transient error) → don't block the move.
+        moveMutation.mutate({ id, parentId });
+        return;
+      }
+      if (stats.beneficiaryCount > 0 || stats.userCount > 0) {
+        const office = flatOffices.find((o) => o.id === id);
+        confirmDialog({
+          group: OFFICE_MOVE_CONFIRM_GROUP,
+          header: t('tree.moveConfirmHeader'),
+          message: t('tree.moveConfirm', {
+            name: office?.name ?? office?.code ?? id,
+            beneficiaries: stats.beneficiaryCount,
+            users: stats.userCount,
+          }),
+          icon: 'pi pi-exclamation-triangle',
+          acceptLabel: t('tree.moveConfirmAccept'),
+          rejectLabel: tCommon('cancel'),
+          accept: () => moveMutation.mutate({ id, parentId }),
+        });
+        return;
+      }
+      moveMutation.mutate({ id, parentId });
+    },
+    [flatOffices, moveMutation, t, tCommon],
+  );
+
+  // Keep the latest commit fn in a ref so the global listeners (subscribed once)
+  // always call the current closure.
+  const commitRef = useRef(commitMove);
+  commitRef.current = commitMove;
+
+  const setDropTarget = useCallback((v: string | 'root' | null) => {
+    dropTargetRef.current = v;
+    setDropTargetId(v);
   }, []);
 
-  const handleDragOver = useCallback((e: React.DragEvent, id: string) => {
-    e.preventDefault();
-    setDropTargetId(id);
+  // A row was pressed: just record the origin. We decide drag-vs-click on
+  // pointer-up depending on whether the pointer moved past the threshold.
+  const handlePointerDown = useCallback((e: React.PointerEvent, id: string) => {
+    if (e.button !== 0) return; // left button only
+    pointerDrag.current = { id, startX: e.clientX, startY: e.clientY, dragging: false };
   }, []);
 
-  const handleDragEnd = useCallback(() => {
-    setDraggingId(null);
-    setDropTargetId(null);
-  }, []);
+  // Global pointer listeners — subscribed once; they no-op unless a row press is
+  // in progress. A move past THRESHOLD promotes the press to a drag; releasing
+  // without that movement is treated as a click and opens the preview.
+  useEffect(() => {
+    const THRESHOLD = 5;
 
-  async function handleDrop(targetId: string | null) {
-    if (!draggingId || draggingId === targetId) {
-      setDraggingId(null);
-      setDropTargetId(null);
-      return;
+    function resolveTargetAt(x: number, y: number, draggedId: string) {
+      const el = document.elementFromPoint(x, y) as HTMLElement | null;
+      const row = el?.closest('[data-office-id]') as HTMLElement | null;
+      if (row) {
+        const targetId = row.getAttribute('data-office-id');
+        return targetId && targetId !== draggedId ? targetId : null;
+      }
+      return el?.closest('[data-office-dropzone="root"]') ? ('root' as const) : null;
     }
-    setMoveError(null);
-    moveMutation.mutate({ id: draggingId, parentId: targetId });
-    setDraggingId(null);
-    setDropTargetId(null);
-  }
+
+    function onMove(e: PointerEvent) {
+      const st = pointerDrag.current;
+      if (!st) return;
+      if (!st.dragging) {
+        if (Math.hypot(e.clientX - st.startX, e.clientY - st.startY) < THRESHOLD) return;
+        st.dragging = true;
+        setMoveError(null);
+        setDraggingId(st.id);
+      }
+      setDropTarget(resolveTargetAt(e.clientX, e.clientY, st.id));
+    }
+
+    function onUp() {
+      const st = pointerDrag.current;
+      pointerDrag.current = null;
+      if (!st) return;
+      if (st.dragging) {
+        const target = dropTargetRef.current;
+        if (target === 'root') {
+          commitRef.current(st.id, null);
+        } else if (target && target !== st.id) {
+          commitRef.current(st.id, target);
+        }
+      } else {
+        // No meaningful movement → it was a click: open the preview.
+        setPreviewId(st.id);
+      }
+      setDraggingId(null);
+      setDropTarget(null);
+    }
+
+    function onCancel() {
+      pointerDrag.current = null;
+      setDraggingId(null);
+      setDropTarget(null);
+    }
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+    };
+  }, [setDropTarget]);
 
   const dnd: TreeDnd = useMemo(
     () => ({
       draggingId,
       dropTargetId,
-      onDragStart: handleDragStart,
-      onDragOver: handleDragOver,
-      onDrop: handleDrop,
-      onDragEnd: handleDragEnd,
+      onPointerDown: handlePointerDown,
+      // The row whose move is in flight — drives the inline spinner.
+      movingId: moveMutation.isPending ? (moveMutation.variables?.id ?? null) : null,
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [draggingId, dropTargetId, handleDragStart, handleDragOver, handleDragEnd],
+    [draggingId, dropTargetId, handlePointerDown, moveMutation.isPending, moveMutation.variables],
   );
 
   // ── Action handlers ────────────────────────────────────────────────────────
 
-  const handleEdit = useCallback(
-    (id: string) => router.push(`/admin/offices/${id}/edit`),
-    [router],
-  );
+  const handleEdit = useCallback((id: string) => setEditId(id), []);
 
   const handleAddChild = useCallback(
     (id: string) => router.push(`/admin/offices/new?parentId=${id}`),
@@ -296,8 +410,10 @@ export function OfficeTreeClient() {
         filter={filter}
         onFilter={setFilter}
         count={activeCount}
-        onExpandAll={expandAll}
-        onCollapseAll={collapseAll}
+        maxDepth={maxDepth}
+        level={level}
+        levelExact={levelExact}
+        onLevel={expandToLevel}
         searchRef={searchRef}
       />
 
@@ -308,27 +424,24 @@ export function OfficeTreeClient() {
         </div>
       )}
 
-      {/* ── Root drop zone ────────────────────────────────────────────── */}
-      <div
-        style={{
-          ...styles.rootZone,
-          ...(dropTargetId === 'root' ? styles.rootZoneActive : {}),
-        }}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDropTargetId('root');
-        }}
-        onDragLeave={() => setDropTargetId(null)}
-        onDrop={(e) => {
-          e.preventDefault();
-          handleDrop(null);
-        }}
-      >
-        {t('tree.dropToTopLevel')}
-      </div>
+      {/* ── Root drop hint — only while dragging (contextual, not always-on) ── */}
+      {draggingId !== null && (
+        <div
+          data-office-dropzone="root"
+          style={{
+            ...styles.rootZone,
+            ...(dropTargetId === 'root' ? styles.rootZoneActive : {}),
+          }}
+        >
+          {t('tree.dropToTopLevel')}
+        </div>
+      )}
 
-      {/* ── Tree body ─────────────────────────────────────────────────── */}
-      <div className="tree-body">
+      {/* ── Tree body ─────────────────────────────────────────────────────
+          Marked as a root drop-zone: releasing a drag over empty body area
+          (resolved via elementFromPoint, after rows are checked first) moves the
+          node to the top level. */}
+      <div className="tree-body" data-office-dropzone="root">
         {isLoading ? (
           <SkeletonRows count={10} />
         ) : visibleRoots.length === 0 ? (
@@ -380,7 +493,7 @@ export function OfficeTreeClient() {
                 depth={0}
                 expandedKeys={expandedKeys}
                 onToggle={toggleExpand}
-                onPreview={(id) => setPreviewId(id)}
+                onToggleSubtree={expandSubtree}
                 onMenu={handleMenu}
                 dnd={dnd}
               />
@@ -388,6 +501,10 @@ export function OfficeTreeClient() {
           </div>
         )}
       </div>
+
+      {/* ── Move confirmation (grouped so it only responds to our confirmDialog
+          call — avoids collisions with the delete / app-wide ConfirmDialogs) ── */}
+      <ConfirmDialog group={OFFICE_MOVE_CONFIRM_GROUP} pt={{ root: { className: 'g-confirm' } }} />
 
       {/* ── Shared context-menu (mounted once) ────────────────────────── */}
       <TreeNodeActions
@@ -432,6 +549,13 @@ export function OfficeTreeClient() {
           })
         }
       />
+
+      {/* ── Edit dialog (controlled — replaces the former /edit route) ────── */}
+      <OfficeEditDialog
+        officeId={editId}
+        onClose={() => setEditId(null)}
+        onSaved={() => setEditId(null)}
+      />
     </div>
   );
 }
@@ -458,7 +582,9 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '8px 10px',
   },
   rootZone: {
-    border: '2px dashed var(--color-border, #e2e8f0)',
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: 'var(--color-border, #e2e8f0)',
     borderRadius: 'var(--radius)',
     padding: '8px 14px',
     fontSize: 13,

@@ -132,8 +132,6 @@ model office {
   officeDependencyId String?     @map("office_dependency_id") @db.VarChar(100)
   softDelete         Boolean     @default(false) @map("soft_delete")
   status             Boolean     @default(true)
-  // AI cost budget (COST_BUDGETS.md §Caps). Default $50/month; super-admin can raise.
-  aiMonthlyLimitUsd  Float       @default(50.0) @map("ai_monthly_limit_usd")
 
   userOffice      user_office[]
   children        office[]               @relation("offices")

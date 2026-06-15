@@ -2699,6 +2699,7 @@
         "forbidden": "You do not have permission to perform this action.",
         "cycleDetected": "Cannot move an office under one of its own descendants.",
         "parentNotFound": "Target parent office no longer exists.",
+        "officeHasDependents": "Cannot disable or delete: this office still has active users, beneficiaries or sub-offices.",
         "notFound": "Office not found.",
         "generic": "An error occurred.",
         "unknown": "Unknown error."
@@ -2748,7 +2749,11 @@
       "stats": {
         "beneficiaries": "Beneficiaries",
         "documents": "Documents",
-        "aiBudget": "AI Budget"
+        "contacts": "Contacts",
+        "users": "Users",
+        "aiBudget": "AI Budget",
+        "viewAll": "View all",
+        "empty": "No related records yet."
       },
       "tree": {
         "searchPlaceholder": "Search offices… (press / to focus)",
@@ -2760,6 +2765,9 @@
         "emptyLink": "Add the first one.",
         "hint": "Drag and drop offices to reorganise the hierarchy.",
         "dropToTopLevel": "Drop here to move to top level",
+        "moveConfirmHeader": "Move office?",
+        "moveConfirm": "\"{name}\" has {beneficiaries, plural, =0 {no beneficiaries} one {# beneficiary} other {# beneficiaries}} and {users, plural, =0 {no active users} one {# active user} other {# active users}}. Move it anyway?",
+        "moveConfirmAccept": "Move",
         "collapse": "Collapse",
         "expand": "Expand",
         "actionsLabel": "Actions",
@@ -2772,7 +2780,19 @@
         "clearSearch": "Clear search",
         "resultCount": "{count} result(s) for \"{query}\"",
         "createSuccess": "\"{name}\" created.",
-        "deleteSuccess": "\"{name}\" moved to trash."
+        "deleteSuccess": "\"{name}\" moved to trash.",
+        "moveSuccess": "\"{name}\" moved.",
+        "moving": "Moving…",
+        "childCount": "{count, plural, one {# sub-office} other {# sub-offices}}",
+        "level": {
+          "label": "Levels",
+          "collapseAll": "Collapse all",
+          "collapseOne": "Collapse one level",
+          "expandOne": "Expand one level",
+          "expandAll": "Expand all",
+          "currentHint": "Current depth",
+          "altClickHint": "Alt-click: whole branch"
+        }
       },
       "preview": {
         "parent": "Parent",
@@ -2820,6 +2840,20 @@
         "restore": "Restore",
         "restoring": "Restoring…",
         "restored": "\"{name}\" restored."
+      },
+      "relations": {
+        "title": "Office relations",
+        "empty": "No related records.",
+        "loadMore": "Load more",
+        "loading": "Loading…",
+        "denied": "You don’t have permission to view these records.",
+        "colName": "Name",
+        "colEmail": "Email",
+        "colRole": "Role",
+        "colOrganization": "Organization",
+        "colCategory": "Category",
+        "colDate": "Date",
+        "colStatus": "Status"
       }
     },
     "reports": {
@@ -5359,15 +5393,26 @@
       "identityGroup": "Identity",
       "locationGroup": "Location",
       "contactGroup": "Contact",
+      "parentNone": "— No parent (top-level)",
+      "parentSearch": "Search offices…",
+      "typeNone": "— Select type",
+      "tabs": {
+        "identity": "Identity",
+        "location": "Location",
+        "contact": "Contact"
+      },
       "fields": {
         "code": "Code",
         "codeHint": "Unique, alphanumeric.",
+        "codePlaceholder": "e.g. HQ-01",
         "name": "Display name",
-        "parentId": "Parent office ID",
+        "namePlaceholder": "e.g. Headquarters",
+        "parentId": "Parent office",
         "parentIdPlaceholder": "Leave blank for a top-level office",
-        "typeId": "Type ID",
+        "typeId": "Type",
         "icon": "Icon",
         "iconPlaceholder": "e.g. 🏢",
+        "iconHint": "Pick an emoji to represent this office.",
         "status": "Status",
         "country": "Country",
         "region": "Region",
@@ -5375,14 +5420,30 @@
         "gps": "GPS coordinates",
         "gpsPlaceholder": "lat,lng",
         "address": "Address",
+        "addressPlaceholder": "Street, number, city, country",
+        "addressStreet": "Street",
+        "addressPostalCode": "Postal code",
+        "addressCity": "City",
+        "addressCountry": "Country",
         "phone": "Phone",
+        "phonePlaceholder": "e.g. +1 555 0100",
         "hours": "Hours",
         "hoursPlaceholder": "Mon-Fri 9-18",
-        "notes": "Notes"
+        "notes": "Notes",
+        "notesPlaceholder": "Internal notes about this office"
       },
       "status": {
         "active": "Active",
         "inactive": "Inactive"
+      },
+      "ai": {
+        "fillGps": "Fill GPS",
+        "loading": "Locating…",
+        "standardize": "Standardize",
+        "standardizing": "Standardizing…",
+        "standardizeHint": "Use AI to split the address into structured fields.",
+        "aiBadge": "AI",
+        "structuredAddress": "Structured address"
       },
       "actions": {
         "create": "Create office",
@@ -5390,14 +5451,33 @@
         "save": "Save changes",
         "saving": "Saving..."
       },
+      "toasts": {
+        "created": "Office created.",
+        "saved": "Changes saved.",
+        "gpsFilled": "GPS coordinates filled.",
+        "gpsMissing": "Add an address, city or country first.",
+        "aiError": "The AI request failed. Try again.",
+        "addressStandardized": "Address standardized.",
+        "addressEmpty": "Enter an address first."
+      },
       "errors": {
         "required": "This field is required.",
         "code": "Use letters, numbers, hyphens and underscores only.",
         "codeTaken": "This office code is already in use.",
         "parentNotFound": "Parent office not found. Check the ID and try again.",
+        "cycleDetected": "Cannot set that parent — it would create a loop in the office tree.",
         "forbidden": "You do not have permission to manage offices.",
         "invalid": "Some fields are invalid. Check the form and try again.",
+        "hours": "Each hours row needs a day and valid open/close times (HH:MM).",
+        "officeHasDependents": "Cannot disable: this office still has active users, beneficiaries or sub-offices. Reassign or disable those first.",
         "generic": "Something went wrong. Try again."
+      },
+      "disableBlocked": {
+        "title": "Cannot disable office. It has:",
+        "users": "{count, plural, one {# active user} other {# active users}}",
+        "beneficiaries": "{count, plural, one {# beneficiary} other {# beneficiaries}}",
+        "children": "{count, plural, one {# active sub-office} other {# active sub-offices}}",
+        "hint": "Reassign or disable these first."
       }
     }
   },
