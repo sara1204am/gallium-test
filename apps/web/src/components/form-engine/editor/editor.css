@@ -2509,3 +2509,9 @@
 .fe-ed-exprbuilder-test.bad {
   color: var(--fe-bad);
 }
+
+/* Bulk multi-select on the field list (R11). */
+.fe-ed-bulkbar { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; margin-bottom: 0.5rem; border: 1px solid var(--surface-border, #e5e7eb); border-radius: 6px; background: var(--surface-50, #f9fafb); }
+.fe-ed-bulkbar-count { font-weight: 600; margin-inline-end: auto; }
+.fe-ed-row-check { margin-inline-end: 0.4rem; }
+.is-bulk-selected { outline: 2px solid var(--ga10-form-accent, var(--primary-color, #6366f1)); outline-offset: -2px; border-radius: 6px; }

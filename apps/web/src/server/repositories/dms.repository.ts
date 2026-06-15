@@ -4,7 +4,13 @@
 // in the UI until the client confirms. Office-scope filtering lives in the
 // service layer (it needs the request user's officeIds claim, not raw DB
 // columns).
+//
+// Pagination + advanced filtering go through the shared Entity List Toolkit
+// (`listKeyset` + `translateFilterGroups`), mirroring `beneficiary.repository`.
 import type { Prisma, PrismaClient } from '@prisma/client';
+import { combineWhere, listKeyset } from './_list/keyset';
+import { translateFilterGroups } from './_list/filter-groups';
+import type { FilterFieldConfig, FilterGroupDto, ListResult, SortFieldConfig } from './_list/types';
 
 const SELECT_LIST = {
   id: true,
@@ -26,114 +32,106 @@ const SELECT_LIST = {
 } as const;
 
 export interface ListOpts {
-  categoryCt?: string;
-  model?: string;
-  modelId?: string;
-  /** Office-scope allowlist injected by the service layer (multitenancy). */
-  officeIds?: string[];
-  /** Case-insensitive substring match against `name`. */
-  search?: string;
-  /** Cursor-based pagination (preferred). Mutually exclusive with offset. */
   cursor?: string;
-  /** Field/dir to sort by. Defaults to createdAt desc. */
-  sort?: { field: 'name' | 'categoryCt' | 'fileSize' | 'scanStatus' | 'createdAt'; dir: 'asc' | 'desc' };
-  limit: number;
-  /** Legacy offset pagination (only honored when no cursor is provided). */
-  offset?: number;
+  limit?: number;
+  sort?: { field: string; dir: 'asc' | 'desc' };
+  filters?: {
+    categoryCt?: string;
+    model?: string;
+    modelId?: string;
+    /** Office-scope allowlist injected by the service layer (multitenancy). */
+    officeIds?: string[];
+    /** Case-insensitive substring match against `name`. */
+    search?: string;
+  };
+  /** Advanced FilterBuilder groups, translated server-side (toolkit). */
+  filterGroups?: FilterGroupDto[];
 }
 
-const DATE_SORT_FIELDS = new Set<string>(['createdAt']);
+/** Shape of a listed `dms` row (the `SELECT_LIST` projection). */
+export type DmsListRow = {
+  id: string;
+  name: string;
+  description: string | null;
+  categoryCt: string | null;
+  fileName: string;
+  fileMime: string | null;
+  fileSize: bigint | number | null;
+  scanStatus: string | null;
+  createdAt: Date | null;
+  updatedAt: number | null;
+  model: string;
+  modelId: string;
+  userId: string;
+  officeId: string | null;
+  tags: string[];
+  version: number | null;
+};
 
-type CursorPayload = { sortValue: string; id: string };
+// Sortable columns (scalars only — `dms` has no one-hop relation we sort by).
+// `createdAt` is a real timestamp so the keyset cursor decodes it back to a Date.
+const DMS_SORT_FIELDS: SortFieldConfig = {
+  name: {},
+  categoryCt: {},
+  fileSize: {},
+  scanStatus: {},
+  createdAt: { isDate: true },
+};
 
-function encodeCursor(row: { id: string } & Record<string, unknown>, sortField: string): string {
-  const raw = row[sortField];
-  const sortValue = raw instanceof Date ? raw.toISOString() : String(raw ?? '');
-  return Buffer.from(JSON.stringify({ sortValue, id: row.id })).toString('base64');
-}
+// Filterable columns with their logical types (drives FilterBuilder + translation).
+const DMS_FILTER_FIELDS: FilterFieldConfig = {
+  name: { type: 'text' },
+  description: { type: 'text' },
+  categoryCt: { type: 'text' },
+  fileMime: { type: 'text' },
+  fileSize: { type: 'number' },
+  // Fixed scan-result enum (CLEAN / INFECTED / PENDING).
+  scanStatus: { type: 'select' },
+  model: { type: 'text' },
+  modelId: { type: 'text' },
+  tags: { type: 'array' },
+  createdAt: { type: 'date' },
+};
 
-function decodeCursor(cursor: string): CursorPayload | null {
-  try {
-    return JSON.parse(Buffer.from(cursor, 'base64').toString('utf-8')) as CursorPayload;
-  } catch {
-    return null;
-  }
-}
-
-export async function listAll(prisma: PrismaClient, opts: ListOpts) {
-  const baseWhere: Prisma.dmsWhereInput = {
+/** Base `where`: soft-delete + pending-upload + simple/scope filters. */
+function buildWhere(filters: NonNullable<ListOpts['filters']> = {}): Prisma.dmsWhereInput {
+  return {
     softDelete: false,
     scanStatus: { not: 'PENDING' },
-    ...(opts.categoryCt ? { categoryCt: opts.categoryCt } : {}),
-    ...(opts.model ? { model: opts.model } : {}),
-    ...(opts.modelId ? { modelId: opts.modelId } : {}),
-    ...(opts.officeIds ? { officeId: { in: opts.officeIds } } : {}),
-    ...(opts.search ? { name: { contains: opts.search, mode: 'insensitive' } } : {}),
+    ...(filters.categoryCt ? { categoryCt: filters.categoryCt } : {}),
+    ...(filters.model ? { model: filters.model } : {}),
+    ...(filters.modelId ? { modelId: filters.modelId } : {}),
+    ...(filters.officeIds ? { officeId: { in: filters.officeIds } } : {}),
+    ...(filters.search ? { name: { contains: filters.search, mode: 'insensitive' } } : {}),
   };
+}
 
-  const sortField = opts.sort?.field ?? 'createdAt';
-  const sortDir = opts.sort?.dir ?? 'desc';
-  const orderBy: Prisma.dmsOrderByWithRelationInput[] = [
-    { [sortField]: sortDir } as Prisma.dmsOrderByWithRelationInput,
-    { id: 'asc' },
-  ];
+export async function listAll(
+  prisma: PrismaClient,
+  opts: ListOpts = {},
+): Promise<ListResult<DmsListRow>> {
+  // Base where = simple/scope filters AND any translated advanced filter groups.
+  const baseWhere = combineWhere(
+    buildWhere(opts.filters) as Record<string, unknown>,
+    translateFilterGroups(opts.filterGroups, DMS_FILTER_FIELDS),
+  );
 
-  // Cursor pagination — preferred path. Stable across pages because the
-  // orderBy tail is `id asc`, giving a deterministic tiebreaker.
-  if (opts.cursor || !opts.offset) {
-    let where: Prisma.dmsWhereInput = baseWhere;
-    if (opts.cursor) {
-      const decoded = decodeCursor(opts.cursor);
-      if (decoded) {
-        const cursorSortVal: unknown = DATE_SORT_FIELDS.has(sortField)
-          ? new Date(decoded.sortValue)
-          : decoded.sortValue;
-        const ltgt = sortDir === 'desc' ? 'lt' : 'gt';
-        where = {
-          AND: [
-            baseWhere,
-            {
-              OR: [
-                { [sortField]: { [ltgt]: cursorSortVal } } as Prisma.dmsWhereInput,
-                { [sortField]: cursorSortVal as never, id: { gt: decoded.id } } as Prisma.dmsWhereInput,
-              ],
-            },
-          ],
-        };
-      }
-    }
-
-    const [rows, total] = await Promise.all([
+  return listKeyset<DmsListRow>({
+    findMany: (args) =>
       prisma.dms.findMany({
-        where,
+        where: args.where,
         select: SELECT_LIST,
-        orderBy,
-        take: opts.limit + 1,
-      }),
-      prisma.dms.count({ where: baseWhere }),
-    ]);
-
-    const hasMore = rows.length > opts.limit;
-    if (hasMore) rows.pop();
-    const lastRow = rows[rows.length - 1];
-    const nextCursor = hasMore && lastRow ? encodeCursor(lastRow as { id: string } & Record<string, unknown>, sortField) : undefined;
-
-    return { items: rows, total, nextCursor };
-  }
-
-  // Legacy offset path — kept for any out-of-tree callers still passing
-  // `offset` directly. Cursor mode is the path the DataBrowser UI uses.
-  const [items, total] = await prisma.$transaction([
-    prisma.dms.findMany({
-      where: baseWhere,
-      select: SELECT_LIST,
-      orderBy,
-      take: opts.limit,
-      skip: opts.offset,
-    }),
-    prisma.dms.count({ where: baseWhere }),
-  ]);
-  return { items, total, nextCursor: undefined as string | undefined };
+        orderBy: args.orderBy,
+        take: args.take,
+      }) as Promise<DmsListRow[]>,
+    count: (where) => prisma.dms.count({ where }),
+    baseWhere,
+    sort: opts.sort,
+    sortConfig: DMS_SORT_FIELDS,
+    defaultSortField: 'createdAt',
+    cursor: opts.cursor,
+    limit: opts.limit ?? 25,
+  });
 }
 
 // ─── Dashboard widget-data helper ─────────────────────────────────────────────

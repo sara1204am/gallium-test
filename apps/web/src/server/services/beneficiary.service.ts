@@ -4,7 +4,12 @@ import { QC_TTL } from '../query-cache';
 import { ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
 import { enforce } from '../auth/acl';
 import { resolveOfficeScope, narrowOfficeScope } from '../auth/office-scope';
-import type { BulkBeneficiaryInput } from '../http/schemas/beneficiary';
+import { createListService } from './_list/create-list-service';
+import { collectAllRows, pickExportColumns, type ExportColumn } from './_list/list-export';
+import { getHiddenColumnsForRole, pickEffectiveRole } from './browser-column-permissions';
+import { parseSort, decodeFilterParam } from '../http/schemas/list-query';
+import { findCatalogByCode, findItemsByCatalog } from '../repositories/catalog.repository';
+import type { BulkBeneficiaryInput, BeneficiaryListQuery, BeneficiaryExportQuery } from '../http/schemas/beneficiary';
 import { embedBeneficiaryQueue } from '../queues/embed-beneficiary.queue';
 import { env } from '../env';
 import {
@@ -78,38 +83,119 @@ function normalizeTags(tags?: string[]): string[] | undefined {
   return out;
 }
 
-export async function listBeneficiariesService(
+/**
+ * List beneficiaries. Built from the shared list-service factory: ACL enforce →
+ * office-scope resolution → cache → repository. Multitenancy: a client-supplied
+ * `officeId` is honoured only when inside the caller's scope (never widens access).
+ * Column ACL stripping (E1) is layered in the factory by `columnModule`.
+ */
+export const listBeneficiariesService = createListService<BeneficiaryListQuery, BeneficiaryRow, BeneficiaryListParams>({
+  resource: 'beneficiary:*',
+  cacheEntity: 'beneficiary',
+  ttl: QC_TTL.beneficiary,
+  columnModule: 'beneficiaries',
+  buildParams: ({ query, scope, sort, filterGroups }) => ({
+    cursor: query.cursor,
+    limit: query.limit,
+    sort,
+    filterGroups,
+    filters: {
+      search: query.search,
+      status: query.status,
+      genderCt: query.genderCt,
+      officeId: undefined,
+      officeIds: narrowOfficeScope(scope, query.officeId),
+    },
+  }),
+  repoList: listBeneficiaries,
+});
+
+/** Build a `code → localized label` map for a catalog (server-side resolution). */
+async function catalogLabelMap(
   ctx: RequestContext,
-  params: BeneficiaryListParams,
-) {
+  code: string,
+  locale: string,
+): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  const catalog = await findCatalogByCode(ctx.prisma, code);
+  if (!catalog) return map;
+  const items = await findItemsByCatalog(ctx.prisma, catalog.id);
+  for (const it of items) {
+    map.set(it.code, it.labelTranslations?.[locale] ?? it.label ?? it.code);
+  }
+  return map;
+}
+
+export interface BeneficiaryExportResult {
+  columns: ExportColumn<BeneficiaryRow>[];
+  rows: BeneficiaryRow[];
+  capped: boolean;
+}
+
+/**
+ * Export the FULL beneficiary dataset (every page, capped) honoring sort,
+ * search, simple filters, advanced filter groups, office scope, and column ACL.
+ * Catalog fields are resolved to localized labels server-side. The route
+ * serializes the returned columns/rows to CSV/XLSX.
+ */
+export async function exportBeneficiariesService(
+  ctx: RequestContext,
+  query: BeneficiaryExportQuery,
+): Promise<BeneficiaryExportResult> {
   if (!(await enforce(ctx.user?.roles ?? [], 'beneficiary:*', 'read'))) {
     throw new ForbiddenError('beneficiary_read_denied');
   }
-  // Multitenancy: scope the listing to the caller's offices. A client-supplied
-  // `officeId` is honoured only when it falls inside that scope — it is never
-  // trusted to widen access, and the previous `officeIds[0]` fallback (which
-  // ignored every office past the first) is replaced by the full set.
   const scope = await resolveOfficeScope(ctx, 'beneficiary:*');
-  const officeIds = narrowOfficeScope(scope, params.filters?.officeId);
-  params = {
-    ...params,
-    filters: { ...params.filters, officeId: undefined, officeIds },
-  };
-  const cacheKey = ctx.qc.key('beneficiary', params);
-  // TODO(FN6): apply stripHiddenColumns once role is available here.
-  // The role IS available (ctx.user?.roles: string[] — pick highest-privilege),
-  // so enforcement would wrap the result below:
-  //   const visible = getVisibleColumnsForRole('beneficiaries', role);
-  //   return { ...page, rows: stripHiddenColumns(page.rows, visible) };
-  // BLOCKED: COLUMN_VISIBILITY.beneficiaries.allColumns in
-  // browser-column-permissions.ts uses DataBrowser column ids
-  // (name/caseId/category/household/phone/...), NOT the Prisma DTO field names
-  // these rows actually carry (firstName/lastName/username/genderCt/.../id).
-  // Whitelisting a BeneficiaryRow by those visibleKeys would strip id + every
-  // non-coinciding field (only status/office survive), breaking the list rather
-  // than just hiding email/phone. Wire this only after the helper config (or a
-  // key-space map DTO→columnId) is aligned to the DTO field names.
-  return ctx.qc.wrap(cacheKey, QC_TTL.beneficiary, () => listBeneficiaries(ctx.prisma, params));
+  const officeIds = narrowOfficeScope(scope, query.officeId);
+  const sort = parseSort(query.sort);
+  const filterGroups = decodeFilterParam(query.filter);
+  const locale = query.locale ?? 'en';
+
+  const [genderMap, gradeMap] = await Promise.all([
+    catalogLabelMap(ctx, 'GENDER', locale),
+    catalogLabelMap(ctx, 'GRADE_LEVEL', locale),
+  ]);
+
+  const toDate = (v: Date | string | null): string =>
+    v ? new Date(v).toISOString().slice(0, 10) : '';
+
+  const allColumns: ExportColumn<BeneficiaryRow>[] = [
+    { key: 'firstName', header: 'Name', value: (r) => [r.firstName, r.lastName].filter(Boolean).join(' ') },
+    { key: 'email', header: 'Email', value: (r) => r.email ?? '' },
+    { key: 'username', header: 'Username', value: (r) => r.username ?? '' },
+    { key: 'status', header: 'Status', value: (r) => (r.status === 'active' ? 'Active' : 'Inactive') },
+    { key: 'genderCt', header: 'Gender', value: (r) => genderMap.get(r.genderCt ?? '') ?? r.genderCt ?? '' },
+    { key: 'gradeLevel', header: 'Grade', value: (r) => gradeMap.get(r.gradeLevel ?? '') ?? r.gradeLevel ?? '' },
+    { key: 'birthDate', header: 'Birth date', value: (r) => toDate(r.birthDate) },
+    { key: 'office', header: 'Office', value: (r) => r.office?.name ?? '' },
+    { key: 'tags', header: 'Tags', value: (r) => r.tags.join(', ') },
+    { key: 'createdAt', header: 'Created', value: (r) => toDate(r.createdAt) },
+  ];
+
+  // Column ACL: drop PII columns the caller's role may not see.
+  const hidden = new Set(getHiddenColumnsForRole('beneficiaries', pickEffectiveRole(ctx.user?.roles)));
+  const aclColumns = allColumns.filter((c) => !hidden.has(c.key));
+  const requested = query.columns ? query.columns.split(',').map((s) => s.trim()).filter(Boolean) : undefined;
+  const columns = pickExportColumns(aclColumns, requested);
+
+  const { rows, capped } = await collectAllRows<BeneficiaryRow>(async (cursor) => {
+    const page = await listBeneficiaries(ctx.prisma, {
+      cursor,
+      limit: 500,
+      sort,
+      filterGroups,
+      filters: {
+        search: query.search,
+        status: query.status,
+        genderCt: query.genderCt,
+        officeId: undefined,
+        officeIds,
+      },
+    });
+    return { rows: page.rows, nextCursor: page.nextCursor };
+  });
+
+  return { columns, rows, capped };
 }
 
 export async function getBeneficiaryService(

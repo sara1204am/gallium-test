@@ -19,10 +19,18 @@ describe('generateFormUid', () => {
     expect(/^[0-9a-f]{8}$/.test(uid)).toBe(true);
   });
 
-  it('produces a valid UID (checksum round-trips)', () => {
+  it('produces a UID that validates (32-bit random hex)', () => {
     for (let i = 0; i < 20; i++) {
       expect(validateFormUid(generateFormUid())).toBe(true);
     }
+  });
+
+  it('uses the full 32-bit space (8th nibble is not a derived checksum)', () => {
+    // With a checksum the last nibble is determined by the first 7; without it
+    // all 16 last-nibble values must appear across enough samples.
+    const lastNibbles = new Set<string>();
+    for (let i = 0; i < 400; i++) lastNibbles.add(generateFormUid()[7]!);
+    expect(lastNibbles.size).toBe(16);
   });
 });
 
@@ -45,12 +53,10 @@ describe('validateFormUid', () => {
     expect(validateFormUid('ABCDEF12')).toBe(false); // must be lowercase
   });
 
-  it('rejects a UID with wrong checksum', () => {
-    const uid = generateFormUid();
-    const flipped = uid.slice(0, 7) + (uid[7] === '0' ? '1' : '0');
-    if (flipped !== uid) {
-      expect(validateFormUid(flipped)).toBe(false);
-    }
+  it('accepts any 8-char lowercase hex (no checksum constraint — greenfield R13)', () => {
+    expect(validateFormUid('00000000')).toBe(true);
+    expect(validateFormUid('deadbeef')).toBe(true);
+    expect(validateFormUid('ffffffff')).toBe(true);
   });
 });
 
@@ -181,5 +187,27 @@ describe('collectUsedUids', () => {
     expect(used.has('listuid1')).toBe(true);
     expect(used.has('catuid1')).toBe(true);
     expect(used.has('catoptuid1')).toBe(true);
+  });
+});
+
+describe('ensureFieldUids — containers (R11)', () => {
+  it('does NOT stamp a uid on the container, but DOES stamp nested leaves', () => {
+    const schema = [
+      { type: 'row', fields: [{ type: 'text', key: 'a' }, { type: 'text', key: 'b' }] },
+    ];
+    ensureFieldUids(schema, new Set());
+    const row = schema[0] as Record<string, unknown>;
+    expect(row.uid).toBeUndefined();                          // container: no uid
+    const fields = row.fields as Array<Record<string, unknown>>;
+    expect(typeof fields[0]!.uid).toBe('string');             // nested leaf: uid stamped
+    expect(typeof fields[1]!.uid).toBe('string');
+  });
+  it('recurses into wizard steps', () => {
+    const schema = [
+      { type: 'wizard', steps: [{ key: 's', label: 'S', fields: [{ type: 'text', key: 'x' }] }] },
+    ];
+    ensureFieldUids(schema, new Set());
+    const step = (schema[0] as { steps: Array<{ fields: Array<Record<string, unknown>> }> }).steps[0]!;
+    expect(typeof step.fields[0]!.uid).toBe('string');
   });
 });

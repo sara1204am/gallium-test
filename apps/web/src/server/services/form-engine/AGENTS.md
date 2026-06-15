@@ -26,11 +26,9 @@ server/services/form-engine/
 ├── draft.service.ts              partial-response autosave (form_response.status=draft).
 ├── analytics.service.ts          per-form aggregates over form_response/field_value.
 ├── templates.service.ts          template library; seeds workbench forms.
-├── scoring.service.ts            response score engine (option scores → total + band).
 ├── expression-eval.ts            XLSForm/XPath constraint/relevant/calculation
 │                                 structural validator (fail-safe; advisory).
 ├── cross-field.ts                cross-field rule evaluator (gte / sum-equals / required-if).
-├── classify-operation.ts        schema-diff classifier (safe / forward-only / unsafe).
 ├── turnstile.ts                  Cloudflare Turnstile verifier for public submits.
 └── ai.service.ts                 SYNCHRONOUS AI surfaces (Phase 8a): generate-schema,
                                   suggest common fields, field conversation (improve),

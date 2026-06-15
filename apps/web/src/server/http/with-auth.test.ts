@@ -106,7 +106,7 @@ vi.mock('@/server/services/beneficiary.service', () => ({
 }));
 
 vi.mock('@/server/services/dms.service', () => ({
-  list: vi.fn().mockResolvedValue({ items: [], total: 0 }),
+  listDmsService: vi.fn().mockResolvedValue({ rows: [], total: 0 }),
   initUpload: vi.fn().mockResolvedValue({ uploadId: 'u1' }),
 }));
 

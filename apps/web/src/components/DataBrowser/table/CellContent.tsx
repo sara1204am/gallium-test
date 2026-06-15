@@ -1,22 +1,24 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { BrowserColumn, Row } from '../types';
 import { cl } from '../styles';
 
 // ─── Cell renderer (handles inline editing) ───────────────────────────────────
+//
+// Editing state is LOCAL to the cell. Earlier this lived in the parent
+// (editingCell/editValue), but PrimeReact memoizes body cells by row data, so a
+// parent state change never re-rendered the cell into its editor. Keeping the
+// editor state here makes editing independent of the table's row memoization and
+// avoids per-keystroke parent re-renders. The cell only calls `onCommitEdit`
+// (with the new value) once, on commit.
 
 export interface CellContentProps<R extends Row> {
   row: R;
   col: BrowserColumn<R>;
   rowId: string;
-  editingCell: { rowId: string; field: string } | null;
-  editValue: string;
-  setEditValue: (v: string) => void;
-  onStartEdit: (rowId: string, field: string, value: unknown) => void;
-  onCommitEdit: (rowId: string, field: string) => Promise<void>;
-  onCancelEdit: () => void;
+  onCommitEdit: (rowId: string, field: string, value: string) => Promise<void> | void;
   hasOnUpdate: boolean;
 }
 
@@ -24,49 +26,49 @@ export function CellContent<R extends Row>({
   row,
   col,
   rowId,
-  editingCell,
-  editValue,
-  setEditValue,
-  onStartEdit,
   onCommitEdit,
-  onCancelEdit,
   hasOnUpdate,
 }: CellContentProps<R>) {
   const tCell = useTranslations('dataBrowser');
-  const isEditing = editingCell?.rowId === rowId && editingCell?.field === col.key;
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
 
   // Guards the redundant blur that fires when the editor unmounts after the
   // user already resolved the edit with Enter (commit) or Escape (cancel).
-  // Without it, Enter would commit twice and Escape would still commit on
-  // unmount. Reset on focus so every fresh edit session starts clean, leaving
-  // blur as the genuine "click-away commits" path.
   const resolvedRef = useRef(false);
 
-  if (isEditing) {
+  const rawValue = row[col.key];
+
+  const startEditing = () => {
+    setDraft(rawValue === null || rawValue === undefined ? '' : String(rawValue));
+    resolvedRef.current = false;
+    setEditing(true);
+  };
+  const commit = () => {
+    resolvedRef.current = true;
+    setEditing(false);
+    void onCommitEdit(rowId, col.key, draft);
+  };
+  const cancel = () => {
+    resolvedRef.current = true;
+    setEditing(false);
+  };
+
+  if (editing) {
     if (col.editType === 'select' && col.editOptions) {
       return (
         <select
-          value={editValue}
-          onChange={(e) => setEditValue(e.target.value)}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
           onFocus={() => { resolvedRef.current = false; }}
-          onBlur={() => {
-            if (resolvedRef.current) return;
-            void onCommitEdit(rowId, col.key);
-          }}
+          onBlur={() => { if (!resolvedRef.current) commit(); }}
           // biome-ignore lint/a11y/noAutofocus: needed for inline editing UX
           autoFocus
           className={cl.editSelect}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.stopPropagation();
-              resolvedRef.current = true;
-              onCancelEdit();
-            } else if (e.key === 'Enter') {
-              e.stopPropagation();
-              resolvedRef.current = true;
-              void onCommitEdit(rowId, col.key);
-            }
+            if (e.key === 'Escape') { e.stopPropagation(); cancel(); }
+            else if (e.key === 'Enter') { e.stopPropagation(); commit(); }
           }}
         >
           {col.editOptions.map((o) => (
@@ -80,21 +82,13 @@ export function CellContent<R extends Row>({
     return (
       <input
         type={col.editType === 'number' ? 'number' : 'text'}
-        value={editValue}
-        onChange={(e) => setEditValue(e.target.value)}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
         onFocus={() => { resolvedRef.current = false; }}
-        onBlur={() => {
-          if (resolvedRef.current) return;
-          void onCommitEdit(rowId, col.key);
-        }}
+        onBlur={() => { if (!resolvedRef.current) commit(); }}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            resolvedRef.current = true;
-            void onCommitEdit(rowId, col.key);
-          } else if (e.key === 'Escape') {
-            resolvedRef.current = true;
-            onCancelEdit();
-          }
+          if (e.key === 'Enter') commit();
+          else if (e.key === 'Escape') cancel();
           e.stopPropagation();
         }}
         // biome-ignore lint/a11y/noAutofocus: needed for inline editing UX
@@ -105,7 +99,6 @@ export function CellContent<R extends Row>({
     );
   }
 
-  const rawValue = row[col.key];
   const content = col.render ? col.render(rawValue, row) : String(rawValue ?? '—');
   // Plain-string cells get a native tooltip so ellipsis-truncated text stays readable.
   const overflowTitle = col.render ? undefined : String(rawValue ?? '');
@@ -119,13 +112,13 @@ export function CellContent<R extends Row>({
         title={tCell('clickToEdit')}
         onClick={(e) => {
           e.stopPropagation();
-          onStartEdit(rowId, col.key, rawValue);
+          startEditing();
         }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === 'F2') {
             e.preventDefault();
             e.stopPropagation();
-            onStartEdit(rowId, col.key, rawValue);
+            startEditing();
           }
         }}
       >

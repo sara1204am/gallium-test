@@ -1,4 +1,5 @@
 import { ApiError, redirectOnUnauthorized } from './client';
+import { createListFetcher } from './create-list-fetcher';
 
 function readCookie(name: string): string | null {
   if (typeof document === 'undefined') return null;
@@ -48,19 +49,25 @@ export type AdminUserRow = {
 
 export type RoleRow = { id: string; name: string };
 
-export async function listAdminUsers(params?: {
+export interface AdminUserListOpts {
   cursor?: string;
   limit?: number;
+  sort?: string;
   search?: string;
   status?: string;
-}): Promise<{ rows: AdminUserRow[]; nextCursor: string | null }> {
-  const q = new URLSearchParams();
-  if (params?.cursor) q.set('cursor', params.cursor);
-  if (params?.limit) q.set('limit', String(params.limit));
-  if (params?.search) q.set('search', params.search);
-  if (params?.status) q.set('status', params.status);
-  return call(`/api/admin/users?${q}`);
+  /** Advanced FilterBuilder groups, base64(JSON) — translated server-side. */
+  filter?: string;
 }
+
+/**
+ * List users via the shared list-fetcher. Sort, search, simple filters, and
+ * advanced filter groups (`filter`) are all resolved by the backend toolkit.
+ * Admin-users is an online-only module (no offline snapshot).
+ */
+export const listAdminUsers = createListFetcher<AdminUserRow, AdminUserListOpts>({
+  endpoint: '/api/admin/users',
+  listKey: 'rows',
+});
 
 export async function getAdminUser(id: string): Promise<AdminUserRow> {
   return call(`/api/admin/users/${id}`);

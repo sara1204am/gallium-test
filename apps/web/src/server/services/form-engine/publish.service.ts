@@ -21,8 +21,15 @@
 //   §6.3  field-key rename migration, incoming-wins collision policy;
 //   §6.4  editable catalogs merge; non-editable overwrite.
 
-import { Prisma, type PrismaClient } from '@prisma/client';
-import type { FormEnginePackage, PackageCatalog, PackageForm, LeafField } from '@ga10/shared';
+import { Prisma } from '@prisma/client';
+import {
+  lowerSchema,
+  type FieldElement,
+  type FormEnginePackage,
+  type PackageCatalog,
+  type PackageForm,
+  type LeafField,
+} from '@ga10/shared';
 import type { RequestContext } from '../../http/context';
 import { buildPackage, slugify } from './package-builder.service';
 import type { ExpressionIssue } from './expression-eval';
@@ -87,8 +94,12 @@ function uidMapFromSchema(fields: unknown): Record<string, string> {
     if (!el || typeof el !== 'object') continue;
     const obj = el as Record<string, unknown>;
     if (obj.type === 'title') continue;
-    if (typeof obj.uid === 'string' && typeof obj.key === 'string') {
-      map[obj.uid] = obj.key;
+    // Authoring shape keys the name as `key`; the lowered runtime shape keys it
+    // as `name`. Read either so the rename-diff works against stored (lowered)
+    // fields as well as the incoming authoring schema.
+    const fieldKey = (obj.key ?? obj.name) as unknown;
+    if (typeof obj.uid === 'string' && typeof fieldKey === 'string') {
+      map[obj.uid] = fieldKey;
     }
   }
   return map;
@@ -160,10 +171,13 @@ async function applyForm(
     select: { id: true, fields: true, version: true },
   });
 
-  // The runtime `fields` payload IS the package form's `schema[]`. Each leaf
-  // carries both `uid` (stable) and `key` (current) — so the schema doubles
-  // as the `fieldUidMap` snapshot for the next publish's rename diff.
-  const fieldsJson = form.schema as unknown as Prisma.InputJsonValue;
+  // CONVERGENCE (REQUIREMENTS R1/R4): lower the authoring `schema[]` to the
+  // runtime `FormField[]` with the SAME shared `lowerSchema` the editor preview
+  // uses, then store THAT. The resolver validates this exact shape. `uid` is
+  // carried through, so the lowered fields still double as the `fieldUidMap`
+  // snapshot for the next publish's rename diff.
+  const loweredFields = lowerSchema(form.schema as FieldElement[]);
+  const fieldsJson = loweredFields as unknown as Prisma.InputJsonValue;
 
   if (!existing) {
     // First publish of this form — no instance data, so no rename migration.
@@ -212,6 +226,27 @@ async function applyForm(
       );
       renames.push({ formUid: slug, fieldUid, oldKey, newKey, rowsMigrated });
     }
+  }
+
+  // IDEMPOTENT PUBLISH (REQUIREMENTS R14): only bump the version + write a new
+  // snapshot when the lowered field content ACTUALLY changed. Re-publishing
+  // identical content is a no-op for versioning — this stops unbounded
+  // `form_definition_version` growth. `lowerSchema` is deterministic, so a stable
+  // JSON compare is a sufficient content hash. (Renames imply a content change,
+  // so they always fall through to the bump path below.)
+  const contentChanged =
+    JSON.stringify(existing.fields ?? null) !== JSON.stringify(loweredFields);
+  if (!contentChanged && renames.length === 0) {
+    // Touch only consumer-agnostic metadata; keep version + skip the snapshot.
+    await tx.form_definition.update({
+      where: { id: existing.id },
+      data: {
+        name: form.name || form.formId || slug,
+        status: 'active',
+        updatedAt: nowEpoch(),
+      },
+    });
+    return { renames, formDefId: existing.id };
   }
 
   // §6.2 idempotent update — only package-owned columns; `createdAt`,
@@ -283,6 +318,33 @@ async function migrateInstanceRename(
          AND values ? ${newKey}
     `,
   );
+
+  // (c) REQUIREMENTS R13: keep the denormalized `form_field_value` GIN index
+  // consistent with the renamed key. `form_field_value.form_id` references
+  // `form_definition.id` (= formDefinitionId). Mirror the incoming-wins policy:
+  // delete stale oldKey rows for responses that already carry newKey, then
+  // rename the remaining oldKey rows. Parameterized — never string-concat.
+  await tx.$executeRaw(
+    Prisma.sql`
+      DELETE FROM form_field_value
+       WHERE form_id = ${formDefinitionId}
+         AND field_key = ${oldKey}
+         AND EXISTS (
+           SELECT 1 FROM form_field_value f2
+            WHERE f2.response_id = form_field_value.response_id
+              AND f2.field_key = ${newKey}
+         )
+    `,
+  );
+  await tx.$executeRaw(
+    Prisma.sql`
+      UPDATE form_field_value
+         SET field_key = ${newKey}
+       WHERE form_id = ${formDefinitionId}
+         AND field_key = ${oldKey}
+    `,
+  );
+
   return moved;
 }
 

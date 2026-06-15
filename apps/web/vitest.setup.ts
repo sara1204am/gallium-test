@@ -1,3 +1,8 @@
+// Provide an in-memory IndexedDB so Dexie-backed code (form autosave / preview
+// draft store) works under jsdom — without this the PreviewDrawer tests throw
+// `DatabaseClosedError: IndexedDB API missing`. Harmless in the node env.
+import 'fake-indexeddb/auto';
+
 // Test env. Loaded before any source module so `src/server/env.ts` can parse.
 // No real network/DB connections are made in unit tests; URLs are placeholders.
 // Bracket-notation assignment sidesteps the readonly NODE_ENV in modern @types/node.

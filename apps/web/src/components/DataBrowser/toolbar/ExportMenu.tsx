@@ -24,6 +24,8 @@ interface ExportMenuProps<R extends Row> {
   open: boolean;
   setOpen: (updater: (v: boolean) => boolean) => void;
   closeOthers: () => void;
+  /** Full-dataset server export URL builder (undefined → option hidden). */
+  serverExportUrl?: (format: 'csv' | 'xlsx') => string | null;
   onCopyTsv: () => void;
 }
 
@@ -36,10 +38,23 @@ export function ExportMenu<R extends Row>({
   open,
   setOpen,
   closeOthers,
+  serverExportUrl,
   onCopyTsv,
 }: ExportMenuProps<R>) {
   const t = useTranslations('dataBrowser');
   const [pending, setPending] = useState<{ fmt: Fmt; scope: Scope; count: number } | null>(null);
+
+  function downloadServer(format: 'csv' | 'xlsx') {
+    const url = serverExportUrl?.(format);
+    if (!url) return;
+    const a = document.createElement('a');
+    a.href = url;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setOpen(() => false);
+  }
 
   const hasSelection = selectedRows.length > 0;
   const formats: { fmt: Fmt; icon: string; enabled: boolean }[] = [
@@ -65,7 +80,7 @@ export function ExportMenu<R extends Row>({
     runExport(fmt, rows);
   }
 
-  const scopeRow = (scope: Scope, count: number, enabled: boolean) =>
+  const scopeRow = (scope: Scope, enabled: boolean) =>
     formats
       .filter((f) => f.enabled)
       .map((f) => (
@@ -105,11 +120,25 @@ export function ExportMenu<R extends Row>({
           <div style={{ position: 'fixed', inset: 0, zIndex: 198 }} onClick={() => setOpen(() => false)} />
           <div className="g-menu" style={{ right: 0, zIndex: 199, minWidth: 240 }} role="menu">
             <div className="g-menu-label">{t('export.scopeVisible', { count: displayedRows.length })}</div>
-            {scopeRow('visible', displayedRows.length, true)}
+            {scopeRow('visible', true)}
             <div className="g-menu-sep" />
             <div className="g-menu-label">{t('export.scopeSelected', { count: selectedRows.length })}</div>
-            {scopeRow('selected', selectedRows.length, hasSelection)}
+            {scopeRow('selected', hasSelection)}
             <div className="g-menu-sep" />
+            {serverExportUrl && (
+              <>
+                <div className="g-menu-label">{t('export.scopeAll')}</div>
+                <button type="button" role="menuitem" onClick={() => downloadServer('csv')} className="g-menu-item">
+                  <span className="pi pi-file g-menu-ico" style={{ color: 'var(--g-primary)' }} aria-hidden="true" />
+                  <span className="grow">{t('export.csvLabel')}</span>
+                </button>
+                <button type="button" role="menuitem" onClick={() => downloadServer('xlsx')} className="g-menu-item">
+                  <span className="pi pi-file-excel g-menu-ico" style={{ color: 'var(--g-primary)' }} aria-hidden="true" />
+                  <span className="grow">{t('export.xlsxLabel')}</span>
+                </button>
+                <div className="g-menu-sep" />
+              </>
+            )}
             <button type="button" role="menuitem" onClick={onCopyTsv} className="g-menu-item">
               <span className="pi pi-copy g-menu-ico" style={{ fontSize: 12 }} aria-hidden="true" />
               <span className="grow">{t('copyTsv')}</span>

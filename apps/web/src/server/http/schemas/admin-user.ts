@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { passwordSchema } from '@ga10/shared';
+import { createListQuerySchema } from './list-query';
 
 // ── Feature 1: direct user creation ──────────────────────────────────────────
 // Admin creates a user in one step (no invite email). Password set at creation;
@@ -33,12 +34,12 @@ export const userPermissionsUpdateSchema = z
   .strict();
 export type UserPermissionsUpdateInput = z.infer<typeof userPermissionsUpdateSchema>;
 
-export const userListQuerySchema = z.object({
-  cursor: z.string().optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
-  search: z.string().max(200).optional(),
-  status: z.enum(['active', 'inactive']).optional(),
+export const userListQuerySchema = createListQuerySchema({
+  filters: {
+    status: z.enum(['active', 'inactive']).optional(),
+  },
 });
+export type UserListQuery = z.infer<typeof userListQuerySchema>;
 
 export const userUpdateSchema = z
   .object({

@@ -20,8 +20,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   isLeafField,
+  type AuthoringContainer,
   type ColumnDef,
   type FieldElement,
+  type FormElement,
   type FormEngineFieldType,
   type LeafField,
 } from '@ga10/shared';
@@ -36,8 +38,11 @@ import {
   toEditorElements,
   toSchema,
   uniqueCopyKey,
+  unwrapContainer as unwrapContainerHelper,
+  wrapInContainer as wrapInContainerHelper,
   type EditorElement,
 } from './field-element';
+import { renameKeyInElements } from './rename-refs';
 /** Toolbar save-state machine. */
 export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 
@@ -70,6 +75,10 @@ export interface UseFormSchemaResult {
   removeElement: (cid: string) => void;
   moveElement: (cid: string, direction: -1 | 1) => void;
   reorder: (fromCid: string, toCid: string) => void;
+  /** Wrap the selected top-level rows into a layout container (R11). */
+  wrapSelection: (cids: ReadonlySet<string>, type: AuthoringContainer['type']) => void;
+  /** Flatten a container (by cid) back to top-level rows. */
+  unwrapSelection: (cid: string) => void;
 
   // Column mutations ────────────────────────────────────────────────────────────
   addColumn: (name: string, type: ColumnDef['type']) => void;
@@ -97,7 +106,7 @@ export function useFormSchema(
 
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Snapshot of the latest working state so a debounced flush sends fresh data.
-  const pendingRef = useRef<{ schema: FieldElement[]; columns: ColumnDef[] } | null>(
+  const pendingRef = useRef<{ schema: FormElement[]; columns: ColumnDef[] } | null>(
     null,
   );
 
@@ -218,7 +227,40 @@ export function useFormSchema(
   const updateElement = useCallback(
     (cid: string, next: FieldElement) => {
       if (readOnly) return;
-      commit(elements.map((e) => (e.cid === cid ? { ...e, element: next } : e)));
+
+      // Reference-aware key rename: if a leaf's `key` changed, rewrite every
+      // `{old}` token in the OTHER elements' constraint/relevant/calculation so
+      // expressions keep referencing this field — all in one atomic update.
+      const prev = elements.find((e) => e.cid === cid)?.element;
+      const oldKey =
+        prev && isLeafField(prev) && isLeafField(next) ? prev.key : null;
+      const newKey = oldKey != null && isLeafField(next) ? next.key : null;
+
+      // First swap in the edited element, then rewrite refs across the schema.
+      const swapped = elements.map((e) =>
+        e.cid === cid ? { ...e, element: next } : e,
+      );
+
+      if (oldKey != null && newKey != null && oldKey !== newKey) {
+        const schema = swapped.map((e) => e.element);
+        const { elements: rewritten, refsRewritten } = renameKeyInElements(
+          schema,
+          oldKey,
+          newKey,
+        );
+        if (refsRewritten > 0) {
+          commit(
+            swapped.map((e, i) => {
+              const nextElement = rewritten[i];
+              if (nextElement == null || nextElement === e.element) return e;
+              return { ...e, element: nextElement };
+            }),
+          );
+          return;
+        }
+      }
+
+      commit(swapped);
     },
     [commit, elements, readOnly],
   );
@@ -286,6 +328,25 @@ export function useFormSchema(
     [commit, elements, readOnly],
   );
 
+  // ── Container nesting (R11) ──────────────────────────────────────────────────
+  // Wrap the selected top-level rows into a layout container; unwrap flattens one
+  // container back to top level. Containers are opaque units in the flat list.
+  const wrapSelection = useCallback(
+    (cids: ReadonlySet<string>, type: AuthoringContainer['type']): void => {
+      if (readOnly || cids.size === 0) return;
+      commit(wrapInContainerHelper(elements, cids, type));
+    },
+    [commit, elements, readOnly],
+  );
+
+  const unwrapSelection = useCallback(
+    (cid: string): void => {
+      if (readOnly) return;
+      commit(unwrapContainerHelper(elements, cid));
+    },
+    [commit, elements, readOnly],
+  );
+
   // ── Column mutations ──────────────────────────────────────────────────────────
   const addColumn = useCallback(
     (name: string, type: ColumnDef['type']) => {
@@ -348,6 +409,8 @@ export function useFormSchema(
       removeElement,
       moveElement,
       reorder,
+      wrapSelection,
+      unwrapSelection,
       addColumn,
       updateColumn,
       removeColumn,
@@ -368,6 +431,8 @@ export function useFormSchema(
       removeElement,
       moveElement,
       reorder,
+      wrapSelection,
+      unwrapSelection,
       addColumn,
       updateColumn,
       removeColumn,

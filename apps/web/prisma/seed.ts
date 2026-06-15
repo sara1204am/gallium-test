@@ -82,6 +82,10 @@ const CASBIN_POLICIES: Array<[string, string, string]> = [
   ['role:admin', 'admin:*', 'write'],
   ['role:admin', 'form:*', 'read'],
   ['role:admin', 'form:*', 'update'],
+  // Staff form submission: submit.service enforces `form:<slug>` / `write`.
+  // Without this grant NO staff role could POST /api/form-engine/submit (every
+  // submit 403'd), mirroring the read/update grants above.
+  ['role:admin', 'form:*', 'write'],
   // Form Engine authoring (SD-1: split read / author / publish).
   // superadmin is covered by the wildcard above.
   ['role:admin', 'form-engine', 'read'],
@@ -974,167 +978,165 @@ type SeedSampleForm = {
   schema: SeedSchemaElement[];
 };
 
-const ARIZONA_BARBER_SCHEMA: SeedSchemaElement[] = [
-  { type: 'title', text: 'Section I — Applicant Information', style: 'section' },
-  {
-    type: 'text',
-    key: 'applicant_name',
-    label: "Applicant's name",
-    validators: { required: true },
-    default: '',
-  },
-  { type: 'datetime', key: 'application_date', label: 'Date', validators: { required: true }, showTime: false },
-  {
-    type: 'radio',
-    key: 'application_type',
-    label: 'Type of application',
-    validators: { required: true },
-    // feUid for the APPLICATION_TYPES catalog — the editor binds by uid, not SQL code.
-    catalogCode: 'e4f50617',
-  },
-  { type: 'text', key: 'license_type', label: 'Type of license', validators: { required: true } },
-  { type: 'text', key: 'license_number', label: 'License #' },
-  { type: 'title', text: 'Section II — Citizenship or Nationality', style: 'section' },
-  {
-    type: 'message',
-    key: 'citizenship_notice',
-    label: 'Read carefully before answering',
-    text: 'Under Arizona law, only US citizens, nationals, or qualified aliens may be issued a license.',
-    severity: 'info',
-  },
-  {
-    type: 'radio',
-    key: 'is_us_citizen',
-    label: 'Are you a US citizen or national?',
-    validators: { required: true },
-    // feUid for the YES_NO catalog.
-    catalogCode: 'a1b2c3d0',
-  },
-  { type: 'title', text: 'Section III — Documentation', style: 'section' },
-  {
-    type: 'select',
-    key: 'document_type',
-    label: 'Documentation type',
-    validators: { required: true },
-    // feUid for the ID_DOCUMENTS catalog.
-    catalogCode: '2c4e6a80',
-  },
-  { type: 'title', text: 'Section IV — Proof of legal presence', style: 'section' },
-  {
-    type: 'radio',
-    key: 'received_work_auth',
-    label: 'Have you been issued a work authorization?',
-    validators: { required: true },
-    // feUid for the YES_NO catalog.
-    catalogCode: 'a1b2c3d0',
-  },
-  {
-    type: 'upload',
-    key: 'work_auth_doc',
-    label: 'If yes, attach copy of front and back',
-    validators: { relevant: '${received_work_auth} = "yes"' },
-    formats: ['application/pdf', 'image/*'],
-    maxSize: 8388608,
-  },
-  { type: 'title', text: 'Section V — Declaration', style: 'section' },
-  {
-    type: 'message',
-    key: 'declaration_text',
-    label: 'Declaration under penalty of perjury',
-    text: 'All applicants must declare under penalty of perjury that the information given on this form is true and correct.',
-    severity: 'warn',
-  },
-  { type: 'upload', key: 'signature', label: "Applicant's signature", validators: { required: true } },
-  { type: 'datetime', key: 'today_date', label: "Today's date", validators: { required: true }, showTime: false },
+// ── Form 1 of 4: a comprehensive form exercising EVERY authoring field type
+//    (FormEngineFieldType, incl. the Tier-2 renderers) plus every layout container.
+const ALL_TYPES_SCHEMA: SeedSchemaElement[] = [
+  { type: 'title', text: 'Text inputs', style: 'section' },
+  { type: 'text', key: 'f_text', label: 'Short text' },
+  { type: 'textarea', key: 'f_textarea', label: 'Long text' },
+  { type: 'number', key: 'f_number', label: 'Number' },
+  { type: 'masked-text', key: 'f_masked', label: 'Masked text', settings: { mask: '(999) 999-9999' } },
+  { type: 'datetime', key: 'f_datetime', label: 'Date & time', showTime: true },
+  { type: 'time', key: 'f_time', label: 'Time' },
+
+  { type: 'title', text: 'Choices', style: 'section' },
+  { type: 'select', key: 'f_select', label: 'Dropdown', options: [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }] },
+  { type: 'multiselect', key: 'f_multiselect', label: 'Multi-select', options: [{ value: 'x', label: 'X' }, { value: 'y', label: 'Y' }] },
+  { type: 'radio', key: 'f_radio', label: 'Radio', options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] },
+  { type: 'checkbox', key: 'f_checkbox', label: 'Checkbox' },
+  { type: 'autocomplete', key: 'f_autocomplete', label: 'Autocomplete', options: [{ value: 'red', label: 'Red' }, { value: 'blue', label: 'Blue' }] },
+  { type: 'select-input', key: 'f_select_input', label: 'Cascading select', options: [{ value: 'p', label: 'Parent' }, { value: 'c', label: 'Child' }] },
+  { type: 'slider', key: 'f_slider', label: 'Slider', settings: { min: 0, max: 100, step: 5 } },
+  { type: 'rating', key: 'f_rating', label: 'Rating' },
+
+  { type: 'title', text: 'Media & special', style: 'section' },
+  { type: 'upload', key: 'f_upload', label: 'File upload', formats: ['application/pdf', 'image/*'] },
+  { type: 'multiple-upload', key: 'f_multi_upload', label: 'Multiple files' },
+  { type: 'map', key: 'f_map', label: 'Location (map)', settings: { zoom: 13, geocode: true } },
+  { type: 'editor', key: 'f_editor', label: 'Rich text' },
+  { type: 'message', key: 'f_message', label: 'Note', text: 'This is an informational message block.', severity: 'info' },
+  { type: 'calculate', key: 'f_calc', label: 'Computed (number × 2)', calculation: '{f_number} * 2' },
+  { type: 'hidden', key: 'f_hidden', label: 'Hidden', default: 'kept-in-state' },
+
+  { type: 'title', text: 'Layout containers', style: 'section' },
+  { type: 'row', fields: [
+    { type: 'text', key: 'c_city', label: 'City' },
+    { type: 'text', key: 'c_zip', label: 'ZIP' },
+  ] },
+  { type: 'column', columns: [
+    { fields: [{ type: 'text', key: 'c_col_a', label: 'Col A' }] },
+    { fields: [{ type: 'text', key: 'c_col_b', label: 'Col B' }] },
+  ] },
+  { type: 'accordion', items: [
+    { header: 'More details', fields: [{ type: 'text', key: 'c_nickname', label: 'Nickname' }] },
+  ] },
+  { type: 'tabs', tabs: [
+    { key: 't1', header: 'Tab A', fields: [{ type: 'text', key: 'c_tab_a', label: 'In Tab A' }] },
+    { key: 't2', header: 'Tab B', fields: [{ type: 'number', key: 'c_tab_b', label: 'In Tab B' }] },
+  ] },
+  { type: 'wizard', steps: [
+    { key: 'w1', label: 'Step 1', fields: [{ type: 'text', key: 'c_wf1', label: 'Wizard 1' }] },
+    { key: 'w2', label: 'Step 2', fields: [{ type: 'text', key: 'c_wf2', label: 'Wizard 2' }] },
+  ] },
 ];
 
-const SUBSTITUTE_CERT_SCHEMA: SeedSchemaElement[] = [
-  { type: 'title', text: 'Substitute Information', style: 'section' },
+// ── Form 2 of 4: Job application.
+const JOB_APPLICATION_SCHEMA: SeedSchemaElement[] = [
+  { type: 'title', text: 'Personal information', style: 'section' },
   { type: 'text', key: 'full_name', label: 'Full name', validators: { required: true } },
-  { type: 'text', key: 'employee_id', label: 'Employee ID' },
-  { type: 'datetime', key: 'cert_date', label: 'Certification date', validators: { required: true }, showTime: false },
-  {
-    type: 'select',
-    key: 'cert_level',
-    label: 'Certification level',
-    validators: { required: true },
-    // feUid for the YES_NO catalog.
-    catalogCode: 'a1b2c3d0',
-  },
-  { type: 'textarea', key: 'subjects', label: 'Subjects qualified to teach' },
-  { type: 'rating', key: 'self_rating', label: 'Self-assessed readiness (1-5)' },
-  { type: 'upload', key: 'cert_doc', label: 'Attach certification document', formats: ['application/pdf'] },
-  {
-    type: 'message',
-    key: 'cert_attest',
-    label: 'Attestation',
-    text: 'I certify that the information provided is accurate.',
-    severity: 'info',
-  },
-  { type: 'upload', key: 'signature', label: 'Signature', validators: { required: true } },
+  { type: 'text', key: 'email', label: 'Email', validators: { required: true } },
+  { type: 'masked-text', key: 'phone', label: 'Phone', settings: { mask: '(999) 999-9999' } },
+  { type: 'title', text: 'Position', style: 'section' },
+  { type: 'select', key: 'position', label: 'Position applying for', validators: { required: true }, options: [{ value: 'eng', label: 'Engineer' }, { value: 'des', label: 'Designer' }, { value: 'pm', label: 'Product Manager' }] },
+  { type: 'slider', key: 'experience', label: 'Years of experience', settings: { min: 0, max: 30, step: 1 } },
+  { type: 'datetime', key: 'start_date', label: 'Earliest start date', showTime: false },
+  { type: 'time', key: 'available_from', label: 'Available from (time)' },
+  { type: 'upload', key: 'resume', label: 'Résumé (PDF)', formats: ['application/pdf'] },
+  { type: 'textarea', key: 'cover_letter', label: 'Cover letter' },
+  { type: 'checkbox', key: 'certify', label: 'I certify the information is accurate', validators: { required: true } },
 ];
 
-const GENERAL_INFO_SCHEMA: SeedSchemaElement[] = [
-  { type: 'title', text: 'General Information', style: 'section' },
-  { type: 'text', key: 'first_name', label: 'First name', validators: { required: true } },
-  { type: 'text', key: 'last_name', label: 'Last name', validators: { required: true } },
-  { type: 'datetime', key: 'date_of_birth', label: 'Date of birth', showTime: false },
-  { type: 'text', key: 'email', label: 'Email' },
-  { type: 'text', key: 'phone', label: 'Phone' },
-  { type: 'textarea', key: 'address', label: 'Address' },
-  { type: 'select', key: 'gender', label: 'Gender', catalogCode: 'a1b2c3d0' },
+// ── Form 3 of 4: Event registration.
+const EVENT_REGISTRATION_SCHEMA: SeedSchemaElement[] = [
+  { type: 'title', text: 'Attendee', style: 'section' },
+  { type: 'text', key: 'name', label: 'Name', validators: { required: true } },
+  { type: 'text', key: 'email', label: 'Email', validators: { required: true } },
+  { type: 'radio', key: 'ticket', label: 'Ticket type', validators: { required: true }, options: [{ value: 'std', label: 'Standard' }, { value: 'vip', label: 'VIP' }] },
+  { type: 'number', key: 'guests', label: 'Number of guests' },
+  { type: 'multiselect', key: 'dietary', label: 'Dietary restrictions', options: [{ value: 'veg', label: 'Vegetarian' }, { value: 'vegan', label: 'Vegan' }, { value: 'gf', label: 'Gluten-free' }] },
+  { type: 'time', key: 'arrival', label: 'Expected arrival time' },
+  { type: 'map', key: 'pickup', label: 'Pickup location', settings: { zoom: 12, geocode: true } },
+  { type: 'textarea', key: 'requests', label: 'Special requests' },
 ];
 
+// ── Form 4 of 4: Customer feedback.
+const CUSTOMER_FEEDBACK_SCHEMA: SeedSchemaElement[] = [
+  { type: 'title', text: 'Your feedback', style: 'section' },
+  { type: 'text', key: 'name', label: 'Name' },
+  { type: 'select', key: 'product', label: 'Which product?', options: [{ value: 'a', label: 'Product A' }, { value: 'b', label: 'Product B' }] },
+  { type: 'rating', key: 'satisfaction', label: 'Overall satisfaction', validators: { required: true } },
+  { type: 'slider', key: 'nps', label: 'How likely to recommend? (0-10)', settings: { min: 0, max: 10, step: 1 } },
+  { type: 'radio', key: 'recommend', label: 'Would you recommend us?', options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] },
+  { type: 'autocomplete', key: 'source', label: 'How did you hear about us?', options: [{ value: 'web', label: 'Web search' }, { value: 'friend', label: 'A friend' }, { value: 'ad', label: 'Advertisement' }] },
+  { type: 'textarea', key: 'comments', label: 'Comments' },
+  { type: 'checkbox', key: 'follow_up', label: 'OK to follow up with me' },
+];
+
+// 4 random sample forms — one (the first) exercises every field type + container.
 const SAMPLE_WORKBENCH_FORMS: SeedSampleForm[] = [
   {
-    id: 'seed-fe-form-arizona-barber-00000',
-    uid: '1da64114',
-    formId: 'arizona_barber_citizenship',
-    title: 'Arizona Barber Citizenship Form',
-    titleI18n: { en: 'Arizona Barber Citizenship Form' },
-    fileName: 'Arizona Barber Citizenship Form - Jul 2018.pdf',
-    fileSize: 95232,
-    fileType: 'application/pdf',
+    id: 'seed-fe-form-alltypes-0000000000',
+    uid: 'a11f1e1d',
+    formId: 'all_field_types',
+    title: 'All Field Types',
+    titleI18n: { en: 'All Field Types' },
+    fileName: 'all_field_types_seed.json',
+    fileSize: 0,
+    fileType: 'application/json',
+    status: 'ready',
+    role: 'data-collection',
+    detectedType: 'sample',
+    detectedLanguages: ['en'],
+    confidence: 1.0,
+    schema: ALL_TYPES_SCHEMA,
+  },
+  {
+    id: 'seed-fe-form-jobapp-00000000000',
+    uid: 'b0b00b01',
+    formId: 'job_application',
+    title: 'Job Application',
+    titleI18n: { en: 'Job Application' },
+    fileName: 'job_application_seed.json',
+    fileSize: 0,
+    fileType: 'application/json',
+    status: 'ready',
+    role: 'data-collection',
+    detectedType: 'application',
+    detectedLanguages: ['en'],
+    confidence: 1.0,
+    schema: JOB_APPLICATION_SCHEMA,
+  },
+  {
+    id: 'seed-fe-form-eventreg-000000000',
+    uid: 'e0e0e002',
+    formId: 'event_registration',
+    title: 'Event Registration',
+    titleI18n: { en: 'Event Registration' },
+    fileName: 'event_registration_seed.json',
+    fileSize: 0,
+    fileType: 'application/json',
     status: 'ready',
     role: 'data-collection',
     detectedType: 'registration',
     detectedLanguages: ['en'],
-    confidence: 0.92,
-    schema: ARIZONA_BARBER_SCHEMA,
+    confidence: 1.0,
+    schema: EVENT_REGISTRATION_SCHEMA,
   },
   {
-    id: 'seed-fe-form-substitute-cert-0000',
-    uid: '57e325b3',
-    formId: 'substitute_certification',
-    title: 'Substitute Certification Form',
-    titleI18n: { en: 'Substitute Certification Form' },
-    fileName: 'Substitute Certification - 2025.pdf',
-    fileSize: 145408,
-    fileType: 'application/pdf',
-    status: 'ready',
-    role: 'data-collection',
-    detectedType: 'certification',
-    detectedLanguages: ['en', 'es'],
-    confidence: 0.87,
-    schema: SUBSTITUTE_CERT_SCHEMA,
-  },
-  {
-    // role='common-fields' form. Deterministic id keyed by component so a
-    // re-run (or runtime sync) is a no-op.
-    id: `wf_gi_${FE_COMPONENT_GENERAL_ID}`,
+    id: 'seed-fe-form-feedback-000000000',
     uid: FE_GENERAL_INFO_FORM_UID,
-    formId: `general_information_${FE_COMPONENT_GENERAL_ID}`,
-    title: 'General Information',
-    titleI18n: { en: 'General Information' },
-    fileName: 'general_information_seed.json',
+    formId: 'customer_feedback',
+    title: 'Customer Feedback',
+    titleI18n: { en: 'Customer Feedback' },
+    fileName: 'customer_feedback_seed.json',
     fileSize: 0,
     fileType: 'application/json',
-    status: 'analyzed',
-    role: 'common-fields',
-    detectedType: 'common',
+    status: 'ready',
+    role: 'data-collection',
+    detectedType: 'survey',
     detectedLanguages: ['en'],
     confidence: 1.0,
-    schema: GENERAL_INFO_SCHEMA,
+    schema: CUSTOMER_FEEDBACK_SCHEMA,
   },
 ];
 
@@ -1210,7 +1212,20 @@ async function seedFormEngine() {
     });
   }
 
-  // The 3 sample workbench forms.
+  // Clean ALL existing example/workbench forms for the project (fresh slate) so
+  // re-seeding replaces — not accumulates — the samples. Child rows
+  // (versions / drafts / service-form links) cascade on delete.
+  const existingForms = await prisma.fe_workbench_form.findMany({
+    where: { projectId: FE_PROJECT_ID },
+    select: { id: true },
+  });
+  if (existingForms.length > 0) {
+    await prisma.fe_workbench_form.deleteMany({
+      where: { id: { in: existingForms.map((f) => f.id) } },
+    });
+  }
+
+  // The 4 sample workbench forms (one exercises every field type + container).
   for (const form of SAMPLE_WORKBENCH_FORMS) {
     await prisma.fe_workbench_form.upsert({
       where: { id: form.id },
@@ -3909,6 +3924,14 @@ async function main() {
   if (process.argv.includes('--reports-only')) {
     await seedReportSettings();
     await seedReportTemplates();
+    return;
+  }
+
+  // Re-seed ONLY the Form Engine (project/component/catalogs/templates/services +
+  // the 4 sample workbench forms, replacing any existing examples):
+  // `pnpm --filter @ga10/web run db:seed -- --form-engine-only`.
+  if (process.argv.includes('--form-engine-only')) {
+    await seedFormEngine();
     return;
   }
 

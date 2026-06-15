@@ -2,20 +2,26 @@
 
 // Form Engine — AmendDialog.
 //
-// Modal dialog for amending a submitted form response.
-// Pre-fills fields with currentValues, requires a reason, and posts to
-// POST /api/form-engine/responses/[responseId]/amendments.
-// Shows an inline confirm step before committing, and a Toast on success.
+// Modal dialog for amending a submitted form response. Pre-fills fields with
+// currentValues, requires a reason, and creates the amendment via a TanStack
+// Query mutation (POST /responses/[responseId]/amendments). On success it
+// invalidates the response's amendment-timeline query so the timeline refetches,
+// shows a Toast, and closes. An inline confirm step gates the commit; the API
+// error message is surfaced (not swallowed).
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
 import { InputTextarea } from 'primereact/inputtextarea';
 import { useToast } from '@/context/ToastContext';
 import { Message } from 'primereact/message';
+import { ApiError } from '@/lib/api/client';
+import { createResponseAmendment } from '@/lib/api/form-engine';
 import type { FormFieldMeta } from './AmendButton';
+import { amendmentsQueryKey } from './AmendmentTimeline';
 
 export interface AmendDialogProps {
   visible: boolean;
@@ -36,67 +42,58 @@ export function AmendDialog({
 }: AmendDialogProps) {
   const t = useTranslations('formEngine.amendments');
   const toast = useToast();
+  const queryClient = useQueryClient();
 
-  const [values, setValues] = useState<Record<string, string>>(() => {
+  const initialValues = (): Record<string, string> => {
     const init: Record<string, string> = {};
     for (const f of formFields) {
       const v = currentValues[f.name];
       init[f.name] = v != null ? String(v) : '';
     }
     return init;
-  });
+  };
+
+  const [values, setValues] = useState<Record<string, string>>(initialValues);
   const [reason, setReason] = useState('');
-  const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
+  const mutation = useMutation({
+    mutationFn: () => {
+      const newValues: Record<string, unknown> = {};
+      for (const f of formFields) {
+        newValues[f.name] = values[f.name] ?? '';
+      }
+      return createResponseAmendment(responseId, {
+        newValues,
+        reason: reason || undefined,
+      });
+    },
+    onSuccess: async () => {
+      toast.success('', t('success'));
+      await queryClient.invalidateQueries({
+        queryKey: amendmentsQueryKey(responseId),
+      });
+      onSuccess?.();
+    },
+    onError: (err: unknown) => {
+      const msg = err instanceof ApiError ? err.code : t('loadError');
+      toast.error('', msg);
+      setConfirming(false);
+    },
+  });
+
+  const saving = mutation.isPending;
+
   function resetState() {
-    const init: Record<string, string> = {};
-    for (const f of formFields) {
-      const v = currentValues[f.name];
-      init[f.name] = v != null ? String(v) : '';
-    }
-    setValues(init);
+    setValues(initialValues());
     setReason('');
-    setSaving(false);
     setConfirming(false);
+    mutation.reset();
   }
 
   function handleHide() {
     resetState();
     onHide();
-  }
-
-  async function doSave() {
-    setSaving(true);
-    try {
-      const newValues: Record<string, unknown> = {};
-      for (const f of formFields) {
-        newValues[f.name] = values[f.name] ?? '';
-      }
-      const res = await fetch(
-        `/api/form-engine/responses/${responseId}/amendments`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin',
-          body: JSON.stringify({ newValues, reason: reason || undefined }),
-        },
-      );
-      if (!res.ok) {
-        const data = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
-        const msg = data?.error?.code ?? res.statusText;
-        toast.error('', msg);
-        setConfirming(false);
-        return;
-      }
-      toast.success('', t('success'));
-      onSuccess?.();
-    } catch {
-      toast.error('', 'Network error');
-      setConfirming(false);
-    } finally {
-      setSaving(false);
-    }
   }
 
   const footer = confirming ? (
@@ -110,12 +107,12 @@ export function AmendDialog({
         aria-label={t('cancel')}
       />
       <Button
-        label="Yes"
+        label={t('confirmYes')}
         icon="pi pi-check"
-        onClick={() => void doSave()}
+        onClick={() => mutation.mutate()}
         loading={saving}
         disabled={saving}
-        aria-label="Yes"
+        aria-label={t('confirmYes')}
       />
     </div>
   ) : (

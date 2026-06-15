@@ -92,12 +92,7 @@ interface TableViewProps<R extends Row> {
   summaryRowVisible: boolean;
   summaryCells: Map<string, ReactNode>;
   // inline editing
-  editingCell: { rowId: string; field: string } | null;
-  editValue: string;
-  setEditValue: (v: string) => void;
-  startEdit: (rowId: string, field: string, value: unknown) => void;
-  commitEdit: (rowId: string, field: string) => Promise<void>;
-  cancelEdit: () => void;
+  commitEdit: (rowId: string, field: string, value: string) => Promise<void> | void;
   hasOnUpdate: boolean;
   // interactions
   onRowClick?: (row: R) => void;
@@ -154,12 +149,7 @@ export function TableView<R extends Row>({
   summaryRow,
   summaryRowVisible,
   summaryCells,
-  editingCell,
-  editValue,
-  setEditValue,
-  startEdit,
   commitEdit,
-  cancelEdit,
   hasOnUpdate,
   onRowClick,
   startColumnResize,
@@ -444,12 +434,7 @@ export function TableView<R extends Row>({
                         row={row}
                         col={col}
                         rowId={id}
-                        editingCell={editingCell}
-                        editValue={editValue}
-                        setEditValue={setEditValue}
-                        onStartEdit={startEdit}
                         onCommitEdit={commitEdit}
-                        onCancelEdit={cancelEdit}
                         hasOnUpdate={hasOnUpdate}
                       />
                     </td>
@@ -465,12 +450,7 @@ export function TableView<R extends Row>({
                         row={row}
                         col={col}
                         rowId={id}
-                        editingCell={editingCell}
-                        editValue={editValue}
-                        setEditValue={setEditValue}
-                        onStartEdit={startEdit}
                         onCommitEdit={commitEdit}
-                        onCancelEdit={cancelEdit}
                         hasOnUpdate={hasOnUpdate}
                       />
                     </td>

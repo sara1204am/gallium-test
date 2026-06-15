@@ -277,7 +277,8 @@
       "chipsLabel": "{count, plural, one {# filter:} other {# filters:}}",
       "matchAll": "match all conditions",
       "matchAny": "match any conditions",
-      "builderSub": "Bedingungen mit UND / ODER kombinieren"
+      "builderSub": "Bedingungen mit UND / ODER kombinieren",
+      "completePrevious": "Schließe die aktuelle Bedingung ab, bevor du eine weitere hinzufügst"
     },
     "ai": {
       "openBtnTitle": "DataBrowser KI (Cmd+K)",
@@ -322,7 +323,12 @@
         "1m": "Alle 1 Min",
         "5m": "Alle 5 Min",
         "15m": "Alle 15 Min"
-      }
+      },
+      "behavior": "Verhalten",
+      "selectionMode": "Auswahlmodus",
+      "persist": "Einstellungen merken",
+      "resetPrefs": "Einstellungen zurücksetzen",
+      "columnFilters": "Spaltenfilter"
     },
     "header": {
       "shown": "angezeigt",
@@ -350,7 +356,8 @@
       "scopeSelected": "Ausgewählt ({count})",
       "softLimitTitle": "Großer Export",
       "softLimitMessage": "Sie exportieren {count} Zeilen, das kann dauern. Fortfahren?",
-      "softLimitConfirm": "Exportieren"
+      "softLimitConfirm": "Exportieren",
+      "scopeAll": "Alle — Server"
     },
     "viewMode": {
       "card": "Cards",
@@ -5135,7 +5142,9 @@
         "dataKey": "[TODO] Key",
         "dataValue": "[TODO] Value",
         "dataType": "[TODO] Type",
-        "seedLabel": "[TODO] seed"
+        "seedLabel": "[TODO] seed",
+        "boolYes": "[TODO] Yes",
+        "boolNo": "[TODO] No"
       },
       "restore": "[TODO] Restore",
       "backToLatest": "[TODO] Back to latest",
@@ -5192,7 +5201,14 @@
         "message": "[TODO] Message",
         "calculate": "[TODO] Calculation",
         "hidden": "[TODO] Hidden",
-        "date": "Datum"
+        "date": "Datum",
+        "map": "[TODO] Map / location",
+        "multipleUpload": "[TODO] Multiple files",
+        "time": "[TODO] Time",
+        "maskedText": "[TODO] Masked text",
+        "autocomplete": "[TODO] Autocomplete",
+        "selectInput": "[TODO] Cascading select",
+        "slider": "[TODO] Slider"
       },
       "fieldError": {
         "keyRequired": "[TODO] A field key is required.",
@@ -5576,7 +5592,12 @@
           "returnTypeString": "[TODO] String",
           "returnTypeDate": "[TODO] Date",
           "returnTypeBoolean": "[TODO] Boolean",
-          "preserveOnReset": "[TODO] Preserve on form reset"
+          "preserveOnReset": "[TODO] Preserve on form reset",
+          "sliderRange": "[TODO] Range (two handles)",
+          "mask": "[TODO] Input mask",
+          "maxFiles": "[TODO] Max files",
+          "mapZoom": "[TODO] Default zoom",
+          "mapGeocode": "[TODO] Reverse-geocode address"
         }
       },
       "logicTab": {
@@ -5678,6 +5699,33 @@
         "switchToVisual": "[TODO] Back to builder",
         "rawLabel": "[TODO] Raw expression",
         "rawHint": "[TODO] Use ${ref} variables and formula.js functions."
+      },
+      "bulk": {
+        "selectRow": "[TODO] Select {name}",
+        "selectedCount": "[TODO] {count, plural, one {# field selected} other {# fields selected}}",
+        "duplicate": "[TODO] Duplicate selected",
+        "delete": "[TODO] Delete selected",
+        "clear": "[TODO] Clear selection",
+        "groupInto": "[TODO] Group into {type}"
+      },
+      "collapse": "[TODO] Collapse",
+      "expand": "[TODO] Expand",
+      "profiles": {
+        "scopeUser": "[TODO] User",
+        "scopeRole": "[TODO] Role",
+        "scopeOffice": "[TODO] Office",
+        "scopeIdRequired": "[TODO] Scope is required.",
+        "unknownError": "[TODO] Something went wrong.",
+        "confirmYes": "[TODO] Yes",
+        "confirmNo": "[TODO] No"
+      },
+      "container": {
+        "row": "[TODO] Row",
+        "accordion": "[TODO] Accordion",
+        "tabs": "[TODO] Tabs",
+        "wizard": "[TODO] Wizard",
+        "childCount": "[TODO] {count, plural, one {# field} other {# fields}}",
+        "ungroup": "[TODO] Ungroup"
       }
     },
     "sample": {
@@ -5877,7 +5925,12 @@
       "id": "[TODO] Response ID",
       "submittedAt": "[TODO] Submitted",
       "status": "[TODO] Status",
-      "respondent": "[TODO] Respondent"
+      "respondent": "[TODO] Respondent",
+      "loading": "[TODO] Loading responses…",
+      "loadError": "[TODO] Could not load responses. Please try again.",
+      "view": "[TODO] View",
+      "detailTitle": "[TODO] Response detail",
+      "detailError": "[TODO] Could not load the form to display this response."
     },
     "export": {
       "button": "[TODO] Export",
@@ -5913,7 +5966,12 @@
       "amendedAt": "am {date}",
       "offline": "Änderungen erfordern eine Internetverbindung",
       "noChanges": "Keine Änderungen erkannt",
-      "success": "Änderung gespeichert"
+      "success": "Änderung gespeichert",
+      "loadError": "[TODO] Could not load amendment history.",
+      "confirmYes": "[TODO] Yes",
+      "fieldColumn": "[TODO] Field",
+      "beforeColumn": "[TODO] Before",
+      "afterColumn": "[TODO] After"
     },
     "profiles": {
       "tab": "Profile",
@@ -9899,7 +9957,8 @@
       "reviewConsents": "[TODO] Where can I review consents?",
       "updateContact": "[TODO] How do I update my contact details?",
       "myDocuments": "[TODO] Take me to my documents",
-      "giveConsent": "[TODO] How do I give consent?"
+      "giveConsent": "[TODO] How do I give consent?",
+      "changeTheme": "[TODO] Change the staff theme to dark with a vibrant orange primary"
     },
     "bubble": {
       "typing": "[TODO] Assistant is typing"
@@ -9916,7 +9975,20 @@
       "go": "[TODO] Go",
       "open": "[TODO] Open",
       "download": "[TODO] Download",
-      "openForm": "[TODO] Open form"
+      "openForm": "[TODO] Open form",
+      "style": {
+        "kicker": "[TODO] Styling preview",
+        "title": "[TODO] Proposed change",
+        "apply": "[TODO] Apply changes",
+        "applying": "[TODO] Applying…",
+        "applied": "[TODO] Applied",
+        "applyError": "[TODO] Couldn't apply: {error}",
+        "editInAdmin": "[TODO] Edit in Admin",
+        "scopeTheme": "[TODO] Staff theme",
+        "scopeBranding": "[TODO] Branding",
+        "scopeLogin": "[TODO] Staff login",
+        "scopePortal": "[TODO] Beneficiary portal"
+      }
     },
     "feedback": {
       "helpful": "[TODO] Helpful",

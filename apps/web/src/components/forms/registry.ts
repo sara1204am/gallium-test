@@ -24,6 +24,13 @@ import { Ga10FormsRichText } from './fields/Ga10FormsRichText';
 import { Ga10FormsMessage } from './fields/Ga10FormsMessage';
 import { Ga10FormsCalculate } from './fields/Ga10FormsCalculate';
 import { Ga10FormsHidden } from './fields/Ga10FormsHidden';
+// Tier-2 renderers pulled forward from the zn45 roadmap (D-09 → implemented).
+import { Ga10FormsMap } from './fields/Ga10FormsMap';
+import { Ga10FormsSlider } from './fields/Ga10FormsSlider';
+import { Ga10FormsAutocomplete } from './fields/Ga10FormsAutocomplete';
+import { Ga10FormsMaskedText } from './fields/Ga10FormsMaskedText';
+import { Ga10FormsTime } from './fields/Ga10FormsTime';
+import { Ga10FormsMultipleUpload } from './fields/Ga10FormsMultipleUpload';
 
 // REQ-14 / REQ-16: each registry entry is `{ component, viewComponent }` so the
 // same field type can render across the six modes (form/view/card/table/print/
@@ -55,4 +62,14 @@ export const fieldRegistry = new Map<FieldType, FieldDefinition>([
   ['message', Ga10FormsMessage],
   ['calculate', Ga10FormsCalculate],
   ['hidden', Ga10FormsHidden],
+  // Tier-2 renderers pulled forward from the zn45 roadmap (D-09 → implemented).
+  ['map', Ga10FormsMap],
+  ['slider', Ga10FormsSlider],
+  ['autocomplete', Ga10FormsAutocomplete],
+  ['masked-text', Ga10FormsMaskedText],
+  ['time', Ga10FormsTime],
+  ['multiple-upload', Ga10FormsMultipleUpload],
+  // `select-input` is the cascading/dependent select — reuses the select renderer,
+  // which already filters options by `catalog.dependsOn` (REQ-31).
+  ['select-input', Ga10FormsSelect],
 ]);

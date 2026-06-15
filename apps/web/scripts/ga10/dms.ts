@@ -6,9 +6,9 @@ export async function run(args: string[]): Promise<void> {
   const [sub] = args;
   switch (sub) {
     case 'list': {
-      const { items, total } = await listAll(prisma, { limit: 100, offset: 0 });
+      const { rows, total } = await listAll(prisma, { limit: 100 });
       console.log(`${total} document${total === 1 ? '' : 's'}`);
-      for (const d of items) {
+      for (const d of rows) {
         const size = d.fileSize ? `${Math.round(Number(d.fileSize))}B` : '—';
         console.log(`  · ${d.name.padEnd(28)} ${(d.categoryCt ?? '—').padEnd(12)} ${size.padStart(7)}  ${d.fileMime ?? ''}`);
       }

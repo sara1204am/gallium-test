@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState, useRef, useEffect } from 'react';
 import type { RefObject, ReactNode, Dispatch, SetStateAction } from 'react';
+import { useTranslations } from 'next-intl';
 import { DataTable } from 'primereact/datatable';
 import type { DataTableRowClickEvent } from 'primereact/datatable';
 import { Column } from 'primereact/column';
@@ -12,8 +13,9 @@ import type {
   RowHighlightRule,
   SummaryConfig,
 } from '../types';
-import { EmptyState, ErrorBox } from '@/components/databrowser-ui';
+import { ErrorBox } from '@/components/databrowser-ui';
 import { CellContent } from './CellContent';
+import { ColumnHeaderFilter } from '../toolbar/ColumnHeaderFilter';
 
 // ─── Props (must match TableViewProps exactly for drop-in compatibility) ─────
 
@@ -60,6 +62,7 @@ interface DataTablePrimeViewProps<R extends Row> {
   rowsPerPageOptions?: number[];
   onRowsPerPageChange?: (rows: number) => void;
   colFilters?: Record<string, unknown>;
+  /** Per-column header filter handler. Pass `undefined` to hide the controls. */
   onColFilter?: (key: string, value: unknown) => void;
   isStale?: boolean;
   enableVirtual: boolean;
@@ -75,12 +78,7 @@ interface DataTablePrimeViewProps<R extends Row> {
   summaryRow?: SummaryConfig<R> | boolean;
   summaryRowVisible: boolean;
   summaryCells: Map<string, ReactNode>;
-  editingCell: { rowId: string; field: string } | null;
-  editValue: string;
-  setEditValue: (v: string) => void;
-  startEdit: (rowId: string, field: string, value: unknown) => void;
-  commitEdit: (rowId: string, field: string) => Promise<void>;
-  cancelEdit: () => void;
+  commitEdit: (rowId: string, field: string, value: string) => Promise<void> | void;
   hasOnUpdate: boolean;
   onRowClick?: (row: R) => void;
   startColumnResize: (e: React.MouseEvent, key: string) => void;
@@ -90,22 +88,6 @@ interface DataTablePrimeViewProps<R extends Row> {
   onRetry: () => void;
   setSelected: Dispatch<SetStateAction<Set<string>>>;
   setColumns: Dispatch<SetStateAction<BrowserColumn<R>[]>>;
-}
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function filterMatchMode(filterType?: string): string {
-  switch (filterType) {
-    case 'select': return 'equals';
-    case 'number': return 'gte';
-    case 'date-range': return 'gte';
-    default: return 'contains';
-  }
-}
-
-function getFilterType(col: BrowserColumn): string | undefined {
-  if (!col.filterable) return undefined;
-  return col.filterType;
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -159,12 +141,7 @@ export function DataTablePrimeView<R extends Row>({
   summaryRow,
   summaryRowVisible,
   summaryCells,
-  editingCell,
-  editValue,
-  setEditValue,
-  startEdit,
   commitEdit,
-  cancelEdit,
   hasOnUpdate,
   onRowClick,
   startColumnResize,
@@ -175,6 +152,7 @@ export function DataTablePrimeView<R extends Row>({
   setSelected,
   setColumns,
 }: DataTablePrimeViewProps<R>) {
+  const t = useTranslations('dataBrowser');
   // ── Sort ──────────────────────────────────────────────────
   const sortField = sort?.field;
   const sortOrder = sort ? (sort.dir === 'asc' ? 1 : -1) : 0;
@@ -293,12 +271,7 @@ export function DataTablePrimeView<R extends Row>({
           row={row}
           col={col}
           rowId={rowId}
-          editingCell={editingCell}
-          editValue={editValue}
-          setEditValue={setEditValue}
-          onStartEdit={startEdit}
           onCommitEdit={commitEdit}
-          onCancelEdit={cancelEdit}
           hasOnUpdate={hasOnUpdate}
         />
       );
@@ -308,6 +281,21 @@ export function DataTablePrimeView<R extends Row>({
 
   // ── Density ──────────────────────────────────────────────
   const densityClass = density === 'compact' ? 'p-datatable-sm' : density === 'comfortable' ? 'p-datatable-lg' : '';
+
+  // ── Summary footer ───────────────────────────────────────
+  // The PrimeReact view renders the summary row as per-column `<Column footer>`
+  // (the legacy TableView used a custom <tr>). Works for paginate + infinite:
+  // `summaryCells` is derived from the displayed rows by the orchestrator.
+  const showFooter = !!summaryRow && summaryRowVisible && displayedRows.length > 0;
+  const summaryLabel =
+    typeof summaryRow === 'object' && summaryRow?.label ? summaryRow.label : t('summary.label');
+  const footerFor = (col: BrowserColumn<R>, colIndex: number): ReactNode => {
+    if (!showFooter) return undefined;
+    const cell = summaryCells.get(col.key);
+    if (cell !== undefined && cell !== null && cell !== '') return cell;
+    if (colIndex === 0) return <span style={{ color: 'var(--g-muted)' }}>{`Σ ${summaryLabel}`}</span>;
+    return undefined;
+  };
 
   // ── Frozen width ─────────────────────────────────────────
   const frozenWidth = useMemo(() => {
@@ -422,7 +410,10 @@ export function DataTablePrimeView<R extends Row>({
         sortOrder={sortOrder}
         onSort={handleSort}
         sortMode="single"
-        selectionMode="multiple"
+        // `checkbox` mode: only the checkbox column selects — a row-body click
+        // never toggles selection, so it is free to navigate to the detail view
+        // (and editable cells can edit) without crossing wires.
+        selectionMode="checkbox"
         selection={selection}
         onSelectionChange={handleSelectionChange}
         resizableColumns
@@ -482,20 +473,30 @@ export function DataTablePrimeView<R extends Row>({
           />
         )}
 
-        {visibleCols.map((col) => (
+        {visibleCols.map((col, colIndex) => (
           <Column
             key={col.key}
             field={col.key}
-            header={col.header}
+            header={
+              col.filterable && onColFilter ? (
+                <span className="inline-flex items-center gap-1">
+                  <span>{col.header}</span>
+                  <ColumnHeaderFilter
+                    column={col as BrowserColumn}
+                    value={colFilters?.[col.key]}
+                    onChange={(v) => onColFilter(col.key, v)}
+                    rows={displayedRows}
+                  />
+                </span>
+              ) : (
+                col.header
+              )
+            }
             body={colBody(col)}
+            footer={showFooter ? footerFor(col, colIndex) : undefined}
             sortable={col.sortable}
             frozen={pinnedKeys.has(col.key) || undefined}
             alignFrozen={pinnedKeys.has(col.key) ? 'left' : undefined}
-            filter={col.filterable || undefined}
-            filterMatchMode={
-              col.filterable ? filterMatchMode(col.filterType) : undefined
-            }
-            filterPlaceholder={col.filterable ? `Filter ${col.header}` : undefined}
             style={{
               width: col.width,
               minWidth: col.minWidth,

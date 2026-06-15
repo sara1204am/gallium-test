@@ -146,12 +146,12 @@ function dmsRowsToList(items: Array<{ name: string; categoryCt: string | null; c
 async function listRecentDocuments(ctx: RequestContext, input: ResolveInput): Promise<ListData> {
   const officeIds = await resolveOfficeScope(ctx, 'dms:*');
   const limit = readNumberConfig(input.config, 'limit') ?? 5;
-  const { items } = await listDms(ctx.prisma, {
-    officeIds,
+  const { rows } = await listDms(ctx.prisma, {
+    filters: { officeIds },
     limit,
     sort: { field: 'createdAt', dir: 'desc' },
   });
-  return dmsRowsToList(items);
+  return dmsRowsToList(rows);
 }
 
 function beneficiaryRowsToList(rows: BeneficiaryRow[]): ListData {

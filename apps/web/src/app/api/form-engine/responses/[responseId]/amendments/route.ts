@@ -12,7 +12,7 @@
 import { z } from 'zod';
 import { json } from '@/server/http/response';
 import { withAuth } from '@/server/http/with-auth';
-import { amendResponse } from '@/server/services/form-engine/amend.service';
+import { amendResponse, listAmendments } from '@/server/services/form-engine/amend.service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -25,14 +25,9 @@ const amendSchema = z.object({
 type Params = { responseId: string };
 
 export const GET = withAuth<Params>(async ({ ctx, params }) => {
-  const { responseId } = params;
-
-  const amendments = await ctx.prisma.form_response_amendment.findMany({
-    where: { responseId },
-    orderBy: { version: 'asc' },
-  });
-
-  return json({ amendments });
+  // SECURITY (R12b): authorization + the query now live in the service.
+  const result = await listAmendments(ctx, params.responseId);
+  return json(result);
 }, { csrf: false });
 
 export const POST = withAuth<Params>(async ({ req, ctx, params }) => {

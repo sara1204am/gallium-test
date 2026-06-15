@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { DataBrowser } from '@/components/DataBrowser';
+import { makeFetchData } from '@/components/DataBrowser/createFetchData';
 import { listAdminUsers, updateAdminUser, deactivateAdminUser, type AdminUserRow } from '@/lib/api/admin-user';
 function getCsrf(): string {
   for (const part of document.cookie.split(';')) {
@@ -22,22 +23,19 @@ async function bulkAdminUsers(body: Record<string, unknown>): Promise<void> {
   });
   if (!res.ok) throw new Error('Bulk operation failed');
 }
-import type { DataParams, DataPage, RowAction, BulkAction } from '@/components/DataBrowser/types';
+import type { RowAction, BulkAction } from '@/components/DataBrowser/types';
 import { ADMIN_USER_COLUMNS } from './_browser-schema';
 
 export function AdminUserListClient() {
   const router = useRouter();
   const t = useTranslations('adminPages');
 
-  const fetchData = useCallback(async (params: DataParams): Promise<DataPage<AdminUserRow>> => {
-    const result = await listAdminUsers({
-      cursor: params.cursor,
-      limit: params.limit,
-      search: params.search,
-      status: params.filters.status as string | undefined,
-    });
-    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined };
-  }, []);
+  // Server-side list: sort, search, simple filters, and advanced FilterBuilder
+  // groups (serialized to `filter`) are all resolved by the backend toolkit.
+  const fetchData = useMemo(
+    () => makeFetchData<AdminUserRow>((opts) => listAdminUsers(opts as Parameters<typeof listAdminUsers>[0])),
+    [],
+  );
 
   const onUpdate = useCallback(async (id: string, updates: Partial<AdminUserRow>) => {
     await updateAdminUser(id, {
@@ -77,6 +75,7 @@ export function AdminUserListClient() {
       moduleId="admin-users"
       columns={ADMIN_USER_COLUMNS}
       fetchData={fetchData}
+      serverFilter
       onUpdate={onUpdate}
       onRowClick={(row) => router.push(`/admin/users/${row.id}`)}
       rowActions={rowActions}

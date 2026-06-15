@@ -8,14 +8,17 @@
 // this field is invalid, and the per-row actions Move up / Move down /
 // Duplicate / Delete. Selecting the row syncs the structure tree + detail pane.
 
+import { memo } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import { isLeafField, isSectionSentinel } from '@ga10/shared';
+import { Checkbox } from 'primereact/checkbox';
+import { isAuthoringContainer, isLeafField, isSectionSentinel } from '@ga10/shared';
 import {
   displayLabel,
   elementIcon,
+  flattenContainer,
   isRequired,
   type EditorElement,
 } from './field-element';
@@ -32,13 +35,21 @@ export interface FieldListRowProps {
   /** Disable drag reorder (e.g. while searching, or read-only). */
   reorderDisabled: boolean;
   readOnly: boolean;
+  /** Render the bulk-select checkbox (multi-select mode). */
+  bulkSelectable?: boolean;
+  /** Whether this row is part of the current bulk selection. */
+  bulkSelected?: boolean;
+  /** Toggle this row's membership in the bulk selection. */
+  onToggleBulk?: (cid: string) => void;
   onSelect: (cid: string) => void;
   onDuplicate: (cid: string) => void;
   onRemove: (cid: string) => void;
   onMove: (cid: string, direction: -1 | 1) => void;
+  /** Flatten this container row back to top-level (containers only). */
+  onUngroup?: (cid: string) => void;
 }
 
-export function FieldListRow({
+function FieldListRowComponent({
   row,
   index,
   total,
@@ -47,20 +58,33 @@ export function FieldListRow({
   catalogName,
   reorderDisabled,
   readOnly,
+  bulkSelectable = false,
+  bulkSelected = false,
+  onToggleBulk,
   onSelect,
   onDuplicate,
   onRemove,
   onMove,
+  onUngroup,
 }: FieldListRowProps) {
   const t = useTranslations('formEngine.editor');
   const tType = useTranslations('formEngine.editor.fieldType');
+  const tContainer = useTranslations('formEngine.editor.container');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: row.cid, disabled: reorderDisabled });
 
+  const container = isAuthoringContainer(row.element) ? row.element : null;
   const section = isSectionSentinel(row.element);
   const leaf = isLeafField(row.element) ? row.element : null;
-  const label = displayLabel(row.element);
-  const typeLabel = section ? t('sectionBreak') : tType(row.element.type);
+  const childCount = container ? flattenContainer(container).length : 0;
+  const label = container
+    ? tContainer(container.type)
+    : displayLabel(row.element);
+  const typeLabel = container
+    ? t('container.childCount', { count: childCount })
+    : section
+      ? t('sectionBreak')
+      : tType(row.element.type);
   const required = isRequired(row.element);
 
   return (
@@ -68,7 +92,7 @@ export function FieldListRow({
       ref={setNodeRef}
       className={`fe-ed-row${section ? ' is-section' : ''}${
         selected ? ' is-selected' : ''
-      }`}
+      }${bulkSelected ? ' is-bulk-selected' : ''}`}
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
@@ -77,6 +101,16 @@ export function FieldListRow({
       data-testid={`fe-ed-row-${row.cid}`}
       aria-current={selected}
     >
+      {bulkSelectable && (
+        <span className="fe-ed-row-check">
+          <Checkbox
+            checked={bulkSelected}
+            disabled={readOnly}
+            onChange={() => onToggleBulk?.(row.cid)}
+            aria-label={t('bulk.selectRow', { name: label || typeLabel })}
+          />
+        </span>
+      )}
       {/*
         * Drag handle stays as a native `<button>` because it forwards
         * @dnd-kit/sortable's spread of `attributes`/`listeners` (pointer,
@@ -122,7 +156,9 @@ export function FieldListRow({
           )}
         </span>
         <span className="fe-ed-row-sub">
-          {section ? (
+          {container ? (
+            <span className="fe-ed-row-type-tag">{typeLabel}</span>
+          ) : section ? (
             <span className="fe-ed-row-type-tag">{t('sectionBreak')}</span>
           ) : (
             <>
@@ -160,6 +196,19 @@ export function FieldListRow({
       </button>
 
       <span className="fe-ed-row-actions">
+        {container && onUngroup && (
+          <Button
+            type="button"
+            icon="pi pi-arrows-out"
+            rounded
+            text
+            size="small"
+            disabled={readOnly}
+            onClick={() => onUngroup(row.cid)}
+            aria-label={t('container.ungroup')}
+            tooltip={t('container.ungroup')}
+          />
+        )}
         <Button
           type="button"
           icon="pi pi-arrow-up"
@@ -205,3 +254,8 @@ export function FieldListRow({
     </li>
   );
 }
+
+// Memoized so rows don't re-render on every parent (FieldList) render — only
+// when their own props change. Relies on FieldList passing stable callbacks
+// (props are forwarded as-is; `onToggleBulk` is a `useCallback`).
+export const FieldListRow = memo(FieldListRowComponent);

@@ -78,7 +78,7 @@ describe('beneficiary.service — Casbin enforcement', () => {
   describe('listBeneficiariesService', () => {
     it('throws ForbiddenError when read is denied', async () => {
       vi.mocked(acl.enforce).mockResolvedValue(false);
-      await expect(listBeneficiariesService(ctx, {})).rejects.toMatchObject({
+      await expect(listBeneficiariesService(ctx, { limit: 25 })).rejects.toMatchObject({
         constructor: ForbiddenError,
         code: 'beneficiary_read_denied',
       });
@@ -87,7 +87,7 @@ describe('beneficiary.service — Casbin enforcement', () => {
     it('returns items when read is allowed', async () => {
       vi.mocked(acl.enforce).mockResolvedValue(true);
       vi.mocked(repo.listBeneficiaries).mockResolvedValue({ rows: [], nextCursor: undefined, total: 0 });
-      const result = await listBeneficiariesService(ctx, {});
+      const result = await listBeneficiariesService(ctx, { limit: 25 });
       expect(result.rows).toEqual([]);
     });
   });
@@ -277,7 +277,7 @@ describe('beneficiary.service — cross-tenant isolation', () => {
   it('listBeneficiariesService scopes to caller offices and drops a client-supplied officeId', async () => {
     vi.mocked(acl.enforce).mockImplementation(scopedEnforce);
     vi.mocked(repo.listBeneficiaries).mockResolvedValue({ rows: [], nextCursor: undefined, total: 0 });
-    await listBeneficiariesService(ctx, { filters: { officeId: 'o2-not-mine' } });
+    await listBeneficiariesService(ctx, { limit: 25, officeId: 'o2-not-mine' });
     expect(repo.listBeneficiaries).toHaveBeenCalledWith(
       {},
       expect.objectContaining({

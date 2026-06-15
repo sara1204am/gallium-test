@@ -37,7 +37,7 @@ export function SearchBox({ value, onChange, mobile = false }: SearchBoxProps) {
     <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
       <span className="pi pi-search" style={{ position: 'absolute', left: 9, color: 'var(--g-muted)', fontSize: 13, zIndex: 1, pointerEvents: 'none' }} />
       <input
-        type="search"
+        type="text"
         placeholder={t('searchPlaceholder')}
         value={value}
         onChange={(e) => onChange(e.target.value)}

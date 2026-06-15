@@ -1,18 +1,49 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, type CSSProperties, type Ref } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Message } from 'primereact/message';
-import { buildResponseSchema, evaluate, parse, toBool, type FormField } from '@ga10/shared';
-import { FieldRow } from './FieldRow';
+import {
+  buildResponseSchema,
+  collectValueNodes,
+  evaluate,
+  evaluateShowOn,
+  isRepeatableNode,
+  parse,
+  toBool,
+  walkLeafFields,
+  type FormField,
+  type FormNode,
+  type RepeatableNode,
+} from '@ga10/shared';
+import { FormNodes } from './FormNodeRenderer';
 import { useFormBlocks } from './useFormBlocks';
 import { useFormAutosave } from '@/hooks/useFormAutosave';
 import { fieldRegistry } from './registry';
-import type { CatalogOption, FieldBlocks, FormValues, RenderMode } from './types';
+import type {
+  CatalogOption,
+  FieldBlocks,
+  FormValues,
+  Ga10FormAppearance,
+  Ga10FormChangeMeta,
+  Ga10FormHandle,
+  RenderMode,
+} from './types';
 import './forms.css';
+
+/** Map appearance tokens to the CSS custom properties read by `.ga10-form-scope`. */
+function appearanceVars(appearance?: Ga10FormAppearance): CSSProperties | undefined {
+  if (!appearance) return undefined;
+  const vars: Record<string, string> = {};
+  if (appearance.accent) vars['--ga10-form-accent'] = appearance.accent;
+  if (appearance.surface) vars['--ga10-form-surface'] = appearance.surface;
+  if (appearance.radius) vars['--ga10-form-radius'] = appearance.radius;
+  if (appearance.fontFamily) vars['--ga10-form-font'] = appearance.fontFamily;
+  return Object.keys(vars).length ? (vars as CSSProperties) : undefined;
+}
 
 /** Field types that carry no validated value (display-only / non-data). */
 const NON_INPUT_TYPES = new Set<FormField['type']>([
@@ -21,7 +52,8 @@ const NON_INPUT_TYPES = new Set<FormField['type']>([
 ]);
 
 interface Props {
-  fields: FormField[];
+  /** The form tree — flat leaves and/or recursive container/wizard nodes. */
+  fields: FormNode[];
   initialValues?: FormValues;
   onSubmit: (values: FormValues) => Promise<void> | void;
   submitting?: boolean;
@@ -70,6 +102,12 @@ interface Props {
    * no matching field should be handled by the host (e.g. a toast).
    */
   externalErrors?: Record<string, string>;
+  /** Live value emit (undebounced) — fired whenever the watched values change. */
+  onChange?: (values: FormValues, meta: Ga10FormChangeMeta) => void;
+  /** Per-form base appearance tokens applied on a `.ga10-form-scope` wrapper. */
+  appearance?: Ga10FormAppearance;
+  /** Imperative handle: submit/reset/validate/getValues. */
+  imperativeRef?: Ref<Ga10FormHandle>;
 }
 
 export function Ga10FormsRenderer({
@@ -88,11 +126,14 @@ export function Ga10FormsRenderer({
   values,
   formId,
   externalErrors,
+  onChange,
+  appearance,
+  imperativeRef,
 }: Props) {
   if (mode !== 'form') {
     return (
       <Ga10FormsView
-        fields={fields}
+        fields={walkLeafFields(fields)}
         values={values ?? initialValues ?? {}}
         mode={mode}
         catalogs={catalogs}
@@ -115,12 +156,15 @@ export function Ga10FormsRenderer({
       catalogs={catalogs}
       formId={formId}
       externalErrors={externalErrors}
+      onChange={onChange}
+      appearance={appearance}
+      imperativeRef={imperativeRef}
     />
   );
 }
 
 interface InternalProps {
-  fields: FormField[];
+  fields: FormNode[];
   initialValues?: FormValues;
   onSubmit: (values: FormValues) => Promise<void> | void;
   submitting?: boolean;
@@ -133,6 +177,9 @@ interface InternalProps {
   catalogs?: Record<string, CatalogOption[]>;
   formId?: string;
   externalErrors?: Record<string, string>;
+  onChange?: (values: FormValues, meta: Ga10FormChangeMeta) => void;
+  appearance?: Ga10FormAppearance;
+  imperativeRef?: Ref<Ga10FormHandle>;
 }
 
 function Ga10FormsRendererInternal({
@@ -149,20 +196,30 @@ function Ga10FormsRendererInternal({
   catalogs,
   formId,
   externalErrors,
+  onChange,
+  appearance,
+  imperativeRef,
 }: InternalProps) {
   const t = useTranslations('forms.renderer');
   const tCommon = useTranslations('forms');
 
-  // Display-only fields (section/message) never enter the schema, defaults,
-  // visibility, or submit payload.
+  // Top-level value namespace: leaf fields + repeatables (does NOT descend into
+  // a repeatable's row schema — that array lives under the repeatable's `name`).
+  const valueNodes = useMemo(() => collectValueNodes(fields), [fields]);
+  // Leaf input fields only — drive visibility, behaviour blocks, and per-field
+  // chrome. Display-only (section/message) and repeatables are excluded.
   const inputFields = useMemo(
-    () => fields.filter((f) => !NON_INPUT_TYPES.has(f.type)),
-    [fields],
+    () =>
+      valueNodes.filter(
+        (n): n is FormField => !isRepeatableNode(n) && !NON_INPUT_TYPES.has(n.type),
+      ),
+    [valueNodes],
   );
-  const schema = useMemo(() => buildResponseSchema(inputFields), [inputFields]);
+  // Schema is built from the FULL tree so repeatables validate as arrays of rows.
+  const schema = useMemo(() => buildResponseSchema(fields), [fields]);
   const defaultValues = useMemo(
-    () => buildDefaults(inputFields, initialValues),
-    [inputFields, initialValues],
+    () => buildDefaults(valueNodes, initialValues),
+    [valueNodes, initialValues],
   );
 
   const {
@@ -172,7 +229,9 @@ function Ga10FormsRendererInternal({
     setError,
     clearErrors,
     reset,
-    formState: { errors },
+    getValues,
+    trigger,
+    formState: { errors, isValid, isDirty },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues,
@@ -234,7 +293,20 @@ function Ga10FormsRendererInternal({
     return out;
   }, [visibleIfAsts, watchedValues]);
 
-  const isHidden = (name: string) => hidden.has(name) || visibleIfHidden.has(name);
+  // Structured `showOn` is the canonical conditional model (it supersedes the
+  // legacy `visibleIf` string DSL). `lowerSchema` carries authored `showOn`
+  // through to the runtime schema, so the renderer evaluates it here against the
+  // live values. Undefined `showOn` → always visible; evaluation never throws.
+  const showOnHidden = useMemo(() => {
+    const out = new Set<string>();
+    for (const f of inputFields) {
+      if (f.showOn && !evaluateShowOn(f.showOn, watchedValues ?? {})) out.add(f.name);
+    }
+    return out;
+  }, [inputFields, watchedValues]);
+
+  const isHidden = (name: string) =>
+    hidden.has(name) || visibleIfHidden.has(name) || showOnHidden.has(name);
 
   const submit = handleSubmit(async (vals) => {
     // Dynamic required check (RHF's resolver runs the static Zod schema, which
@@ -243,7 +315,13 @@ function Ga10FormsRendererInternal({
     clearErrors();
     let missing = false;
     const cleaned: FormValues = {};
-    for (const f of inputFields) {
+    for (const node of valueNodes) {
+      if (isRepeatableNode(node)) {
+        // Repeatable: copy its whole array value as-is (rows already validated).
+        cleaned[node.name] = vals[node.name];
+        continue;
+      }
+      const f = node;
       if (isHidden(f.name)) continue;
       cleaned[f.name] = vals[f.name];
       if (dynamicRequired.has(f.name)) {
@@ -265,8 +343,44 @@ function Ga10FormsRendererInternal({
     if (saved) reset(saved as FormValues);
   }
 
+  // Live value emit (undebounced). Fires only when the watched values (or the
+  // valid/dirty meta) ACTUALLY change — not on every render. `onChange` is held
+  // in a ref so an inline (unmemoized) callback that calls setState in the parent
+  // does NOT create a re-render loop. `useWatch` returns a fresh object each
+  // render, so a serialized snapshot is the change signal.
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const lastEmitRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!onChangeRef.current) return;
+    const snapshot = JSON.stringify({ v: watchedValues ?? {}, isValid, isDirty });
+    if (snapshot === lastEmitRef.current) return;
+    lastEmitRef.current = snapshot;
+    onChangeRef.current((watchedValues ?? {}) as FormValues, { isValid, isDirty });
+  }, [watchedValues, isValid, isDirty]);
+
+  // Imperative handle for hosts that drive the form from outside.
+  useImperativeHandle(
+    imperativeRef,
+    (): Ga10FormHandle => ({
+      submit: () => void submit(),
+      reset: (values?: FormValues) => reset(values),
+      validate: () => trigger(),
+      getValues: () => getValues(),
+    }),
+    [submit, reset, trigger, getValues],
+  );
+
+  const scopeStyle = appearanceVars(appearance);
+
   return (
-    <form id={formId} onSubmit={submit} className="ga10-form" noValidate>
+    <form
+      id={formId}
+      onSubmit={submit}
+      className={scopeStyle ? 'ga10-form ga10-form-scope' : 'ga10-form'}
+      style={scopeStyle}
+      noValidate
+    >
       {isOffline && (
         <Message severity="warn" text={tCommon('offlineCached')} className="w-full justify-content-start" />
       )}
@@ -279,22 +393,21 @@ function Ga10FormsRendererInternal({
           <Button type="button" onClick={dismissDraft} size="small" text label={t('dismiss')} />
         </div>
       )}
-      {fields.map((f) => {
-        if (isHidden(f.name)) return null;
-        const effectiveField = dynamicRequired.has(f.name) ? { ...f, required: true } : f;
-        return (
-          <FieldRow
-            key={f.name}
-            field={effectiveField}
-            control={control}
-            errors={errors}
-            setValue={setValue}
-            disabled={submitting || disabled.has(f.name)}
-            enableAiSuggest={enableAiSuggest}
-            catalogs={catalogs}
-          />
-        );
-      })}
+      <FormNodes
+        nodes={fields}
+        ctx={{
+          control,
+          errors,
+          setValue,
+          trigger,
+          catalogs,
+          enableAiSuggest,
+          submitting,
+          isHidden,
+          isDisabled: (name) => disabled.has(name),
+          dynamicRequired,
+        }}
+      />
       {/* Built-in submit is hidden when an external host (modal footer) drives
           the form via the `form=` attribute on its own button. */}
       {!formId && (
@@ -369,10 +482,19 @@ function Ga10FormsView({ fields, values, mode, catalogs }: ViewProps) {
   );
 }
 
-function buildDefaults(fields: FormField[], initialValues?: FormValues): FormValues {
+function buildDefaults(
+  nodes: Array<FormField | RepeatableNode>,
+  initialValues?: FormValues,
+): FormValues {
   const out: FormValues = { ...(initialValues ?? {}) };
-  for (const f of fields) {
-    if (out[f.name] !== undefined) continue;
+  for (const node of nodes) {
+    if (out[node.name] !== undefined) continue;
+    if (isRepeatableNode(node)) {
+      // A repeatable defaults to an empty list (the user adds rows).
+      out[node.name] = [];
+      continue;
+    }
+    const f = node;
     if (f.defaultValue !== undefined) {
       out[f.name] = f.defaultValue;
       continue;

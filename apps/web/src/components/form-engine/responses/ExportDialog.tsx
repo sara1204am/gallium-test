@@ -3,11 +3,13 @@
 // Form Engine — ExportDialog.
 //
 // Modal dialog that lets admin users configure and trigger a CSV/XLSX export of
-// form responses. Handles both the sync path (<500 rows → immediate rowCount)
-// and the async path (≥500 rows → jobId polling via GET /export-jobs/[id]/download).
+// form responses. The trigger runs through a TanStack Query mutation (no raw
+// `fetch`); it handles both the sync path (<500 rows → immediate rowCount) and
+// the async path (≥500 rows → jobId polling via the export-job download client).
 
 import { useCallback, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useMutation } from '@tanstack/react-query';
 import { Button } from 'primereact/button';
 import { Calendar } from 'primereact/calendar';
 import { AppDialog } from '@/components/ui/AppDialog';
@@ -15,6 +17,11 @@ import { Dropdown } from 'primereact/dropdown';
 import { RadioButton } from 'primereact/radiobutton';
 import { useToast } from '@/context/ToastContext';
 import type { Nullable } from 'primereact/ts-helpers';
+import {
+  type ExportResponsesFilters,
+  exportFormResponses,
+  getExportJobDownload,
+} from '@/lib/api/form-engine';
 
 export interface ExportDialogProps {
   visible: boolean;
@@ -42,7 +49,6 @@ export function ExportDialog({ visible, onHide, formId }: ExportDialogProps) {
   const [from, setFrom] = useState<Nullable<Date>>(null);
   const [to, setTo] = useState<Nullable<Date>>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('');
-  const [loading, setLoading] = useState(false);
 
   const showToast = useCallback(
     (severity: 'success' | 'info' | 'error', detail: string) => {
@@ -55,83 +61,56 @@ export function ExportDialog({ visible, onHide, formId }: ExportDialogProps) {
 
   const pollForDownload = useCallback(
     async (jobId: string) => {
-      let attempts = 0;
-      const poll = async (): Promise<void> => {
-        if (attempts >= MAX_POLL_ATTEMPTS) {
+      for (let attempts = 0; attempts < MAX_POLL_ATTEMPTS; attempts += 1) {
+        try {
+          const { downloadUrl } = await getExportJobDownload(jobId);
+          if (downloadUrl) {
+            showToast('success', t('ready'));
+            window.location.href = downloadUrl;
+            return;
+          }
+        } catch {
           showToast('error', t('failed'));
           return;
         }
-        attempts += 1;
-        try {
-          const res = await fetch(
-            `/api/form-engine/export-jobs/${encodeURIComponent(jobId)}/download`,
-          );
-          if (res.ok) {
-            const data = (await res.json()) as { downloadUrl: string };
-            if (data.downloadUrl) {
-              showToast('success', t('ready'));
-              window.location.href = data.downloadUrl;
-              return;
-            }
-          }
-          // Job not ready yet — retry
-          await new Promise<void>((resolve) => {
-            setTimeout(resolve, POLL_INTERVAL_MS);
-          });
-          return poll();
-        } catch {
-          showToast('error', t('failed'));
-        }
-      };
-      await poll();
+        // Job not ready yet — wait and retry.
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, POLL_INTERVAL_MS);
+        });
+      }
+      showToast('error', t('failed'));
     },
     [showToast, t],
   );
 
-  const handleDownload = useCallback(async () => {
-    setLoading(true);
-    try {
-      const filters: Record<string, string> = {};
+  const exportMutation = useMutation({
+    mutationFn: () => {
+      const filters: ExportResponsesFilters = {};
       if (from) filters.from = from.toISOString();
       if (to) filters.to = to.toISOString();
       if (statusFilter) filters.status = statusFilter;
-
-      const res = await fetch(
-        `/api/form-engine/workbench-forms/${encodeURIComponent(formId)}/responses/export`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            format,
-            filters: Object.keys(filters).length > 0 ? filters : undefined,
-          }),
-        },
-      );
-
-      if (!res.ok) {
-        showToast('error', t('failed'));
-        return;
-      }
-
-      const data = (await res.json()) as
-        | { sync: true; rowCount: number }
-        | { sync: false; jobId: string };
-
-      if (data.sync) {
-        showToast('success', `${t('ready')} (${data.rowCount} rows)`);
+      return exportFormResponses(formId, {
+        format,
+        filters: Object.keys(filters).length > 0 ? filters : undefined,
+      });
+    },
+    onSuccess: (result) => {
+      if (result.sync) {
+        showToast('success', `${t('ready')} (${result.rowCount} rows)`);
         onHide();
       } else {
         showToast('info', t('queued'));
         onHide();
-        // Fire and forget — toast will fire again when download URL is ready
-        void pollForDownload(data.jobId);
+        // Fire and forget — toast fires again when the download URL is ready.
+        void pollForDownload(result.jobId);
       }
-    } catch {
+    },
+    onError: () => {
       showToast('error', t('failed'));
-    } finally {
-      setLoading(false);
-    }
-  }, [format, from, to, statusFilter, formId, onHide, pollForDownload, showToast, t]);
+    },
+  });
+
+  const loading = exportMutation.isPending;
 
   const footer = (
     <div className="fe-export-dialog-footer">
@@ -145,7 +124,7 @@ export function ExportDialog({ visible, onHide, formId }: ExportDialogProps) {
       <Button
         label={t('download')}
         icon="pi pi-download"
-        onClick={handleDownload}
+        onClick={() => exportMutation.mutate()}
         loading={loading}
         disabled={loading}
       />

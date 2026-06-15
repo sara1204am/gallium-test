@@ -1,64 +1,71 @@
 import type { BrowserColumn } from '@/components/DataBrowser/types';
+import { textCol, numberCol, dateCol, catalogCol } from '@/components/DataBrowser/columns';
 import type { AuditLogRow } from '@/lib/api/logs';
 import { formatDateTime } from '@/lib/format/datetime';
 
-// Note: column `header` strings here are static keys consumed by DataBrowser.
-// They are not user-visible JSX — they stay as English identifiers.
-// The DataBrowser component itself is responsible for rendering them.
+// Audit access log is read-only/append-only — every column declares sort + a
+// typed filter via the shared column helpers, and NONE are editable. Filters and
+// sort are resolved server-side (see system-log.repository SORT/FILTER configs).
+// Column `header` strings are static English keys consumed by DataBrowser — they
+// are not user-visible JSX, so they stay as identifiers (see module AGENTS.md).
+
+// Known audit log-type codes (drives the select filter + label resolution).
+const LOG_TYPE_OPTIONS = [
+  { label: 'Search', value: 'search' },
+  { label: 'Export', value: 'export' },
+  { label: 'View', value: 'view' },
+];
+const LOG_TYPE_LABELS = new Map(LOG_TYPE_OPTIONS.map((o) => [o.value, o.label]));
+
 export const AUDIT_ACCESS_COLUMNS: BrowserColumn<AuditLogRow>[] = [
-  {
-    key: 'createdAt',
-    header: 'Time',
-    sortable: true,
+  dateCol<AuditLogRow>('createdAt', 'Time', {
     width: 180,
+    // Audit entries show date + time (not just the date).
     render: (_v, row) => formatDateTime(row.createdAt),
-  },
-  {
-    key: 'logType',
-    header: 'Event',
-    sortable: true,
-    filterable: true,
-    filterType: 'text',
-    render: (_v, row) => (
-      <code
-        style={{
-          fontFamily: 'monospace',
-          fontSize: 12,
-          background: 'var(--color-border)',
-          padding: '1px 5px',
-          borderRadius: 3,
-        }}
-      >
-        {row.logType}
-      </code>
-    ),
-  },
-  {
-    key: 'adminUserId',
-    header: 'User ID',
-    sortable: false,
-    filterable: true,
-    filterType: 'text',
+    exportValue: (row) => formatDateTime(row.createdAt),
+  }),
+  catalogCol<AuditLogRow>(
+    'logType',
+    'Event',
+    {
+      options: LOG_TYPE_OPTIONS,
+      labelOf: (v) => LOG_TYPE_LABELS.get(String(v ?? '')) ?? String(v ?? ''),
+    },
+    {
+      render: (_v, row) => (
+        <code
+          style={{
+            fontFamily: 'monospace',
+            fontSize: 12,
+            background: 'var(--color-border)',
+            padding: '1px 5px',
+            borderRadius: 3,
+          }}
+        >
+          {row.logType}
+        </code>
+      ),
+      exportValue: (row) => row.logType,
+    },
+  ),
+  textCol<AuditLogRow>('adminUserId', 'User ID', {
     width: 220,
     render: (_v, row) => (
       <span style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.adminUserId}</span>
     ),
-  },
-  {
-    key: 'resultCount',
-    header: 'Results',
-    sortable: true,
+    exportValue: (row) => row.adminUserId,
+  }),
+  numberCol<AuditLogRow>('resultCount', 'Results', {
     width: 90,
     render: (_v, row) => row.resultCount,
-  },
-  {
-    key: 'ipAddress',
-    header: 'IP',
+  }),
+  textCol<AuditLogRow>('ipAddress', 'IP', {
     width: 140,
     render: (_v, row) => (
       <span style={{ fontFamily: 'monospace', fontSize: 12 }}>{row.ipAddress}</span>
     ),
-  },
+    exportValue: (row) => row.ipAddress,
+  }),
   {
     key: 'actions',
     header: '',
@@ -93,7 +100,7 @@ export const AUDIT_ACCESS_COLUMNS: BrowserColumn<AuditLogRow>[] = [
 ];
 
 export const AUDIT_FILTERS = [
-  { key: 'logType', label: 'Event type', type: 'text' as const },
+  { key: 'logType', label: 'Event type', type: 'select' as const, options: LOG_TYPE_OPTIONS },
   { key: 'userId', label: 'User ID', type: 'text' as const },
   {
     key: 'from',

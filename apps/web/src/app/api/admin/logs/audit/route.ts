@@ -1,11 +1,8 @@
-import { withAuth } from '@/server/http/with-auth';
-import { json, error } from '@/server/http/response';
+import { withListHandler } from '@/server/http/list-handler';
 import { auditLogQuerySchema } from '@/server/http/schemas/logs';
 import { listAuditLogsService } from '@/server/services/system-log.service';
 
-export const GET = withAuth(async ({ req, ctx }) => {
-  const { searchParams } = new URL(req.url);
-  const query = auditLogQuerySchema.safeParse(Object.fromEntries(searchParams));
-  if (!query.success) return error(400, 'invalid', query.error.flatten());
-  return json(await listAuditLogsService(ctx, query.data));
-});
+// List: shared toolkit wrapper parses the query (cursor/limit/sort/search/filter
+// + userId/logType/from/to); the service translates filter groups server-side.
+// Auth: `log:*` read is enforced inside the service (audit is read-only, no office scope).
+export const GET = withListHandler(auditLogQuerySchema, listAuditLogsService);
