@@ -13,7 +13,7 @@ import type {
   RowHighlightRule,
   SummaryConfig,
 } from '../types';
-import { EmptyState, ErrorBox } from '@/components/databrowser-ui';
+import { ErrorBox } from '@/components/databrowser-ui';
 import { CellContent } from './CellContent';
 
 // ─── Props (must match TableViewProps exactly for drop-in compatibility) ─────
@@ -76,12 +76,7 @@ interface DataTablePrimeViewProps<R extends Row> {
   summaryRow?: SummaryConfig<R> | boolean;
   summaryRowVisible: boolean;
   summaryCells: Map<string, ReactNode>;
-  editingCell: { rowId: string; field: string } | null;
-  editValue: string;
-  setEditValue: (v: string) => void;
-  startEdit: (rowId: string, field: string, value: unknown) => void;
-  commitEdit: (rowId: string, field: string) => Promise<void>;
-  cancelEdit: () => void;
+  commitEdit: (rowId: string, field: string, value: string) => Promise<void> | void;
   hasOnUpdate: boolean;
   onRowClick?: (row: R) => void;
   startColumnResize: (e: React.MouseEvent, key: string) => void;
@@ -161,12 +156,7 @@ export function DataTablePrimeView<R extends Row>({
   summaryRow,
   summaryRowVisible,
   summaryCells,
-  editingCell,
-  editValue,
-  setEditValue,
-  startEdit,
   commitEdit,
-  cancelEdit,
   hasOnUpdate,
   onRowClick,
   startColumnResize,
@@ -296,12 +286,7 @@ export function DataTablePrimeView<R extends Row>({
           row={row}
           col={col}
           rowId={rowId}
-          editingCell={editingCell}
-          editValue={editValue}
-          setEditValue={setEditValue}
-          onStartEdit={startEdit}
           onCommitEdit={commitEdit}
-          onCancelEdit={cancelEdit}
           hasOnUpdate={hasOnUpdate}
         />
       );

@@ -22,7 +22,6 @@ import type {
   DataPage,
   DataParams,
   EmptyStateCta,
-  FilterGroup,
   QuickFilterPreset,
   Row,
   RowAction,
@@ -217,8 +216,6 @@ export function DataBrowser<R extends Row>({
     showFilterBuilder, setShowFilterBuilder,
     viewName, setViewName,
     viewMode, setViewMode,
-    editingCell, setEditingCell,
-    editValue, setEditValue,
     isMobile, setIsMobile,
     isRtl, setIsRtl,
     showSettings, setShowSettings,
@@ -566,18 +563,14 @@ export function DataBrowser<R extends Row>({
   }, [columns, setColumns]);
 
   // ── Inline editing ──
-  const startEdit = useCallback((rowId: string, field: string, currentValue: unknown) => {
-    setEditingCell({ rowId, field });
-    setEditValue(currentValue === null || currentValue === undefined ? '' : String(currentValue));
-  }, [setEditingCell, setEditValue]);
-
-  const commitEdit = useCallback(async (rowId: string, field: string) => {
+  // The editor lives inside CellContent (local state); here we only persist the
+  // committed value with an optimistic cache patch + rollback on error.
+  const commitEdit = useCallback(async (rowId: string, field: string, value: string) => {
     if (!onUpdate) return;
-    setEditingCell(null);
     const prevRow = rows.find((r) => String(r[rowKey]) === rowId);
     const prevValue = prevRow?.[field];
     // Optimistic cache update — patch the row in every loaded page.
-    const patchRow = (value: unknown) => {
+    const patchRow = (next: unknown) => {
       queryClient.setQueryData<InfiniteData<DataPage<R>, string | undefined>>(
         dataQueryKey,
         (old) =>
@@ -587,23 +580,23 @@ export function DataBrowser<R extends Row>({
                 pages: old.pages.map((pg) => ({
                   ...pg,
                   rows: pg.rows.map((r) =>
-                    String(r[rowKey]) === rowId ? { ...r, [field]: value } : r,
+                    String(r[rowKey]) === rowId ? { ...r, [field]: next } : r,
                   ),
                 })),
               }
             : old,
       );
     };
-    patchRow(editValue);
+    patchRow(value);
     try {
-      await onUpdate(rowId, { [field]: editValue } as Partial<R>);
+      await onUpdate(rowId, { [field]: value } as Partial<R>);
       refreshList();
       toast.success(t('saveToast.saved'));
     } catch (err) {
       patchRow(prevValue);
       toast.error(t('saveToast.saveError'), err instanceof Error ? err.message : undefined);
     }
-  }, [onUpdate, rows, rowKey, queryClient, dataQueryKey, editValue, refreshList, toast, t, setEditingCell]);
+  }, [onUpdate, rows, rowKey, queryClient, dataQueryKey, refreshList, toast, t]);
 
   async function applyBulkEdit() {
     if (!onUpdate || !bulkEditField || selected.size === 0) return;
@@ -1073,12 +1066,7 @@ export function DataBrowser<R extends Row>({
           summaryRow={summaryRow}
           summaryRowVisible={summaryRowVisible}
           summaryCells={summaryCells}
-          editingCell={editingCell}
-          editValue={editValue}
-          setEditValue={setEditValue}
-          startEdit={startEdit}
           commitEdit={commitEdit}
-          cancelEdit={() => setEditingCell(null)}
           hasOnUpdate={!!onUpdate}
           onRowClick={onRowClick}
           startColumnResize={startColumnResize}
@@ -1143,12 +1131,7 @@ export function DataBrowser<R extends Row>({
           summaryRow={summaryRow}
           summaryRowVisible={summaryRowVisible}
           summaryCells={summaryCells}
-          editingCell={editingCell}
-          editValue={editValue}
-          setEditValue={setEditValue}
-          startEdit={startEdit}
           commitEdit={commitEdit}
-          cancelEdit={() => setEditingCell(null)}
           hasOnUpdate={!!onUpdate}
           onRowClick={onRowClick}
           startColumnResize={startColumnResize}
