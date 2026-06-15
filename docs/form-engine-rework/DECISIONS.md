@@ -384,4 +384,41 @@ Anchor convention: give each entry an `### D-NN` heading so `PROGRESS.md`/code c
   admin previews happened to also carry `visibleIf`; only a pure-`showOn` hand-written form surfaced it.
   The manual authoring path is a distinct surface and must be exercised directly.
 
+- **D-36 — Real DB-persistence verification (add + edit, with/without initial data, all field types).**
+  Built temp scaffolding (an all-field-types published `form_definition` `tmp_alltypes`, a `<Ga10Form
+  schema>` host page wired to the REAL `submitForm()`/`createResponseAmendment()` client APIs, and a
+  Playwright spec asserting actual Postgres rows). Drove it live and asserted rows via PrismaClient.
+  Per the user's choice this was ONE-OFF: all scaffolding (page, scripts, spec, the `tmp_alltypes` form,
+  and every temp `form_response`/`form_response_amendment`/`form_field_value`/audit + orphaned `dms`
+  rows/MinIO objects) was removed afterward. Only the genuine fix below + this entry are kept.
+  **Verified GREEN (4/4 Playwright tests, real DB):**
+  - ADD (insert) WITH initial data → one `form_response` (status submitted, schemaVersion 1, `recordId`
+    set); `values` JSONB round-tripped EVERY field type (text/number-stays-number/email/select/multiselect
+    array/radio/checkbox/switch/consent/rating/date/datetime/signature data-URL/matrix+group objects/
+    hidden/row-container children/array repeatable); `form_field_value` index rows + a `submit` audit row.
+  - ADD (insert) WITHOUT initial data (interactive empty form) → new `form_response`, typed values
+    persisted, `recordId` null, index rows.
+  - EDIT (amend) → SAME `form_response.id` updated IN PLACE (no duplicate) + one `form_response_amendment`
+    (version 1, correct previous/new/changedFields) + reindexed `form_field_value` + an `amend` audit row.
+  - Required-empty submit → blocked, NO row written.
+  - Real upload pipeline → the DMS round-trip (init→PUT→confirm) stored `avatar.png` in MinIO (HEAD
+    confirmed: bucket `ga10-dms`, 70 B, image/png, scan CLEAN) with a `dms` row.
+  **REAL BUG #6 found & FIXED (kept):** the staff submit path was authorization-DEAD. `submit.service`
+  enforces `form:<slug>`/`write`, but seeded Casbin granted `role:admin` only `form:*` read+update (+
+  `form:response:amend` write). keyMatch matches the object but not the `write` action, so EVERY staff
+  `POST /api/form-engine/submit` 403'd. Fixed by adding `['role:admin','form:*','write']` to
+  `prisma/seed.ts` CASBIN_POLICIES (mirrors the existing read/update grants) + inserted the live
+  `casbin_rule` row and reloaded the enforcer. Reverse: drop that policy line + row.
+  **REAL BUG #7 found (DOCUMENTED, not fixed — needs focused follow-up):** the `image` field with
+  `ui.upload:'dms'` ORPHANS uploads. On a real upload the file reaches MinIO + a `dms` row is created and
+  the field's `onChange({dmsId,url})` fires with a valid ref — but the form value is then reset to `null`
+  before submit (reproduced WITHOUT any live-onChange handler; not caused by `onClear`, a `reset()`
+  effect, or top-level key remount — `keyFor` returns stable `node.name`). Net effect: the uploaded image
+  is stored but the `form_response` never references it. Root cause appears to be an RHF/Controller
+  interaction with the async `onChange`; isolating + fixing it safely is out of scope for this one-off
+  pass. (Field value persistence for the IMAGE type is otherwise proven via the initial-data path, which
+  carries a `{dmsId,url}` ref through to the DB.)
+  **Non-bug noted:** a Playwright timing race (clicking submit before RHF `onBlur` revalidation settled)
+  initially looked like a submit failure; adding a short settle wait resolved it — the form→DB path works.
+
 <!-- Append further D-NN below as you make autonomous choices during the build. -->

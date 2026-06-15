@@ -82,6 +82,10 @@ const CASBIN_POLICIES: Array<[string, string, string]> = [
   ['role:admin', 'admin:*', 'write'],
   ['role:admin', 'form:*', 'read'],
   ['role:admin', 'form:*', 'update'],
+  // Staff form submission: submit.service enforces `form:<slug>` / `write`.
+  // Without this grant NO staff role could POST /api/form-engine/submit (every
+  // submit 403'd), mirroring the read/update grants above.
+  ['role:admin', 'form:*', 'write'],
   // Form Engine authoring (SD-1: split read / author / publish).
   // superadmin is covered by the wildcard above.
   ['role:admin', 'form-engine', 'read'],
