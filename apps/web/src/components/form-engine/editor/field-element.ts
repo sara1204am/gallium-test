@@ -129,11 +129,14 @@ export function makeLeafField(
   type: FormEngineFieldType,
   existingKeys: ReadonlySet<string>,
 ): LeafField {
+  // Key base must satisfy the key convention (lowercase letters/digits/underscores,
+  // start with a letter) — sanitise hyphenated types like `masked-text` → `masked_text`.
+  const base = type.replace(/[^a-z0-9]+/gi, '_').toLowerCase();
   let n = 1;
-  let key = `${type}_${n}`;
+  let key = `${base}_${n}`;
   while (existingKeys.has(key)) {
     n += 1;
-    key = `${type}_${n}`;
+    key = `${base}_${n}`;
   }
   const field: LeafField = { type, key, uid: generateUid(), label: '' };
   if (type === 'calculate') {
