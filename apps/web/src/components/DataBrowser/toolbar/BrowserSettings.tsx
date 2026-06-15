@@ -17,6 +17,8 @@ interface BrowserSettingsProps {
   setAutoRefresh: (value: AutoRefresh) => void;
   selectionMode: boolean;
   setSelectionMode: (updater: (v: boolean) => boolean) => void;
+  columnFiltersEnabled: boolean;
+  setColumnFiltersEnabled: (updater: (v: boolean) => boolean) => void;
   persistEnabled: boolean;
   setPersistEnabled: (next: boolean) => void;
   onResetPrefs: () => void;
@@ -36,6 +38,8 @@ export function BrowserSettings({
   setAutoRefresh,
   selectionMode,
   setSelectionMode,
+  columnFiltersEnabled,
+  setColumnFiltersEnabled,
   persistEnabled,
   setPersistEnabled,
   onResetPrefs,
@@ -116,6 +120,11 @@ export function BrowserSettings({
               <span className="pi pi-check-square g-menu-ico" style={{ fontSize: 12 }} aria-hidden="true" />
               <span className="grow">{t('settings.selectionMode')}</span>
               {selectionMode && <span className="pi pi-check check" aria-hidden="true" />}
+            </button>
+            <button type="button" role="menuitem" onClick={() => setColumnFiltersEnabled((v) => !v)} className="g-menu-item">
+              <span className="pi pi-filter g-menu-ico" style={{ fontSize: 12 }} aria-hidden="true" />
+              <span className="grow">{t('settings.columnFilters')}</span>
+              {columnFiltersEnabled && <span className="pi pi-check check" aria-hidden="true" />}
             </button>
             <button type="button" role="menuitem" onClick={() => setPersistEnabled(!persistEnabled)} className="g-menu-item">
               <span className="pi pi-save g-menu-ico" style={{ fontSize: 12 }} aria-hidden="true" />

@@ -1,4 +1,4 @@
-import type { DataPage, DataParams, FilterGroup, Row } from './types';
+import type { DataPage, DataParams, FilterCondition, FilterGroup, Row } from './types';
 
 // Adapter between the DataBrowser's `fetchData(DataParams)` contract and a
 // generic list fetcher (`createListFetcher`). Serializes sort to `field:dir`,
@@ -29,6 +29,23 @@ export function encodeFilterGroups(groups: FilterGroup[]): string {
   return toBase64Utf8(JSON.stringify(slim));
 }
 
+/** Convert per-column header filters into filter conditions (single → eq, range → gte/lte). */
+function colFiltersToConditions(colFilters?: Record<string, unknown>): FilterCondition[] {
+  if (!colFilters) return [];
+  const out: FilterCondition[] = [];
+  for (const [field, value] of Object.entries(colFilters)) {
+    if (value == null || value === '') continue;
+    if (typeof value === 'object') {
+      const { from, to } = value as { from?: string; to?: string };
+      if (from) out.push({ id: `${field}-from`, field, op: 'gte', value: from });
+      if (to) out.push({ id: `${field}-to`, field, op: 'lte', value: to });
+    } else {
+      out.push({ id: field, field, op: 'eq', value: String(value) });
+    }
+  }
+  return out;
+}
+
 /**
  * Build a `fetchData` from a list fetcher. `mapOpts` can add/override request
  * params per call (e.g. entity-specific aliases).
@@ -38,12 +55,16 @@ export function makeFetchData<R extends Row>(
   mapOpts?: (params: DataParams) => Record<string, unknown>,
 ): (params: DataParams) => Promise<DataPage<R>> {
   return async (params: DataParams): Promise<DataPage<R>> => {
+    // Fold advanced filter groups + per-column filters into one server filter param.
+    const groups: FilterGroup[] = [...(params.filterGroups ?? [])];
+    const colConds = colFiltersToConditions(params.colFilters);
+    if (colConds.length > 0) groups.push({ id: '__col', operator: 'AND', conditions: colConds });
     const opts: Record<string, unknown> = {
       cursor: params.cursor,
       limit: params.limit,
       sort: params.sort ? `${params.sort.field}:${params.sort.dir}` : undefined,
       search: params.search,
-      filter: params.filterGroups && params.filterGroups.length > 0 ? encodeFilterGroups(params.filterGroups) : undefined,
+      filter: groups.length > 0 ? encodeFilterGroups(groups) : undefined,
       ...params.filters,
       ...(mapOpts ? mapOpts(params) : {}),
     };

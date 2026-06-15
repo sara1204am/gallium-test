@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FilterGroup, RowDensity } from '../types';
+import type { AutoRefresh, FilterGroup, RowDensity } from '../types';
 
 // Per-table config persistence (localStorage). Enabled by default; a settings
 // toggle turns it off. Persists column layout, sort, advanced filters, scroll
@@ -24,6 +24,8 @@ export interface BrowserPrefs {
   pageSize?: number;
   summaryRowVisible?: boolean;
   selectionMode?: boolean;
+  autoRefresh?: AutoRefresh;
+  columnFiltersEnabled?: boolean;
 }
 
 const prefsKey = (moduleId: string) => `ga10_db_prefs_${moduleId}`;

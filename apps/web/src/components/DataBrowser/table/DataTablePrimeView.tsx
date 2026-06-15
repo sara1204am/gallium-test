@@ -15,6 +15,7 @@ import type {
 } from '../types';
 import { ErrorBox } from '@/components/databrowser-ui';
 import { CellContent } from './CellContent';
+import { ColumnHeaderFilter } from '../toolbar/ColumnHeaderFilter';
 
 // ─── Props (must match TableViewProps exactly for drop-in compatibility) ─────
 
@@ -61,6 +62,7 @@ interface DataTablePrimeViewProps<R extends Row> {
   rowsPerPageOptions?: number[];
   onRowsPerPageChange?: (rows: number) => void;
   colFilters?: Record<string, unknown>;
+  /** Per-column header filter handler. Pass `undefined` to hide the controls. */
   onColFilter?: (key: string, value: unknown) => void;
   isStale?: boolean;
   enableVirtual: boolean;
@@ -86,23 +88,6 @@ interface DataTablePrimeViewProps<R extends Row> {
   onRetry: () => void;
   setSelected: Dispatch<SetStateAction<Set<string>>>;
   setColumns: Dispatch<SetStateAction<BrowserColumn<R>[]>>;
-}
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function filterMatchMode(filterType?: string): string {
-  switch (filterType) {
-    case 'select': return 'equals';
-    case 'boolean': return 'equals';
-    case 'number': return 'gte';
-    case 'date-range': return 'gte';
-    default: return 'contains';
-  }
-}
-
-function getFilterType(col: BrowserColumn): string | undefined {
-  if (!col.filterable) return undefined;
-  return col.filterType;
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -492,17 +477,26 @@ export function DataTablePrimeView<R extends Row>({
           <Column
             key={col.key}
             field={col.key}
-            header={col.header}
+            header={
+              col.filterable && onColFilter ? (
+                <span className="inline-flex items-center gap-1">
+                  <span>{col.header}</span>
+                  <ColumnHeaderFilter
+                    column={col as BrowserColumn}
+                    value={colFilters?.[col.key]}
+                    onChange={(v) => onColFilter(col.key, v)}
+                    rows={displayedRows}
+                  />
+                </span>
+              ) : (
+                col.header
+              )
+            }
             body={colBody(col)}
             footer={showFooter ? footerFor(col, colIndex) : undefined}
             sortable={col.sortable}
             frozen={pinnedKeys.has(col.key) || undefined}
             alignFrozen={pinnedKeys.has(col.key) ? 'left' : undefined}
-            filter={col.filterable || undefined}
-            filterMatchMode={
-              col.filterable ? filterMatchMode(col.filterType) : undefined
-            }
-            filterPlaceholder={col.filterable ? `Filter ${col.header}` : undefined}
             style={{
               width: col.width,
               minWidth: col.minWidth,

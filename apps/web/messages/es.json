@@ -277,7 +277,8 @@
       "chipsLabel": "{count, plural, one {# filter:} other {# filters:}}",
       "matchAll": "match all conditions",
       "matchAny": "match any conditions",
-      "builderSub": "Combina condiciones con Y / O"
+      "builderSub": "Combina condiciones con Y / O",
+      "completePrevious": "Completa la condición actual antes de agregar otra"
     },
     "ai": {
       "openBtnTitle": "DataBrowser AI (Cmd+K)",
@@ -326,7 +327,8 @@
       "behavior": "Comportamiento",
       "selectionMode": "Modo selección",
       "persist": "Recordar configuración",
-      "resetPrefs": "Restablecer configuración"
+      "resetPrefs": "Restablecer configuración",
+      "columnFilters": "Filtros por columna"
     },
     "header": {
       "shown": "mostrados",
@@ -8373,7 +8375,8 @@
       "reviewConsents": "[TODO] Where can I review consents?",
       "updateContact": "[TODO] How do I update my contact details?",
       "myDocuments": "[TODO] Take me to my documents",
-      "giveConsent": "[TODO] How do I give consent?"
+      "giveConsent": "[TODO] How do I give consent?",
+      "changeTheme": "[TODO] Cambia el tema del panel a oscuro con un naranja vibrante como color principal"
     },
     "bubble": {
       "typing": "[TODO] Assistant is typing"
@@ -8390,7 +8393,20 @@
       "go": "[TODO] Go",
       "open": "[TODO] Open",
       "download": "[TODO] Download",
-      "openForm": "[TODO] Open form"
+      "openForm": "[TODO] Open form",
+      "style": {
+        "kicker": "[TODO] Styling preview",
+        "title": "[TODO] Proposed change",
+        "apply": "[TODO] Apply changes",
+        "applying": "[TODO] Applying…",
+        "applied": "[TODO] Applied",
+        "applyError": "[TODO] Couldn't apply: {error}",
+        "editInAdmin": "[TODO] Edit in Admin",
+        "scopeTheme": "[TODO] Staff theme",
+        "scopeBranding": "[TODO] Branding",
+        "scopeLogin": "[TODO] Staff login",
+        "scopePortal": "[TODO] Beneficiary portal"
+      }
     },
     "feedback": {
       "helpful": "[TODO] Helpful",

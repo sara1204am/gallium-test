@@ -28,6 +28,12 @@ interface Props<R extends Row> {
   rowKey: keyof R;
   groupBy: string;
   rowActions?: RowAction<R>[];
+  /**
+   * Explicit, ordered lane set supplied by the parent. When provided, all lanes
+   * render even if the loaded rows only contain a subset of values (avoids the
+   * single-column collapse under server-side pagination/filtering).
+   */
+  lanes?: { value: string; label?: string }[];
   onUpdate?: (id: string, updates: Partial<R>) => Promise<void>;
   onRowClick?: (row: R) => void;
   emptyNode?: ReactNode;
@@ -59,6 +65,7 @@ export function KanbanView<R extends Row>({
   rowKey,
   groupBy,
   rowActions,
+  lanes,
   onUpdate,
   onRowClick,
   emptyNode,
@@ -84,18 +91,38 @@ export function KanbanView<R extends Row>({
     [rows, overrides, rowKey],
   );
 
-  const laneValues = useMemo(() => {
+  const laneValues = useMemo<{ value: string; label: string }[]>(() => {
+    // Explicit lane set from the parent: render all known lanes in order, then
+    // append any unexpected distinct groupBy values present in the rows.
+    if (lanes && lanes.length) {
+      const seen = new Set<string>();
+      const out: { value: string; label: string }[] = [];
+      for (const l of lanes) {
+        if (seen.has(l.value)) continue;
+        seen.add(l.value);
+        out.push({ value: l.value, label: l.label ?? l.value });
+      }
+      for (const r of displayRows) {
+        const v = String(r[groupBy] ?? 'Unknown');
+        if (!seen.has(v)) {
+          seen.add(v);
+          out.push({ value: v, label: v });
+        }
+      }
+      return out;
+    }
+    // Fallback: derive lanes from distinct values present in the rows.
     const seen = new Set<string>();
-    const vals: string[] = [];
+    const vals: { value: string; label: string }[] = [];
     for (const r of displayRows) {
       const v = String(r[groupBy] ?? 'Unknown');
       if (!seen.has(v)) {
         seen.add(v);
-        vals.push(v);
+        vals.push({ value: v, label: v });
       }
     }
-    return vals.length ? vals : ['Unknown'];
-  }, [displayRows, groupBy]);
+    return vals.length ? vals : [{ value: 'Unknown', label: 'Unknown' }];
+  }, [displayRows, groupBy, lanes]);
 
   // Generic field mapping: title = first column (skip the lane/groupBy column);
   // subtitle = next column; chip columns = the two after that.
@@ -126,21 +153,24 @@ export function KanbanView<R extends Row>({
     }
   }
 
-  if (rows.length === 0) {
+  // Only short-circuit to the empty node when there are no rows AND the parent
+  // did not supply an explicit lane set. With explicit lanes we still render the
+  // (empty) lanes so the board structure stays visible.
+  if (rows.length === 0 && !(lanes && lanes.length)) {
     return <div style={s.emptyWrap}>{emptyNode ?? <p style={s.emptyText}>{t('noResults')}</p>}</div>;
   }
 
   return (
     <div className="g-lanes-scroll">
       <div className="g-lanes" style={{ gridTemplateColumns: `repeat(${laneValues.length}, minmax(280px, 1fr))` }}>
-        {laneValues.map((laneVal) => {
-          const color = laneColor(laneVal);
-          const laneRows = displayRows.filter((r) => String(r[groupBy] ?? 'Unknown') === laneVal);
+        {laneValues.map((lane) => {
+          const color = laneColor(lane.value);
+          const laneRows = displayRows.filter((r) => String(r[groupBy] ?? 'Unknown') === lane.value);
           return (
-            <div key={laneVal} className="g-lane" onDragOver={(e) => e.preventDefault()} onDrop={() => void onDrop(laneVal)}>
+            <div key={lane.value} className="g-lane" onDragOver={(e) => e.preventDefault()} onDrop={() => void onDrop(lane.value)}>
               <div className="g-lane-head">
                 <span className="g-lane-dot" style={{ background: color }} />
-                <span style={{ textTransform: 'capitalize', flex: '1 1 auto' }}>{laneVal}</span>
+                <span style={{ textTransform: 'capitalize', flex: '1 1 auto' }}>{lane.label ?? lane.value}</span>
                 <span className="g-lane-count">{laneRows.length}</span>
               </div>
 

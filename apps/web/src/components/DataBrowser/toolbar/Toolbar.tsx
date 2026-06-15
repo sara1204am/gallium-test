@@ -54,6 +54,8 @@ interface ToolbarProps<R extends Row> {
   // selection mode + config persistence
   selectionMode: boolean;
   setSelectionMode: (updater: (v: boolean) => boolean) => void;
+  columnFiltersEnabled: boolean;
+  setColumnFiltersEnabled: (updater: (v: boolean) => boolean) => void;
   persistEnabled: boolean;
   setPersistEnabled: (next: boolean) => void;
   onResetPrefs: () => void;
@@ -120,6 +122,8 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
     setAutoRefresh,
     selectionMode,
     setSelectionMode,
+    columnFiltersEnabled,
+    setColumnFiltersEnabled,
     persistEnabled,
     setPersistEnabled,
     onResetPrefs,
@@ -272,6 +276,8 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
           setAutoRefresh={setAutoRefresh}
           selectionMode={selectionMode}
           setSelectionMode={setSelectionMode}
+          columnFiltersEnabled={columnFiltersEnabled}
+          setColumnFiltersEnabled={setColumnFiltersEnabled}
           persistEnabled={persistEnabled}
           setPersistEnabled={setPersistEnabled}
           onResetPrefs={onResetPrefs}

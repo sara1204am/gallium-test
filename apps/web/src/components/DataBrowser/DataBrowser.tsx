@@ -22,6 +22,7 @@ import type {
   DataPage,
   DataParams,
   EmptyStateCta,
+  FilterGroup,
   QuickFilterPreset,
   Row,
   RowAction,
@@ -76,6 +77,14 @@ function matchesColFilters(row: Row, colFilters: Record<string, unknown>): boole
     }
   }
   return true;
+}
+
+// Drop incomplete (empty-value) conditions and any resulting empty groups —
+// used when the FilterBuilder draft is committed on "Apply".
+function sanitizeFilterGroups(groups: FilterGroup[]): FilterGroup[] {
+  return groups
+    .map((g) => ({ ...g, conditions: g.conditions.filter((c) => c.value.trim() !== '') }))
+    .filter((g) => g.conditions.length > 0);
 }
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -205,6 +214,7 @@ export function DataBrowser<R extends Row>({
     sort, setSort,
     filters, setFilters,
     filterGroups, setFilterGroups,
+    draftFilterGroups, setDraftFilterGroups,
     search, setSearch,
     debouncedSearch, setDebouncedSearch,
     selected, setSelected,
@@ -234,6 +244,7 @@ export function DataBrowser<R extends Row>({
     autoRefresh, setAutoRefresh,
     summaryRowVisible, setSummaryRowVisible,
     selectionMode, setSelectionMode,
+    columnFiltersEnabled, setColumnFiltersEnabled,
     menuRef, contextMenuRef, searchDebounceRef,
   } = s;
 
@@ -252,6 +263,18 @@ export function DataBrowser<R extends Row>({
     });
   }, []);
 
+  // FilterBuilder edits a draft; nothing filters until "Apply" commits the
+  // sanitized draft (empty conditions/groups dropped). The draft is re-seeded
+  // from the applied groups each time the modal opens.
+  const applyFilterDraft = useCallback(() => {
+    setFilterGroups(sanitizeFilterGroups(draftFilterGroups));
+    setShowFilterBuilder(false);
+  }, [draftFilterGroups, setFilterGroups, setShowFilterBuilder]);
+  useEffect(() => {
+    if (showFilterBuilder) setDraftFilterGroups(filterGroups);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showFilterBuilder]);
+
   // ── Config persistence (B10) — snapshot of layout/filters/options, restored
   //    on mount. Default ON; toggled from the settings menu. With `syncUrl`,
   //    the URL still wins for sort/search (applied by the effect above).
@@ -266,8 +289,10 @@ export function DataBrowser<R extends Row>({
       pageSize,
       summaryRowVisible,
       selectionMode,
+      autoRefresh,
+      columnFiltersEnabled,
     }),
-    [columns, sort, filterGroups, colFilters, scrollMode, internalDensity, pageSize, summaryRowVisible, selectionMode],
+    [columns, sort, filterGroups, colFilters, scrollMode, internalDensity, pageSize, summaryRowVisible, selectionMode, autoRefresh, columnFiltersEnabled],
   );
   const restorePrefs = useCallback(
     (prefs: BrowserPrefs) => {
@@ -296,8 +321,10 @@ export function DataBrowser<R extends Row>({
       if (prefs.pageSize) setPageSize(prefs.pageSize);
       if (typeof prefs.summaryRowVisible === 'boolean') setSummaryRowVisible(prefs.summaryRowVisible);
       if (typeof prefs.selectionMode === 'boolean') setSelectionMode(prefs.selectionMode);
+      if (prefs.autoRefresh) setAutoRefresh(prefs.autoRefresh);
+      if (typeof prefs.columnFiltersEnabled === 'boolean') setColumnFiltersEnabled(prefs.columnFiltersEnabled);
     },
-    [syncUrl, setColumns, setSort, setFilterGroups, setScrollMode, setInternalDensity, setPageSize, setSummaryRowVisible, setSelectionMode],
+    [syncUrl, setColumns, setSort, setFilterGroups, setScrollMode, setInternalDensity, setPageSize, setSummaryRowVisible, setSelectionMode, setAutoRefresh, setColumnFiltersEnabled],
   );
   const persistence = useBrowserPersistence({ moduleId, snapshot: prefsSnapshot, restore: restorePrefs });
 
@@ -376,12 +403,14 @@ export function DataBrowser<R extends Row>({
 
   // ── Data loading (TanStack Query) ──
   const queryClient = useQueryClient();
-  // Filter groups only enter the query key (→ trigger refetch) when the consumer
-  // resolves them server-side; client-side consumers post-filter via useDerivedRows.
+  // Filter groups + per-column filters only enter the query key (→ trigger
+  // refetch) when the consumer resolves them server-side; client-side consumers
+  // post-filter via useDerivedRows / matchesColFilters.
   const serverFilterGroups = serverFilter ? filterGroups : undefined;
+  const serverColFilters = serverFilter && columnFiltersEnabled ? colFilters : undefined;
   const dataQueryKey = useMemo(
-    () => [moduleId, 'list', { sort, filters, search: debouncedSearch, pageSize, filterGroups: serverFilterGroups }] as const,
-    [moduleId, sort, filters, debouncedSearch, pageSize, serverFilterGroups],
+    () => [moduleId, 'list', { sort, filters, search: debouncedSearch, pageSize, filterGroups: serverFilterGroups, colFilters: serverColFilters }] as const,
+    [moduleId, sort, filters, debouncedSearch, pageSize, serverFilterGroups, serverColFilters],
   );
   const dataQuery = useInfiniteQuery({
     queryKey: dataQueryKey,
@@ -393,6 +422,7 @@ export function DataBrowser<R extends Row>({
         filters,
         search: debouncedSearch || undefined,
         filterGroups: serverFilterGroups,
+        colFilters: serverColFilters,
       }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
@@ -501,7 +531,13 @@ export function DataBrowser<R extends Row>({
   function applyView(viewId: string) {
     const view = views.find((v) => v.id === viewId);
     if (!view) return;
-    setFilters(view.filters);
+    // Saved snapshots are `{ simple, groups, colFilters }`; a legacy flat object
+    // (no nested keys) is treated as the simple filters for backward-compat.
+    const f = (view.filters ?? {}) as Record<string, unknown>;
+    const nested = 'simple' in f || 'groups' in f || 'colFilters' in f;
+    setFilters((nested ? (f.simple as Record<string, unknown>) : f) ?? {});
+    setFilterGroups(nested ? ((f.groups as FilterGroup[]) ?? []) : []);
+    setColFilters(nested ? ((f.colFilters as Record<string, unknown>) ?? {}) : {});
     setSort(view.sort);
     setColumns((prev) =>
       prev.map((c) => ({ ...c, hidden: view.hiddenColumns.includes(c.key) })),
@@ -513,7 +549,8 @@ export function DataBrowser<R extends Row>({
     if (!viewName.trim()) return;
     saveView({
       name: viewName.trim(),
-      filters,
+      // Capture the full filter state so applying the view restores everything.
+      filters: { simple: filters, groups: filterGroups, colFilters },
       sort,
       hiddenColumns: columns.filter((c) => c.hidden).map((c) => c.key),
     });
@@ -629,15 +666,16 @@ export function DataBrowser<R extends Row>({
   // When the consumer resolves filters server-side, skip client post-filtering
   // entirely (the fetched page already reflects the active filter groups).
   const derivedRows = useDerivedRows(pageRows, serverFilter ? [] : filterGroups);
-  // Apply per-column header filters (FN9) client-side over the derived rows.
+  // Apply per-column header filters (FN9) client-side over the derived rows
+  // (only when column filters are enabled; server consumers filter server-side).
   const displayedRows = useMemo(
     () => {
       if (serverFilter) return pageRows;
-      return Object.keys(colFilters).length === 0
+      return !columnFiltersEnabled || Object.keys(colFilters).length === 0
         ? derivedRows
         : derivedRows.filter((r) => matchesColFilters(r, colFilters));
     },
-    [serverFilter, pageRows, derivedRows, colFilters],
+    [serverFilter, pageRows, derivedRows, colFilters, columnFiltersEnabled],
   );
 
   // ── Keyboard shortcuts: Escape (close overlays) · ⌘C (copy TSV) ──
@@ -755,6 +793,16 @@ export function DataBrowser<R extends Row>({
     const laneValues = new Set(visibleLanes.map((l) => l.value));
     return displayedRows.filter((r) => laneValues.has(String(r[kanbanGroupBy!])));
   }, [isKanban, displayedRows, visibleLanes, hasMoreLanes, kanbanGroupBy]);
+  // Explicit kanban lanes from the group-by column's options (e.g. status →
+  // active/inactive), so all known lanes render even when the loaded rows only
+  // contain one value. Falls back to row-derived lanes when the column has none.
+  const kanbanLanes = useMemo(() => {
+    if (!kanbanGroupBy) return undefined;
+    const col = columns.find((c) => c.key === kanbanGroupBy);
+    const opts = col?.filterOptions;
+    if (!opts || opts.length === 0) return undefined;
+    return opts.map((o) => ({ value: o.value, label: o.label }));
+  }, [columns, kanbanGroupBy]);
   // Selection UI is opt-in: only render checkboxes when selection mode is on.
   const hasCheckboxCol = selectionMode && !!(bulkActions || showCheckboxes || enableBulkEdit);
   const editableColumns = visibleCols.filter((c) => c.editable && onUpdate);
@@ -892,6 +940,8 @@ export function DataBrowser<R extends Row>({
         setAutoRefresh={setAutoRefresh}
         selectionMode={selectionMode}
         setSelectionMode={setSelectionMode}
+        columnFiltersEnabled={columnFiltersEnabled}
+        setColumnFiltersEnabled={setColumnFiltersEnabled}
         persistEnabled={persistence.enabled}
         setPersistEnabled={persistence.setEnabled}
         onResetPrefs={persistence.reset}
@@ -971,16 +1021,19 @@ export function DataBrowser<R extends Row>({
       {/* ── View renderers ── */}
       {effectiveViewMode === 'kanban' && kanbanGroupBy ? (
         <KanbanView
-          rows={kanbanRows}
+          // With explicit lanes, render all rows (each lane filters itself) and
+          // skip the data-derived lane pagination; otherwise keep the paginated set.
+          rows={kanbanLanes ? displayedRows : kanbanRows}
           columns={visibleCols}
           rowKey={rowKey}
           groupBy={kanbanGroupBy}
+          lanes={kanbanLanes}
           rowActions={rowActions}
           onUpdate={onUpdate}
           onRowClick={onRowClick}
           emptyNode={isEmpty ? EmptyState : undefined}
-          hasMoreLanes={hasMoreLanes}
-          loadMoreLanes={loadMoreLanes}
+          hasMoreLanes={kanbanLanes ? undefined : hasMoreLanes}
+          loadMoreLanes={kanbanLanes ? undefined : loadMoreLanes}
           scrollMode={scrollMode}
           onLoadMore={() => void dataQuery.fetchNextPage()}
         />
@@ -1051,7 +1104,7 @@ export function DataBrowser<R extends Row>({
           onLoadMore={() => void dataQuery.fetchNextPage()}
           infiniteSentinelRef={scrollMode === 'infinite' && effectiveViewMode !== 'kanban' ? sentinelRef : undefined}
           colFilters={colFilters}
-          onColFilter={onColFilter}
+          onColFilter={columnFiltersEnabled ? onColFilter : undefined}
           isStale={isStale}
           enableVirtual={enableVirtual}
           containerRef={containerRef}
@@ -1116,7 +1169,7 @@ export function DataBrowser<R extends Row>({
           onLoadMore={() => void dataQuery.fetchNextPage()}
           infiniteSentinelRef={scrollMode === 'infinite' && effectiveViewMode !== 'kanban' ? sentinelRef : undefined}
           colFilters={colFilters}
-          onColFilter={onColFilter}
+          onColFilter={columnFiltersEnabled ? onColFilter : undefined}
           isStale={isStale}
           enableVirtual={enableVirtual}
           containerRef={containerRef}
@@ -1205,9 +1258,9 @@ export function DataBrowser<R extends Row>({
           <>
             <button
               type="button"
-              onClick={() => setFilterGroups([])}
+              onClick={() => setDraftFilterGroups([])}
               className="g-btn g-btn-text"
-              disabled={filterGroups.length === 0}
+              disabled={draftFilterGroups.length === 0}
             >
               {t('clearAll')}
             </button>
@@ -1215,7 +1268,7 @@ export function DataBrowser<R extends Row>({
             <button type="button" onClick={() => setShowFilterBuilder(false)} className="g-btn g-btn-secondary">
               {t('filterCancel')}
             </button>
-            <button type="button" onClick={() => setShowFilterBuilder(false)} className="g-btn g-btn-primary">
+            <button type="button" onClick={applyFilterDraft} className="g-btn g-btn-primary">
               {t('filterApply')}
             </button>
           </>
@@ -1223,8 +1276,8 @@ export function DataBrowser<R extends Row>({
       >
         <FilterBuilder
           columns={columns.some((c) => c.filterable) ? columns.filter((c) => c.filterable) : columns}
-          groups={filterGroups}
-          onChange={setFilterGroups}
+          groups={draftFilterGroups}
+          onChange={setDraftFilterGroups}
         />
       </Modal>
 

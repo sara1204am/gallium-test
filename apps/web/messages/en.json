@@ -933,7 +933,8 @@
       "reviewConsents": "Where can I review consents?",
       "updateContact": "How do I update my contact details?",
       "myDocuments": "Take me to my documents",
-      "giveConsent": "How do I give consent?"
+      "giveConsent": "How do I give consent?",
+      "changeTheme": "Change the staff theme to dark with a vibrant orange primary"
     },
     "bubble": {
       "typing": "Assistant is typing"
@@ -950,7 +951,20 @@
       "go": "Go",
       "open": "Open",
       "download": "Download",
-      "openForm": "Open form"
+      "openForm": "Open form",
+      "style": {
+        "kicker": "Styling preview",
+        "title": "Proposed change",
+        "apply": "Apply changes",
+        "applying": "Applying…",
+        "applied": "Applied",
+        "applyError": "Couldn't apply: {error}",
+        "editInAdmin": "Edit in Admin",
+        "scopeTheme": "Staff theme",
+        "scopeBranding": "Branding",
+        "scopeLogin": "Staff login",
+        "scopePortal": "Beneficiary portal"
+      }
     },
     "feedback": {
       "helpful": "Helpful",
@@ -1321,7 +1335,8 @@
       "behavior": "Behavior",
       "selectionMode": "Selection mode",
       "persist": "Remember settings",
-      "resetPrefs": "Reset settings"
+      "resetPrefs": "Reset settings",
+      "columnFilters": "Column filters"
     },
     "filter": {
       "builderTitle": "Filter builder",
@@ -1341,7 +1356,8 @@
       "chipsLabel": "{count, plural, one {# filter:} other {# filters:}}",
       "matchAll": "match all conditions",
       "matchAny": "match any conditions",
-      "builderSub": "Combine conditions with AND / OR"
+      "builderSub": "Combine conditions with AND / OR",
+      "completePrevious": "Complete the current condition before adding another"
     },
     "ai": {
       "openBtnTitle": "DataBrowser AI (Cmd+K)",

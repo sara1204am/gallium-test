@@ -99,6 +99,12 @@ export interface DataParams {
    * DataBrowser so the client-side row derivation is bypassed (no double-filter).
    */
   filterGroups?: FilterGroup[];
+  /**
+   * Per-column header filters (key → value or {from,to} range). Forwarded only
+   * for `serverFilter` consumers; `makeFetchData` folds them into the same
+   * server-side filter as `filterGroups`.
+   */
+  colFilters?: Record<string, unknown>;
 }
 
 export interface DataPage<R = Row> {
