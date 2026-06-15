@@ -4,7 +4,8 @@ import { QC_TTL } from '../query-cache';
 import { ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
 import { enforce } from '../auth/acl';
 import { resolveOfficeScope, narrowOfficeScope } from '../auth/office-scope';
-import type { BulkBeneficiaryInput } from '../http/schemas/beneficiary';
+import { createListService } from './_list/create-list-service';
+import type { BulkBeneficiaryInput, BeneficiaryListQuery } from '../http/schemas/beneficiary';
 import { embedBeneficiaryQueue } from '../queues/embed-beneficiary.queue';
 import { env } from '../env';
 import {
@@ -78,39 +79,31 @@ function normalizeTags(tags?: string[]): string[] | undefined {
   return out;
 }
 
-export async function listBeneficiariesService(
-  ctx: RequestContext,
-  params: BeneficiaryListParams,
-) {
-  if (!(await enforce(ctx.user?.roles ?? [], 'beneficiary:*', 'read'))) {
-    throw new ForbiddenError('beneficiary_read_denied');
-  }
-  // Multitenancy: scope the listing to the caller's offices. A client-supplied
-  // `officeId` is honoured only when it falls inside that scope — it is never
-  // trusted to widen access, and the previous `officeIds[0]` fallback (which
-  // ignored every office past the first) is replaced by the full set.
-  const scope = await resolveOfficeScope(ctx, 'beneficiary:*');
-  const officeIds = narrowOfficeScope(scope, params.filters?.officeId);
-  params = {
-    ...params,
-    filters: { ...params.filters, officeId: undefined, officeIds },
-  };
-  const cacheKey = ctx.qc.key('beneficiary', params);
-  // TODO(FN6): apply stripHiddenColumns once role is available here.
-  // The role IS available (ctx.user?.roles: string[] — pick highest-privilege),
-  // so enforcement would wrap the result below:
-  //   const visible = getVisibleColumnsForRole('beneficiaries', role);
-  //   return { ...page, rows: stripHiddenColumns(page.rows, visible) };
-  // BLOCKED: COLUMN_VISIBILITY.beneficiaries.allColumns in
-  // browser-column-permissions.ts uses DataBrowser column ids
-  // (name/caseId/category/household/phone/...), NOT the Prisma DTO field names
-  // these rows actually carry (firstName/lastName/username/genderCt/.../id).
-  // Whitelisting a BeneficiaryRow by those visibleKeys would strip id + every
-  // non-coinciding field (only status/office survive), breaking the list rather
-  // than just hiding email/phone. Wire this only after the helper config (or a
-  // key-space map DTO→columnId) is aligned to the DTO field names.
-  return ctx.qc.wrap(cacheKey, QC_TTL.beneficiary, () => listBeneficiaries(ctx.prisma, params));
-}
+/**
+ * List beneficiaries. Built from the shared list-service factory: ACL enforce →
+ * office-scope resolution → cache → repository. Multitenancy: a client-supplied
+ * `officeId` is honoured only when inside the caller's scope (never widens access).
+ * Column ACL stripping (E1) is layered in the factory by `columnModule`.
+ */
+export const listBeneficiariesService = createListService<BeneficiaryListQuery, BeneficiaryRow, BeneficiaryListParams>({
+  resource: 'beneficiary:*',
+  cacheEntity: 'beneficiary',
+  ttl: QC_TTL.beneficiary,
+  buildParams: ({ query, scope, sort, filterGroups }) => ({
+    cursor: query.cursor,
+    limit: query.limit,
+    sort,
+    filterGroups,
+    filters: {
+      search: query.search,
+      status: query.status,
+      genderCt: query.genderCt,
+      officeId: undefined,
+      officeIds: narrowOfficeScope(scope, query.officeId),
+    },
+  }),
+  repoList: listBeneficiaries,
+});
 
 export async function getBeneficiaryService(
   ctx: RequestContext,

@@ -47,9 +47,11 @@ export function createListService<Q extends ListQueryBase, Row, P>(
   opts: CreateListServiceOptions<Q, Row, P>,
 ): (ctx: RequestContext, query: Q) => Promise<ListResult<Row>> {
   const action = opts.action ?? 'read';
+  // Clean error code from the resource: `beneficiary:*` → `beneficiary_read_denied`.
+  const deniedCode = `${opts.resource.split(':')[0]}_${action}_denied`;
   return async (ctx, query) => {
     if (!(await enforce(ctx.user?.roles ?? [], opts.resource, action))) {
-      throw new ForbiddenError(`${opts.resource}_${action}_denied`);
+      throw new ForbiddenError(deniedCode);
     }
     const scope = await resolveOfficeScope(ctx, opts.resource);
     const params = opts.buildParams({

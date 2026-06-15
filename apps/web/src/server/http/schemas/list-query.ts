@@ -24,9 +24,9 @@ const filterGroupSchema = z
 
 export const filterGroupsSchema = z.array(filterGroupSchema).max(20);
 
-export interface CreateListQuerySchemaOptions {
+export interface CreateListQuerySchemaOptions<F extends Record<string, ZodTypeAny>> {
   /** Entity-specific filter params (e.g. `{ status: z.enum([...]) }`). */
-  filters?: Record<string, ZodTypeAny>;
+  filters?: F;
   maxLimit?: number;
   defaultLimit?: number;
 }
@@ -34,9 +34,12 @@ export interface CreateListQuerySchemaOptions {
 /**
  * Build a `.strict()` Zod schema for a list GET endpoint with the shared
  * `cursor / limit / sort / search / filter` params plus any entity filters.
+ * Generic over the filter shape so the inferred query type includes them.
  */
-export function createListQuerySchema(opts: CreateListQuerySchemaOptions = {}) {
-  const { filters = {}, maxLimit = 100, defaultLimit = 25 } = opts;
+export function createListQuerySchema<F extends Record<string, ZodTypeAny> = Record<string, never>>(
+  opts: CreateListQuerySchemaOptions<F> = {},
+) {
+  const { filters, maxLimit = 100, defaultLimit = 25 } = opts;
   return z
     .object({
       cursor: z.string().max(512).optional(),
@@ -48,7 +51,7 @@ export function createListQuerySchema(opts: CreateListQuerySchemaOptions = {}) {
       search: z.string().max(200).optional(),
       /** Advanced FilterBuilder groups, base64(JSON of FilterGroupDto[]). */
       filter: z.string().max(8192).optional(),
-      ...filters,
+      ...(filters ?? ({} as F)),
     })
     .strict();
 }

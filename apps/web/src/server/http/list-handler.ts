@@ -1,4 +1,4 @@
-import type { ZodType } from 'zod';
+import type { ZodType, ZodTypeDef } from 'zod';
 import { withAuth } from './with-auth';
 import { json } from './response';
 import type { RequestContext } from './context';
@@ -8,8 +8,10 @@ import type { RequestContext } from './context';
 //
 //   export const GET = withListHandler(beneficiaryListQuerySchema, listBeneficiariesService);
 
-export function withListHandler<Q>(
-  schema: ZodType<Q>,
+export function withListHandler<Q, I = unknown>(
+  // `I` (schema input) is inferred from the schema, decoupling it from the parsed
+  // output `Q` — e.g. `limit` is optional on input (has a default) but present on output.
+  schema: ZodType<Q, ZodTypeDef, I>,
   service: (ctx: RequestContext, query: Q) => Promise<unknown>,
   opts: { csrf?: boolean } = {},
 ) {

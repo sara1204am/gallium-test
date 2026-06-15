@@ -4,6 +4,7 @@ import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { DataBrowser } from '@/components/DataBrowser';
+import { makeFetchData } from '@/components/DataBrowser/createFetchData';
 import {
   listBeneficiaries,
   deleteBeneficiary,
@@ -11,8 +12,6 @@ import {
   type BeneficiaryRow,
 } from '@/lib/api/beneficiary';
 import type {
-  DataParams,
-  DataPage,
   RowAction,
   BulkAction,
   SummaryConfig,
@@ -58,20 +57,10 @@ export function BeneficiaryListClient() {
   const tPortal = useTranslations('beneficiaries.portalAccount');
   const router = useRouter();
 
-  const fetchData = useCallback(
-    async (params: DataParams): Promise<DataPage<BeneficiaryRow>> => {
-      const sort = params.sort ? `${params.sort.field}:${params.sort.dir}` : undefined;
-      const result = await listBeneficiaries({
-        cursor: params.cursor,
-        limit: params.limit,
-        sort,
-        search: params.search,
-        status: params.filters.status as string | undefined,
-        genderCt: params.filters.genderCt as string | undefined,
-        officeId: params.filters.officeId as string | undefined,
-      });
-      return { rows: result.rows, nextCursor: result.nextCursor, total: result.total };
-    },
+  // Server-side list: sort, search, simple filters, and advanced FilterBuilder
+  // groups (serialized to `filter`) are all resolved by the backend toolkit.
+  const fetchData = useMemo(
+    () => makeFetchData<BeneficiaryRow>((opts) => listBeneficiaries(opts as Parameters<typeof listBeneficiaries>[0])),
     [],
   );
 
@@ -135,6 +124,7 @@ export function BeneficiaryListClient() {
       moduleId="beneficiaries"
       columns={columns}
       fetchData={fetchData}
+      serverFilter
       onUpdate={onUpdate}
       onRowClick={(row) => router.push(`/beneficiaries/${row.id}`)}
       rowActions={rowActions}

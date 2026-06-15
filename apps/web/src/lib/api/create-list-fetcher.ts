@@ -19,7 +19,7 @@ export interface CreateListFetcherOptions<Row, Opts> {
   offline?: (opts: Opts) => Promise<ListFetcherResult<Row>>;
 }
 
-export function createListFetcher<Row, Opts extends Record<string, unknown>>(
+export function createListFetcher<Row, Opts = Record<string, unknown>>(
   options: CreateListFetcherOptions<Row, Opts>,
 ): (opts?: Opts) => Promise<ListFetcherResult<Row>> {
   const listKey = options.listKey ?? 'rows';
@@ -30,7 +30,7 @@ export function createListFetcher<Row, Opts extends Record<string, unknown>>(
     }
 
     const qs = new URLSearchParams();
-    for (const [key, value] of Object.entries(params)) {
+    for (const [key, value] of Object.entries(params as Record<string, unknown>)) {
       if (value === undefined || value === null || value === '') continue;
       qs.set(key, String(value));
     }

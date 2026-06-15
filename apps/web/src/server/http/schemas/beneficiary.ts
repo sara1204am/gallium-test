@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { objectFieldSchema, passwordSchema } from '@ga10/shared';
+import { createListQuerySchema } from './list-query';
 
 const optionalDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected YYYY-MM-DD').optional();
 
@@ -50,14 +51,12 @@ export const beneficiaryUpdateSchema = z
   })
   .strict();
 
-export const beneficiaryListQuerySchema = z.object({
-  cursor: z.string().optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(25),
-  sort: z.string().regex(/^[a-zA-Z]+:(asc|desc)$/).optional(),
-  search: z.string().max(200).optional(),
-  status: z.enum(['active', 'inactive']).optional(),
-  officeId: z.string().min(1).max(50).optional(),
-  genderCt: z.string().max(50).optional(),
+export const beneficiaryListQuerySchema = createListQuerySchema({
+  filters: {
+    status: z.enum(['active', 'inactive']).optional(),
+    officeId: z.string().min(1).max(50).optional(),
+    genderCt: z.string().max(50).optional(),
+  },
 });
 
 export type BeneficiaryCreateInput = z.infer<typeof beneficiaryCreateSchema>;
