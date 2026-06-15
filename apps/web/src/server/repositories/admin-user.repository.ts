@@ -1,5 +1,43 @@
 import type { PrismaClient } from '@prisma/client';
 import type { PermissionEntry } from '../http/schemas/admin-user';
+import { combineWhere, listKeyset } from './_list/keyset';
+import { translateFilterGroups } from './_list/filter-groups';
+import type { FilterFieldConfig, FilterGroupDto, ListResult, SortFieldConfig } from './_list/types';
+
+export interface AdminUserListParams {
+  cursor?: string;
+  limit?: number;
+  sort?: { field: string; dir: 'asc' | 'desc' };
+  filters?: {
+    search?: string;
+    status?: string;
+  };
+  /** Advanced FilterBuilder groups, translated server-side (toolkit). */
+  filterGroups?: FilterGroupDto[];
+}
+
+// Sortable columns (scalars only). Relations (roles/offices) are many-to-many
+// and not meaningfully sortable, so they are omitted.
+export const USER_SORT_FIELDS: SortFieldConfig = {
+  firstName: {},
+  lastName: {},
+  email: {},
+  username: {},
+  status: {},
+  emailVerified: {},
+  createdAt: { isDate: true },
+};
+
+// Filterable columns with their logical types (drives FilterBuilder + translation).
+export const USER_FILTER_FIELDS: FilterFieldConfig = {
+  firstName: { type: 'text' },
+  lastName: { type: 'text' },
+  email: { type: 'text' },
+  username: { type: 'text' },
+  status: { type: 'select' },
+  emailVerified: { type: 'boolean' },
+  createdAt: { type: 'date' },
+};
 
 const DEFAULT_SELECT = {
   id: true,
@@ -60,42 +98,50 @@ function toRow(raw: {
   };
 }
 
+type RawUserRow = Parameters<typeof toRow>[0] & { id: string };
+
+function buildWhere(filters: AdminUserListParams['filters'] = {}): Record<string, unknown> {
+  const where: Record<string, unknown> = { softDelete: false };
+  if (filters.status) where.status = filters.status;
+  if (filters.search) {
+    where.OR = [
+      { email: { contains: filters.search, mode: 'insensitive' } },
+      { firstName: { contains: filters.search, mode: 'insensitive' } },
+      { lastName: { contains: filters.search, mode: 'insensitive' } },
+      { username: { contains: filters.search, mode: 'insensitive' } },
+    ];
+  }
+  return where;
+}
+
 export async function listUsers(
   prisma: PrismaClient,
-  opts: {
-    cursor?: string;
-    limit: number;
-    search?: string;
-    status?: string;
-  },
-): Promise<{ rows: AdminUserRow[]; nextCursor: string | null }> {
-  const rows = await prisma.user.findMany({
-    where: {
-      softDelete: false,
-      ...(opts.search
-        ? {
-            OR: [
-              { email: { contains: opts.search, mode: 'insensitive' } },
-              { firstName: { contains: opts.search, mode: 'insensitive' } },
-              { lastName: { contains: opts.search, mode: 'insensitive' } },
-              { username: { contains: opts.search, mode: 'insensitive' } },
-            ],
-          }
-        : {}),
-      ...(opts.status ? { status: opts.status } : {}),
-    },
-    select: DEFAULT_SELECT,
-    orderBy: { createdAt: 'desc' },
-    take: opts.limit + 1,
-    ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
+  params: AdminUserListParams = {},
+): Promise<ListResult<AdminUserRow>> {
+  // Base where = simple filters AND any translated advanced filter groups.
+  const baseWhere = combineWhere(
+    buildWhere(params.filters),
+    translateFilterGroups(params.filterGroups, USER_FILTER_FIELDS),
+  );
+
+  const page = await listKeyset<RawUserRow>({
+    findMany: (args) =>
+      prisma.user.findMany({
+        where: args.where,
+        select: DEFAULT_SELECT,
+        orderBy: args.orderBy,
+        take: args.take,
+      }) as Promise<RawUserRow[]>,
+    count: (where) => prisma.user.count({ where }),
+    baseWhere,
+    sort: params.sort,
+    sortConfig: USER_SORT_FIELDS,
+    defaultSortField: 'createdAt',
+    cursor: params.cursor,
+    limit: params.limit ?? 25,
   });
 
-  const hasMore = rows.length > opts.limit;
-  const page = hasMore ? rows.slice(0, opts.limit) : rows;
-  return {
-    rows: page.map(toRow),
-    nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
-  };
+  return { rows: page.rows.map(toRow), nextCursor: page.nextCursor, total: page.total };
 }
 
 export async function findUserById(prisma: PrismaClient, id: string): Promise<AdminUserRow | null> {

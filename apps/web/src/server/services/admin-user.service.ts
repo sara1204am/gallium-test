@@ -1,7 +1,9 @@
 import type { RequestContext } from '../http/context';
-import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
+import { ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
 import { enforce } from '../auth/acl';
 import { ROLES, isSuperAdmin } from '@ga10/shared';
+import { createListService } from './_list/create-list-service';
+import type { UserListQuery } from '../http/schemas/admin-user';
 import {
   listUsers,
   findUserById,
@@ -15,6 +17,7 @@ import {
   createUserDirect,
   listCasbinUserPolicies,
   upsertCasbinUserPolicies,
+  type AdminUserListParams,
   type AdminUserRow,
   type UserPolicy,
 } from '../repositories/admin-user.repository';
@@ -37,13 +40,26 @@ async function requireUserRead(ctx: RequestContext): Promise<void> {
   if (!(await enforce(roles, 'user:*', 'read'))) throw new ForbiddenError('forbidden');
 }
 
-export async function listUsersService(
-  ctx: RequestContext,
-  opts: { cursor?: string; limit: number; search?: string; status?: string },
-): Promise<{ rows: AdminUserRow[]; nextCursor: string | null }> {
-  await requireUserRead(ctx);
-  return listUsers(ctx.prisma, opts);
-}
+/**
+ * List users. Built from the shared list-service factory: ACL enforce
+ * (`user:*` read) → buildParams → repository keyset list. No office scope
+ * (admin-only module) and no cache, matching the prior hand-rolled semantics.
+ */
+export const listUsersService = createListService<UserListQuery, AdminUserRow, AdminUserListParams>({
+  resource: 'user:*',
+  action: 'read',
+  buildParams: ({ query, sort, filterGroups }) => ({
+    cursor: query.cursor,
+    limit: query.limit,
+    sort,
+    filterGroups,
+    filters: {
+      search: query.search,
+      status: query.status,
+    },
+  }),
+  repoList: listUsers,
+});
 
 export async function getUserService(
   ctx: RequestContext,

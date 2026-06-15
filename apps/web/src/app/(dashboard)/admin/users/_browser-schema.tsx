@@ -1,6 +1,11 @@
 import type { BrowserColumn } from '@/components/DataBrowser/types';
+import { textCol, dateCol, catalogCol, booleanCol } from '@/components/DataBrowser/columns';
 import type { AdminUserRow } from '@/lib/api/admin-user';
-import { formatDate } from '@/lib/format/datetime';
+
+const STATUS_OPTIONS = [
+  { label: 'Active', value: 'active' },
+  { label: 'Inactive', value: 'inactive' },
+];
 
 function StatusBadge({ status }: { status: string | null }) {
   const active = status === 'active';
@@ -11,29 +16,32 @@ function StatusBadge({ status }: { status: string | null }) {
   );
 }
 
+/**
+ * Admin-user list columns. Every column declares sort + a typed filter via the
+ * shared column helpers; sort/filter are resolved server-side (see the
+ * repository's USER_SORT_FIELDS / USER_FILTER_FIELDS configs). The many-to-many
+ * `roles`/`offices` relations are display-only (not sortable/filterable).
+ */
 export const ADMIN_USER_COLUMNS: BrowserColumn<AdminUserRow>[] = [
-  {
-    key: 'firstName',
-    header: 'Name',
-    sortable: true,
+  textCol<AdminUserRow>('firstName', 'Name', {
     render: (_v, row) => [row.firstName, row.lastName].filter(Boolean).join(' ') || '—',
-  },
-  {
-    key: 'email',
-    header: 'Email',
-    sortable: true,
+    exportValue: (row) => [row.firstName, row.lastName].filter(Boolean).join(' '),
+  }),
+  textCol<AdminUserRow>('email', 'Email', {
     editable: true,
     editType: 'text',
     render: (_v, row) => row.email ?? '—',
-  },
-  {
-    key: 'username',
-    header: 'Username',
+    exportValue: (row) => row.email ?? '',
+  }),
+  textCol<AdminUserRow>('username', 'Username', {
     render: (_v, row) => row.username ?? '—',
-  },
+    exportValue: (row) => row.username ?? '',
+  }),
   {
     key: 'roles',
     header: 'Roles',
+    sortable: false,
+    exportValue: (row) => row.roles.map((r) => r.name).join(', '),
     render: (_v, row) =>
       row.roles.length === 0 ? (
         <span style={{ color: 'var(--color-muted)', fontSize: 12 }}>—</span>
@@ -50,6 +58,8 @@ export const ADMIN_USER_COLUMNS: BrowserColumn<AdminUserRow>[] = [
   {
     key: 'offices',
     header: 'Offices',
+    sortable: false,
+    exportValue: (row) => row.offices.map((o) => o.code).join(', '),
     render: (_v, row) =>
       row.offices.length === 0 ? (
         <span style={{ color: 'var(--color-muted)', fontSize: 12 }}>—</span>
@@ -63,28 +73,19 @@ export const ADMIN_USER_COLUMNS: BrowserColumn<AdminUserRow>[] = [
         </div>
       ),
   },
-  {
-    key: 'status',
-    header: 'Status',
-    sortable: true,
-    filterable: true,
-    filterType: 'select',
-    filterOptions: [
-      { label: 'Active', value: 'active' },
-      { label: 'Inactive', value: 'inactive' },
-    ],
-    editable: true,
-    editType: 'select',
-    editOptions: [
-      { label: 'Active', value: 'active' },
-      { label: 'Inactive', value: 'inactive' },
-    ],
-    render: (_v, row) => <StatusBadge status={row.status} />,
-  },
-  {
-    key: 'createdAt',
-    header: 'Joined',
-    sortable: true,
-    render: (_v, row) => formatDate(row.createdAt),
-  },
+  catalogCol<AdminUserRow>(
+    'status',
+    'Status',
+    {
+      options: STATUS_OPTIONS,
+      labelOf: (v) => (v === 'active' ? 'Active' : 'Inactive'),
+      editable: true,
+    },
+    {
+      render: (_v, row) => <StatusBadge status={row.status} />,
+      exportValue: (row) => (row.status === 'active' ? 'Active' : 'Inactive'),
+    },
+  ),
+  booleanCol<AdminUserRow>('emailVerified', 'Verified', { trueLabel: 'Yes', falseLabel: 'No' }),
+  dateCol<AdminUserRow>('createdAt', 'Joined'),
 ];

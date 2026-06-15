@@ -1,4 +1,5 @@
 import { ApiError } from './auth';
+import { createListFetcher } from './create-list-fetcher';
 
 async function call<T>(path: string): Promise<T> {
   const res = await fetch(path, { credentials: 'include' });
@@ -43,12 +44,28 @@ export async function listSystemLogs(params?: {
   return call(`/api/admin/logs/system?${buildQuery(params ?? {})}`);
 }
 
-export async function listAuditLogs(params?: {
-  cursor?: string; limit?: number; userId?: string; logType?: string;
-  from?: string; to?: string;
-}): Promise<{ rows: AuditLogRow[]; nextCursor: string | null }> {
-  return call(`/api/admin/logs/audit?${buildQuery(params ?? {})}`);
+export interface AuditLogListOpts {
+  cursor?: string;
+  limit?: number;
+  userId?: string;
+  logType?: string;
+  from?: string;
+  to?: string;
+  /** Sort as `field:dir` (toolkit). */
+  sort?: string;
+  /** Advanced FilterBuilder groups, base64(JSON) — translated server-side. */
+  filter?: string;
 }
+
+/**
+ * List audit access logs via the shared list-fetcher (toolkit). Normalizes the
+ * envelope to `{ rows, nextCursor?, total }`. Audit logs are read-only and have
+ * no offline snapshot, so there is no offline fallback.
+ */
+export const listAuditLogs = createListFetcher<AuditLogRow, AuditLogListOpts>({
+  endpoint: '/api/admin/logs/audit',
+  listKey: 'rows',
+});
 
 export async function listAppLogs(params?: {
   cursor?: string; limit?: number; userId?: string; module?: string;

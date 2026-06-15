@@ -5,6 +5,9 @@ import type { RequestContext } from '../http/context';
 import { BadRequestError, ForbiddenError, NotFoundError, ValidationError } from '../http/errors';
 import { enforce as aclEnforce } from '../auth/acl';
 import { resolveOfficeScope } from '../auth/office-scope';
+import { createListService } from './_list/create-list-service';
+import type { DmsListQuery } from '../http/schemas/dms';
+import type { ListResult } from '../repositories/_list/types';
 import {
   createPending,
   createPendingVersion,
@@ -21,6 +24,8 @@ import {
   softDeleteDms,
   summarize,
   updateMetadata as updateMetadataRepo,
+  type DmsListRow,
+  type ListOpts,
 } from '../repositories/dms.repository';
 import { storage } from '../storage';
 import { embedDmsChunkQueue } from '../queues/embed-dms-chunk.queue';
@@ -43,9 +48,7 @@ export interface DmsDto {
   version: number;
 }
 
-type RawListItem = Awaited<ReturnType<typeof listAll>>['items'][number];
-
-function toDto(row: RawListItem): DmsDto {
+function toDto(row: DmsListRow): DmsDto {
   return {
     id: row.id,
     name: row.name,
@@ -76,26 +79,34 @@ async function requireWrite(roles: string[]): Promise<void> {
   }
 }
 
-export async function list(
-  ctx: RequestContext,
-  roles: string[],
-  opts: {
-    categoryCt?: string;
-    model?: string;
-    modelId?: string;
-    search?: string;
-    cursor?: string;
-    sort?: { field: 'name' | 'categoryCt' | 'fileSize' | 'scanStatus' | 'createdAt'; dir: 'asc' | 'desc' };
-    limit: number;
-    offset?: number;
+/**
+ * List documents (DTO-mapped). Built from the shared list-service factory: ACL
+ * enforce (`dms:*` read) → office-scope resolution → repository keyset list.
+ * Advanced FilterBuilder groups (`filter`) are translated server-side by the
+ * repository. Mirrors `listBeneficiariesService`. No query cache (the previous
+ * implementation was uncached; preserving behavior).
+ */
+export const listDmsService = createListService<DmsListQuery, DmsDto, ListOpts>({
+  resource: 'dms:*',
+  buildParams: ({ query, scope, sort, filterGroups }) => ({
+    cursor: query.cursor,
+    limit: query.limit,
+    sort,
+    filterGroups,
+    filters: {
+      categoryCt: query.category,
+      model: query.model,
+      modelId: query.modelId,
+      search: query.search,
+      // Office-scope allowlist (undefined = admin/cross-office).
+      officeIds: scope,
+    },
+  }),
+  repoList: async (prisma, params): Promise<ListResult<DmsDto>> => {
+    const r = await listAll(prisma, params);
+    return { rows: r.rows.map(toDto), nextCursor: r.nextCursor, total: r.total };
   },
-): Promise<{ items: DmsDto[]; total: number; nextCursor?: string }> {
-  await requireRead(roles);
-  // Multitenancy: a scoped caller only sees documents in its office allowlist.
-  const officeIds = await resolveOfficeScope(ctx, 'dms:*');
-  const r = await listAll(ctx.prisma, { ...opts, officeIds });
-  return { items: r.items.map(toDto), total: r.total, nextCursor: r.nextCursor };
-}
+});
 
 export async function bulkSoftDelete(
   ctx: RequestContext,
