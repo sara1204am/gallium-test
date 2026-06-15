@@ -354,7 +354,8 @@
       "scopeSelected": "Ausgewählt ({count})",
       "softLimitTitle": "Großer Export",
       "softLimitMessage": "Sie exportieren {count} Zeilen, das kann dauern. Fortfahren?",
-      "softLimitConfirm": "Exportieren"
+      "softLimitConfirm": "Exportieren",
+      "scopeAll": "Alle — Server"
     },
     "viewMode": {
       "card": "Cards",

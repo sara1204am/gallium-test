@@ -43,6 +43,7 @@ import { useStaleRefetch } from './hooks/useStaleRefetch';
 import { useBrowserPersistence, type BrowserPrefs } from './hooks/useBrowserPersistence';
 import { useInfiniteScrollSentinel } from './hooks/useInfiniteScrollSentinel';
 import { rowsToTsv } from './hooks/clipboardTsv';
+import { encodeFilterGroups } from './createFetchData';
 import { cl } from './styles';
 import { Banner, ConfirmDialog, EmptyState as EmptyStatePrimitive, ErrorBox, Modal } from '@/components/databrowser-ui';
 import { useToast } from '@/context/ToastContext';
@@ -139,6 +140,12 @@ interface Props<R extends Row> {
    * not double-filtered (the server already returned the matching set).
    */
   serverFilter?: boolean;
+  /**
+   * Endpoint for full-dataset server-side export (e.g. `/api/beneficiaries/export`).
+   * When set, the export menu offers "Export all" (CSV/XLSX) honoring the active
+   * sort/search/filters + visible columns over the entire result set.
+   */
+  serverExportEndpoint?: string;
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
@@ -181,6 +188,7 @@ export function DataBrowser<R extends Row>({
   enablePdfExport = true,
   usePrimeDataTable = true,
   serverFilter = false,
+  serverExportEndpoint,
 }: Props<R>) {
   const t = useTranslations('dataBrowser');
   const router = useRouter();
@@ -697,6 +705,24 @@ export function DataBrowser<R extends Row>({
     [displayedRows, selected, rowKey],
   );
   const visibleCols = columns.filter((c) => !c.hidden);
+  // Build the full-dataset server export URL from the active query + visible cols.
+  const buildServerExportUrl = useCallback(
+    (format: 'csv' | 'xlsx'): string | null => {
+      if (!serverExportEndpoint) return null;
+      const p = new URLSearchParams();
+      if (sort) p.set('sort', `${sort.field}:${sort.dir}`);
+      if (debouncedSearch) p.set('search', debouncedSearch);
+      for (const [k, v] of Object.entries(filters)) {
+        if (v !== undefined && v !== null && v !== '') p.set(k, String(v));
+      }
+      if (serverFilter && filterGroups.length > 0) p.set('filter', encodeFilterGroups(filterGroups));
+      const cols = columns.filter((c) => !c.hidden).map((c) => c.key).join(',');
+      if (cols) p.set('columns', cols);
+      p.set('format', format);
+      return `${serverExportEndpoint}?${p.toString()}`;
+    },
+    [serverExportEndpoint, sort, debouncedSearch, filters, serverFilter, filterGroups, columns],
+  );
   const pinnedCols = visibleCols.filter((c) => c.pinned === 'left');
   const unpinnedCols = visibleCols.filter((c) => c.pinned !== 'left');
   const allSelected = displayedRows.length > 0 && selected.size === displayedRows.length;
@@ -898,6 +924,7 @@ export function DataBrowser<R extends Row>({
         enablePdfExport={enablePdfExport}
         showExport={showExport}
         setShowExport={setShowExport}
+        serverExportUrl={serverExportEndpoint ? buildServerExportUrl : undefined}
         onCopyTsv={copyRowsToClipboard}
         showOverflow={showOverflow}
         setShowOverflow={setShowOverflow}

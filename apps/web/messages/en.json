@@ -1393,7 +1393,8 @@
       "scopeSelected": "Selected ({count})",
       "softLimitTitle": "Large export",
       "softLimitMessage": "You're about to export {count} rows, which may take a while. Continue?",
-      "softLimitConfirm": "Export"
+      "softLimitConfirm": "Export",
+      "scopeAll": "All — server"
     },
     "viewMode": {
       "card": "Cards",

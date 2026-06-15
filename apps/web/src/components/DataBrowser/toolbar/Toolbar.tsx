@@ -82,6 +82,8 @@ interface ToolbarProps<R extends Row> {
   enablePdfExport: boolean;
   showExport: boolean;
   setShowExport: (updater: (v: boolean) => boolean) => void;
+  /** Full-dataset server export URL builder (undefined → option hidden). */
+  serverExportUrl?: (format: 'csv' | 'xlsx') => string | null;
   onCopyTsv: () => void;
   // mobile overflow
   showOverflow: boolean;
@@ -143,6 +145,7 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
     enablePdfExport,
     showExport,
     setShowExport,
+    serverExportUrl,
     onCopyTsv,
     showOverflow,
     setShowOverflow,
@@ -284,6 +287,7 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
             open={showExport}
             setOpen={setShowExport}
             closeOthers={() => { setShowViewsPanel(() => false); setShowGroupByMenu(() => false); }}
+            serverExportUrl={serverExportUrl}
             onCopyTsv={onCopyTsv}
           />
         )}

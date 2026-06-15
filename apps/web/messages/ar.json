@@ -354,7 +354,8 @@
       "scopeSelected": "المحددة ({count})",
       "softLimitTitle": "تصدير كبير",
       "softLimitMessage": "أنت على وشك تصدير {count} صفًا، وقد يستغرق ذلك وقتًا. متابعة؟",
-      "softLimitConfirm": "تصدير"
+      "softLimitConfirm": "تصدير",
+      "scopeAll": "الكل — الخادم"
     },
     "viewMode": {
       "card": "Cards",

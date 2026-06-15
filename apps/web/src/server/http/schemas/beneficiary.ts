@@ -59,9 +59,18 @@ export const beneficiaryListQuerySchema = createListQuerySchema({
   },
 });
 
+// Full-dataset export: the list query + output format, requested columns
+// (comma-separated visible keys, in order), and locale for catalog labels.
+export const beneficiaryExportQuerySchema = beneficiaryListQuerySchema.extend({
+  format: z.enum(['csv', 'xlsx']).default('csv'),
+  columns: z.string().max(2000).optional(),
+  locale: z.string().max(10).optional(),
+});
+
 export type BeneficiaryCreateInput = z.infer<typeof beneficiaryCreateSchema>;
 export type BeneficiaryUpdateInput = z.infer<typeof beneficiaryUpdateSchema>;
 export type BeneficiaryListQuery = z.infer<typeof beneficiaryListQuerySchema>;
+export type BeneficiaryExportQuery = z.infer<typeof beneficiaryExportQuerySchema>;
 
 export const bulkBeneficiarySchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('delete'), ids: z.array(z.string().uuid()).min(1).max(200) }),

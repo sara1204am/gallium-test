@@ -125,6 +125,7 @@ export function BeneficiaryListClient() {
       columns={columns}
       fetchData={fetchData}
       serverFilter
+      serverExportEndpoint="/api/beneficiaries/export"
       onUpdate={onUpdate}
       onRowClick={(row) => router.push(`/beneficiaries/${row.id}`)}
       rowActions={rowActions}
