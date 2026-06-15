@@ -185,6 +185,70 @@ export function fieldSchema(field: FormField): ZodTypeAny {
       return field.required ? fileLike : fileLike.optional().nullable();
     }
 
+    case 'multiple-upload': {
+      // Array of File-like objects or uploaded `{ dmsId | url | key }` refs.
+      const fileLike = z.custom<File | string>(
+        (v) => {
+          if (typeof v === 'string') return v.length > 0;
+          if (typeof v === 'object' && v !== null) {
+            if ('size' in v && 'name' in v) return true;
+            if ('dmsId' in v || 'url' in v || 'key' in v) return true;
+          }
+          return false;
+        },
+        { message: 'file required' },
+      );
+      const arr = z.array(fileLike);
+      return field.required ? arr.min(1, 'at least one file required') : arr.optional().nullable();
+    }
+
+    case 'time': {
+      // Stored as a `HH:mm` (24h) string.
+      const s = z.string().regex(/^\d{2}:\d{2}$/, 'expected HH:mm');
+      return field.required ? s : optionalString(s);
+    }
+
+    case 'slider': {
+      // A single number, or a `[min, max]` pair for a range slider.
+      const single = z.coerce.number().finite('must be a finite number');
+      const ranged = z.array(z.coerce.number().finite()).length(2);
+      const s: ZodTypeAny = z.union([single, ranged]);
+      return field.required ? s : z.preprocess((v) => (v === '' || v == null ? undefined : v), s.optional());
+    }
+
+    case 'autocomplete': {
+      // Free text or a chosen option value.
+      let s = z.string();
+      s = applyStringValidators(s, validators);
+      return field.required ? s.min(1, 'required') : optionalString(s);
+    }
+
+    case 'masked-text': {
+      // Masked string input (e.g. phone, document numbers). `validators` may add a pattern.
+      let s = z.string();
+      if (field.required) s = s.min(1, 'required');
+      s = applyStringValidators(s, validators);
+      return field.required ? s : optionalString(s);
+    }
+
+    case 'select-input': {
+      // Cascading/dependent select — same value shape as `select`.
+      const values = (field.options ?? []).map((o) => o.value);
+      const base: ZodTypeAny =
+        values.length > 0 ? z.enum(values as [string, ...string[]]) : z.string().min(1, 'required');
+      return field.required ? base : optionalString(base);
+    }
+
+    case 'map': {
+      // Geo point { lat, lng, address? } from a Leaflet marker.
+      const point = z.object({
+        lat: z.number(),
+        lng: z.number(),
+        address: z.string().optional(),
+      });
+      return field.required ? point : point.optional().nullable();
+    }
+
     default:
       return z.unknown();
   }

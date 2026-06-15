@@ -421,4 +421,32 @@ Anchor convention: give each entry an `### D-NN` heading so `PROGRESS.md`/code c
   **Non-bug noted:** a Playwright timing race (clicking submit before RHF `onBlur` revalidation settled)
   initially looked like a submit failure; adding a short settle wait resolved it — the form→DB path works.
 
+- **D-37 — Pulled 7 deferred zn45 field types forward (roadmap → implemented) + fixed the upload-orphan bug.**
+  The user audited migration completeness against the legacy `zn45-forms` (~36 types) and asked to migrate
+  the deferred renderers. Per their selection, implemented **7 of the D-09 roadmap types** — `map`,
+  `slider`, `autocomplete`, `masked-text`, `select-input` (cascading), `multiple-upload`, `time` — and
+  **excluded** `treeSelect`, `select-chips`, `selector`, `file-picker`, `custom`, plus `scanner` (deferred
+  again at user request). `editor` was already covered by the existing `rich-text` field. Branch
+  `feat/form-engine-fields` off `dev`.
+  - **Contract:** added the 7 to `FieldType` (`types/forms.ts`), the authoring `fieldTypeSchema`
+    (`schemas/forms.ts`) + `FormEngineFieldType` (`types/form-engine.ts`) + `formEngineFieldTypeSchema`
+    (`schemas/form-engine.ts`), runtime validation cases in `buildResponseSchema` (`types/forms-zod.ts`),
+    and `TYPE_MAP` pass-through + a `settings`→`ui` config bridge in `lowerSchema` (`forms/lower-schema.ts`).
+  - **Renderers** (`apps/web/.../forms/fields/Ga10Forms{Map,Slider,Autocomplete,MaskedText,Time,MultipleUpload}.tsx`):
+    `map` = Leaflet/OSM + draggable marker + best-effort Nominatim reverse-geocode (`{lat,lng,address}`,
+    loaded via dynamic import so SSR is safe); `slider`/`autocomplete`/`masked-text`/`time` = PrimeReact
+    Slider/AutoComplete/InputMask/Calendar(timeOnly); `select-input` reuses the cascading `Ga10FormsSelect`.
+    Registered in `registry.ts`; palette entries in `AddFieldMenu`/`FIELD_TYPE_CATALOG`; per-type config in
+    `field-settings.ts`; i18n keys synced to all 7 locales. Deps: `leaflet` (already present) + `@types/leaflet`.
+  - **REAL BUG #7 FIXED (D-36):** the image-DMS upload orphaned the file (value reset to null post-upload).
+    Root mitigation: `Ga10FormsImage` now uses `useController` (stable field handle, no per-render render-prop
+    closure churn) + a `committedRef`/self-heal effect that re-applies a successfully-uploaded value if RHF
+    drops it; the same robust pattern backs the new `multiple-upload`. Regression test
+    `Ga10FormsUpload.commit.test.tsx` (image + multiple-upload).
+  - **Tests:** `Ga10FormsTier2.test.tsx` (all 7 render, no "unsupported"), the upload regression, and
+    `forms-zod-tier2.test.ts` (validation per type). Full suites green (web 181 / shared 174); gate 9/0;
+    tsc + biome clean.
+  - Still deferred (render "unsupported"): `treeSelect`, `select-chips`, `selector`, `file-picker`,
+    `scanner`, `custom`, `ai-suggest`, `address`. Reverse: drop the registry/enum entries.
+
 <!-- Append further D-NN below as you make autonomous choices during the build. -->

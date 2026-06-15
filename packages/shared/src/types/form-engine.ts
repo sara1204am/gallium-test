@@ -35,6 +35,14 @@ export type FormEngineFieldType =
   | 'upload'
   | 'rating'
   | 'editor'
+  // Tier-2 authoring types pulled forward from the zn45 roadmap (D-09).
+  | 'map'
+  | 'slider'
+  | 'autocomplete'
+  | 'masked-text'
+  | 'select-input'
+  | 'multiple-upload'
+  | 'time'
   | 'calculate'
   | 'hidden';
 

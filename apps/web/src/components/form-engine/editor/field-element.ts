@@ -11,7 +11,6 @@ import {
   isLeafField,
   isSectionSentinel,
   type AuthoringContainer,
-  type FieldElement,
   type FormElement,
   type FormEngineFieldType,
   type LeafField,
@@ -81,6 +80,14 @@ export const FIELD_TYPE_CATALOG: ReadonlyArray<FieldTypeCatalogEntry> = [
   { type: 'upload', labelKey: 'upload', icon: 'pi pi-upload', group: 'media' },
   { type: 'editor', labelKey: 'editor', icon: 'pi pi-file-edit', group: 'media' },
   { type: 'message', labelKey: 'message', icon: 'pi pi-info-circle', group: 'media' },
+  { type: 'multiple-upload', labelKey: 'multipleUpload', icon: 'pi pi-images', group: 'media' },
+  { type: 'map', labelKey: 'map', icon: 'pi pi-map-marker', group: 'media' },
+  // Tier-2 types pulled forward from the zn45 roadmap (D-09 → implemented).
+  { type: 'time', labelKey: 'time', icon: 'pi pi-clock', group: 'basic' },
+  { type: 'masked-text', labelKey: 'maskedText', icon: 'pi pi-id-card', group: 'basic' },
+  { type: 'autocomplete', labelKey: 'autocomplete', icon: 'pi pi-search', group: 'choice' },
+  { type: 'select-input', labelKey: 'selectInput', icon: 'pi pi-sitemap', group: 'choice' },
+  { type: 'slider', labelKey: 'slider', icon: 'pi pi-sliders-h', group: 'advanced' },
   { type: 'calculate', labelKey: 'calculate', icon: 'pi pi-calculator', group: 'advanced' },
   { type: 'hidden', labelKey: 'hidden', icon: 'pi pi-eye-slash', group: 'advanced' },
 ];

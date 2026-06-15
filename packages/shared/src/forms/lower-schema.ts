@@ -39,6 +39,15 @@ const TYPE_MAP: Record<string, FieldType> = {
   upload: 'file',
   editor: 'rich-text',
   message: 'message',
+  // Tier-2 types pulled forward from the zn45 roadmap (D-09) — authoring name
+  // equals runtime name, so these lower through unchanged.
+  map: 'map',
+  slider: 'slider',
+  autocomplete: 'autocomplete',
+  'masked-text': 'masked-text',
+  'select-input': 'select-input',
+  'multiple-upload': 'multiple-upload',
+  time: 'time',
   calculate: 'calculate',
   hidden: 'hidden',
 };
@@ -125,6 +134,17 @@ export function lowerLeaf(field: LeafField, opts: LowerSchemaOptions = {}): Form
   }
   if (field.hidden) out.hidden = true;
   if (field.style) out.style = field.style;
+  // Carry per-type UI config (Tier-2 renderers: slider/masked-text/map/...) from
+  // the authoring `settings` sub-object into the runtime `ui` bag the renderers read.
+  const uiKeys = [
+    'min', 'max', 'step', 'range', 'mask', 'slotChar', 'lat', 'lng', 'zoom', 'geocode', 'maxFiles',
+  ] as const;
+  const ui: Record<string, unknown> = {};
+  for (const k of uiKeys) {
+    const v = field.settings?.[k];
+    if (v !== undefined && v !== null && v !== '') ui[k] = v;
+  }
+  if (Object.keys(ui).length > 0) out.ui = { ...(out.ui as Record<string, unknown> | undefined), ...ui };
   // Carry the XLSForm skip-logic as the legacy `visibleIf` string so existing
   // renderer evaluation keeps working. Structured `showOn` lowering from XLSForm
   // expressions is deferred (see DECISIONS) — when authoring carries a structured
