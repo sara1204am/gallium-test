@@ -430,6 +430,11 @@ export async function softDeleteBeneficiary(
   prisma: PrismaClient,
   id: string,
 ): Promise<void> {
+  // CRIT-2: kept for backward compatibility but the canonical path is
+  // `setBeneficiaryStatus(prisma, id, 'inactive', { softDelete: true })`
+  // which also bumps `sessionVersion` and stamps the audit watermark.
+  // Direct calls from the service layer are deprecated; remove after the
+  // remaining callers (see CRIT-2 report) are migrated.
   await prisma.beneficiary.update({
     where: { id },
     data: { softDelete: true, updatedAt: Date.now() },

@@ -14,9 +14,12 @@ vi.mock('../repositories/beneficiary.repository', () => ({
   findBeneficiaryById: vi.fn(),
   createBeneficiary: vi.fn(),
   updateBeneficiary: vi.fn(),
-  softDeleteBeneficiary: vi.fn(),
   checkEmailExists: vi.fn(),
   checkUsernameExists: vi.fn(),
+}));
+
+vi.mock('./beneficiary-status.service', () => ({
+  setBeneficiaryStatus: vi.fn().mockResolvedValue({}),
 }));
 
 import {
@@ -26,6 +29,7 @@ import {
   updateBeneficiaryService,
   deleteBeneficiaryService,
 } from './beneficiary.service';
+import { setBeneficiaryStatus } from './beneficiary-status.service';
 import { ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
 
 const ctx = {
@@ -69,7 +73,8 @@ beforeEach(() => {
   vi.mocked(repo.findBeneficiaryById).mockReset();
   vi.mocked(repo.createBeneficiary).mockReset();
   vi.mocked(repo.updateBeneficiary).mockReset();
-  vi.mocked(repo.softDeleteBeneficiary).mockReset();
+  vi.mocked(setBeneficiaryStatus).mockReset();
+  vi.mocked(setBeneficiaryStatus).mockResolvedValue({} as never);
   vi.mocked(repo.checkEmailExists).mockReset();
   vi.mocked(repo.checkUsernameExists).mockReset();
 });
@@ -190,9 +195,15 @@ describe('beneficiary.service — Casbin enforcement', () => {
     it('soft-deletes when permitted and found', async () => {
       vi.mocked(acl.enforce).mockResolvedValue(true);
       vi.mocked(repo.findBeneficiaryById).mockResolvedValue(fakeRow);
-      vi.mocked(repo.softDeleteBeneficiary).mockResolvedValue(undefined);
       await expect(deleteBeneficiaryService(ctx, 'b1')).resolves.toBeUndefined();
-      expect(repo.softDeleteBeneficiary).toHaveBeenCalledWith({}, 'b1');
+      // CRIT-2: now goes through setBeneficiaryStatus so sessionVersion is bumped
+      // and every active portal v2 JWT for this beneficiary is invalidated.
+      expect(setBeneficiaryStatus).toHaveBeenCalledWith(
+        {},
+        'b1',
+        'inactive',
+        expect.objectContaining({ reason: 'beneficiary_soft_delete', softDelete: true }),
+      );
     });
   });
 });
