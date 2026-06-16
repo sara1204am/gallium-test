@@ -21,7 +21,10 @@ export async function POST(req: NextRequest) {
     });
     const input = portalSignupInvitedSchema.parse(raw);
     await checkPortalInvitedSignupRate(ctx.ip);
-    const result = await signupWithInvitation(ctx, input);
+    const result = await signupWithInvitation(ctx, input, {
+      userAgent: req.headers.get('user-agent') ?? '',
+      ip: ctx.ip,
+    });
     const res = json({ beneficiaryId: result.beneficiaryId, next: '/portal/onboarding' }, 201);
     res.cookies.set(portalAccessCookie(result.session.access));
     res.cookies.set(portalCsrfCookie(result.session.csrf));

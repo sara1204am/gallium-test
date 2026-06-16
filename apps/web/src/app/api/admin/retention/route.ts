@@ -14,6 +14,9 @@ const SUPPORTED_MODELS = [
   'ai_prompt_log',
   'dms_log',
   'retention_audit_log',
+  // MIN-3: user_login_log was unbounded. Default retention = 90 days
+  // (seeded in the migration `20260615_user_login_log_retention`).
+  'user_login_log',
 ] as const;
 
 const createSchema = z.object({

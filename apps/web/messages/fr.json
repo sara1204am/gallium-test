@@ -6992,7 +6992,8 @@
       "system": "Système",
       "audit": "Audit",
       "app": "Application",
-      "entity": "Entité"
+      "entity": "Entité",
+      "sessions": "Sessions actives"
     },
     "filters": {
       "dateRange": "Plage de dates",
@@ -7028,6 +7029,19 @@
       "summary": "Résumé",
       "anomalies": "Anomalies",
       "topModules": "Modules principaux"
+    },
+    "sessions": {
+      "actions": {
+        "revoke": "Révoquer la session"
+      },
+      "confirm": {
+        "title": "Révoquer la session ?",
+        "body": "La révocation de la famille {familyId} invalide tous les jetons de rafraîchissement de la famille et supprime la ligne de la liste active.",
+        "reason": "Motif",
+        "cancel": "Annuler",
+        "confirm": "Révoquer",
+        "revoking": "Révocation…"
+      }
     }
   },
   "bugReporter": {

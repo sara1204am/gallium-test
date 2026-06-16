@@ -6986,13 +6986,14 @@
     "errorComplete": "Die Einrichtung konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut."
   },
   "adminLogs": {
-    "title": "Logs",
-    "subtitle": "Schreibgeschützte Ansicht der System-, Audit-, Anwendungs- und Entitätsprotokolle mit nächtlichen KI-Erkenntnissen.",
+    "title": "Protokolle",
+    "subtitle": "Schreibgeschützte Ansicht der System-, Audit-, Anwendungs- und Entitätsprotokolle mit nächtlichen KI-Einblicken.",
     "tabs": {
       "system": "System",
       "audit": "Audit",
       "app": "Anwendung",
-      "entity": "Entität"
+      "entity": "Entität",
+      "sessions": "Aktive Sitzungen"
     },
     "filters": {
       "dateRange": "Zeitraum",
@@ -7021,13 +7022,26 @@
     "loadMore": "Mehr laden",
     "empty": "Keine Einträge entsprechen den aktuellen Filtern.",
     "insights": {
-      "title": "Nächtliche KI-Erkenntnisse",
-      "empty": "Noch keine Erkenntnisse verfügbar. Sie werden jede Nacht um 03:00 UTC generiert.",
-      "generatedAt": "Generiert",
-      "dateRange": "Zeitfenster",
+      "title": "Nächtliche KI-Einblicke",
+      "empty": "Noch keine Einblicke verfügbar. Sie werden jede Nacht um 03:00 UTC erstellt.",
+      "generatedAt": "Erstellt",
+      "dateRange": "Zeitraum",
       "summary": "Zusammenfassung",
-      "anomalies": "Auffälligkeiten",
+      "anomalies": "Anomalien",
       "topModules": "Top-Module"
+    },
+    "sessions": {
+      "actions": {
+        "revoke": "Sitzung widerrufen"
+      },
+      "confirm": {
+        "title": "Sitzung widerrufen?",
+        "body": "Das Widerrufen der Familie {familyId} macht alle Refresh-Tokens der Familie ungültig und entfernt die Zeile aus der aktiven Liste.",
+        "reason": "Grund",
+        "cancel": "Abbrechen",
+        "confirm": "Widerrufen",
+        "revoking": "Widerrufe…"
+      }
     }
   },
   "bugReporter": {

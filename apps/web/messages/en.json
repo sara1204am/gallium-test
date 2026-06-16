@@ -3345,7 +3345,8 @@
       "system": "System",
       "audit": "Audit",
       "app": "Application",
-      "entity": "Entity"
+      "entity": "Entity",
+      "sessions": "Active sessions"
     },
     "filters": {
       "dateRange": "Date range",
@@ -3381,6 +3382,19 @@
       "summary": "Summary",
       "anomalies": "Anomalies",
       "topModules": "Top modules"
+    },
+    "sessions": {
+      "actions": {
+        "revoke": "Revoke session"
+      },
+      "confirm": {
+        "title": "Revoke session?",
+        "body": "Revoking family {familyId} will invalidate every refresh token in the family and remove the row from the active list.",
+        "reason": "Reason",
+        "cancel": "Cancel",
+        "confirm": "Revoke",
+        "revoking": "Revoking…"
+      }
     }
   },
   "adminPages": {

@@ -6987,12 +6987,13 @@
   },
   "adminLogs": {
     "title": "Log",
-    "subtitle": "Visualizzazione di sola lettura dei log di sistema, audit, applicazione ed entità con insight AI notturni.",
+    "subtitle": "Vista in sola lettura dei log di sistema, audit, applicazione ed entità con insight IA notturni.",
     "tabs": {
       "system": "Sistema",
       "audit": "Audit",
       "app": "Applicazione",
-      "entity": "Entità"
+      "entity": "Entità",
+      "sessions": "Sessioni attive"
     },
     "filters": {
       "dateRange": "Intervallo di date",
@@ -7021,13 +7022,26 @@
     "loadMore": "Carica altro",
     "empty": "Nessuna voce corrisponde ai filtri attuali.",
     "insights": {
-      "title": "Insight AI notturni",
+      "title": "Insight IA notturni",
       "empty": "Nessun insight ancora disponibile. Vengono generati ogni notte alle 03:00 UTC.",
       "generatedAt": "Generato",
       "dateRange": "Finestra",
-      "summary": "Sintesi",
+      "summary": "Riepilogo",
       "anomalies": "Anomalie",
       "topModules": "Moduli principali"
+    },
+    "sessions": {
+      "actions": {
+        "revoke": "Revoca sessione"
+      },
+      "confirm": {
+        "title": "Revocare la sessione?",
+        "body": "La revoca della famiglia {familyId} invalida tutti i refresh token della famiglia e rimuove la riga dall'elenco attivo.",
+        "reason": "Motivo",
+        "cancel": "Annulla",
+        "confirm": "Revoca",
+        "revoking": "Revoca in corso…"
+      }
     }
   },
   "bugReporter": {

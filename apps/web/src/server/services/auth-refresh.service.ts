@@ -22,12 +22,14 @@ import {
   revokeFamily,
   revokeIfActive,
 } from '../repositories/refresh-token.repository';
+import { revokeSessionByFamilyId, revokeAllSessionsForUser } from '../repositories/session.repository';
 import {
   generateFamilyId,
   generateOpaqueToken,
   hashIp,
   hashToken,
 } from '../auth/refresh';
+import { recordSessionRefresh } from './session.service';
 import { env } from '../env';
 import { logger } from '../logger';
 
@@ -78,6 +80,17 @@ async function issue(db: Db, ctx: IssueCtx): Promise<RefreshTokenOutput> {
     ipHash: ctx.ip ? hashIp(ctx.ip) : null,
     expiresAt,
   });
+  // AUTH-005: keep the aggregate `session` row in sync with the rotation
+  // family. On a brand-new family this inserts; on a rotation it bumps
+  // `lastSeenAt` and refreshes UA/IP if the caller changed networks.
+  await recordSessionRefresh(db, {
+    familyId: ctx.familyId,
+    userId: ctx.userId,
+    kind: 'STAFF',
+    userAgent: ctx.userAgent.slice(0, 500) || null,
+    ipHash: ctx.ip ? hashIp(ctx.ip) : null,
+    expiresAt,
+  });
   return { token, familyId: ctx.familyId, expiresAt };
 }
 
@@ -121,6 +134,9 @@ export async function rotateRefreshToken(
     // Expired or already-revoked → reuse-detection. Revoke the whole family.
     if (existing.expiresAt < now || existing.revokedAt) {
       await revokeFamily(tx, existing.familyId, 'compromised', now);
+      // AUTH-005: cascade the aggregate session row so the admin viewer
+      // reflects the compromise immediately.
+      await revokeSessionByFamilyId(tx, existing.familyId, 'compromised', now);
       logger.error(
         { familyId: existing.familyId, userId: existing.userId },
         'refresh: reuse detected, family revoked',
@@ -134,6 +150,7 @@ export async function rotateRefreshToken(
       // Lost the race — another request already rotated this exact token.
       // Treat as reuse and revoke the family.
       await revokeFamily(tx, existing.familyId, 'compromised', now);
+      await revokeSessionByFamilyId(tx, existing.familyId, 'compromised', now);
       logger.error(
         { familyId: existing.familyId, userId: existing.userId },
         'refresh: concurrent reuse detected, family revoked',
@@ -157,7 +174,12 @@ export async function revokeAllForUser(
   userId: string,
   reason: string,
 ): Promise<void> {
-  await revokeAllForUserRepo(prisma, userId, reason, new Date());
+  const now = new Date();
+  await revokeAllForUserRepo(prisma, userId, reason, now);
+  // AUTH-005: cascade into the aggregate session rows so the admin
+  // viewer shows "all sessions revoked" and so the `session` table does
+  // not keep showing rows whose underlying tokens are now dead.
+  await revokeAllSessionsForUser(prisma, userId, 'STAFF', reason, now);
 }
 
 /** Revoke a single presented refresh token (logout). Best-effort. */
