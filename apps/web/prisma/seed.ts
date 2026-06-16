@@ -3656,6 +3656,9 @@ async function main() {
   await seedFormEngine();
   await seedLibrary();
   await seedAlerts();
+  // Example monitoring rows for /admin/logs (System / Application / Audit tabs)
+  // so they are not empty in dev. Idempotent; keyed off the seeded admin user.
+  await seedMonitoringLogs(prisma, new Date(), ADMIN_USER_ID);
 }
 
 main()
