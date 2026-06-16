@@ -15,12 +15,21 @@ import { postSessionEnded, type SessionEndReason } from '@/lib/auth/session-chan
 
 export const SESSION_EXPIRED_EVENT = 'ga10:session_expired';
 
-export function notifySessionExpired(reason: SessionEndReason = 'session_expired'): void {
+/**
+ * Apply the session-expired state to THIS tab only (flip the store + fire the
+ * local event). Does NOT broadcast — used by the cross-tab channel handler when
+ * another tab already announced the end, so there is no rebroadcast loop.
+ */
+export function markSessionExpiredLocal(): void {
   useConnectivityStore.getState().set({ status: 'session_expired' });
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
-    postSessionEnded(reason);
   }
+}
+
+export function notifySessionExpired(reason: SessionEndReason = 'session_expired'): void {
+  markSessionExpiredLocal();
+  if (typeof window !== 'undefined') postSessionEnded(reason);
 }
 
 /**

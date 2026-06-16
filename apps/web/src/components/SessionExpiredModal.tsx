@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useConnectivity } from '@/hooks/useConnectivity';
-import { SESSION_EXPIRED_EVENT } from '@/lib/auth/refresh-client';
+import { SESSION_EXPIRED_EVENT } from '@/lib/auth/session-expired';
 import { AppDialog } from '@/components/ui/AppDialog';
 
 export function SessionExpiredModal() {

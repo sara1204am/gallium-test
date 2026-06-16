@@ -18,6 +18,7 @@
 // (AppShell) can pause the timer when the user is in a flow that should
 // not be interrupted (e.g. an open confirmation dialog, a video player).
 import { useCallback, useEffect, useRef } from 'react';
+import { postActivity, subscribeSessionChannel } from '@/lib/auth/session-channel';
 
 const ACTIVITY_EVENTS = [
   'mousemove',
@@ -124,15 +125,25 @@ export function useIdleTimeout(options: UseIdleTimeoutOptions): UseIdleTimeoutRe
       if (now - lastThrottle < THROTTLE_MS) return;
       lastThrottle = now;
       reset();
+      // Tell other tabs this user is active so their idle timer resets too
+      // (AUTH-008). postActivity is itself throttled, so the cross-tab traffic
+      // stays sparse even though local activity is frequent.
+      postActivity();
     };
     for (const evt of ACTIVITY_EVENTS) {
       document.addEventListener(evt, onActivity, { capture: true, passive: true });
     }
+    // Another tab reported activity → reset our timer locally (do NOT
+    // re-broadcast; that would echo forever).
+    const unsubscribe = subscribeSessionChannel((msg) => {
+      if (msg.type === 'activity') reset();
+    });
     schedule();
     return () => {
       for (const evt of ACTIVITY_EVENTS) {
         document.removeEventListener(evt, onActivity, { capture: true } as EventListenerOptions);
       }
+      unsubscribe();
       clearTimers();
     };
     // schedule/reset are stable via useCallback; we intentionally bind the

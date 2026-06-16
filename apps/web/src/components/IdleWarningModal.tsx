@@ -3,12 +3,14 @@
 // Inactivity countdown modal. Mounted by AppShell alongside the idle hook.
 // Shows when the warning window opens, ticks down to 0, and offers two
 // explicit actions: "Stay signed in" resets the timer; "Sign out now"
-// forces an immediate logout.
+// forces an immediate logout. While it is open the idle hook is paused, so
+// this countdown is the single authority — reaching 0 triggers onSignOut
+// (ambient activity behind the dialog no longer silently resets the timer).
 //
 // The modal is non-dismissible (closable=false, dismissableMask=false) on
 // purpose: this is a security control, not a dismissable tooltip. The only
-// exits are the two buttons.
-import { useEffect, useState } from 'react';
+// exits are the two buttons (or the countdown elapsing).
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppDialog } from '@/components/ui/AppDialog';
 
@@ -23,12 +25,30 @@ export interface IdleWarningModalProps {
 export function IdleWarningModal({ open, warningSec, onStay, onSignOut }: IdleWarningModalProps) {
   const t = useTranslations('auth.idle');
   const [remaining, setRemaining] = useState(warningSec);
+  // Latest onSignOut without re-arming the interval each render.
+  const onSignOutRef = useRef(onSignOut);
+  onSignOutRef.current = onSignOut;
+  const firedRef = useRef(false);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      firedRef.current = false;
+      return;
+    }
     setRemaining(warningSec);
     const id = setInterval(() => {
-      setRemaining((s) => (s > 0 ? s - 1 : 0));
+      setRemaining((s) => {
+        if (s <= 1) {
+          // Countdown elapsed: the idle hook is paused while this modal is open,
+          // so the modal owns the final logout. Fire once.
+          if (!firedRef.current) {
+            firedRef.current = true;
+            onSignOutRef.current();
+          }
+          return 0;
+        }
+        return s - 1;
+      });
     }, 1000);
     return () => clearInterval(id);
   }, [open, warningSec]);
