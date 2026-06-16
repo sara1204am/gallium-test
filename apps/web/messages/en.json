@@ -5072,6 +5072,15 @@
       "cancel": "Keep editing"
     }
   },
+  "sync": {
+    "required": {
+      "title": "Update required",
+      "unsavedMessage": "Your data is out of date and must be refreshed, but you have unsaved changes. Please save or discard them to continue.",
+      "reviewChanges": "Review my changes",
+      "refreshingTitle": "Refreshing your data",
+      "refreshingMessage": "Your data was out of date. Please wait while we sync the latest changes…"
+    }
+  },
   "beneficiaries": {
     "breadcrumbRoot": "Gallium",
     "breadcrumbList": "Beneficiaries",
