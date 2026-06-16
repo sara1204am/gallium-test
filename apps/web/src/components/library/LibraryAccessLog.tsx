@@ -118,6 +118,7 @@ export function LibraryAccessLog({ item }: { item: LibraryItem }) {
       ))}
       {nextCursor && (
         <button
+          type="button"
           onClick={loadMore}
           disabled={loadingMore}
           className="w-full py-2 text-xs font-medium text-[var(--lib-accent)] bg-[var(--lib-accent-surf)] hover:opacity-90 rounded-[var(--lib-radius-lg)] transition-colors disabled:opacity-50"

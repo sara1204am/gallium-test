@@ -179,6 +179,7 @@ export function LibraryItemClient({ initialData, featureAIPanel, featureOfflineA
                   {item.status}
                 </span>
                 <button
+                  type="button"
                   onClick={() => setIsEditing(!isEditing)}
                   className="text-sm text-[var(--lib-fg-muted)] bg-[var(--lib-surface-2)] hover:bg-[var(--lib-accent-surf)] hover:text-[var(--lib-accent)] px-3 py-1.5 rounded-[var(--lib-radius-md)] transition-colors"
                 >
@@ -228,13 +229,14 @@ export function LibraryItemClient({ initialData, featureAIPanel, featureOfflineA
 
         <div className="flex flex-wrap gap-2 pt-4 border-t border-[var(--lib-border)]">
           {isFile && item.status === 'published' && item.scanStatus !== 'INFECTED' && (
-            <button onClick={onDownload} disabled={busy} className="bg-[var(--lib-accent)] text-[var(--color-primary-fg)] px-4 py-2 rounded-[var(--lib-radius-md)] hover:opacity-90 text-sm font-medium transition-all">
+            <button type="button" onClick={onDownload} disabled={busy} className="bg-[var(--lib-accent)] text-[var(--color-primary-fg)] px-4 py-2 rounded-[var(--lib-radius-md)] hover:opacity-90 text-sm font-medium transition-all">
               {t('library.actions.download')}
             </button>
           )}
           {featureOfflineAccess && isFile && item.status === 'published' && item.scanStatus !== 'INFECTED' && (
             offline.supported ? (
               <button
+                type="button"
                 onClick={() => offline.isPinned ? offline.unpin() : offline.pin()}
                 disabled={busy || offline.isPinning || offline.isUnpinning}
                 className={`flex items-center gap-1.5 px-4 py-2 rounded-[var(--lib-radius-md)] text-sm font-medium transition-colors border ${
@@ -264,21 +266,21 @@ export function LibraryItemClient({ initialData, featureAIPanel, featureOfflineA
             </span>
           )}
           {isFile && (
-            <button onClick={() => setShowReplace(true)} disabled={busy} className="bg-[var(--lib-surface)] border border-[var(--lib-border)] text-[var(--lib-fg)] px-4 py-2 rounded-[var(--lib-radius-md)] hover:bg-[var(--lib-surface-2)] text-sm font-medium transition-colors">
+            <button type="button" onClick={() => setShowReplace(true)} disabled={busy} className="bg-[var(--lib-surface)] border border-[var(--lib-border)] text-[var(--lib-fg)] px-4 py-2 rounded-[var(--lib-radius-md)] hover:bg-[var(--lib-surface-2)] text-sm font-medium transition-colors">
               {tUpload('replace.title')}
             </button>
           )}
           {item.status === 'draft' && (
-            <button onClick={() => act(() => publishLibraryItem(item.id), t('library.actions.publishConfirm'), t('library.actions.publish'), 'success')} disabled={busy} className="bg-green-600 text-white px-4 py-2 rounded-[var(--lib-radius-md)] hover:bg-green-700 text-sm font-medium transition-colors">
+            <button type="button" onClick={() => act(() => publishLibraryItem(item.id), t('library.actions.publishConfirm'), t('library.actions.publish'), 'success')} disabled={busy} className="bg-green-600 text-white px-4 py-2 rounded-[var(--lib-radius-md)] hover:bg-green-700 text-sm font-medium transition-colors">
               {t('library.actions.publish')}
             </button>
           )}
           {item.status !== 'archived' && (
-            <button onClick={() => act(() => archiveLibraryItem(item.id), t('library.actions.archiveConfirm'), t('library.actions.archive'), 'warning')} disabled={busy} className="bg-[var(--lib-surface)] border border-[var(--lib-border)] text-[var(--lib-fg)] px-4 py-2 rounded-[var(--lib-radius-md)] hover:bg-[var(--lib-surface-2)] text-sm font-medium transition-colors">
+            <button type="button" onClick={() => act(() => archiveLibraryItem(item.id), t('library.actions.archiveConfirm'), t('library.actions.archive'), 'warning')} disabled={busy} className="bg-[var(--lib-surface)] border border-[var(--lib-border)] text-[var(--lib-fg)] px-4 py-2 rounded-[var(--lib-radius-md)] hover:bg-[var(--lib-surface-2)] text-sm font-medium transition-colors">
               {t('library.actions.archive')}
             </button>
           )}
-          <button onClick={() => act(() => deleteLibraryItem(item.id), t('library.actions.deleteConfirm'), t('library.actions.delete'), 'danger')} disabled={busy} className="bg-[var(--lib-surface)] border border-red-300 text-red-600 px-4 py-2 rounded-[var(--lib-radius-md)] hover:bg-red-50 text-sm font-medium transition-colors dark:bg-transparent dark:border-red-900/50 dark:hover:bg-red-900/20">
+          <button type="button" onClick={() => act(() => deleteLibraryItem(item.id), t('library.actions.deleteConfirm'), t('library.actions.delete'), 'danger')} disabled={busy} className="bg-[var(--lib-surface)] border border-red-300 text-red-600 px-4 py-2 rounded-[var(--lib-radius-md)] hover:bg-red-50 text-sm font-medium transition-colors dark:bg-transparent dark:border-red-900/50 dark:hover:bg-red-900/20">
             {t('library.actions.delete')}
           </button>
           </div>
@@ -348,12 +350,14 @@ export function LibraryItemClient({ initialData, featureAIPanel, featureOfflineA
             </p>
             <div className="flex gap-3 justify-end">
               <button
+                type="button"
                 onClick={offline.dismissQuotaWarning}
                 className="px-4 py-2 text-sm text-[var(--lib-fg-muted)] border border-[var(--lib-border)] rounded-[var(--lib-radius-md)] hover:bg-[var(--lib-surface-2)] transition-colors"
               >
                 {t('library.offline.cancel')}
               </button>
               <button
+                type="button"
                 onClick={offline.confirmPin}
                 className="px-4 py-2 text-sm font-medium text-[var(--color-primary-fg)] bg-[var(--lib-accent)] rounded-[var(--lib-radius-md)] hover:opacity-90 transition-all"
               >

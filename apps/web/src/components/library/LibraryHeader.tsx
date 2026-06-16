@@ -223,9 +223,9 @@ export function LibraryHeader({
           </span>
 
           {/* View toggle */}
+          {/* biome-ignore lint/a11y/useSemanticElements: an ARIA group with a label is the correct grouping for a two-button view toggle */}
           <div
             className="g-segment"
-            // biome-ignore lint/a11y/useSemanticElements: an ARIA group with a label is the correct grouping for a two-button view toggle
             role="group"
             aria-label={t('library.header.viewToggle')}
           >

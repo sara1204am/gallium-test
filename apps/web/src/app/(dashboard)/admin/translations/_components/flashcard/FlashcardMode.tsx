@@ -319,6 +319,7 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
           {mode === 'fill' ? t('subtitleFill') : t('subtitleReview')}
         </p>
       </div>
+      {/* biome-ignore lint/a11y/useSemanticElements: segmented toggle control; <fieldset> would impose default border/margin and contains its own <button> controls */}
       <div
         role="group"
         aria-label={t('modeToggleAria')}

@@ -1,4 +1,4 @@
-import { ModelMeta } from '@ga10/shared';
+import type { ModelMeta } from '@ga10/shared';
 
 /**
  * Manifiesto estático inmutable que define la lista blanca de modelos, campos

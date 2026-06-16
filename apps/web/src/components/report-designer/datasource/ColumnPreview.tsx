@@ -132,7 +132,7 @@ export function ColumnPreview({
       targetIndex = hoveredPlacement === 'above' ? hoveredActiveIndex : hoveredActiveIndex + 1;
     }
 
-    let updated = [...columns];
+    const updated = [...columns];
 
     if (draggedSource === 'active' && draggedIndex !== null) {
       const originalIndex = draggedIndex;

@@ -1,5 +1,5 @@
-import { PrismaClient } from '@prisma/client';
-import { CustomQueryDefinition, ModelMeta, QueryFilter } from '@ga10/shared';
+import type { PrismaClient } from '@prisma/client';
+import { type CustomQueryDefinition, type ModelMeta, QueryFilter } from '@ga10/shared';
 import { REPORTABLE_MODELS, ALLOWED_RELATIONS_PATHS } from '../reportable-schema';
 
 /**
@@ -245,7 +245,7 @@ export class DynamicQueryBuilderService {
    * Compila de forma completamente segura un objeto nativo `{ select, where }` de Prisma.
    */
   static buildPrismaQuery(def: CustomQueryDefinition): { select: any; where: any } {
-    this.validateQueryDefinition(def);
+    DynamicQueryBuilderService.validateQueryDefinition(def);
 
     const primaryModel = def.models[0];
     if (!primaryModel) {
@@ -422,13 +422,13 @@ export class DynamicQueryBuilderService {
     def: CustomQueryDefinition
   ): Promise<{ data: any[]; columns: { key: string; label: string; dataType: string }[] }> {
     // 1. Doble validación de entrada
-    this.validateQueryDefinition(def);
+    DynamicQueryBuilderService.validateQueryDefinition(def);
 
     const primaryModel = def.models[0];
     if (!primaryModel) {
       throw new QueryValidationError('Debe seleccionar al menos un modelo.');
     }
-    const { select, where } = this.buildPrismaQuery(def);
+    const { select, where } = DynamicQueryBuilderService.buildPrismaQuery(def);
 
     // 2. Ejecutar la consulta dinámicamente sobre el delegado correcto de Prisma
     // Dynamic delegate lookup by model name — Prisma's client is keyed by model,
@@ -446,7 +446,7 @@ export class DynamicQueryBuilderService {
     });
 
     // 3. Construir metadatos de columnas expuestas de forma determinista usando computeColumns
-    const columnsMeta = this.computeColumns(def);
+    const columnsMeta = DynamicQueryBuilderService.computeColumns(def);
 
     return {
       data: items,

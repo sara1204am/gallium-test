@@ -25,6 +25,10 @@ export function StepDots({ current, total, labels }: StepDotsProps) {
         alignItems: 'center',
         gap: 8,
       }}
+      role="progressbar"
+      aria-valuemin={1}
+      aria-valuemax={total}
+      aria-valuenow={current + 1}
       aria-label={`Step ${current + 1} of ${total}`}
     >
       {steps.map((_, i) => {
