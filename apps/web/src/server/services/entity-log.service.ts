@@ -3,6 +3,7 @@
 import type { RequestContext } from '../http/context';
 import { ForbiddenError } from '../http/errors';
 import { enforce } from '../auth/acl';
+import { resolveLogActors } from './_actors';
 
 async function requireLogRead(ctx: RequestContext): Promise<void> {
   const roles = ctx.user?.roles ?? [];
@@ -48,5 +49,9 @@ export async function listEntityLogsService(
 
   const hasMore = rows.length > opts.limit;
   const page = hasMore ? rows.slice(0, opts.limit) : rows;
-  return { rows: page, nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null };
+  const actors = await resolveLogActors(ctx.prisma, page.map((r) => r.userId));
+  return {
+    rows: page.map((r) => ({ ...r, actor: r.userId ? actors.get(r.userId) ?? null : null })),
+    nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
+  };
 }

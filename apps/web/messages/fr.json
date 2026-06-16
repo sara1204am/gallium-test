@@ -6993,7 +6993,24 @@
       "audit": "Audit",
       "app": "Application",
       "entity": "Entité",
-      "sessions": "Sessions actives"
+      "sessions": "Sessions actives",
+      "auth": "Authentification",
+      "dms": "Documents",
+      "aiUsage": "Utilisation IA",
+      "comms": "Communications",
+      "library": "Bibliothèque",
+      "anonymizer": "Anonymiseur",
+      "retention": "Rétention"
+    },
+    "detail": {
+      "title": "Détail du journal",
+      "actor": "Effectué par",
+      "unknownUser": "Utilisateur introuvable",
+      "system": "Système",
+      "payload": "Données",
+      "close": "Fermer",
+      "field": "Champ",
+      "value": "Valeur"
     },
     "filters": {
       "dateRange": "Plage de dates",

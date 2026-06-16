@@ -1,5 +1,17 @@
+import type { ReactNode } from 'react';
 import type { BrowserColumn } from '@/components/DataBrowser/types';
-import type { SystemLogRow, AuditLogRow, AppLogRow } from '@/lib/api/logs';
+import type {
+  SystemLogRow,
+  AuditLogRow,
+  AppLogRow,
+  AuthLogRow,
+  DmsLogRow,
+  AiUsageLogRow,
+  CommsLogRow,
+  LibraryLogRow,
+  AnonymizerLogRow,
+  RetentionLogRow,
+} from '@/lib/api/logs';
 import type { EntityLogRow, SessionRow } from '@/lib/api/admin-logs';
 import { formatDateTime, formatTime } from '@/lib/format/datetime';
 
@@ -27,6 +39,45 @@ function HttpStatusBadge({ code }: { code: number | null }) {
       {code ?? '—'}
     </span>
   );
+}
+
+function Badge({ text, bg, color }: { text: string; bg: string; color: string }) {
+  return (
+    <span style={{ display: 'inline-block', padding: '1px 6px', borderRadius: 8, fontSize: 11, fontWeight: 500, background: bg, color }}>
+      {text}
+    </span>
+  );
+}
+
+const STATUS_OK = new Set(['success', 'ok', 'completed', 'done', 'allowed']);
+const STATUS_BAD = new Set(['error', 'failed', 'failure', 'denied', 'blocked']);
+
+function StatusBadge({ status }: { status: string | null }) {
+  if (!status) return <>—</>;
+  const key = status.toLowerCase();
+  if (STATUS_OK.has(key)) return <Badge text={status} bg="#d1fae5" color="#065f46" />;
+  if (STATUS_BAD.has(key)) return <Badge text={status} bg="#fee2e2" color="#991b1b" />;
+  return <Badge text={status} bg="#fef3c7" color="#92400e" />;
+}
+
+function SuccessBadge({ success }: { success: boolean }) {
+  return success
+    ? <Badge text="✓" bg="#d1fae5" color="#065f46" />
+    : <Badge text="✗" bg="#fee2e2" color="#991b1b" />;
+}
+
+function SurfaceBadge({ surface }: { surface: string }) {
+  const map: Record<string, { bg: string; color: string }> = {
+    web: { bg: '#dbeafe', color: '#1e40af' },
+    'mcp-runtime': { bg: '#ede9fe', color: '#5b21b6' },
+    portal: { bg: '#fef3c7', color: '#92400e' },
+  };
+  const s = map[surface] ?? { bg: '#f1f5f9', color: '#475569' };
+  return <Badge text={surface} bg={s.bg} color={s.color} />;
+}
+
+function shortCode(value: string, head = 12): ReactNode {
+  return <code style={{ fontFamily: 'monospace', fontSize: 11 }}>{value.length > head ? `${value.slice(0, head)}…` : value}</code>;
 }
 
 export const SYSTEM_LOG_COLUMNS: BrowserColumn<SystemLogRow>[] = [
@@ -268,5 +319,306 @@ export const SESSION_LOG_COLUMNS: BrowserColumn<SessionRow>[] = [
     key: 'expiresAt',
     header: 'Expires',
     render: (_v, row) => formatDateTime(row.expiresAt),
+  },
+];
+
+export const AUTH_LOG_COLUMNS: BrowserColumn<AuthLogRow>[] = [
+  {
+    key: 'createdAt',
+    header: 'Time',
+    sortable: true,
+    render: (_v, row) => formatDateTime(row.createdAt),
+  },
+  {
+    key: 'actionType',
+    header: 'Action',
+    filterable: true,
+    filterType: 'text',
+    render: (_v, row) => row.actionType ?? '—',
+  },
+  {
+    key: 'status',
+    header: 'Status',
+    filterable: true,
+    filterType: 'select',
+    filterOptions: [
+      { label: 'Success', value: 'success' },
+      { label: 'Failed', value: 'failed' },
+    ],
+    render: (_v, row) => <StatusBadge status={row.status} />,
+  },
+  {
+    key: 'authType',
+    header: 'Auth type',
+    render: (_v, row) => row.authType ?? '—',
+  },
+  {
+    key: 'actor',
+    header: 'User',
+    render: (_v, row) => row.actor?.name ?? '—',
+  },
+  {
+    key: 'ip',
+    header: 'IP',
+    render: (_v, row) => row.ip ?? '—',
+  },
+  {
+    key: 'platform',
+    header: 'Platform',
+    render: (_v, row) => row.platform ?? '—',
+  },
+];
+
+export const DMS_LOG_COLUMNS: BrowserColumn<DmsLogRow>[] = [
+  {
+    key: 'createdAt',
+    header: 'Time',
+    sortable: true,
+    render: (_v, row) => formatDateTime(row.createdAt),
+  },
+  {
+    key: 'actionType',
+    header: 'Action',
+    filterable: true,
+    filterType: 'text',
+    render: (_v, row) => row.actionType,
+  },
+  {
+    key: 'model',
+    header: 'Model',
+    filterable: true,
+    filterType: 'text',
+    render: (_v, row) => <code style={{ fontFamily: 'monospace', fontSize: 11 }}>{row.model}</code>,
+  },
+  {
+    key: 'fileName',
+    header: 'File',
+    render: (_v, row) => row.fileName ?? '—',
+  },
+  {
+    key: 'success',
+    header: 'Success',
+    render: (_v, row) => <SuccessBadge success={row.success} />,
+  },
+  {
+    key: 'actor',
+    header: 'User',
+    render: (_v, row) => row.actor?.name ?? '—',
+  },
+  {
+    key: 'ipAddress',
+    header: 'IP',
+    render: (_v, row) => row.ipAddress ?? '—',
+  },
+];
+
+export const AI_USAGE_LOG_COLUMNS: BrowserColumn<AiUsageLogRow>[] = [
+  {
+    key: 'createdAt',
+    header: 'Time',
+    sortable: true,
+    render: (_v, row) => formatDateTime(row.createdAt),
+  },
+  {
+    key: 'feature',
+    header: 'Feature',
+    filterable: true,
+    filterType: 'text',
+    render: (_v, row) => row.feature,
+  },
+  {
+    key: 'surface',
+    header: 'Surface',
+    filterable: true,
+    filterType: 'select',
+    filterOptions: [
+      { label: 'Web', value: 'web' },
+      { label: 'MCP runtime', value: 'mcp-runtime' },
+      { label: 'Portal', value: 'portal' },
+    ],
+    render: (_v, row) => <SurfaceBadge surface={row.surface} />,
+  },
+  {
+    key: 'model',
+    header: 'Model',
+    render: (_v, row) => <code style={{ fontFamily: 'monospace', fontSize: 11 }}>{row.model}</code>,
+  },
+  {
+    key: 'inputTokens',
+    header: 'In',
+    render: (_v, row) => row.inputTokens,
+  },
+  {
+    key: 'outputTokens',
+    header: 'Out',
+    render: (_v, row) => row.outputTokens,
+  },
+  {
+    key: 'durationMs',
+    header: 'Duration ms',
+    render: (_v, row) => row.durationMs,
+  },
+  {
+    key: 'status',
+    header: 'Status',
+    filterable: true,
+    filterType: 'select',
+    filterOptions: [
+      { label: 'Success', value: 'success' },
+      { label: 'Error', value: 'error' },
+    ],
+    render: (_v, row) => <StatusBadge status={row.status} />,
+  },
+  {
+    key: 'actor',
+    header: 'User',
+    render: (_v, row) => row.actor?.name ?? '—',
+  },
+];
+
+export const COMMS_LOG_COLUMNS: BrowserColumn<CommsLogRow>[] = [
+  {
+    key: 'createdAt',
+    header: 'Time',
+    sortable: true,
+    render: (_v, row) => formatDateTime(row.createdAt),
+  },
+  {
+    key: 'actionType',
+    header: 'Action',
+    filterable: true,
+    filterType: 'text',
+    render: (_v, row) => row.actionType,
+  },
+  {
+    key: 'direction',
+    header: 'Direction',
+    filterable: true,
+    filterType: 'select',
+    filterOptions: [
+      { label: 'In', value: 'in' },
+      { label: 'Out', value: 'out' },
+    ],
+    render: (_v, row) => row.direction,
+  },
+  {
+    key: 'subject',
+    header: 'Subject',
+    render: (_v, row) => row.subject ?? '—',
+  },
+  {
+    key: 'contactId',
+    header: 'Contact',
+    render: (_v, row) => shortCode(row.contactId),
+  },
+  {
+    key: 'actor',
+    header: 'User',
+    render: (_v, row) => row.actor?.name ?? '—',
+  },
+];
+
+export const LIBRARY_LOG_COLUMNS: BrowserColumn<LibraryLogRow>[] = [
+  {
+    key: 'createdAt',
+    header: 'Time',
+    sortable: true,
+    render: (_v, row) => formatDateTime(row.createdAt),
+  },
+  {
+    key: 'actionType',
+    header: 'Action',
+    filterable: true,
+    filterType: 'text',
+    render: (_v, row) => row.actionType,
+  },
+  {
+    key: 'libraryId',
+    header: 'Library',
+    render: (_v, row) => shortCode(row.libraryId),
+  },
+  {
+    key: 'actor',
+    header: 'User',
+    render: (_v, row) => row.actor?.name ?? '—',
+  },
+  {
+    key: 'ipAddress',
+    header: 'IP',
+    render: (_v, row) => row.ipAddress ?? '—',
+  },
+];
+
+export const ANONYMIZER_LOG_COLUMNS: BrowserColumn<AnonymizerLogRow>[] = [
+  {
+    key: 'createdAt',
+    header: 'Time',
+    sortable: true,
+    render: (_v, row) => formatDateTime(row.createdAt),
+  },
+  {
+    key: 'entityType',
+    header: 'Entity type',
+    filterable: true,
+    filterType: 'text',
+    render: (_v, row) => row.entityType,
+  },
+  {
+    key: 'entityId',
+    header: 'Entity ID',
+    render: (_v, row) => shortCode(row.entityId),
+  },
+  {
+    key: 'status',
+    header: 'Status',
+    filterable: true,
+    filterType: 'select',
+    filterOptions: [
+      { label: 'Pending', value: 'pending' },
+      { label: 'Completed', value: 'completed' },
+      { label: 'Failed', value: 'failed' },
+    ],
+    render: (_v, row) => <StatusBadge status={row.status} />,
+  },
+  {
+    key: 'fieldsRedacted',
+    header: 'Fields',
+    render: (_v, row) => row.fieldsRedacted.length,
+  },
+  {
+    key: 'requestedBy',
+    header: 'Requested by',
+    render: (_v, row) => row.actor?.name ?? '—',
+  },
+  {
+    key: 'completedAt',
+    header: 'Completed',
+    render: (_v, row) => (row.completedAt ? formatDateTime(row.completedAt) : '—'),
+  },
+];
+
+export const RETENTION_LOG_COLUMNS: BrowserColumn<RetentionLogRow>[] = [
+  {
+    key: 'ranAt',
+    header: 'Time',
+    sortable: true,
+    render: (_v, row) => formatDateTime(row.ranAt),
+  },
+  {
+    key: 'policyId',
+    header: 'Policy',
+    filterable: true,
+    filterType: 'text',
+    render: (_v, row) => row.policy?.label ?? row.policyId,
+  },
+  {
+    key: 'deletedCount',
+    header: 'Deleted',
+    render: (_v, row) => row.deletedCount,
+  },
+  {
+    key: 'thresholdAt',
+    header: 'Threshold',
+    render: (_v, row) => formatDateTime(row.thresholdAt),
   },
 ];

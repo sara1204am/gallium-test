@@ -3346,7 +3346,24 @@
       "audit": "Audit",
       "app": "Application",
       "entity": "Entity",
-      "sessions": "Active sessions"
+      "sessions": "Active sessions",
+      "auth": "Auth",
+      "dms": "Documents",
+      "aiUsage": "AI usage",
+      "comms": "Communications",
+      "library": "Library",
+      "anonymizer": "Anonymizer",
+      "retention": "Retention"
+    },
+    "detail": {
+      "title": "Log detail",
+      "actor": "Performed by",
+      "unknownUser": "User not found",
+      "system": "System",
+      "payload": "Payload",
+      "close": "Close",
+      "field": "Field",
+      "value": "Value"
     },
     "filters": {
       "dateRange": "Date range",

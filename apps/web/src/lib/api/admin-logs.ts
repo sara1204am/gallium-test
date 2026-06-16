@@ -2,7 +2,7 @@
 // Cursor-based pagination — each query keys on `cursor` and the filter set.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from './auth';
-import type { SystemLogRow, AuditLogRow, AppLogRow } from './logs';
+import type { SystemLogRow, AuditLogRow, AppLogRow, LogActor } from './logs';
 
 async function call<T>(path: string): Promise<T> {
   const res = await fetch(path, { credentials: 'include' });
@@ -38,6 +38,7 @@ export type EntityLogRow = {
   operation: string;
   userId: string | null;
   diffJson: unknown;
+  actor: LogActor | null;
 };
 
 export type AiInsightMetadata = {

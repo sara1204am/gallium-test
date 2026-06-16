@@ -2119,9 +2119,96 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
   // Finally, the audit trail (created entries) for every row above.
   await prisma.entity_audit_log.createMany({ data: auditRows });
 
+  // Monitoring/observability example rows so the /admin/logs tabs (System /
+  // Application / Audit) aren't empty in dev. Uses the same resolved actor.
+  await seedMonitoringLogs(prisma, now, AUDIT_ACTOR_ID);
+
   console.log('  ✓ Seeded 100 portal beneficiaries — student01–student100@example.com / password: "sample"');
   console.log(`  ✓ Seeded ${noteRows.length} notes, ${docRows.length} documents, ${alertRows.length} alerts, ${assignmentRows.length} form assignments`);
   console.log(`  ✓ Seeded ${auditRows.length} entity_audit_log "created" entries for the History timeline`);
+}
+
+// ── /admin/logs example data ────────────────────────────────────────────────
+// Seeds the three observability tables backing the System / Application / Audit
+// tabs of /admin/logs so they show example rows in dev. Idempotent via stable
+// id prefixes (seed-syslog- / seed-applog- / seed-auditlog-). All rows attribute
+// to the resolved seed actor; audit_access_log.adminUserId is required so the
+// whole function no-ops when no user exists (e.g. `--beneficiary-only`).
+async function seedMonitoringLogs(
+  prisma: PrismaClient,
+  now: Date,
+  actorId: string | null,
+) {
+  if (!actorId) {
+    console.log('  ⚠ skip monitoring logs (no actor)');
+    return;
+  }
+
+  // Idempotent: wipe prior seeded rows before re-inserting.
+  await prisma.system_log.deleteMany({ where: { id: { startsWith: 'seed-syslog-' } } });
+  await prisma.unified_application_log.deleteMany({ where: { id: { startsWith: 'seed-applog-' } } });
+  await prisma.audit_access_log.deleteMany({ where: { id: { startsWith: 'seed-auditlog-' } } });
+
+  // createdAt spread over the last ~7 days, deterministic from `now`.
+  const at = (i: number) => new Date(now.getTime() - i * 3 * 3600 * 1000);
+
+  // ~8 system_log (HTTP request) rows with varied method / endpoint / status so
+  // the status badges render in different colors (incl. 200, 404 and 500).
+  const sysRows: Prisma.system_logCreateManyInput[] = [
+    { method: 'GET', endpoint: '/api/beneficiaries', statusCode: 200, responseTime: 84, errorMessage: null },
+    { method: 'POST', endpoint: '/api/beneficiaries', statusCode: 201, responseTime: 213, errorMessage: null },
+    { method: 'GET', endpoint: '/api/admin/logs', statusCode: 200, responseTime: 47, errorMessage: null },
+    { method: 'GET', endpoint: '/api/beneficiaries/unknown', statusCode: 404, responseTime: 31, errorMessage: 'Not found' },
+    { method: 'POST', endpoint: '/api/auth/login', statusCode: 401, responseTime: 122, errorMessage: 'Invalid credentials' },
+    { method: 'DELETE', endpoint: '/api/dms/seed-bdoc-000001', statusCode: 200, responseTime: 156, errorMessage: null },
+    { method: 'POST', endpoint: '/api/export/run', statusCode: 500, responseTime: 742, errorMessage: 'Export worker timeout' },
+    { method: 'GET', endpoint: '/api/forms/definitions', statusCode: 200, responseTime: 68, errorMessage: null },
+  ].map((r, i) => ({
+    id: `seed-syslog-${i}`,
+    userId: actorId,
+    ipAddress: `192.0.2.${10 + i}`,
+    actionType: 'API_REQUEST',
+    createdAt: at(i),
+    ...r,
+  }));
+  await prisma.system_log.createMany({ data: sysRows });
+
+  // ~5 unified_application_log rows: varied level / module / metadata.
+  const appRows: Prisma.unified_application_logCreateManyInput[] = [
+    { level: 'info', module: 'auth', actionType: 'login.success', metadata: { method: 'password', mfa: false } },
+    { level: 'warn', module: 'sync', actionType: 'sync.retry', metadata: { attempt: 2, maxAttempts: 5 } },
+    { level: 'error', module: 'export', actionType: 'export.failed', metadata: { jobId: 'export_42', reason: 'timeout' } },
+    { level: 'info', module: 'ai', actionType: 'assistant.suggest', metadata: { tokens: 1284, model: 'opus' } },
+    { level: 'warn', module: 'worker', actionType: 'job.slow', metadata: { queue: 'translation', durationMs: 9120 } },
+  ].map((r, i) => ({
+    id: `seed-applog-${i}`,
+    userId: actorId,
+    ipAddress: `192.0.2.${50 + i}`,
+    createdAt: at(i * 2),
+    ...r,
+    metadata: r.metadata as InputJsonValue,
+  }));
+  await prisma.unified_application_log.createMany({ data: appRows });
+
+  // ~4 audit_access_log rows: privileged read/export trail.
+  const auditRows: Prisma.audit_access_logCreateManyInput[] = [
+    { logType: 'beneficiary.search', searchCriteria: { query: 'priority', status: 'active' }, resultCount: 23 },
+    { logType: 'export.run', searchCriteria: { format: 'csv', module: 'beneficiaries' }, resultCount: 100 },
+    { logType: 'beneficiary.search', searchCriteria: { officeId: 'NORTH', tag: 'at-risk' }, resultCount: 7 },
+    { logType: 'audit.access', searchCriteria: { table: 'system_log', from: '2026-06-08' }, resultCount: 48 },
+  ].map((r, i) => ({
+    id: `seed-auditlog-${i}`,
+    adminUserId: actorId,
+    ipAddress: `192.0.2.${90 + i}`,
+    createdAt: at(i * 4),
+    ...r,
+    searchCriteria: r.searchCriteria as InputJsonValue,
+  }));
+  await prisma.audit_access_log.createMany({ data: auditRows });
+
+  console.log(
+    `  ✓ Seeded ${sysRows.length} system / ${appRows.length} app / ${auditRows.length} audit example logs for /admin/logs`,
+  );
 }
 
 async function seedDemoData() {

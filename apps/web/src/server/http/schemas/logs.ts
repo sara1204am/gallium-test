@@ -47,6 +47,77 @@ export const entityAuditLogQuerySchema = z.object({
   to: z.string().datetime().optional(),
 });
 
+// ─── Monitoring log sources (/admin/logs new tabs) ────────────────────────────
+// Each mirrors `systemLogQuerySchema`: cursor + coerced limit + ISO from/to,
+// plus the per-source simple filters consumed by `monitoring-log.repository`.
+
+export const authLogQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  userId: z.string().optional(),
+  actionType: z.string().optional(),
+  status: z.string().optional(),
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+});
+
+export const dmsLogQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  userId: z.string().optional(),
+  actionType: z.string().optional(),
+  model: z.string().optional(),
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+});
+
+export const aiUsageLogQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  userId: z.string().optional(),
+  feature: z.string().optional(),
+  surface: z.string().optional(),
+  status: z.string().optional(),
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+});
+
+export const commsLogQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  userId: z.string().optional(),
+  actionType: z.string().optional(),
+  direction: z.string().optional(),
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+});
+
+export const libraryLogQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  userId: z.string().optional(),
+  actionType: z.string().optional(),
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+});
+
+export const anonymizerLogQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  status: z.string().optional(),
+  entityType: z.string().optional(),
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+});
+
+export const retentionLogQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  policyId: z.string().optional(),
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+});
+
 // AUTH-005: admin "Active sessions" browser. Mirrors the other log query
 // schemas (cursor + limit + kind/userId/beneficiaryId filters).
 export const sessionQuerySchema = z.object({

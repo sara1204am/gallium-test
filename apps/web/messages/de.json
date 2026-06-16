@@ -6993,7 +6993,24 @@
       "audit": "Audit",
       "app": "Anwendung",
       "entity": "Entität",
-      "sessions": "Aktive Sitzungen"
+      "sessions": "Aktive Sitzungen",
+      "auth": "Authentifizierung",
+      "dms": "Dokumente",
+      "aiUsage": "KI-Nutzung",
+      "comms": "Kommunikation",
+      "library": "Bibliothek",
+      "anonymizer": "Anonymisierer",
+      "retention": "Aufbewahrung"
+    },
+    "detail": {
+      "title": "Protokolldetails",
+      "actor": "Ausgeführt von",
+      "unknownUser": "Benutzer nicht gefunden",
+      "system": "System",
+      "payload": "Nutzdaten",
+      "close": "Schließen",
+      "field": "Feld",
+      "value": "Wert"
     },
     "filters": {
       "dateRange": "Zeitraum",

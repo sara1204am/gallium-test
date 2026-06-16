@@ -6993,7 +6993,24 @@
       "audit": "Audit",
       "app": "Applicazione",
       "entity": "Entità",
-      "sessions": "Sessioni attive"
+      "sessions": "Sessioni attive",
+      "auth": "Autenticazione",
+      "dms": "Documenti",
+      "aiUsage": "Uso IA",
+      "comms": "Comunicazioni",
+      "library": "Biblioteca",
+      "anonymizer": "Anonimizzatore",
+      "retention": "Conservazione"
+    },
+    "detail": {
+      "title": "Dettaglio log",
+      "actor": "Eseguito da",
+      "unknownUser": "Utente non trovato",
+      "system": "Sistema",
+      "payload": "Dati",
+      "close": "Chiudi",
+      "field": "Campo",
+      "value": "Valore"
     },
     "filters": {
       "dateRange": "Intervallo di date",
