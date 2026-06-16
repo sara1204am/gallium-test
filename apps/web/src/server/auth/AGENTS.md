@@ -10,9 +10,20 @@
 ## Audience split (the cross-token guard)
 
 Staff (`jwt.ts`, `STAFF_AUD = 'staff'`) and portal (`portal-jwt.ts`,
-`PORTAL_AUD = 'portal'`) tokens are signed with the **same** `JWT_SECRET` but
+`PORTAL_AUD = 'portal'`) tokens are signed with the **same** `JWT_SECRET_STAFF`
+/ `JWT_SECRET_PORTAL` (with `JWT_SECRET` legacy fallback during Tier 1) and
 different `aud`. `jwtVerify({ audience })` rejects the wrong audience, so a
 portal cookie can never reach a staff route and vice versa.
+
+## AUTH-006 — client-side idle logout
+
+`IDLE_TIMEOUT_MIN` (default **15**) and `IDLE_WARNING_SEC` (default **60**) in
+`.env` drive `useIdleTimeout` in `apps/web/src/hooks/useIdleTimeout.ts`. The
+hook is mounted in the AppShell; after `IDLE_TIMEOUT_MIN` of inactivity it
+fires `onWarning` (countdown modal) and after another `IDLE_WARNING_SEC` it
+fires `onTimeout` (forced logout + redirect to `/login`). Server doesn't
+enforce idle today — for that we'd need a `lastActivityAt` column on `user`
+plus a heartbeat endpoint, deliberately out of scope.
 
 ## Critical files
 
