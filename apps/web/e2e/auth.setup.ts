@@ -21,7 +21,12 @@ setup('admin login', async ({ page }) => {
   // toggle whose accessible name contains "Password".
   await page.getByLabel('Password', { exact: true }).fill(process.env.E2E_PASSWORD ?? 'Admin123!Admin');
   await submit.click();
-  // Wait until we leave /login — may land on /welcome or / depending on seed state.
-  await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 10_000 });
+  // Wait until we leave /login — may land on /welcome or / depending on seed
+  // state. Generous timeout: a successful login shows the AuthSuccess screen for
+  // ~3s before `router.push`, and against a freshly-started dev server the
+  // destination route is compiled on first hit (turbopack cold-start can take
+  // several seconds), which together overran the old 10s budget and flaked the
+  // whole suite. 30s absorbs both; this is a one-time setup fixture.
+  await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30_000 });
   await page.context().storageState({ path: authFile });
 });

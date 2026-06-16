@@ -4,6 +4,13 @@
  * Imported by the office-tree-client orchestrator (Task 7).
  */
 
+/* Shimmer keyframe for skeleton loaders (detail page + OfficeStats). Defined here
+ * so it's available on the offices routes that import this stylesheet. */
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 /* ── Tree Toolbar ───────────────────────────────────────────────────────────── */
 
 .tree-toolbar {
@@ -128,6 +135,76 @@
   background: #cbd5e1;
 }
 
+/* ── Level control (segmented depth selector) ──────────────────────────────── */
+
+.tree-level-label {
+  font-size: 12px;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+.tree-level-seg {
+  /* Rendered as a <fieldset> for native grouping semantics; reset UA defaults
+     (margin / padding / min-inline-size) so it lays out like the old <div>. */
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.tree-level-btn {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  border: none;
+  border-left: 1px solid #e2e8f0;
+  background: #fff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  transition: background 0.1s, color 0.1s;
+}
+
+.tree-level-btn:first-child {
+  border-left: none;
+}
+
+.tree-level-btn:hover {
+  background: #f1f5f9;
+}
+
+.tree-level-btn:disabled {
+  color: #cbd5e1;
+  cursor: default;
+  background: #fff;
+}
+
+.tree-level-value {
+  min-width: 30px;
+  height: 26px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-left: 1px solid #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1e293b;
+  background: #f8fafc;
+  user-select: none;
+}
+
 /* ── Filter banner (used in tree body when search is active) ────────────────── */
 
 .tree-filter-banner {
@@ -170,9 +247,13 @@
   padding: 4px 6px 4px 4px;
   min-height: 36px;
   border-radius: 7px;
-  cursor: pointer;
+  cursor: grab;
   user-select: none;
   transition: background 0.1s, box-shadow 0.1s;
+}
+
+.tree-row:active {
+  cursor: grabbing;
 }
 
 .tree-row:hover {

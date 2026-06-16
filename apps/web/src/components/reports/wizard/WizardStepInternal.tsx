@@ -307,7 +307,7 @@ export function WizardStepInternal({ data, onUpdate }: Props) {
           {preview?.error && (
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: 'var(--color-danger, #dc2626)', padding: '8px 12px', background: 'color-mix(in srgb, var(--color-danger) 14%, var(--color-surface, #fff))', borderRadius: 6 }}>
               <i className="pi pi-times-circle" />
-              <span>{typeof preview.error === 'string' ? preview.error : (preview.error as any).code || JSON.stringify(preview.error)}</span>
+              <span>{typeof preview.error === 'string' ? preview.error : (preview.error as { code?: string }).code || JSON.stringify(preview.error)}</span>
             </div>
           )}
 

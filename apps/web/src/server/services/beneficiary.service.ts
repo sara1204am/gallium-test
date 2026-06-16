@@ -19,11 +19,11 @@ import {
   findBeneficiaryById,
   listBeneficiaries,
   restoreBeneficiary,
-  softDeleteBeneficiary,
   updateBeneficiary,
   type BeneficiaryListParams,
   type BeneficiaryRow,
 } from '../repositories/beneficiary.repository';
+import { setBeneficiaryStatus } from './beneficiary-status.service';
 
 export type { BeneficiaryRow };
 
@@ -338,7 +338,15 @@ export async function deleteBeneficiaryService(
   const officeIds = await resolveOfficeScope(ctx, 'beneficiary:*');
   const existing = await findBeneficiaryById(ctx.prisma, id, { officeIds });
   if (!existing) throw new NotFoundError(`Beneficiary ${id} not found`);
-  await softDeleteBeneficiary(ctx.prisma, id);
+  // CRIT-2: go through the chokepoint so `sessionVersion` is bumped and all
+  // active portal v2 JWTs are invalidated in the same UPDATE. The
+  // `inactive` status keeps the row non-portal-accessible while the
+  // `softDelete` flag handles the admin UI's "trashed" filter.
+  await setBeneficiaryStatus(ctx.prisma, id, 'inactive', {
+    reason: 'beneficiary_soft_delete',
+    softDelete: true,
+    actorId: ctx.user?.id,
+  });
   ctx.qc.invalidate('beneficiary').catch((err) => ctx.logger.warn({ err }, 'qc.invalidate failed'));
   ctx.logger.info({ id }, 'beneficiary.softDelete');
 }

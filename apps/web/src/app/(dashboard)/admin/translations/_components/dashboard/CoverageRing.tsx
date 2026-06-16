@@ -24,7 +24,7 @@ export function CoverageRing({ pct, size = 80, label }: CoverageRingProps) {
       role="img"
       aria-label={`Coverage ${pct}%`}
     >
-      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }} aria-hidden>
+      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }} aria-hidden="true">
         <circle
           cx={size / 2}
           cy={size / 2}

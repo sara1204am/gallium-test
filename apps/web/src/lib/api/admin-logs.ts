@@ -1,8 +1,8 @@
 // TanStack Query wrappers for the /admin/logs dashboard.
 // Cursor-based pagination — each query keys on `cursor` and the filter set.
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from './auth';
-import type { SystemLogRow, AuditLogRow, AppLogRow } from './logs';
+import type { SystemLogRow, AuditLogRow, AppLogRow, LogActor } from './logs';
 
 async function call<T>(path: string): Promise<T> {
   const res = await fetch(path, { credentials: 'include' });
@@ -38,6 +38,7 @@ export type EntityLogRow = {
   operation: string;
   userId: string | null;
   diffJson: unknown;
+  actor: LogActor | null;
 };
 
 export type AiInsightMetadata = {
@@ -137,4 +138,150 @@ export function useAiInsight() {
     queryFn: () => call('/api/admin/logs/ai-insights'),
     staleTime: 60_000,
   });
+}
+
+// ─── AUTH-005 — Active sessions ────────────────────────────────────────────────
+
+export type SessionRow = {
+  id: string;
+  familyId: string;
+  userId: string | null;
+  beneficiaryId: string | null;
+  kind: 'STAFF' | 'PORTAL';
+  userAgent: string | null;
+  ipHash: string | null;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+  revokedReason: string | null;
+  user: { id: string; email: string | null; username: string | null; firstName: string | null; lastName: string | null } | null;
+  beneficiary: { id: string; email: string | null; username: string | null; firstName: string | null; lastName: string | null } | null;
+};
+
+export interface SessionLogFilters {
+  cursor?: string;
+  limit?: number;
+  kind?: 'STAFF' | 'PORTAL';
+  userId?: string;
+  beneficiaryId?: string;
+}
+
+export function useSessionLog(filters: SessionLogFilters) {
+  return useQuery<{ rows: SessionRow[]; nextCursor: string | null }>({
+    queryKey: ['admin-logs', 'sessions', filters],
+    queryFn: () =>
+      call(`/api/admin/logs/sessions?${buildQuery(filters as Record<string, string | number | undefined>)}`),
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useRevokeSession() {
+  const qc = useQueryClient();
+  return useMutation<
+    { revokedSession: boolean; revokedRefreshTokens: number; session: SessionRow },
+    ApiError,
+    { familyId: string; reason: string }
+  >({
+    mutationFn: async (body) => {
+      const res = await fetch('/api/admin/logs/sessions', {
+        method: 'DELETE',
+        headers: { 'content-type': 'application/json', 'x-csrf-token': readCsrf() },
+        credentials: 'include',
+        body: JSON.stringify(body),
+      });
+      const text = await res.text();
+      let parsed: unknown = null;
+      if (text) {
+        try {
+          parsed = JSON.parse(text);
+        } catch {
+          parsed = text;
+        }
+      }
+      if (!res.ok) {
+        const err = (parsed as { error?: { code?: string } } | null)?.error;
+        throw new ApiError(res.status, err?.code ?? 'http_error');
+      }
+      return parsed as { revokedSession: boolean; revokedRefreshTokens: number; session: SessionRow };
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['admin-logs', 'sessions'] });
+    },
+  });
+}
+
+// ─── Archive & delete logs by date range ───────────────────────────────────────
+
+export function useArchiveDeleteLogs() {
+  const qc = useQueryClient();
+  return useMutation<
+    { deletedCount: number; archiveKey: string; fileName: string; downloadUrl: string },
+    ApiError,
+    { model: string; moduleId: string; from: string; to: string; fileName: string; reason: string }
+  >({
+    mutationFn: async (body) => {
+      const res = await fetch('/api/admin/logs/purge', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-csrf-token': readCsrf() },
+        credentials: 'include',
+        body: JSON.stringify({
+          model: body.model,
+          from: body.from,
+          to: body.to,
+          fileName: body.fileName,
+          reason: body.reason,
+        }),
+      });
+      const text = await res.text();
+      let parsed: unknown = null;
+      if (text) {
+        try {
+          parsed = JSON.parse(text);
+        } catch {
+          parsed = text;
+        }
+      }
+      if (!res.ok) {
+        const err = (parsed as { error?: { code?: string } } | null)?.error;
+        throw new ApiError(res.status, err?.code ?? 'http_error');
+      }
+      return parsed as { deletedCount: number; archiveKey: string; fileName: string; downloadUrl: string };
+    },
+    onSuccess: (_d, vars) => {
+      void qc.invalidateQueries({ queryKey: [vars.moduleId, 'list'] });
+      void qc.invalidateQueries({ queryKey: ['admin-logs', 'archives'] });
+    },
+  });
+}
+
+// ─── Deletion archives (audit trail of past archive-and-delete purges) ──────────
+
+export interface DeletionArchive {
+  id: string;
+  model: string;
+  fromDate: string;
+  toDate: string;
+  deletedCount: number;
+  fileName: string;
+  reason: string;
+  createdAt: string;
+  actor: { id: string; name: string; email: string | null } | null;
+  downloadUrl: string;
+}
+
+export function useDeletionArchives(enabled: boolean, model?: string) {
+  return useQuery<{ items: DeletionArchive[] }>({
+    queryKey: ['admin-logs', 'archives', model ?? 'all'],
+    queryFn: () =>
+      call(`/api/admin/logs/archives${model ? `?model=${encodeURIComponent(model)}` : ''}`),
+    enabled,
+    staleTime: 0,
+  });
+}
+
+function readCsrf(): string {
+  if (typeof document === 'undefined') return '';
+  const m = document.cookie.match(/(?:^|;\s*)ga10_csrf=([^;]+)/);
+  return m ? decodeURIComponent(m[1] ?? '') : '';
 }

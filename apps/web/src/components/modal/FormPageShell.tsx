@@ -20,6 +20,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
+import { useTrackDirty } from '@/hooks/useTrackDirty';
 
 export interface FormPageBodyArgs {
   /** Pass to the body's `onDone` — navigates to the list on success. */
@@ -57,6 +58,9 @@ export function FormPageShell({
   const [isDirty, setIsDirty] = useState(false);
 
   useUnsavedChangesGuard(isDirty, { confirmMessage: t('modal.discard.message') });
+  // Mirror the dirty flag into the global registry so a forced re-sync defers
+  // until this page's edits are saved or discarded.
+  useTrackDirty(isDirty);
 
   const onDone = useCallback(() => {
     // Clear dirty before navigating so the guard does not block our own redirect.

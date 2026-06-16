@@ -39,4 +39,68 @@ describe('cardForToolCall (agent tool-call → action card)', () => {
     expect(cardForToolCall('delete_everything', {})).toBeNull();
     expect(cardForToolCall('navigate', {})).toBeNull();
   });
+
+  it('maps style_suggest with scope=theme to a style card', () => {
+    const c = cardForToolCall('style_suggest', {
+      scope: 'theme',
+      mode: 'dark',
+      tokens: { primary: '#ff6b35', primaryFg: '#ffffff', bg: '#0a0a0a', fg: '#fafafa', border: '#262626', muted: '#737373', danger: '#ef4444', radius: '0.5rem' },
+      summary: 'Switch primary to a vibrant orange on a dark background',
+    });
+    expect(c?.type).toBe('style');
+    if (c?.type === 'style') {
+      expect(c.scope).toBe('theme');
+      expect(c.mode).toBe('dark');
+      expect(c.tokens?.primary).toBe('#ff6b35');
+      expect(c.summary).toContain('orange');
+    }
+  });
+
+  it('maps style_suggest with scope=branding to a style card', () => {
+    const c = cardForToolCall('style_suggest', {
+      scope: 'branding',
+      platformName: 'Gallium 11',
+      summary: 'Rename the platform to Gallium 11',
+    });
+    expect(c?.type).toBe('style');
+    if (c?.type === 'style') {
+      expect(c.scope).toBe('branding');
+      expect(c.platformName).toBe('Gallium 11');
+    }
+  });
+
+  it('maps style_suggest with scope=login to a style card', () => {
+    const c = cardForToolCall('style_suggest', {
+      scope: 'login',
+      layout: 'solid',
+      gradientFrom: '#1e3a8a',
+      overlayText: 'Welcome back',
+      summary: 'Use a solid deep-blue login layout',
+    });
+    expect(c?.type).toBe('style');
+    if (c?.type === 'style') {
+      expect(c.scope).toBe('login');
+      expect(c.layout).toBe('solid');
+    }
+  });
+
+  it('maps style_suggest with scope=portal to a style card', () => {
+    const c = cardForToolCall('style_suggest', {
+      scope: 'portal',
+      layout: 'gradient',
+      gradientFrom: '#10b981',
+      gradientTo: '#0ea5e9',
+      showSignup: false,
+      summary: 'Teal-to-sky gradient for the beneficiary portal',
+    });
+    expect(c?.type).toBe('style');
+    if (c?.type === 'style') {
+      expect(c.scope).toBe('portal');
+      expect(c.showSignup).toBe(false);
+    }
+  });
+
+  it('rejects style_suggest with invalid scope', () => {
+    expect(cardForToolCall('style_suggest', { scope: 'unicorn', summary: 'x' })).toBeNull();
+  });
 });

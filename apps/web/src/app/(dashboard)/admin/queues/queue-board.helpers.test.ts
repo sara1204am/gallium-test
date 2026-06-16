@@ -11,7 +11,10 @@ import {
   failedChipColor,
   fmtNum,
   formatTimestamp,
+  isQueueIdle,
+  isQueueProblem,
   isQueueProcessing,
+  sortQueuesForDisplay,
   tickCountdown,
   type QueueStat,
 } from './queue-board.helpers';
@@ -25,6 +28,7 @@ function mkQueue(overrides: Partial<QueueStat> = {}): QueueStat {
     failed: 0,
     delayed: 0,
     paused: 0,
+    isPaused: false,
     ...overrides,
   };
 }
@@ -134,6 +138,85 @@ describe('isQueueProcessing', () => {
   it('is false when active is 0', () => {
     expect(isQueueProcessing(mkQueue({ failed: 5, waiting: 12 }))).toBe(false);
     expect(isQueueProcessing(mkQueue())).toBe(false);
+  });
+});
+
+describe('isQueueIdle', () => {
+  it('is true when every count is 0', () => {
+    expect(isQueueIdle(mkQueue())).toBe(true);
+    // isPaused does not affect idleness.
+    expect(isQueueIdle(mkQueue({ isPaused: true }))).toBe(true);
+  });
+
+  it('is false when any count is positive', () => {
+    expect(isQueueIdle(mkQueue({ completed: 1 }))).toBe(false);
+    expect(isQueueIdle(mkQueue({ waiting: 3 }))).toBe(false);
+    expect(isQueueIdle(mkQueue({ failed: 1 }))).toBe(false);
+  });
+});
+
+describe('isQueueProblem', () => {
+  it('is true when there are failures or the queue is paused', () => {
+    expect(isQueueProblem(mkQueue({ failed: 1 }))).toBe(true);
+    expect(isQueueProblem(mkQueue({ isPaused: true }))).toBe(true);
+  });
+
+  it('is false for a healthy queue', () => {
+    expect(isQueueProblem(mkQueue({ active: 5, completed: 100 }))).toBe(false);
+    expect(isQueueProblem(mkQueue())).toBe(false);
+  });
+});
+
+describe('sortQueuesForDisplay', () => {
+  it('does not mutate the input', () => {
+    const input = [mkQueue({ name: 'a' }), mkQueue({ name: 'b', failed: 1 })];
+    const copy = [...input];
+    sortQueuesForDisplay(input);
+    expect(input).toEqual(copy);
+  });
+
+  it('keeps registry order when there are no problems', () => {
+    const input = [
+      mkQueue({ name: 'a', active: 1 }),
+      mkQueue({ name: 'b', completed: 9 }),
+      mkQueue({ name: 'c' }),
+    ];
+    expect(sortQueuesForDisplay(input).map((q) => q.name)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('floats problems to the top, failed-count descending', () => {
+    const input = [
+      mkQueue({ name: 'healthy', active: 2 }),
+      mkQueue({ name: 'few-fails', failed: 3 }),
+      mkQueue({ name: 'paused', isPaused: true }),
+      mkQueue({ name: 'many-fails', failed: 50 }),
+    ];
+    expect(sortQueuesForDisplay(input).map((q) => q.name)).toEqual([
+      'many-fails',
+      'few-fails',
+      'paused',
+      'healthy',
+    ]);
+  });
+
+  it('orders paused before non-paused when failed counts tie', () => {
+    const input = [
+      mkQueue({ name: 'fail-only', failed: 5 }),
+      mkQueue({ name: 'fail-and-paused', failed: 5, isPaused: true }),
+    ];
+    expect(sortQueuesForDisplay(input).map((q) => q.name)).toEqual([
+      'fail-and-paused',
+      'fail-only',
+    ]);
+  });
+
+  it('preserves incoming order among equal-priority problems', () => {
+    const input = [
+      mkQueue({ name: 'p1', failed: 2 }),
+      mkQueue({ name: 'p2', failed: 2 }),
+      mkQueue({ name: 'p3', failed: 2 }),
+    ];
+    expect(sortQueuesForDisplay(input).map((q) => q.name)).toEqual(['p1', 'p2', 'p3']);
   });
 });
 

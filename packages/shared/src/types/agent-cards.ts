@@ -41,7 +41,36 @@ export type AgentFormCard = {
   fields: PrefillField[];
 };
 
-export type AgentCard = AgentNavigateCard | AgentRecordCard | AgentReportCard | AgentFormCard;
+export type AgentStyleScope = 'theme' | 'branding' | 'login' | 'portal';
+
+export type AgentStyleCard = {
+  type: 'style';
+  scope: AgentStyleScope;
+  summary: string;
+  /** For scope='theme' */
+  tokens?: Record<string, string>;
+  mode?: 'light' | 'dark';
+  /** For scope='branding' */
+  platformName?: string;
+  presetId?: string;
+  /** For scope='login' or 'portal' */
+  layout?: string;
+  /** For scope='login' (solid-color-modal layout) */
+  solidColor?: string;
+  /** For scope='portal' */
+  gradientFrom?: string;
+  gradientTo?: string;
+  overlayText?: string;
+  imageKey?: string | null;
+  showSignup?: boolean;
+};
+
+export type AgentCard =
+  | AgentNavigateCard
+  | AgentRecordCard
+  | AgentReportCard
+  | AgentFormCard
+  | AgentStyleCard;
 
 export interface AgentCitation {
   title: string;
@@ -151,6 +180,26 @@ export function cardForToolCall(name: string, args: Record<string, unknown>): Ag
         title: 'New alert',
         dest: alertPrefillDest(args),
         fields,
+      };
+    }
+    case 'style_suggest': {
+      const scope = str(args.scope) as AgentStyleScope;
+      if (!['theme', 'branding', 'login', 'portal'].includes(scope)) return null;
+      return {
+        type: 'style',
+        scope,
+        summary: str(args.summary) || 'Style change',
+        mode: str(args.mode) === 'dark' ? 'dark' : str(args.mode) === 'light' ? 'light' : undefined,
+        tokens: (args.tokens && typeof args.tokens === 'object') ? (args.tokens as Record<string, string>) : undefined,
+        platformName: str(args.platformName) || undefined,
+        presetId: str(args.presetId) || undefined,
+        layout: str(args.layout) || undefined,
+        solidColor: str(args.solidColor) || undefined,
+        gradientFrom: str(args.gradientFrom) || undefined,
+        gradientTo: str(args.gradientTo) || undefined,
+        overlayText: str(args.overlayText) || undefined,
+        imageKey: str(args.imageKey) || undefined,
+        showSignup: typeof args.showSignup === 'boolean' ? args.showSignup : undefined,
       };
     }
     default:

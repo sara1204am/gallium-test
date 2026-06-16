@@ -307,6 +307,8 @@ async function renderElement(
       return rendered.flat();
     }
 
+    case 'pivot':
+      return placeholder('[Tabla dinamica — disponible en PDF]');
     case 'chart':
       return placeholder('[Grafico — disponible en PDF]');
     case 'qr':

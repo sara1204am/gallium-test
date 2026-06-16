@@ -9,7 +9,7 @@ export const EXCLUDED_FIELDS = new Set([
   'passwordChangedAt', 'passkeyRecoveryCodesHash', 'passkeyRecoveryGeneratedAt',
   'firstLoginCompletedAt', 'geocodedAt', 'geocodingProvider',
   'latitude', 'longitude', 'gravatarHash',
-  'aiMonthlyLimitUsd', 'gpsCoordinates', 'hours',
+  'gpsCoordinates', 'hours',
   'teacherCt',
 ]);
 

@@ -289,8 +289,9 @@ function FormulaTab({
     mirror.style.whiteSpace = 'pre-wrap';
     mirror.style.wordWrap = 'break-word';
     mirror.style.width = `${ta.offsetWidth}px`;
+    const mirrorStyle = mirror.style as unknown as Record<string, string>;
     for (const p of props) {
-      mirror.style[p as any] = computed.getPropertyValue(p.replace(/([A-Z])/g, '-$1').toLowerCase());
+      mirrorStyle[p] = computed.getPropertyValue(p.replace(/([A-Z])/g, '-$1').toLowerCase());
     }
 
     const text = ta.value.substring(0, ta.selectionStart);

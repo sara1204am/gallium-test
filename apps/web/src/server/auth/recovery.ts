@@ -8,16 +8,24 @@
 // Magic-link tokens are jose-signed JWTs with `aud="passkey-recovery"` and a
 // 15-minute TTL. The DB stores sha256(token) so a leaked db dump cannot be
 // used as-is to consume an outstanding request.
+//
+// IMP-3: signed with JWT_SECRET_STAFF (recovery is a staff-facing flow).
+// Legacy JWT_SECRET is accepted as a dev fallback during the Tier 1
+// deprecation window (removed in Tier 2 / Q3 2026).
 import bcrypt from 'bcryptjs';
 import { SignJWT, jwtVerify, errors as joseErrors } from 'jose';
 import { createHash, randomBytes } from 'node:crypto';
 import { env } from '../env';
 import { UnauthorizedError } from '../http/errors';
 
+if (!env.JWT_SECRET_STAFF && !env.JWT_SECRET) {
+  throw new Error('JWT_SECRET_STAFF or legacy JWT_SECRET required (recovery)');
+}
+
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const CODE_LENGTH = 16;
 const CODE_COUNT = 8;
-export const RECOVERY_TOKEN_TTL_MIN = 15;
+export const RECOVERY_TOKEN_TTL_MIN = env.PASSKEY_RECOVERY_TTL_MIN;
 const RECOVERY_TOKEN_AUDIENCE = 'passkey-recovery';
 
 export function generateRecoveryCodes(): string[] {
@@ -49,7 +57,7 @@ export async function findMatchingCodeIndex(plaintext: string, hashes: string[])
   return -1;
 }
 
-const secret = new TextEncoder().encode(env.JWT_SECRET);
+const secret = new TextEncoder().encode(env.JWT_SECRET_STAFF ?? env.JWT_SECRET ?? '');
 
 export async function signRecoveryToken(userId: string): Promise<string> {
   return new SignJWT({})

@@ -21,7 +21,7 @@ import { signAccessToken, signRefreshToken } from '../auth/jwt';
 import { generateCsrfToken } from '../auth/cookies';
 import type { LoginResult } from './auth.service';
 
-const INVITE_EXPIRES_HOURS = 48;
+const INVITE_EXPIRES_HOURS = env.INVITE_EXPIRES_HOURS;
 
 function hashToken(raw: string): string {
   return crypto.createHash('sha256').update(raw).digest('hex');

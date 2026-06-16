@@ -58,6 +58,8 @@ interface DataTablePrimeViewProps<R extends Row> {
   rowsPerPage?: number;
   totalRecords?: number;
   totalKnown?: boolean;
+  /** PrimeReact CurrentPageReport template, e.g. "{first}–{last} of {totalRecords}". */
+  currentPageReportTemplate?: string;
   onPageChange?: (page: number) => void;
   rowsPerPageOptions?: number[];
   onRowsPerPageChange?: (rows: number) => void;
@@ -123,6 +125,7 @@ export function DataTablePrimeView<R extends Row>({
   rowsPerPage = 25,
   totalRecords,
   totalKnown = false,
+  currentPageReportTemplate,
   onPageChange,
   rowsPerPageOptions,
   onRowsPerPageChange,
@@ -451,6 +454,7 @@ export function DataTablePrimeView<R extends Row>({
               : 'FirstPageLink PrevPageLink CurrentPageReport NextPageLink RowsPerPageDropdown'
             : undefined
         }
+        currentPageReportTemplate={paginated ? currentPageReportTemplate : undefined}
       >
         {hasCheckboxCol && (
           <Column

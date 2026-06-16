@@ -349,7 +349,7 @@ function FileTab({ data, onParsed }: FileTabProps) {
       if (!res.ok) {
         let errMsg = t('errorWithStatus', { status: res.status });
         try {
-          const resData = await res.json() as { error?: any };
+          const resData = (await res.json()) as { error?: string | { message?: string; code?: string } };
           if (resData.error) {
             if (typeof resData.error === 'string') {
               errMsg = resData.error;

@@ -62,7 +62,8 @@ export type SyncEvent =
   | { type: 'op_error'; opId: string; error: string }
   | { type: 'op_dead'; opId: string }
   | { type: 'pull_completed'; entityType: SyncEntityTypeV2; count: number }
-  | { type: 'pending_count'; count: number };
+  | { type: 'pending_count'; count: number }
+  | { type: 'sync_required' };
 
 export type SyncEventListener = (event: SyncEvent) => void;
 
@@ -316,6 +317,16 @@ export class SyncEngineCore {
     }
   }
 
+  /** Forced full re-sync: drain the outbox, reset all cursors, re-pull from scratch.
+   *  Triggered when the server signals `syncRequired` (client data too old). */
+  async resync(): Promise<void> {
+    await this.flush();
+    for (const entityType of this.opts.entityTypes) {
+      await setPullCursorV2(entityType, null);
+    }
+    await this.pullAll();
+  }
+
   private async pullEntity(entityType: SyncEntityTypeV2): Promise<void> {
     let cursor = await getPullCursorV2(entityType);
     let pulled = 0;
@@ -330,6 +341,7 @@ export class SyncEngineCore {
       });
       if (res.status < 200 || res.status >= 300) return;
       const body = res.body as PullV2Response;
+      if (body?.syncRequired) this.emit({ type: 'sync_required' });
       const page = body.pages.find((p) => p.entityType === entityType);
       if (!page) return;
       for (const item of page.items) {

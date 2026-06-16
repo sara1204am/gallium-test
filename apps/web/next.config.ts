@@ -40,6 +40,10 @@ const nextConfig: NextConfig = {
     return config;
   },
   async headers() {
+    // CRIT-4: only emit static headers here. The Content-Security-Policy
+    // header is set by `apps/web/middleware.ts` with a per-request nonce —
+    // see the `buildCsp` helper there. A static CSP cannot be used with
+    // `strict-dynamic` + nonce (nonces are per-request, headers are static).
     return [
       {
         source: '/:path*',

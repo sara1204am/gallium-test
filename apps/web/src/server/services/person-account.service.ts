@@ -40,8 +40,8 @@ import {
   checkPortalOtpSendRate,
 } from '../auth/rate-limit';
 
-const MAGIC_LINK_TTL_MIN = 15;
-const OTP_TTL_MIN = 5;
+const MAGIC_LINK_TTL_MIN = env.MAGIC_LINK_TTL_MIN;
+const OTP_TTL_MIN = env.OTP_TTL_MIN;
 const OTP_MAX_ATTEMPTS = 5;
 
 function sha256Hex(input: string): string {
@@ -61,6 +61,10 @@ async function issueTokens(account: PersonAccountRow, otpVerifiedAt: number): Pr
     // Legacy v1 magic-link/OTP tokens carry no session watermark.
     sessionVersion: 0,
     otpVerifiedAt,
+    // AUTH-005: legacy v1 magic-link/OTP path does not create a `session`
+    // row (no rotation, no admin viewer contract). Empty familyId means
+    // logout is a no-op on the new table.
+    familyId: '',
   });
   const csrf = generateCsrfToken();
   return { access, csrf };

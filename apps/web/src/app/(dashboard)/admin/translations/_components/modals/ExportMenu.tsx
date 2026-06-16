@@ -107,6 +107,7 @@ export function ExportMenu({ open, onClose, languages }: ExportMenuProps) {
           {FORMAT_CARDS.map((card) => {
             const selected = mode === card.value;
             return (
+              // biome-ignore lint/a11y/useSemanticElements: radio-card with rich children (icon + label + hint); native <input type="radio"> cannot wrap this content
               <button
                 key={card.value}
                 type="button"

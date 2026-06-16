@@ -54,10 +54,12 @@ import {
   PORTAL_LOCALES,
   type PortalLocale,
 } from '@ga10/shared';
+import { generateSessionFamilyId, recordSessionRefresh } from './session.service';
+import { hashIp } from '../auth/refresh';
 
 const BCRYPT_COST = 12;
-const VERIFY_TTL_HOURS = 24;
-const RESET_TTL_MINUTES = 60;
+const VERIFY_TTL_HOURS = env.PORTAL_VERIFY_EMAIL_TTL_HOURS;
+const RESET_TTL_MINUTES = env.PORTAL_RESET_PASSWORD_TTL_MIN;
 
 function sha256(raw: string): string {
   return crypto.createHash('sha256').update(raw).digest('hex');
@@ -104,9 +106,25 @@ async function audit(
 export interface PortalSession {
   access: string;
   csrf: string;
+  familyId: string;
 }
 
-async function issueSession(b: PortalAuthBeneficiary): Promise<PortalSession> {
+interface IssueSessionOpts {
+  userAgent: string;
+  ip: string;
+}
+
+/**
+ * Mint a fresh access token + CSRF + AUTH-005 `familyId`, and stamp the
+ * matching `session` row. UA + IP come from the route handler (this
+ * service is HTTP-agnostic; the wrapper passes them in).
+ */
+async function issueSession(
+  ctx: RequestContext,
+  b: PortalAuthBeneficiary,
+  opts: IssueSessionOpts,
+): Promise<PortalSession> {
+  const familyId = generateSessionFamilyId();
   const access = await signPortalAccessToken({
     // v2: subject === beneficiaryId (the cross-token guard in with-portal-auth
     // keys v2 vs legacy on this equality).
@@ -115,8 +133,35 @@ async function issueSession(b: PortalAuthBeneficiary): Promise<PortalSession> {
     email: b.email ?? '',
     sessionVersion: b.sessionVersion,
     otpVerifiedAt: 0,
+    familyId,
   });
-  return { access, csrf: generateCsrfToken() };
+  // AUTH-005: portal session rows. The portal flow has no real refresh
+  // token family, so the session table is the only audit record.
+  await recordSessionRefresh(ctx.prisma, {
+    familyId,
+    beneficiaryId: b.id,
+    kind: 'PORTAL',
+    userAgent: opts.userAgent.slice(0, 500) || null,
+    ipHash: opts.ip ? hashIp(opts.ip) : null,
+    expiresAt: new Date(Date.now() + parseExpiresInMs(env.JWT_EXPIRES_IN)),
+  });
+  return { access, csrf: generateCsrfToken(), familyId };
+}
+
+// `JWT_EXPIRES_IN` is the literal or seconds-string used by `setExpirationTime`.
+// Decode it once so the session row mirrors the JWT lifetime.
+function parseExpiresInMs(spec: string): number {
+  const m = /^(\d+)([smhdw])?$/.exec(spec);
+  if (!m) return 15 * 60 * 1000; // safe default = 15 min (matches the documented default)
+  const n = Number(m[1]);
+  const unit = m[2] ?? 's';
+  const factor =
+    unit === 's' ? 1_000 :
+    unit === 'm' ? 60_000 :
+    unit === 'h' ? 3_600_000 :
+    unit === 'd' ? 86_400_000 :
+    604_800_000; // w
+  return n * factor;
 }
 
 // ── Verification email send (also used by resendVerification) ────────────────
@@ -193,6 +238,7 @@ export interface InvitedSignupResult {
 export async function signupWithInvitation(
   ctx: RequestContext,
   input: PortalSignupInvitedInput,
+  meta: { userAgent: string; ip: string },
 ): Promise<InvitedSignupResult> {
   const invitation = await findActiveInvitationByHash(ctx.prisma, sha256(input.invitationCode));
   if (!invitation) throw new BadRequestError('INVALID_TOKEN');
@@ -212,7 +258,10 @@ export async function signupWithInvitation(
   await audit(ctx, invitation.beneficiaryId, 'portal_signup_invited');
   const beneficiary = await findById(ctx.prisma, invitation.beneficiaryId);
   if (!beneficiary) throw new BadRequestError('INVALID_TOKEN');
-  return { beneficiaryId: beneficiary.id, session: await issueSession(beneficiary) };
+  return {
+    beneficiaryId: beneficiary.id,
+    session: await issueSession(ctx, beneficiary, meta),
+  };
 }
 
 // ── 3. Verify email ────────────────────────────────────────────────────────────
@@ -247,7 +296,11 @@ export interface LoginResult {
 //   status active → ACCOUNT_SUSPENDED
 //   lockedUntil → ACCOUNT_LOCKED
 //   consent → CONSENT_REQUIRED
-export async function login(ctx: RequestContext, input: PortalLoginInput): Promise<LoginResult> {
+export async function login(
+  ctx: RequestContext,
+  input: PortalLoginInput,
+  meta: { userAgent: string; ip: string },
+): Promise<LoginResult> {
   const beneficiary = await findByUsernameOrEmail(ctx.prisma, input.usernameOrEmail);
   if (!beneficiary || !beneficiary.password) {
     throw new UnauthorizedError('INVALID_CREDENTIALS');
@@ -277,7 +330,7 @@ export async function login(ctx: RequestContext, input: PortalLoginInput): Promi
   return {
     beneficiaryId: beneficiary.id,
     onboardingCompleted: beneficiary.onboardingCompletedAt !== null,
-    session: await issueSession(beneficiary),
+    session: await issueSession(ctx, beneficiary, meta),
   };
 }
 
@@ -331,6 +384,7 @@ export async function changePassword(
   beneficiaryId: string,
   currentPassword: string,
   newPassword: string,
+  meta: { userAgent: string; ip: string },
 ): Promise<PortalSession> {
   const beneficiary = await findById(ctx.prisma, beneficiaryId);
   if (!beneficiary || !beneficiary.password) throw new UnauthorizedError('INVALID_CREDENTIALS');
@@ -345,5 +399,5 @@ export async function changePassword(
   // Re-read to mint a token at the bumped sessionVersion.
   const refreshed = await findById(ctx.prisma, beneficiaryId);
   if (!refreshed) throw new UnauthorizedError('INVALID_CREDENTIALS');
-  return issueSession(refreshed);
+  return issueSession(ctx, refreshed, meta);
 }

@@ -20,7 +20,10 @@ export async function POST(req: NextRequest) {
     });
     const input = portalLoginSchema.parse(raw);
     await checkPortalLoginRate(ctx.ip, input.usernameOrEmail);
-    const result = await login(ctx, input);
+    const result = await login(ctx, input, {
+      userAgent: req.headers.get('user-agent') ?? '',
+      ip: ctx.ip,
+    });
     const next = result.onboardingCompleted ? '/portal' : '/portal/onboarding';
     const res = json({ beneficiaryId: result.beneficiaryId, next });
     res.cookies.set(portalAccessCookie(result.session.access));

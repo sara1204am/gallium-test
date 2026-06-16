@@ -233,6 +233,7 @@ export function EditorToolbar({
 
             <div className="fe-ed-theme-section">
               <span className="fe-ed-field-label">{tTheme('background')}</span>
+              {/* biome-ignore lint/a11y/useSemanticElements: styled segmented control whose <Button> children are grouped via role/aria; a <fieldset> would inject default chrome and min-width that break this inline-flex layout */}
               <div className="fe-ed-segmented" role="group">
                 {THEME_BACKGROUNDS.map((b) => (
                   <Button

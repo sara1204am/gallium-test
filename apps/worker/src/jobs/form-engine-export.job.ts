@@ -216,14 +216,14 @@ async function queryEAV(
 }
 
 function generateCSV(headers: string[], rows: string[][]): Buffer {
-  const escape = (val: string): string => {
+  const escapeCsv = (val: string): string => {
     if (val.includes(',') || val.includes('"') || val.includes('\n')) {
       return `"${val.replace(/"/g, '""')}"`;
     }
     return val;
   };
-  const lines = [headers.map(escape).join(',')];
-  for (const row of rows) lines.push(row.map(escape).join(','));
+  const lines = [headers.map(escapeCsv).join(',')];
+  for (const row of rows) lines.push(row.map(escapeCsv).join(','));
   return Buffer.from(lines.join('\n'), 'utf-8');
 }
 

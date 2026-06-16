@@ -2103,6 +2103,7 @@ function PropertySection({ id, header, open, onToggle, children }: {
         onClick={onToggle}
         style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 8px', cursor: 'pointer', userSelect: 'none', fontSize: 12, fontWeight: 600, color: 'var(--color-text-secondary, #374151)' }}
       >
+        {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: dnd-kit drag handle; aria-label names the grab handle for AT while the spread attributes/listeners keep the pointer-drag behavior. */}
         <span
           {...attributes}
           {...listeners}

@@ -44,5 +44,10 @@ OFFICES-ANALYSIS.md
 
 # Local-only Claude Code / Superpowers working state (never committed)
 .claude/settings.local.json
+.claude/skills/superpowers/
 .claude/worktrees/
 .superpowers/
+
+# Local-only generated/working files (untracked, not for commit)
+apps/web/public/pdf-worker/
+docs/demo/

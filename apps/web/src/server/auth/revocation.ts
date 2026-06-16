@@ -16,13 +16,19 @@ const KEY_PREFIX = 'revoked:jti:';
 
 /**
  * Mark a token's `jti` as revoked until `expSec` (the token's own `exp`,
- * seconds since epoch). No-ops for an empty `jti` or an already-expired token.
+ * seconds since epoch). Throws if Redis did not acknowledge the write with
+ * `"OK"` — a caller that swallows the error has effectively "logged out" the
+ * user without revoking the token, which is a security regression. If `expSec`
+ * is already in the past we still write a 1-second entry: revoking an
+ * expired token is a cheap idempotent no-op and avoids a special case in
+ * callers.
  */
 export async function revokeJti(redis: IORedis, jti: string, expSec: number): Promise<void> {
-  if (!jti) return;
-  const ttl = Math.ceil(expSec - Date.now() / 1000);
-  if (ttl <= 0) return;
-  await redis.set(`${KEY_PREFIX}${jti}`, '1', 'EX', ttl);
+  const ttl = Math.max(1, Math.ceil(expSec - Date.now() / 1000));
+  const result = await redis.set(`${KEY_PREFIX}${jti}`, '1', 'EX', ttl);
+  if (result !== 'OK') {
+    throw new Error(`Failed to revoke JTI ${jti}: redis returned ${result}`);
+  }
 }
 
 /** True when the given `jti` has been revoked and the token must be rejected. */

@@ -64,7 +64,6 @@ function escapeHtml(value: string): string {
 export function OfficeMapClient() {
   const router = useRouter();
   const t = useTranslations('dashboardPages.offices');
-  const tOffices = useTranslations('offices');
 
   const { data: tree = [] } = useQuery<OfficeNode[], Error>({
     queryKey: ['office-tree'],
@@ -189,8 +188,8 @@ export function OfficeMapClient() {
         ? escapeHtml(OFFICE_TYPE_LABELS[office.typeId] ?? '')
         : '';
       const statusLabel = isActive
-        ? escapeHtml(tOffices('statusActive'))
-        : escapeHtml(tOffices('statusInactive'));
+        ? escapeHtml(t('statusActive'))
+        : escapeHtml(t('statusInactive'));
       const name = escapeHtml(office.name || office.code);
       const code = escapeHtml(office.code);
       const city = office.cityCt
@@ -258,7 +257,7 @@ export function OfficeMapClient() {
       );
       map.fitBounds(bounds, { padding: [40, 40] });
     }
-  }, [geoOffices, mapReady, t, tOffices]);
+  }, [geoOffices, mapReady, t]);
 
   // ── flyTo the selected office and open its popup ───────────────────────────
   useEffect(() => {

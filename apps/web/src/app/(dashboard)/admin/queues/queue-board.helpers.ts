@@ -23,6 +23,12 @@ export interface QueueStat {
   failed: number;
   delayed: number;
   paused: number;
+  /**
+   * Whether the queue itself is paused (BullMQ `Queue.isPaused()`), distinct
+   * from the `paused` *count* of jobs in the paused state. A paused queue is
+   * not processing new jobs until resumed.
+   */
+  isPaused: boolean;
 }
 
 export interface QueueData {
@@ -128,6 +134,58 @@ export function shouldColor(status: QueueStatusKey, value: number): boolean {
  */
 export function isQueueProcessing(q: QueueStat): boolean {
   return q.active > 0;
+}
+
+/**
+ * True if the queue has no jobs in any state — a hint that the queue (or its
+ * worker) may be idle/stalled. Pure; ignores `isPaused`.
+ */
+export function isQueueIdle(q: QueueStat): boolean {
+  return (
+    q.waiting === 0 &&
+    q.active === 0 &&
+    q.completed === 0 &&
+    q.failed === 0 &&
+    q.delayed === 0 &&
+    q.paused === 0
+  );
+}
+
+/**
+ * True if the queue is "attention-worthy" for triage: it has failed jobs or
+ * the queue is paused. These bubble to the top in {@link sortQueuesForDisplay}.
+ */
+export function isQueueProblem(q: QueueStat): boolean {
+  return q.failed > 0 || q.isPaused;
+}
+
+/**
+ * Order queues for display so problems surface first, without losing the
+ * canonical (registry) order for everything else. Stable and pure — does not
+ * mutate the input.
+ *
+ * Sort keys, in order:
+ *  1. problems (failed > 0 or paused) before healthy queues
+ *  2. among problems: higher `failed` first
+ *  3. among problems with equal `failed`: paused queues first
+ *  4. ties keep their original (incoming) order
+ */
+export function sortQueuesForDisplay(
+  queues: ReadonlyArray<QueueStat>,
+): QueueStat[] {
+  return queues
+    .map((q, index) => ({ q, index }))
+    .sort((a, b) => {
+      const ap = isQueueProblem(a.q);
+      const bp = isQueueProblem(b.q);
+      if (ap !== bp) return ap ? -1 : 1;
+      if (ap && bp) {
+        if (b.q.failed !== a.q.failed) return b.q.failed - a.q.failed;
+        if (a.q.isPaused !== b.q.isPaused) return a.q.isPaused ? -1 : 1;
+      }
+      return a.index - b.index;
+    })
+    .map((entry) => entry.q);
 }
 
 /** Type of error to render. */

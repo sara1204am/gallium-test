@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import type { z } from 'zod';
 import { outputSchema as suggestionsSchema, systemPrompt as suggestionsSystem, userPrompt as suggestionsUser, type FilterSuggestionsInput } from './databrowser-filter-suggestions';
 
 export const outputSchema = suggestionsSchema;

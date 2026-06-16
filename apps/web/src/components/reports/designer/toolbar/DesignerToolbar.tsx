@@ -60,6 +60,7 @@ const STATUS_DOT: Record<string, { color: string; labelKey: string }> = {
 // keep the bar compact; tooltips cover discoverability).
 function Group({ children, label }: { children: React.ReactNode; label?: string }) {
   return (
+    // biome-ignore lint/a11y/useSemanticElements: a toolbar button cluster is an ARIA "group", not a form <fieldset>; the aria-label names it for AT.
     <div
       role="group"
       aria-label={label}

@@ -8,6 +8,7 @@ import {
   listAuditLogs,
   listAppLogs,
 } from '../repositories/system-log.repository';
+import { resolveLogActors } from './_actors';
 
 async function requireLogRead(ctx: RequestContext): Promise<void> {
   const roles = ctx.user?.roles ?? [];
@@ -28,11 +29,17 @@ export async function listSystemLogsService(
   },
 ) {
   await requireLogRead(ctx);
-  return listSystemLogs(ctx.prisma, {
+  const page = await listSystemLogs(ctx.prisma, {
     ...opts,
     from: opts.from ? new Date(opts.from) : undefined,
     to: opts.to ? new Date(opts.to) : undefined,
   });
+  const actors = await resolveLogActors(ctx.prisma, page.rows.map((r) => r.userId));
+  return {
+    rows: page.rows.map((r) => ({ ...r, actor: r.userId ? actors.get(r.userId) ?? null : null })),
+    nextCursor: page.nextCursor,
+    total: page.total,
+  };
 }
 
 /**
@@ -46,7 +53,7 @@ export async function listAuditLogsService(
   query: AuditLogListQuery,
 ) {
   await requireLogRead(ctx);
-  return listAuditLogs(ctx.prisma, {
+  const page = await listAuditLogs(ctx.prisma, {
     cursor: query.cursor,
     limit: query.limit,
     sort: parseSort(query.sort),
@@ -58,6 +65,14 @@ export async function listAuditLogsService(
       to: query.to ? new Date(query.to) : undefined,
     },
   });
+  const actors = await resolveLogActors(ctx.prisma, page.rows.map((r) => r.adminUserId));
+  return {
+    ...page,
+    rows: page.rows.map((r) => ({
+      ...r,
+      actor: r.adminUserId ? actors.get(r.adminUserId) ?? null : null,
+    })),
+  };
 }
 
 export async function listAppLogsService(
@@ -73,9 +88,15 @@ export async function listAppLogsService(
   },
 ) {
   await requireLogRead(ctx);
-  return listAppLogs(ctx.prisma, {
+  const page = await listAppLogs(ctx.prisma, {
     ...opts,
     from: opts.from ? new Date(opts.from) : undefined,
     to: opts.to ? new Date(opts.to) : undefined,
   });
+  const actors = await resolveLogActors(ctx.prisma, page.rows.map((r) => r.userId));
+  return {
+    rows: page.rows.map((r) => ({ ...r, actor: r.userId ? actors.get(r.userId) ?? null : null })),
+    nextCursor: page.nextCursor,
+    total: page.total,
+  };
 }

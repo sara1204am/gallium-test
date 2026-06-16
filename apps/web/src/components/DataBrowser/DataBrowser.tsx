@@ -143,6 +143,14 @@ interface Props<R extends Row> {
   /** Use PrimeReact DataTable instead of the custom table view. */
   usePrimeDataTable?: boolean;
   /**
+   * Slim, read-only-friendly mode: forces paginated scrolling (avoids the
+   * infinite-scroll skeleton that can squeeze the flex table to 0 height) and
+   * hides the non-essential toolbar controls (columns, saved views, density,
+   * view-mode and the settings menu), keeping just search + filters + export +
+   * refresh. Used by the /admin/logs tables.
+   */
+  minimal?: boolean;
+  /**
    * The consumer's `fetchData` translates `filterGroups` server-side. When true,
    * the client-side `useDerivedRows`/per-column filtering is bypassed so rows are
    * not double-filtered (the server already returned the matching set).
@@ -197,6 +205,7 @@ export function DataBrowser<R extends Row>({
   usePrimeDataTable = true,
   serverFilter = false,
   serverExportEndpoint,
+  minimal = false,
 }: Props<R>) {
   const t = useTranslations('dataBrowser');
   const router = useRouter();
@@ -229,7 +238,7 @@ export function DataBrowser<R extends Row>({
     isMobile, setIsMobile,
     isRtl, setIsRtl,
     showSettings, setShowSettings,
-    scrollMode, setScrollMode,
+    scrollMode: scrollModeRaw, setScrollMode,
     currentPage, setCurrentPage,
     internalDensity, setInternalDensity,
     expandedRows, setExpandedRows,
@@ -250,6 +259,9 @@ export function DataBrowser<R extends Row>({
 
   const density = rowDensity ?? internalDensity;
   const effectiveGroupBy = enableGrouping ? activeGroupBy : '';
+  // In minimal mode the scroll mode is pinned to pagination (a persisted
+  // 'infinite' preference must not bring back the squeezing skeleton bug).
+  const scrollMode = minimal ? 'paginate' : scrollModeRaw;
 
   const { views, saveView, deleteView } = useSavedViews(moduleId);
   // Per-column header filters (FN9) — applied client-side over the derived rows.
@@ -913,6 +925,7 @@ export function DataBrowser<R extends Row>({
 
       {/* ── Toolbar ── */}
       <Toolbar
+        minimal={minimal}
         isMobile={isMobile}
         search={search}
         setSearch={setSearch}
@@ -1132,6 +1145,7 @@ export function DataBrowser<R extends Row>({
           rowsPerPage={pageSize}
           totalRecords={total ?? loadedPagesCount * pageSize + (dataQuery.hasNextPage ? pageSize : 0)}
           totalKnown={total !== undefined}
+          currentPageReportTemplate={`{first}–{last} ${t('footer.of')} {totalRecords}`}
           onPageChange={goToPage}
           rowsPerPageOptions={pageSizes}
           onRowsPerPageChange={(rows) => setPageSize(rows)}
@@ -1197,7 +1211,10 @@ export function DataBrowser<R extends Row>({
 
       {/* ── Footer ── */}
       <div className={cl.footer}>
-        {total !== undefined && (
+        {/* The total is shown inside the PrimeReact paginator's CurrentPageReport
+            ("1–25 of N") when paginated, so the loose footer count is only shown
+            for non-paginated views to avoid duplicating it. */}
+        {total !== undefined && !(scrollMode === 'paginate' && effectiveViewMode !== 'kanban' && usePrimeDataTable) && (
           <span className={cl.footerCount}>{t('footer.total', { count: formatCount(total) })}</span>
         )}
         {filterGroups.length > 0 && (

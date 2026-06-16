@@ -131,4 +131,29 @@ describe('useNotificationSocket', () => {
     const statuses = onStatusChange.mock.calls.map((c) => c[0]);
     expect(statuses).toContain('fallback');
   });
+
+  it('re-arms and reconnects when the tab comes back online after fallback', () => {
+    renderHook(() => useNotificationSocket());
+
+    // Exhaust the retry budget → fallback (1 initial + 3 retries = 4 instances).
+    act(() => lastWs().triggerClose());
+    act(() => { vi.advanceTimersByTime(1_000); });
+    act(() => lastWs().triggerClose());
+    act(() => { vi.advanceTimersByTime(2_000); });
+    act(() => lastWs().triggerClose());
+    act(() => { vi.advanceTimersByTime(4_000); });
+    act(() => lastWs().triggerClose()); // 4th close → fallback, no further retry
+    expect(FakeWebSocket.instances).toHaveLength(4);
+
+    // Coming back online must re-arm the budget and reconnect immediately.
+    act(() => { window.dispatchEvent(new Event('online')); });
+    expect(FakeWebSocket.instances).toHaveLength(5);
+
+    // And the re-armed socket gets a fresh budget: it survives another 3 closes
+    // before falling back again.
+    act(() => lastWs().triggerOpen());
+    act(() => lastWs().triggerClose());
+    act(() => { vi.advanceTimersByTime(1_000); });
+    expect(FakeWebSocket.instances).toHaveLength(6);
+  });
 });

@@ -14,6 +14,33 @@ import { childNodeGroups, isRepeatableNode, isStructuralNode } from '../forms/no
 
 type ValidatorSpec = { kind: string; args?: Record<string, unknown> };
 
+/** Upper bound on a form-author-supplied `pattern` validator. Caps the attack
+ *  surface for catastrophic-backtracking patterns; real format patterns are far
+ *  shorter than this. */
+const MAX_PATTERN_LENGTH = 1000;
+const ALLOWED_REGEX_FLAGS = /^[gimsuy]*$/;
+
+/**
+ * Compile a form-author-supplied `pattern` validator into a RegExp. The pattern
+ * originates from privileged form-authoring (not end-user submission), but we
+ * still defend against bad input: cap the length, validate the flags, and never
+ * throw on a malformed pattern (returns `null` so the field simply skips the
+ * pattern constraint instead of crashing schema construction).
+ */
+function compilePatternValidator(value: string, rawFlags: unknown): RegExp | null {
+  if (value.length === 0 || value.length > MAX_PATTERN_LENGTH) return null;
+  const flags = typeof rawFlags === 'string' && ALLOWED_REGEX_FLAGS.test(rawFlags) ? rawFlags : undefined;
+  try {
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
+    // The pattern is authored by a privileged form designer, length-bounded
+    // above, and compiled defensively (flags validated, errors swallowed). It is
+    // never derived from untrusted end-user input.
+    return new RegExp(value, flags);
+  } catch {
+    return null;
+  }
+}
+
 function applyStringValidators(schema: z.ZodString, validators: ValidatorSpec[]): z.ZodString {
   let s = schema;
   for (const v of validators) {
@@ -27,8 +54,10 @@ function applyStringValidators(schema: z.ZodString, validators: ValidatorSpec[])
         break;
       case 'pattern':
         if (typeof args.value === 'string') {
-          const flags = typeof args.flags === 'string' ? args.flags : undefined;
-          s = s.regex(new RegExp(args.value, flags), typeof args.message === 'string' ? args.message : 'invalid format');
+          const compiled = compilePatternValidator(args.value, args.flags);
+          if (compiled) {
+            s = s.regex(compiled, typeof args.message === 'string' ? args.message : 'invalid format');
+          }
         }
         break;
       case 'url':

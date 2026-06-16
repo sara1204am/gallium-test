@@ -202,6 +202,8 @@ export async function submitBeneficiaryFormResponse(
 export interface HistoryActor {
   id: string;
   name: string;
+  /** Optional — present for /admin/logs entity rows so the modal can show it. */
+  email?: string | null;
 }
 
 export interface HistoryEntry {

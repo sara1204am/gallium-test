@@ -1,8 +1,10 @@
 # offices — Office module components
 
 Reusable form + presentational components for the offices admin module. Consumed by
-`app/(dashboard)/admin/offices/*` (list/tree, detail, new, edit) and its `@modal`
-interceptors (`@modal/(.)admin/offices/new`, `.../[id]/edit`). Chrome-agnostic: the
+`app/(dashboard)/admin/offices/*` (list/tree, detail, new). CREATE uses the `@modal`
+interceptor (`@modal/(.)admin/offices/new`) + a full-page fallback. EDIT has no route:
+it's the controlled `OfficeEditDialog` (state-driven `AppDialog` + dirty-guard) opened
+from the tree client and the detail page. Chrome-agnostic: the
 form renders only its body, so the same component serves both the modal and the
 full-page fallback.
 
@@ -25,11 +27,14 @@ full-page fallback.
 - `office-types.ts` — plain TS (no JSX/Prisma, server-safe): `OFFICE_TYPE_LABELS` /
   `OFFICE_TYPE_OPTIONS`, `TYPE_COLORS`, and the `getOfficePath` ancestor-path helper.
 - `SkeletonRows.tsx` — animated tree-row loading skeleton.
+- `OfficeEditDialog.tsx` — controlled (state-driven) edit modal: `AppDialog` + `OfficeForm`
+  + a re-implemented dirty-guard (mirrors `RouteModal`). Opened by passing a non-null
+  `officeId`; replaces the removed `/[id]/edit` route. Hosted by the tree client + detail page.
 - `*.test.ts(x)` — co-located unit tests (`office-types`, `OfficeForm`).
 
 ## Notes
 
-- No `AppDialog` here — modal chrome is supplied by the route/interceptor; these
-  components render bodies only.
+- `OfficeForm` renders only its body (chrome-agnostic); CREATE chrome comes from the
+  route/interceptor, EDIT chrome from `OfficeEditDialog` (the only `AppDialog` host here).
 - AI buttons are always shown; the server enforces ai/write perms (a 403 surfaces as an
   error toast). Keep that contract.

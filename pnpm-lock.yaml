@@ -509,6 +509,9 @@ importers:
         specifier: ^3.24.1
         version: 3.25.76
     devDependencies:
+      '@biomejs/biome':
+        specifier: ^2.4.15
+        version: 2.4.15
       '@types/node':
         specifier: ^22.10.0
         version: 22.19.18

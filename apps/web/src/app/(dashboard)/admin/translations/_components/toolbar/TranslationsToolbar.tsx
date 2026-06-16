@@ -182,6 +182,7 @@ export function TranslationsToolbar({
         style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}
       >
         {/* Status filter chips */}
+        {/* biome-ignore lint/a11y/useSemanticElements: filter-chip group; <fieldset> would impose default border/margin and contains its own <button> chips */}
         <div
           role="group"
           aria-label={t('statusPlaceholder')}

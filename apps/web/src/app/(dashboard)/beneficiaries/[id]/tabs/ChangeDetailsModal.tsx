@@ -43,7 +43,10 @@ export function ChangeDetailsModal({ entry, onClose }: { entry: HistoryEntry; on
         </div>
         <div className="min-w-0 flex-1">
           <div className="text-sm">
-            <b className="font-bold">{entry.actor?.name ?? t('system')}</b>{' '}
+            <b className="font-bold">{entry.actor?.name ?? t('system')}</b>
+            {entry.actor?.email ? (
+              <span className="text-[var(--color-muted)]"> · {entry.actor.email}</span>
+            ) : null}{' '}
             {t.has(`op.${entry.model}.${entry.operation}`) ? t(`op.${entry.model}.${entry.operation}`) : t('op.fallback')}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-[11.5px] text-[var(--color-muted)]">

@@ -127,7 +127,7 @@ export function Step3Preview({
           <h4 className="text-sm font-medium mb-1">{t('stepsLabel')}</h4>
           <ol className="list-decimal pl-5 text-sm whitespace-pre-wrap">
             {values.steps.split('\n').filter(Boolean).map((line, i) => (
-              <li key={i}>{line.replace(/^\s*\d+[\.\)]\s*/, '')}</li>
+              <li key={i}>{line.replace(/^\s*\d+[.)]\s*/, '')}</li>
             ))}
           </ol>
         </section>

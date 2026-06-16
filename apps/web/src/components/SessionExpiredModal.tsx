@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useConnectivity } from '@/hooks/useConnectivity';
-import { SESSION_EXPIRED_EVENT } from '@/lib/auth/refresh-client';
+import { SESSION_EXPIRED_EVENT } from '@/lib/auth/session-expired';
 import { AppDialog } from '@/components/ui/AppDialog';
 
 export function SessionExpiredModal() {
@@ -38,7 +38,11 @@ export function SessionExpiredModal() {
         <button
           type="button"
           onClick={() => {
-            window.location.href = '/login';
+            // `reason=session_expired` lets the login form show a persistent
+            // banner so the user knows why they landed there. The auto-redirect
+            // from `redirectOnUnauthorized` also passes this param; this is the
+            // manual-click path.
+            window.location.href = '/login?reason=session_expired';
           }}
           className="rounded-md bg-[var(--color-primary,#2563eb)] px-3 py-1.5 text-sm font-semibold text-white"
         >
