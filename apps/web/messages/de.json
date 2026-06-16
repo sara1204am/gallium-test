@@ -7075,6 +7075,29 @@
       "aiUsage": "LLM-Aufrufe — Funktion, Oberfläche, Modell, Tokens und Latenz.",
       "anonymizer": "DSGVO-Anonymisierungsanfragen und ihr Status.",
       "retention": "Aufbewahrungsrichtlinien-Läufe und gelöschte Zeilen."
+    },
+    "archive": {
+      "button": "Archivieren & löschen",
+      "title": "Protokolle archivieren & löschen",
+      "warning": "Einträge im ausgewählten Bereich werden in einer herunterladbaren Datei archiviert und anschließend dauerhaft gelöscht.",
+      "from": "Von",
+      "to": "Bis",
+      "fileName": "Name der Archivdatei",
+      "reason": "Grund",
+      "reasonPlaceholder": "Warum werden diese Einträge gelöscht?",
+      "impact": "{count} Einträge werden archiviert und gelöscht.",
+      "confirm": "Archivieren & löschen",
+      "cancel": "Abbrechen",
+      "successTitle": "Protokolle archiviert",
+      "successDetail": "{count} Einträge in {fileName} archiviert",
+      "download": "Archiv herunterladen",
+      "done": "Schließen",
+      "errors": {
+        "no_rows_in_range": "Keine Einträge im ausgewählten Bereich.",
+        "range_too_large": "Bereich zu groß — Datumsbereich eingrenzen.",
+        "forbidden": "Sie haben keine Berechtigung.",
+        "http_error": "Etwas ist schiefgelaufen."
+      }
     }
   },
   "bugReporter": {

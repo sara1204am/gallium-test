@@ -135,3 +135,31 @@ export const sessionRevokeBodySchema = z.object({
   familyId: z.string().min(1).max(50),
   reason: z.string().min(1).max(50),
 });
+
+// Archive-and-delete (purge) of log rows by date range. The chosen `model` maps
+// to the table of the tab being viewed; the matching rows are written to a
+// physical JSON archive in object storage before being deleted. Super-admin only.
+export const LOG_PURGE_MODELS = [
+  'system_log',
+  'unified_application_log',
+  'audit_access_log',
+  'user_login_log',
+  'entity_audit_log',
+  'session',
+  'dms_log',
+  'library_log',
+  'comms_log',
+  'ai_prompt_log',
+  'anonymizer_log',
+  'retention_audit_log',
+] as const;
+
+export const logPurgeBodySchema = z.object({
+  model: z.enum(LOG_PURGE_MODELS),
+  from: z.string().datetime(),
+  to: z.string().datetime(),
+  fileName: z.string().min(1).max(200),
+  reason: z.string().min(3).max(1000),
+});
+
+export type LogPurgeBody = z.infer<typeof logPurgeBodySchema>;

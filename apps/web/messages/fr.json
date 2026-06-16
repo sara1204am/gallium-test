@@ -7075,6 +7075,29 @@
       "aiUsage": "Appels LLM — fonction, surface, modèle, tokens et latence.",
       "anonymizer": "Demandes d’anonymisation (RGPD) et leur statut.",
       "retention": "Exécutions des politiques de rétention et lignes supprimées."
+    },
+    "archive": {
+      "button": "Archiver et supprimer",
+      "title": "Archiver et supprimer les journaux",
+      "warning": "Les entrées de la plage sélectionnée sont archivées dans un fichier téléchargeable, puis supprimées définitivement.",
+      "from": "De",
+      "to": "À",
+      "fileName": "Nom du fichier d'archive",
+      "reason": "Motif",
+      "reasonPlaceholder": "Pourquoi ces enregistrements sont-ils supprimés ?",
+      "impact": "{count} enregistrements seront archivés et supprimés.",
+      "confirm": "Archiver et supprimer",
+      "cancel": "Annuler",
+      "successTitle": "Journaux archivés",
+      "successDetail": "{count} enregistrements archivés dans {fileName}",
+      "download": "Télécharger l'archive",
+      "done": "Fermer",
+      "errors": {
+        "no_rows_in_range": "Aucun enregistrement dans la plage sélectionnée.",
+        "range_too_large": "Plage trop large — affinez les dates.",
+        "forbidden": "Vous n'avez pas la permission.",
+        "http_error": "Une erreur s'est produite."
+      }
     }
   },
   "bugReporter": {

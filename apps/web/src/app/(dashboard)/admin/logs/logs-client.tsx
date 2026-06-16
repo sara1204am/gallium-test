@@ -25,6 +25,8 @@ import {
   RETENTION_LOG_COLUMNS,
 } from './_browser-schema';
 import { AiInsightsButton } from './AiInsightsWidget';
+import { ArchiveDeleteButton } from './ArchiveDeleteButton';
+import { ArchiveDeleteModal } from './ArchiveDeleteModal';
 import { SessionsBrowser } from './SessionsBrowser';
 import { LogBrowser } from './LogBrowser';
 import { ChangeDetailsModal } from '../../beneficiaries/[id]/tabs/ChangeDetailsModal';
@@ -58,6 +60,7 @@ const TAB_ICONS: Record<LogTab, string> = {
 export function LogsClient() {
   const t = useTranslations('adminLogs');
   const [tab, setTab] = useState<LogTab>('system');
+  const [archiveOpen, setArchiveOpen] = useState(false);
 
   const TAB_LABELS: Record<LogTab, string> = {
     system: t('tabs.system'),
@@ -103,7 +106,10 @@ export function LogsClient() {
               </span>
             ))}
           </div>
-          <AiInsightsButton />
+          <div style={styles.actions}>
+            <AiInsightsButton />
+            <ArchiveDeleteButton onOpen={() => setArchiveOpen(true)} />
+          </div>
         </div>
       </div>
       <div style={styles.body}>
@@ -120,6 +126,9 @@ export function LogsClient() {
         {tab === 'anonymizer' && <AnonymizerLogBrowser sourceLabel={TAB_LABELS.anonymizer} />}
         {tab === 'retention' && <RetentionLogBrowser sourceLabel={TAB_LABELS.retention} />}
       </div>
+      {archiveOpen ? (
+        <ArchiveDeleteModal tab={tab} sourceLabel={TAB_LABELS[tab]} onClose={() => setArchiveOpen(false)} />
+      ) : null}
     </div>
   );
 }
@@ -328,6 +337,7 @@ const styles: Record<string, React.CSSProperties> = {
   body: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' },
   tabsRow: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, borderBottom: '1px solid var(--color-border)', marginBottom: 16 },
   tabs: { display: 'flex', flexWrap: 'wrap', minWidth: 0 },
+  actions: { display: 'flex', alignItems: 'flex-end', gap: 8, flexShrink: 0 },
   tab: { background: 'none', border: 'none', borderBottomWidth: 2, borderBottomStyle: 'solid', borderBottomColor: 'transparent', padding: '8px 16px', fontSize: 14, cursor: 'pointer', color: 'var(--color-muted)' },
   tabActive: { borderBottomColor: 'var(--color-primary)', color: 'var(--color-fg)', fontWeight: 500 },
 };

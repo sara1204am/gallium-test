@@ -2125,6 +2125,26 @@ model retention_audit_log {
   @@map("retention_audit_log")
 }
 
+// Registry of admin-initiated "archive & delete" log purges. Each row points to
+// the physical JSON archive (MinIO key) of the deleted rows + the reason, so the
+// /admin/logs deletions have a complete, downloadable audit trail.
+model log_deletion_archive {
+  id           String   @id @default(uuid()) @db.VarChar(50)
+  model        String   @db.VarChar(50)
+  fromDate     DateTime @map("from_date") @db.Timestamp(3)
+  toDate       DateTime @map("to_date") @db.Timestamp(3)
+  deletedCount Int      @default(0) @map("deleted_count")
+  archiveKey   String   @map("archive_key") @db.VarChar(255)
+  fileName     String   @map("file_name") @db.VarChar(255)
+  reason       String   @db.Text
+  deletedById  String?  @map("deleted_by_id") @db.VarChar(50)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamp(3)
+
+  @@index([model])
+  @@index([createdAt(sort: Desc)])
+  @@map("log_deletion_archive")
+}
+
 // ─── Anonymizer (Tier 3 Wave 1) ───────────────────────────────────────────────
 
 model anonymizer_log {

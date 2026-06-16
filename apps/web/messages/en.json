@@ -3428,6 +3428,29 @@
       "aiUsage": "LLM calls — feature, surface, model, tokens and latency.",
       "anonymizer": "GDPR redaction requests and their status.",
       "retention": "Data-retention policy runs and rows deleted."
+    },
+    "archive": {
+      "button": "Archive & delete",
+      "title": "Archive & delete logs",
+      "warning": "Rows in the selected range are archived to a downloadable file, then permanently deleted.",
+      "from": "From",
+      "to": "To",
+      "fileName": "Archive file name",
+      "reason": "Reason",
+      "reasonPlaceholder": "Why are these records being deleted?",
+      "impact": "{count} records will be archived and deleted.",
+      "confirm": "Archive & delete",
+      "cancel": "Cancel",
+      "successTitle": "Logs archived",
+      "successDetail": "{count} records archived to {fileName}",
+      "download": "Download archive",
+      "done": "Close",
+      "errors": {
+        "no_rows_in_range": "No records in the selected range.",
+        "range_too_large": "Range too large — narrow the dates.",
+        "forbidden": "You don't have permission.",
+        "http_error": "Something went wrong."
+      }
     }
   },
   "adminPages": {

@@ -7072,6 +7072,29 @@
       "aiUsage": "Llamadas a IA — función, superficie, modelo, tokens y latencia.",
       "anonymizer": "Solicitudes de anonimización (GDPR) y su estado.",
       "retention": "Ejecuciones de políticas de retención y filas eliminadas."
+    },
+    "archive": {
+      "button": "Archivar y eliminar",
+      "title": "Archivar y eliminar registros",
+      "warning": "Los registros del rango seleccionado se archivan en un archivo descargable y luego se eliminan de forma permanente.",
+      "from": "Desde",
+      "to": "Hasta",
+      "fileName": "Nombre del archivo",
+      "reason": "Motivo",
+      "reasonPlaceholder": "¿Por qué se eliminan estos registros?",
+      "impact": "Se archivarán y eliminarán {count} registros.",
+      "confirm": "Archivar y eliminar",
+      "cancel": "Cancelar",
+      "successTitle": "Registros archivados",
+      "successDetail": "Se archivaron {count} registros en {fileName}",
+      "download": "Descargar archivo",
+      "done": "Cerrar",
+      "errors": {
+        "no_rows_in_range": "No hay registros en el rango seleccionado.",
+        "range_too_large": "Rango demasiado amplio — acota las fechas.",
+        "forbidden": "No tienes permiso.",
+        "http_error": "Algo salió mal."
+      }
     }
   },
   "bugReporter": {

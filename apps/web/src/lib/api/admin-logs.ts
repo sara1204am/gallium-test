@@ -211,6 +211,49 @@ export function useRevokeSession() {
   });
 }
 
+// ─── Archive & delete logs by date range ───────────────────────────────────────
+
+export function useArchiveDeleteLogs() {
+  const qc = useQueryClient();
+  return useMutation<
+    { deletedCount: number; archiveKey: string; fileName: string; downloadUrl: string },
+    ApiError,
+    { model: string; moduleId: string; from: string; to: string; fileName: string; reason: string }
+  >({
+    mutationFn: async (body) => {
+      const res = await fetch('/api/admin/logs/purge', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-csrf-token': readCsrf() },
+        credentials: 'include',
+        body: JSON.stringify({
+          model: body.model,
+          from: body.from,
+          to: body.to,
+          fileName: body.fileName,
+          reason: body.reason,
+        }),
+      });
+      const text = await res.text();
+      let parsed: unknown = null;
+      if (text) {
+        try {
+          parsed = JSON.parse(text);
+        } catch {
+          parsed = text;
+        }
+      }
+      if (!res.ok) {
+        const err = (parsed as { error?: { code?: string } } | null)?.error;
+        throw new ApiError(res.status, err?.code ?? 'http_error');
+      }
+      return parsed as { deletedCount: number; archiveKey: string; fileName: string; downloadUrl: string };
+    },
+    onSuccess: (_d, vars) => {
+      void qc.invalidateQueries({ queryKey: [vars.moduleId, 'list'] });
+    },
+  });
+}
+
 function readCsrf(): string {
   if (typeof document === 'undefined') return '';
   const m = document.cookie.match(/(?:^|;\s*)ga10_csrf=([^;]+)/);

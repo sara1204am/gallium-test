@@ -7075,6 +7075,29 @@
       "aiUsage": "Chamadas de IA — recurso, superfície, modelo, tokens e latência.",
       "anonymizer": "Solicitações de anonimização (LGPD/GDPR) e seu status.",
       "retention": "Execuções de políticas de retenção e linhas excluídas."
+    },
+    "archive": {
+      "button": "Arquivar e excluir",
+      "title": "Arquivar e excluir registros",
+      "warning": "Os registros do intervalo selecionado são arquivados em um arquivo para download e, em seguida, excluídos permanentemente.",
+      "from": "De",
+      "to": "Até",
+      "fileName": "Nome do arquivo",
+      "reason": "Motivo",
+      "reasonPlaceholder": "Por que esses registros estão sendo excluídos?",
+      "impact": "{count} registros serão arquivados e excluídos.",
+      "confirm": "Arquivar e excluir",
+      "cancel": "Cancelar",
+      "successTitle": "Registros arquivados",
+      "successDetail": "{count} registros arquivados em {fileName}",
+      "download": "Baixar arquivo",
+      "done": "Fechar",
+      "errors": {
+        "no_rows_in_range": "Nenhum registro no intervalo selecionado.",
+        "range_too_large": "Intervalo muito grande — restrinja as datas.",
+        "forbidden": "Você não tem permissão.",
+        "http_error": "Algo deu errado."
+      }
     }
   },
   "bugReporter": {

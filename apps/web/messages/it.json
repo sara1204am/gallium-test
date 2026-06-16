@@ -7075,6 +7075,29 @@
       "aiUsage": "Chiamate LLM — funzione, superficie, modello, token e latenza.",
       "anonymizer": "Richieste di anonimizzazione (GDPR) e relativo stato.",
       "retention": "Esecuzioni delle policy di conservazione e righe eliminate."
+    },
+    "archive": {
+      "button": "Archivia ed elimina",
+      "title": "Archivia ed elimina i log",
+      "warning": "Le voci nell'intervallo selezionato vengono archiviate in un file scaricabile e poi eliminate definitivamente.",
+      "from": "Da",
+      "to": "A",
+      "fileName": "Nome del file di archivio",
+      "reason": "Motivo",
+      "reasonPlaceholder": "Perché questi record vengono eliminati?",
+      "impact": "{count} record verranno archiviati ed eliminati.",
+      "confirm": "Archivia ed elimina",
+      "cancel": "Annulla",
+      "successTitle": "Log archiviati",
+      "successDetail": "{count} record archiviati in {fileName}",
+      "download": "Scarica archivio",
+      "done": "Chiudi",
+      "errors": {
+        "no_rows_in_range": "Nessun record nell'intervallo selezionato.",
+        "range_too_large": "Intervallo troppo ampio — restringi le date.",
+        "forbidden": "Non disponi dell'autorizzazione.",
+        "http_error": "Qualcosa è andato storto."
+      }
     }
   },
   "bugReporter": {
