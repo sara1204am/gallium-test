@@ -8,47 +8,67 @@
 // refresh (the `refreshing` promise) so a burst of expired requests does not
 // fire N rotations — which would otherwise trip the refresh reuse-detection.
 //
-// If the refresh fails (refresh token expired / compromised / offline), the
-// session is over: we flip the connectivity store to `session_expired`, pause
-// the sync engine (so the outbox stops draining against a dead session and
-// queued writes are preserved for the next login), and dispatch
-// `ga10:session_expired` for the <SessionExpiredModal/> (AUTH-007).
-import { useConnectivityStore } from '@/store/connectivityStore';
+// The refresh has THREE outcomes (AUTH-008), and they must be distinguished so
+// a transient network blip is never mistaken for a dead session:
+//   • 'rotated'  — the endpoint minted a fresh access token; replay the request.
+//   • 'rejected' — the endpoint answered with a non-OK status (refresh token
+//                  expired / compromised): the session is genuinely over, so we
+//                  notify via the centralized session-expired handler (flips the
+//                  connectivity store, fires `ga10:session_expired`, broadcasts
+//                  to other tabs) and pause the sync engine so the outbox stops
+//                  draining against a dead session.
+//   • 'network'  — the refresh request itself threw (offline, DNS, the network
+//                  dropped between the 401 and the refresh): we must NOT evict.
+//                  Eviction would wedge the app in `session_expired` (the
+//                  connectivity reconciler preserves that state forever) even
+//                  though the user is merely offline. We surface a network error
+//                  and let the connectivity probe mark the app offline; the next
+//                  request retries the refresh.
+import { notifySessionExpired } from '@/lib/auth/session-expired';
 
-/** Custom event the SessionExpiredModal listens for. */
-export const SESSION_EXPIRED_EVENT = 'ga10:session_expired';
+// Re-export for back-compat — components historically imported the event name
+// from this module. New code should import from `lib/auth/session-expired`.
+export { SESSION_EXPIRED_EVENT } from '@/lib/auth/session-expired';
 
-let refreshing: Promise<boolean> | null = null;
+export type RefreshResult = 'rotated' | 'rejected' | 'network';
+
+let refreshing: Promise<RefreshResult> | null = null;
 
 export async function authedFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
   let res = await fetch(input, { ...init, credentials: 'include' });
   if (res.status === 401) {
-    const refreshed = await refreshOnce();
-    if (refreshed) {
+    const result = await refreshOnce();
+    if (result === 'rotated') {
       res = await fetch(input, { ...init, credentials: 'include' });
-    } else {
+    } else if (result === 'rejected') {
       await onSessionExpired();
       throw new Error('session_expired');
+    } else {
+      // 'network' — refresh couldn't reach the server. Don't evict; treat as a
+      // transient failure so the caller / connectivity probe handles offline.
+      throw new Error('network_error');
     }
   }
   return res;
 }
 
 /**
- * Perform at most one in-flight `/api/auth/refresh`. Returns true if the access
- * token was rotated. Coalesces concurrent callers onto the same promise.
+ * Perform at most one in-flight `/api/auth/refresh`. Coalesces concurrent
+ * callers onto the same promise. Returns the rotation outcome so callers can
+ * tell a genuine session end ('rejected') from a transient network failure
+ * ('network').
  */
-export async function refreshOnce(): Promise<boolean> {
+export async function refreshOnce(): Promise<RefreshResult> {
   if (refreshing) return refreshing;
-  refreshing = (async () => {
+  refreshing = (async (): Promise<RefreshResult> => {
     try {
       const res = await fetch('/api/auth/refresh', {
         method: 'POST',
         credentials: 'include',
       });
-      return res.ok;
+      return res.ok ? 'rotated' : 'rejected';
     } catch {
-      return false;
+      return 'network';
     } finally {
       // Brief cooldown so a synchronous burst of retries reuses the result,
       // then clear so a genuinely-later 401 can refresh again.
@@ -60,13 +80,10 @@ export async function refreshOnce(): Promise<boolean> {
   return refreshing;
 }
 
-/** Tear down the session client-side after an unrecoverable refresh failure. */
+/** Tear down the session client-side after an unrecoverable refresh rejection. */
 async function onSessionExpired(): Promise<void> {
-  useConnectivityStore.getState().set({ status: 'session_expired' });
+  notifySessionExpired();
   await pauseSyncQueue();
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
-  }
 }
 
 /**

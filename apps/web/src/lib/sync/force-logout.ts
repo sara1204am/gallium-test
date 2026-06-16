@@ -14,14 +14,25 @@
 // worker's `wipeLocalData()` (which clears every Dexie table via
 // device-db.wipeAll), guarded so a missing engine never blocks the redirect.
 import { useWsStore } from '@/store/wsStore';
+import { postSessionEnded } from '@/lib/auth/session-channel';
 
 export const FORCE_LOGOUT_EVENT = 'force_logout';
 
 let handled = false;
 
-async function performForceLogout(): Promise<void> {
+/**
+ * Destroy the local session: wipe offline data and hard-redirect to /login.
+ * Idempotent via the `handled` guard so a WS frame + a cross-tab broadcast of
+ * the same logout never double-fire. Exported so the cross-tab channel handler
+ * (AppShell) can replay it in tabs that never received the WS frame (e.g. a tab
+ * whose token had expired and skipped the socket).
+ */
+export async function performForceLogout(broadcast = true): Promise<void> {
   if (handled) return; // a single frame must not redirect twice
   handled = true;
+  // Propagate to other tabs so they wipe + redirect too (AUTH-008). Guarded by
+  // `broadcast` so the channel-handler replay doesn't echo back out.
+  if (broadcast) postSessionEnded('force_logout');
   try {
     const { getSyncClient } = await import('@/lib/sync/sync.client');
     await getSyncClient().wipeLocalData();

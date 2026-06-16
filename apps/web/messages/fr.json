@@ -3954,7 +3954,17 @@
     "session": {
       "expiredTitle": "Session expirée",
       "expiredMessage": "Votre session a expiré. Veuillez vous reconnecter pour continuer. Les modifications non synchronisées sont conservées jusque-là.",
+      "idleTitle": "Déconnecté pour inactivité",
+      "idleMessage": "Nous vous avons déconnecté pour protéger votre compte après une période d'inactivité. Les modifications non synchronisées sont conservées jusqu'à votre prochaine connexion.",
+      "forceLogoutTitle": "Session terminée",
+      "forceLogoutMessage": "Votre session a été terminée pour des raisons de sécurité : le compte a été modifié ou déconnecté depuis un autre appareil. Veuillez vous reconnecter.",
       "loginAgain": "Se reconnecter"
+    },
+    "idle": {
+      "warningTitle": "Êtes-vous toujours là ?",
+      "warningBody": "Pour votre sécurité, votre session se fermera dans {seconds, plural, one {# seconde} other {# secondes}} en raison de l'inactivité.",
+      "stay": "Rester connecté",
+      "signOutNow": "Se déconnecter maintenant"
     }
   },
   "portal": {

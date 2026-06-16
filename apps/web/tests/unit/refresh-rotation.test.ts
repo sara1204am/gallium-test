@@ -153,7 +153,7 @@ describe('rotateRefreshToken — reuse detection', () => {
 });
 
 describe('rotateRefreshToken — concurrency', () => {
-  it('the loser of a same-token race gets a compromise + family revocation', async () => {
+  it('the loser of a same-token race gets a sibling token, not a compromise (00337fc0)', async () => {
     // Both callers see a live row...
     repo.findByTokenHash.mockResolvedValue(liveRow());
     // ...but only the winner flips revoked_at (count===1); loser sees count===0.
@@ -162,12 +162,16 @@ describe('rotateRefreshToken — concurrency', () => {
     const winner = await rotateRefreshToken(prisma, 'shared', ctx);
     expect(winner.token).toBeTruthy();
 
-    await expect(rotateRefreshToken(prisma, 'shared', ctx)).rejects.toBeInstanceOf(
-      CompromiseDetectedError,
-    );
-    expect(repo.revokeFamily).toHaveBeenCalledWith(tx, 'fam-1', 'compromised', expect.any(Date));
-    // Only the winner created a new token.
-    expect(repo.createRefreshToken).toHaveBeenCalledTimes(1);
+    // Losing the optimistic UPDATE is a benign CONCURRENT rotation, not theft:
+    // the loser is handed a fresh sibling token in the same family instead of
+    // having the whole session killed. Real reuse (a token already revoked by
+    // an earlier rotation) is still caught by the revokedAt read above.
+    const loser = await rotateRefreshToken(prisma, 'shared', ctx);
+    expect(loser.token).toBeTruthy();
+    expect(loser.familyId).toBe('fam-1');
+    expect(repo.revokeFamily).not.toHaveBeenCalled();
+    // Both callers minted a token (winner via the normal path, loser as a sibling).
+    expect(repo.createRefreshToken).toHaveBeenCalledTimes(2);
   });
 });
 

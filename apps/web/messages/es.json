@@ -3954,7 +3954,17 @@
     "session": {
       "expiredTitle": "Sesión caducada",
       "expiredMessage": "Tu sesión ha caducado. Vuelve a iniciar sesión para continuar. Los cambios sin sincronizar se conservan hasta entonces.",
+      "idleTitle": "Sesión cerrada por inactividad",
+      "idleMessage": "Hemos cerrado tu sesión para proteger tu cuenta tras un periodo de inactividad. Los cambios sin sincronizar se conservan hasta que vuelvas a iniciar sesión.",
+      "forceLogoutTitle": "Sesión finalizada",
+      "forceLogoutMessage": "Tu sesión se finalizó por seguridad: la cuenta se modificó o se cerró sesión desde otro dispositivo. Vuelve a iniciar sesión.",
       "loginAgain": "Iniciar sesión de nuevo"
+    },
+    "idle": {
+      "warningTitle": "¿Sigues ahí?",
+      "warningBody": "Por tu seguridad, cerraremos tu sesión en {seconds, plural, one {# segundo} other {# segundos}} por inactividad.",
+      "stay": "Seguir conectado",
+      "signOutNow": "Cerrar sesión ahora"
     }
   },
   "portal": {

@@ -3954,7 +3954,17 @@
     "session": {
       "expiredTitle": "Sessão expirada",
       "expiredMessage": "A sua sessão expirou. Inicie sessão novamente para continuar. As alterações não sincronizadas são mantidas até lá.",
+      "idleTitle": "Sessão encerrada por inatividade",
+      "idleMessage": "Encerrámos a sua sessão para proteger a sua conta após um período de inatividade. As alterações não sincronizadas são mantidas até iniciar sessão novamente.",
+      "forceLogoutTitle": "Sessão terminada",
+      "forceLogoutMessage": "A sua sessão foi terminada por motivos de segurança: a conta foi alterada ou a sessão foi encerrada noutro dispositivo. Inicie sessão novamente.",
       "loginAgain": "Iniciar sessão novamente"
+    },
+    "idle": {
+      "warningTitle": "Ainda está aí?",
+      "warningBody": "Por segurança, a sua sessão será encerrada em {seconds, plural, one {# segundo} other {# segundos}} por inatividade.",
+      "stay": "Manter sessão",
+      "signOutNow": "Sair agora"
     }
   },
   "portal": {

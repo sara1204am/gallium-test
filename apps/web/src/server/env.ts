@@ -184,6 +184,15 @@ const schema = z.object({
     .union([z.literal('true'), z.literal('false')])
     .default('true')
     .transform((v) => v === 'true'),
+
+  // AUTH-006: client-side idle logout. The dashboard counts inactivity and
+  // shows a countdown warning before forcing a logout. Defaults to 15 min
+  // idle + 60 s warning, matching a typical banking/SaaS baseline. Tighten
+  // for kiosk/shared workstations, relax for kiosk/home.
+  // Marked as public so the AppShell can read the values from the inlined
+  // NEXT_PUBLIC_* bundle without a server round-trip.
+  NEXT_PUBLIC_IDLE_TIMEOUT_MIN: z.coerce.number().int().positive().default(15),
+  NEXT_PUBLIC_IDLE_WARNING_SEC: z.coerce.number().int().positive().default(60),
 });
 
 // `.env` files commonly contain `KEY=` with no value. That parses to the

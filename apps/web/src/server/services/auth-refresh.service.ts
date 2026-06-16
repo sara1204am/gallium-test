@@ -138,7 +138,7 @@ export async function rotateRefreshToken(
       // reflects the compromise immediately.
       await revokeSessionByFamilyId(tx, existing.familyId, 'compromised', now);
       logger.error(
-        { familyId: existing.familyId, userId: existing.userId },
+        { familyId: existing.familyId, userId: existing.userId, reason: 'already-revoked-or-expired' },
         'refresh: reuse detected, family revoked',
       );
       throw new CompromiseDetectedError();
@@ -147,15 +147,27 @@ export async function rotateRefreshToken(
     // Optimistic-concurrency revoke: only one racing caller flips revoked_at.
     const revoked = await revokeIfActive(tx, oldHash, 'rotated', now);
     if (revoked === 0) {
-      // Lost the race — another request already rotated this exact token.
-      // Treat as reuse and revoke the family.
-      await revokeFamily(tx, existing.familyId, 'compromised', now);
-      await revokeSessionByFamilyId(tx, existing.familyId, 'compromised', now);
-      logger.error(
-        { familyId: existing.familyId, userId: existing.userId },
-        'refresh: concurrent reuse detected, family revoked',
+      // Lost the race — another request already rotated this exact token in
+      // the same transaction. This is a CONCURRENT rotation (legitimate),
+      // not theft. Mint another fresh token in the same family so this
+      // caller isn't locked out; the previous caller already received its
+      // new token. The family briefly has two active tokens (for the few
+      // ms between the two rotations); acceptable vs. falsely killing the
+      // whole session on a benign race. Real theft — re-using a token that
+      // was already revoked by an *earlier* rotation — is still caught by
+      // the `existing.revokedAt` check above (the read would see the prior
+      // revokedAt before this transaction even started).
+      logger.warn(
+        { familyId: existing.familyId, userId: existing.userId, reason: 'concurrent-rotation' },
+        'refresh: concurrent rotation, minting sibling token',
       );
-      throw new CompromiseDetectedError();
+      const fresh = await issue(tx, {
+        userId: existing.userId,
+        userAgent: ctx.userAgent,
+        ip: ctx.ip,
+        familyId: existing.familyId,
+      });
+      return { ...fresh, userId: existing.userId };
     }
 
     const fresh = await issue(tx, {

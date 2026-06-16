@@ -3,6 +3,8 @@
 // the browser attaches them automatically with `credentials: 'include'`).
 
 import { isPublicPage } from '@/lib/auth/public-pages';
+import { notifySessionExpired } from '@/lib/auth/session-expired';
+import type { RefreshResult } from '@/lib/auth/refresh-client';
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, public details?: unknown) {
@@ -30,15 +32,27 @@ function readCookie(name: string): string | null {
 
 // Redirect to the appropriate login page preserving the current path as
 // ?next= so the user is returned here after re-authentication.
+// `reason=session_expired` is appended so the login form can show a
+// persistent banner explaining why the user landed on /login (without it,
+// the user gets silently bounced and has no idea their session ended —
+// see login-form.tsx `useEffect` for the banner).
 // Guard: skip if we are already on a public page (e.g. wrong-password 401 on
 // /login, or a background 401 on /reset-password/<token>).
+// Only call this on a genuine auth rejection (refresh 'rejected'), never on a
+// network failure — see `call()` below.
 export function redirectOnUnauthorized(): void {
   if (typeof window === 'undefined') return;
   const { pathname, search } = window.location;
   if (isPublicPage(pathname)) return;
+  // Mirror what `authedFetch` does: flip the connectivity store + fire the
+  // session-expired event so the <SessionExpiredModal/> appears above the
+  // navigation. Without this the user was silently redirected to /login with
+  // no UI signal that the session had died.
+  notifySessionExpired();
   const isPortal = pathname.startsWith('/portal');
   const next = encodeURIComponent(pathname + search);
-  window.location.replace(`${isPortal ? '/portal/login' : '/login'}?next=${next}`);
+  const target = isPortal ? '/portal/login' : '/login';
+  window.location.replace(`${target}?reason=session_expired&next=${next}`);
 }
 
 // Sync v2 (F4, AUTH-005): coalesced single-flight silent refresh. A 401 from
@@ -47,16 +61,16 @@ export function redirectOnUnauthorized(): void {
 // inline here (no worker import) so the generic API client stays light — the
 // richer `authedFetch` (lib/auth/refresh-client.ts) additionally pauses the
 // sync engine and is used by the data layer.
-let refreshing: Promise<boolean> | null = null;
+let refreshing: Promise<RefreshResult> | null = null;
 
-async function refreshOnce(): Promise<boolean> {
+async function refreshOnce(): Promise<RefreshResult> {
   if (refreshing) return refreshing;
-  refreshing = (async () => {
+  refreshing = (async (): Promise<RefreshResult> => {
     try {
       const res = await fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' });
-      return res.ok;
+      return res.ok ? 'rotated' : 'rejected';
     } catch {
-      return false;
+      return 'network';
     } finally {
       setTimeout(() => {
         refreshing = null;
@@ -86,9 +100,10 @@ export async function call<T>(path: string, init: RequestInit = {}): Promise<T> 
 
     // Silent refresh: an expired access JWT yields 401. Try to rotate once and
     // replay. Never recurse on the refresh/login endpoints themselves.
+    let refreshResult: RefreshResult | null = null;
     if (res.status === 401 && !isRefreshPath(path)) {
-      const refreshed = await refreshOnce();
-      if (refreshed) res = await doFetch();
+      refreshResult = await refreshOnce();
+      if (refreshResult === 'rotated') res = await doFetch();
     }
 
     let body: unknown = null;
@@ -103,7 +118,11 @@ export async function call<T>(path: string, init: RequestInit = {}): Promise<T> 
     if (!res.ok) {
       const err = (body as { error?: { code?: string; details?: unknown } } | null)?.error;
       const apiErr = new ApiError(res.status, err?.code ?? 'http_error', err?.details);
-      if (apiErr.status === 401) redirectOnUnauthorized();
+      // Only evict on a genuine auth rejection. If the refresh itself failed
+      // because the network was unreachable ('network'), do NOT redirect —
+      // that would falsely wedge the app into `session_expired` while merely
+      // offline; the connectivity probe handles the offline state instead.
+      if (apiErr.status === 401 && refreshResult !== 'network') redirectOnUnauthorized();
       throw apiErr;
     }
     return body as T;

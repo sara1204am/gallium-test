@@ -55,13 +55,39 @@ export async function POST(req: NextRequest) {
     res.cookies.set(csrfCookie(csrf));
     return res;
   } catch (e) {
-    if (e instanceof CompromiseDetectedError) {
-      const res = NextResponse.json({ error: { code: 'refresh_compromised' } }, { status: 401 });
-      res.cookies.set(clearCookie(COOKIE_NAMES.refresh, '/api/auth'));
+    // ANY 401 from /api/auth/refresh means the session is dead from the
+    // server's point of view. We must clear every auth cookie so the
+    // browser doesn't keep presenting the now-invalid access/refresh
+    // tokens on subsequent requests. Without this, a user who was
+    // auto-logged-out would still see the "you're already signed in" card
+    // on /login because /api/auth/me would succeed with the still-valid
+    // access token.
+    if (e instanceof HttpError) {
+      const res = fromHttpError(e);
+      clearAuthCookies(res);
       return res;
     }
-    if (e instanceof HttpError) return fromHttpError(e);
+    if (e instanceof CompromiseDetectedError) {
+      const res = NextResponse.json(
+        { error: { code: 'refresh_compromised' } },
+        { status: 401 },
+      );
+      clearAuthCookies(res);
+      return res;
+    }
     ctx.logger.error({ err: e }, 'refresh: unexpected error');
     return NextResponse.json({ error: { code: 'internal' } }, { status: 500 });
   }
+}
+
+/**
+ * Wipe the staff auth cookie trio on a refresh failure so the next page
+ * load (e.g. /login) sees an unauthenticated browser. Safe to call on a
+ * response that may or may not already set some of them — `Set-Cookie` with
+ * `expires=0` is idempotent.
+ */
+function clearAuthCookies(res: NextResponse): void {
+  res.cookies.set(clearCookie(COOKIE_NAMES.access, '/'));
+  res.cookies.set(clearCookie(COOKIE_NAMES.refresh, '/api/auth'));
+  res.cookies.set(clearCookie(COOKIE_NAMES.csrf, '/'));
 }

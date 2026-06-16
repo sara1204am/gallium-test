@@ -5563,7 +5563,17 @@
     "session": {
       "expiredTitle": "Session expired",
       "expiredMessage": "Your session has expired. Please sign in again to continue. Any unsynced changes are kept until you do.",
+      "idleTitle": "Signed out for inactivity",
+      "idleMessage": "We signed you out to protect your account after a period of inactivity. Any unsynced changes are kept until you sign in again.",
+      "forceLogoutTitle": "Session ended",
+      "forceLogoutMessage": "Your session was ended for security — the account was changed or signed out from another device. Please sign in again.",
       "loginAgain": "Sign in again"
+    },
+    "idle": {
+      "warningTitle": "Are you still there?",
+      "warningBody": "For your security, we'll sign you out in {seconds, plural, one {# second} other {# seconds}} due to inactivity.",
+      "stay": "Stay signed in",
+      "signOutNow": "Sign out now"
     }
   },
   "portal": {

@@ -3954,7 +3954,17 @@
     "session": {
       "expiredTitle": "Sessione scaduta",
       "expiredMessage": "La tua sessione è scaduta. Accedi di nuovo per continuare. Le modifiche non sincronizzate vengono conservate fino ad allora.",
+      "idleTitle": "Disconnesso per inattività",
+      "idleMessage": "Ti abbiamo disconnesso per proteggere il tuo account dopo un periodo di inattività. Le modifiche non sincronizzate vengono conservate fino al prossimo accesso.",
+      "forceLogoutTitle": "Sessione terminata",
+      "forceLogoutMessage": "La tua sessione è stata terminata per sicurezza: l'account è stato modificato o è stato effettuato l'accesso da un altro dispositivo. Accedi di nuovo.",
       "loginAgain": "Accedi di nuovo"
+    },
+    "idle": {
+      "warningTitle": "Sei ancora lì?",
+      "warningBody": "Per la tua sicurezza, la sessione verrà chiusa tra {seconds, plural, one {# secondo} other {# secondi}} per inattività.",
+      "stay": "Resta connesso",
+      "signOutNow": "Disconnetti ora"
     }
   },
   "portal": {
