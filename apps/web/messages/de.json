@@ -7060,6 +7060,20 @@
         "confirm": "Widerrufen",
         "revoking": "Widerrufe…"
       }
+    },
+    "desc": {
+      "system": "HTTP-Anfragen an die API — Methode, Endpunkt, Status und Latenz.",
+      "app": "Anwendungsereignisse nach Modul und Schweregrad (info/warn/error).",
+      "audit": "Audit von Admin-Datenzugriffen — Suchen und Exporte.",
+      "entity": "Anlegen, Ändern und Löschen von Datensätzen, mit Feld-Diffs.",
+      "auth": "Anmelde- und Abmeldeverlauf — Benutzer, Zeit, IP und Methode.",
+      "sessions": "Aktive Mitarbeiter- und Portal-Sitzungen; hier widerrufbar.",
+      "dms": "Dokumentzugriff — Ansichten, Downloads, Uploads und Löschungen.",
+      "library": "Bibliotheksaktivität — Ansichten, Downloads und Suchen.",
+      "comms": "Kontaktkommunikation — E-Mails, SMS, Anrufe und WhatsApp.",
+      "aiUsage": "LLM-Aufrufe — Funktion, Oberfläche, Modell, Tokens und Latenz.",
+      "anonymizer": "DSGVO-Anonymisierungsanfragen und ihr Status.",
+      "retention": "Aufbewahrungsrichtlinien-Läufe und gelöschte Zeilen."
     }
   },
   "bugReporter": {

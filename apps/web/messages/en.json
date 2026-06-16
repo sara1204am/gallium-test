@@ -3413,6 +3413,20 @@
         "confirm": "Revoke",
         "revoking": "Revoking…"
       }
+    },
+    "desc": {
+      "system": "HTTP requests to the API — method, endpoint, status and latency.",
+      "app": "Application events grouped by module and severity (info/warn/error).",
+      "audit": "Admin data-access audit — record searches and exports.",
+      "entity": "Create, update and delete changes to records, with field-level diffs.",
+      "auth": "Login and logout history — user, time, IP and auth method.",
+      "sessions": "Active staff and portal sessions; revoke them here.",
+      "dms": "Document access — views, downloads, uploads and deletions.",
+      "library": "Library resource activity — views, downloads and searches.",
+      "comms": "Contact communications — emails, SMS, calls and WhatsApp.",
+      "aiUsage": "LLM calls — feature, surface, model, tokens and latency.",
+      "anonymizer": "GDPR redaction requests and their status.",
+      "retention": "Data-retention policy runs and rows deleted."
     }
   },
   "adminPages": {

@@ -38,6 +38,23 @@ const TAB_ORDER: LogTab[] = [
   'dms', 'library', 'comms', 'aiUsage', 'anonymizer', 'retention',
 ];
 
+// PrimeIcon per tab — shown in the hover/focus tooltip that explains what each
+// log source contains (the tab names alone are not always self-explanatory).
+const TAB_ICONS: Record<LogTab, string> = {
+  system: 'pi-server',
+  app: 'pi-box',
+  audit: 'pi-search',
+  entity: 'pi-pencil',
+  auth: 'pi-sign-in',
+  sessions: 'pi-desktop',
+  dms: 'pi-file',
+  library: 'pi-book',
+  comms: 'pi-comments',
+  aiUsage: 'pi-sparkles',
+  anonymizer: 'pi-eye-slash',
+  retention: 'pi-calendar-times',
+};
+
 export function LogsClient() {
   const t = useTranslations('adminLogs');
   const [tab, setTab] = useState<LogTab>('system');
@@ -62,15 +79,28 @@ export function LogsClient() {
       <div style={styles.fixed}>
         <div style={styles.tabsRow}>
           <div style={styles.tabs}>
-            {TAB_ORDER.map((tabKey) => (
-              <button
-                key={tabKey}
-                type="button"
-                style={{ ...styles.tab, ...(tab === tabKey ? styles.tabActive : {}) }}
-                onClick={() => setTab(tabKey)}
-              >
-                {TAB_LABELS[tabKey]}
-              </button>
+            {TAB_ORDER.map((tabKey, i) => (
+              <span key={tabKey} className="g-logtab-wrap">
+                <button
+                  type="button"
+                  aria-describedby={`logtip-${tabKey}`}
+                  style={{ ...styles.tab, ...(tab === tabKey ? styles.tabActive : {}) }}
+                  onClick={() => setTab(tabKey)}
+                >
+                  {TAB_LABELS[tabKey]}
+                </button>
+                <span
+                  role="tooltip"
+                  id={`logtip-${tabKey}`}
+                  className={`g-logtab-tip${i >= TAB_ORDER.length - 4 ? ' g-logtab-tip-end' : ''}`}
+                >
+                  <span className="g-logtab-tip-head">
+                    <i className={`pi ${TAB_ICONS[tabKey]}`} aria-hidden />
+                    <b>{TAB_LABELS[tabKey]}</b>
+                  </span>
+                  <span className="g-logtab-tip-desc">{t(`desc.${tabKey}`)}</span>
+                </span>
+              </span>
             ))}
           </div>
           <AiInsightsButton />

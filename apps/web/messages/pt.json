@@ -7060,6 +7060,20 @@
         "confirm": "Revogar",
         "revoking": "Revogando…"
       }
+    },
+    "desc": {
+      "system": "Requisições HTTP à API — método, endpoint, status e latência.",
+      "app": "Eventos da aplicação por módulo e severidade (info/warn/error).",
+      "audit": "Auditoria de acessos de administração — buscas e exportações.",
+      "entity": "Criações, alterações e exclusões de registros, com diferenças por campo.",
+      "auth": "Histórico de logins e logouts — usuário, hora, IP e método.",
+      "sessions": "Sessões ativas de staff e portal; revogue-as aqui.",
+      "dms": "Acesso a documentos — visualizações, downloads, envios e exclusões.",
+      "library": "Atividade da biblioteca — visualizações, downloads e buscas.",
+      "comms": "Comunicações com contatos — e-mails, SMS, chamadas e WhatsApp.",
+      "aiUsage": "Chamadas de IA — recurso, superfície, modelo, tokens e latência.",
+      "anonymizer": "Solicitações de anonimização (LGPD/GDPR) e seu status.",
+      "retention": "Execuções de políticas de retenção e linhas excluídas."
     }
   },
   "bugReporter": {
