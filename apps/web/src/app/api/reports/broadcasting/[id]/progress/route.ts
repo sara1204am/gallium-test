@@ -1,8 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { requireAuth } from '@/server/http/with-auth';
 import { UnauthorizedError } from '@/server/http/errors';
-import { redis } from '@/server/redis';
-import { prisma } from '@/server/prisma';
+import { getBroadcastProgress } from '@/server/services/report-broadcasting.service';
 import IORedis from 'ioredis';
 
 export const runtime = 'nodejs';
@@ -20,10 +19,7 @@ export async function GET(
 
   const { id } = await routeCtx.params;
 
-  const broadcasting = await prisma.broadcasting.findUnique({
-    where: { id },
-    select: { id: true, status: true, sentCount: true, failedCount: true, totalCount: true },
-  });
+  const broadcasting = await getBroadcastProgress(id);
 
   const encoder = new TextEncoder();
 

@@ -8506,6 +8506,7 @@
         "title": "Progress",
         "sent": "{count} sent",
         "failed": "{count} failed",
+        "failedSuffix": "({count} failed)",
         "pause": "Pause",
         "cancel": "Cancel",
         "columns": {
@@ -9296,10 +9297,15 @@
         "loading": "Loading keys…",
         "empty": "No API keys yet.",
         "revoke": "Revoke",
+        "createError": "Failed to create key",
         "fields": {
           "name": "Name",
           "allowedSlugs": "Allowed slugs (comma-separated)",
-          "rateLimit": "Rate limit (req/hour)"
+          "rateLimit": "Rate limit (req/hour)",
+          "namePlaceholder": "My integration key",
+          "slugsPlaceholder": "slug-1, slug-2",
+          "slugsHint": "Comma-separated. Leave empty to allow all templates.",
+          "rateLimitSuffix": " req/h"
         },
         "columns": {
           "name": "Name",

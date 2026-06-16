@@ -6984,6 +6984,7 @@
         "title": "Fortschritt",
         "sent": "{count} gesendet",
         "failed": "{count} fehlgeschlagen",
+        "failedSuffix": "({count} fehlgeschlagen)",
         "pause": "Pausieren",
         "cancel": "Abbrechen",
         "columns": {
@@ -7775,10 +7776,15 @@
         "loading": "Schlüssel werden geladen…",
         "empty": "Noch keine API-Schlüssel.",
         "revoke": "Widerrufen",
+        "createError": "Schlüssel konnte nicht erstellt werden",
         "fields": {
           "name": "Name",
           "allowedSlugs": "Erlaubte Slugs (durch Komma getrennt)",
-          "rateLimit": "Ratenlimit (Anfr./Stunde)"
+          "rateLimit": "Ratenlimit (Anfr./Stunde)",
+          "namePlaceholder": "Mein Integrationsschlüssel",
+          "slugsPlaceholder": "slug-1, slug-2",
+          "slugsHint": "Durch Kommas getrennt. Leer lassen, um alle Vorlagen zuzulassen.",
+          "rateLimitSuffix": " req/h"
         },
         "columns": {
           "name": "Name",

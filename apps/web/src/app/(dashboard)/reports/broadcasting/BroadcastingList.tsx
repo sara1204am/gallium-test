@@ -123,7 +123,7 @@ export default function BroadcastingList() {
               <ProgressBar value={pct} showValue={false} style={{ height: '6px' }} />
               <span className="text-xs text-[var(--color-muted)]">
                 {row.sentCount}/{row.totalCount}
-                {row.failedCount > 0 && ` (${row.failedCount} failed)`}
+                {row.failedCount > 0 && ` ${t('progress.failedSuffix', { count: row.failedCount })}`}
               </span>
             </div>
           );

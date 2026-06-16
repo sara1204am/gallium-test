@@ -6984,6 +6984,7 @@
         "title": "Progression",
         "sent": "{count} envoyé(s)",
         "failed": "{count} échoué(s)",
+        "failedSuffix": "({count} échoué(s))",
         "pause": "Mettre en pause",
         "cancel": "Annuler",
         "columns": {
@@ -7775,10 +7776,15 @@
         "loading": "Chargement des clés…",
         "empty": "Aucune clé API pour l'instant.",
         "revoke": "Révoquer",
+        "createError": "Échec de la création de la clé",
         "fields": {
           "name": "Nom",
           "allowedSlugs": "Slugs autorisés (séparés par des virgules)",
-          "rateLimit": "Limite de débit (req/heure)"
+          "rateLimit": "Limite de débit (req/heure)",
+          "namePlaceholder": "Ma clé d'intégration",
+          "slugsPlaceholder": "slug-1, slug-2",
+          "slugsHint": "Séparés par des virgules. Laissez vide pour autoriser tous les modèles.",
+          "rateLimitSuffix": " req/h"
         },
         "columns": {
           "name": "Nom",

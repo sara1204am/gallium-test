@@ -2,8 +2,7 @@ import { z } from 'zod';
 import { withAuth } from '@/server/http/with-auth';
 import { json } from '@/server/http/response';
 import { ValidationError } from '@/server/http/errors';
-import { prisma } from '@/server/prisma';
-import { scheduleSubscription } from '@/server/reports/scheduler/cron';
+import { listSubscriptions, createSubscription } from '@/server/services/report-subscription.service';
 import { requireSchedule, isReportPublisher } from '@/server/services/report-acl.service';
 
 export const runtime = 'nodejs';
@@ -12,7 +11,7 @@ export const dynamic = 'force-dynamic';
 const createSchema = z.object({
   name: z.string().min(1).max(50),
   // Template ids are not always UUIDs (seeded templates use semantic ids like
-  // `seed-rpt-roster-...`). Existence + published state is checked below.
+  // `seed-rpt-roster-...`). Existence + published state is checked in the service.
   templateId: z.string().min(1).max(50),
   cronExpr: z.string().min(9).max(100),
   timezone: z.string().min(1).max(50).default('America/La_Paz'),
@@ -28,22 +27,7 @@ const createSchema = z.object({
 }).strict();
 
 export const GET = withAuth(async ({ claims }) => {
-  const subs = await prisma.reportSubscription.findMany({
-    // Hide soft-deleted (EXPIRED) subscriptions from the list.
-    where: { userId: claims.sub, status: { not: 'EXPIRED' } },
-    orderBy: { createdAt: 'desc' },
-    select: {
-      id: true,
-      name: true,
-      templateId: true,
-      cronExpr: true,
-      timezone: true,
-      status: true,
-      lastRunAt: true,
-      nextRunAt: true,
-      createdAt: true,
-    },
-  });
+  const subs = await listSubscriptions(claims.sub);
   return json(subs);
 }, { csrf: false });
 
@@ -66,30 +50,7 @@ export const POST = withAuth(async ({ req, claims }) => {
     throw new ValidationError({ code: 'run_as_service_forbidden' });
   }
 
-  // Brief §15.2: you can only schedule templates you OWN (your own + imported
-  // copies). Using someone else's published template requires importing it
-  // first via the Marketplace.
-  const template = await prisma.reportTemplate.findFirst({
-    where: { id: body.templateId, ownerId: claims.sub, softDelete: false },
-    select: { id: true },
-  });
-  if (!template) throw new ValidationError({ code: 'template_not_found' });
-
-  const sub = await prisma.reportSubscription.create({
-    data: {
-      name: body.name,
-      templateId: body.templateId,
-      userId: claims.sub,
-      cronExpr: body.cronExpr,
-      timezone: body.timezone,
-      params: body.params as never,
-      delivery: body.delivery as never,
-      runAsService: body.runAsService,
-      status: 'ACTIVE',
-    },
-  });
-
-  await scheduleSubscription(sub);
+  const sub = await createSubscription(claims.sub, body);
 
   return json(sub, 201);
 }, { csrf: true });

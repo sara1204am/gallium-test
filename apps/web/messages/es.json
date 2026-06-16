@@ -8727,6 +8727,7 @@
         "title": "Progreso",
         "sent": "{count} enviados",
         "failed": "{count} fallidos",
+        "failedSuffix": "({count} fallidos)",
         "pause": "Pausar",
         "cancel": "Cancelar",
         "columns": {
@@ -9518,10 +9519,15 @@
         "loading": "Cargando claves…",
         "empty": "Todavía no hay API keys.",
         "revoke": "Revocar",
+        "createError": "No se pudo crear la clave",
         "fields": {
           "name": "Nombre",
           "allowedSlugs": "Slugs permitidos (separados por comas)",
-          "rateLimit": "Límite de solicitudes (req/hora)"
+          "rateLimit": "Límite de solicitudes (req/hora)",
+          "namePlaceholder": "Mi clave de integración",
+          "slugsPlaceholder": "slug-1, slug-2",
+          "slugsHint": "Separados por comas. Deja vacío para permitir todas las plantillas.",
+          "rateLimitSuffix": " req/h"
         },
         "columns": {
           "name": "Nombre",

@@ -220,7 +220,7 @@ export default function ApiKeysPanel() {
               id="api-key-name"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="My integration key"
+              placeholder={t('fields.namePlaceholder')}
               autoFocus
               className="w-full"
             />
@@ -234,11 +234,11 @@ export default function ApiKeysPanel() {
               id="api-key-slugs"
               value={newSlugs}
               onChange={(e) => setNewSlugs(e.target.value)}
-              placeholder="slug-1, slug-2"
+              placeholder={t('fields.slugsPlaceholder')}
               className="w-full"
             />
             <span className="text-xs text-[var(--color-muted)]">
-              Comma-separated. Leave empty to allow all templates.
+              {t('fields.slugsHint')}
             </span>
           </div>
 
@@ -252,7 +252,7 @@ export default function ApiKeysPanel() {
               onValueChange={(e) => setNewRateLimit(e.value ?? 60)}
               min={1}
               max={10000}
-              suffix=" req/h"
+              suffix={t('fields.rateLimitSuffix')}
               className="w-40"
             />
           </div>
@@ -261,7 +261,7 @@ export default function ApiKeysPanel() {
             <p className="text-sm text-[var(--color-danger)]">
               {createMutation.error instanceof Error
                 ? createMutation.error.message
-                : 'Failed to create key'}
+                : t('createError')}
             </p>
           )}
         </div>

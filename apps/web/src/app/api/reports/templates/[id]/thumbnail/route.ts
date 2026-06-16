@@ -1,7 +1,6 @@
 import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
-import { prisma } from '@/server/prisma';
-import { thumbElements } from '@/server/reports/thumb-elements';
+import { getTemplateThumbnailElements } from '@/server/services/report-template.service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,11 +9,7 @@ export const dynamic = 'force-dynamic';
 // so the list page renders without loading every template's full canvasJson.
 export const GET = withAuth<{ id: string }>(async ({ params, claims }) => {
   const { id } = await params;
-  const tpl = await prisma.reportTemplate.findFirst({
-    // Own templates or any published one (mirrors generation access).
-    where: { id, softDelete: false, OR: [{ ownerId: claims.sub }, { isPublished: true }] },
-    select: { canvasJson: true },
-  });
-  if (!tpl) return error(404, 'not_found');
-  return json({ elements: thumbElements(tpl.canvasJson) });
+  const elements = await getTemplateThumbnailElements(id, claims.sub);
+  if (elements === null) return error(404, 'not_found');
+  return json({ elements });
 }, { csrf: false });

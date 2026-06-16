@@ -1,11 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
-import { prisma } from '@/server/prisma';
-import { verifyApiKey } from '@/server/services/report-api-key.service';
-import { buildParamsValidator } from '@/server/reports/params-validator';
-import { NotFoundError, UnauthorizedError, ValidationError } from '@/server/http/errors';
+import { UnauthorizedError } from '@/server/http/errors';
 import { fromHttpError } from '@/server/http/response';
-import type { CanvasState, ParameterDef } from '@ga10/shared';
+import { getV1PreviewData } from '@/server/services/report-template.service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -33,38 +29,16 @@ export async function GET(req: NextRequest, routeCtx: { params: Promise<{ slug: 
   try {
     const { slug } = await routeCtx.params;
     const fullKey = extractApiKey(req);
-    await verifyApiKey(fullKey, slug);
-
-    const template = await prisma.reportTemplate.findFirst({
-      where: { slug, isPublished: true },
-      include: { versions: { orderBy: { createdAt: 'desc' }, take: 1 } },
-    });
-    if (!template) throw new NotFoundError(`Template slug:${slug}`);
-
-    const version = template.versions[0];
-    if (!version) throw new NotFoundError('no_template_version');
 
     const rawParams: Record<string, unknown> = {};
     req.nextUrl.searchParams.forEach((val, key) => { rawParams[key] = val; });
 
-    const paramDefs = (template.parameters as unknown as ParameterDef[]) ?? [];
-    let parsedParams: Record<string, unknown>;
-    try {
-      parsedParams = buildParamsValidator(paramDefs).parse(rawParams) as Record<string, unknown>;
-    } catch (e) {
-      if (e instanceof z.ZodError) throw new ValidationError({ code: 'invalid_params', issues: e.issues });
-      throw e;
-    }
-
-    const canvas = version.canvasJson as unknown as CanvasState;
+    const preview = await getV1PreviewData(fullKey, slug, rawParams);
 
     // Build a minimal HTML preview using page titles and parameter summary
-    const pageSummaries = canvas.pages.map((p, i) => {
-      const elementCount = p.elements.length;
-      return `<li>Page ${i + 1} — ${elementCount} element(s)</li>`;
-    });
+    const pageSummaries = preview.pages.map((p, i) => `<li>Page ${i + 1} — ${p.elementCount} element(s)</li>`);
 
-    const paramRows = Object.entries(parsedParams)
+    const paramRows = Object.entries(preview.params)
       .map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(v)}</td></tr>`)
       .join('');
 
@@ -72,7 +46,7 @@ export async function GET(req: NextRequest, routeCtx: { params: Promise<{ slug: 
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Preview — ${escapeHtml(template.name)}</title>
+  <title>Preview — ${escapeHtml(preview.name)}</title>
   <style>
     body { font-family: system-ui, sans-serif; padding: 2rem; max-width: 800px; margin: 0 auto; }
     table { border-collapse: collapse; width: 100%; margin-bottom: 1rem; }
@@ -82,8 +56,8 @@ export async function GET(req: NextRequest, routeCtx: { params: Promise<{ slug: 
   </style>
 </head>
 <body>
-  <h1>${escapeHtml(template.name)}</h1>
-  <p>Slug: <code>${escapeHtml(template.slug)}</code></p>
+  <h1>${escapeHtml(preview.name)}</h1>
+  <p>Slug: <code>${escapeHtml(preview.slug)}</code></p>
   <h2>Parameters</h2>
   <table><thead><tr><th>Name</th><th>Value</th></tr></thead><tbody>${paramRows}</tbody></table>
   <h2>Pages</h2>

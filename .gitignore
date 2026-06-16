@@ -40,3 +40,9 @@ graphify-out/
 BUILD-MODES.md
 improve.md
 produ.json
+OFFICES-ANALYSIS.md
+
+# Local-only Claude Code / Superpowers working state (never committed)
+.claude/settings.local.json
+.claude/worktrees/
+.superpowers/

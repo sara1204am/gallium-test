@@ -6984,6 +6984,7 @@
         "title": "Avanzamento",
         "sent": "{count} inviati",
         "failed": "{count} non riusciti",
+        "failedSuffix": "({count} non riusciti)",
         "pause": "Sospendi",
         "cancel": "Annulla",
         "columns": {
@@ -7775,10 +7776,15 @@
         "loading": "Caricamento delle chiavi…",
         "empty": "Nessuna API key ancora.",
         "revoke": "Revoca",
+        "createError": "Creazione della chiave non riuscita",
         "fields": {
           "name": "Nome",
           "allowedSlugs": "Slug consentiti (separati da virgola)",
-          "rateLimit": "Limite di frequenza (req/ora)"
+          "rateLimit": "Limite di frequenza (req/ora)",
+          "namePlaceholder": "La mia chiave di integrazione",
+          "slugsPlaceholder": "slug-1, slug-2",
+          "slugsHint": "Separati da virgole. Lascia vuoto per consentire tutti i modelli.",
+          "rateLimitSuffix": " req/h"
         },
         "columns": {
           "name": "Nome",

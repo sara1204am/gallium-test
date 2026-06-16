@@ -6984,6 +6984,7 @@
         "title": "التقدّم",
         "sent": "{count} مُرسل",
         "failed": "{count} فاشل",
+        "failedSuffix": "({count} فاشل)",
         "pause": "إيقاف مؤقت",
         "cancel": "إلغاء",
         "columns": {
@@ -7775,10 +7776,15 @@
         "loading": "جارٍ تحميل المفاتيح…",
         "empty": "لا توجد مفاتيح API بعد.",
         "revoke": "إلغاء",
+        "createError": "فشل إنشاء المفتاح",
         "fields": {
           "name": "الاسم",
           "allowedSlugs": "المُعرّفات المسموح بها (مفصولة بفواصل)",
-          "rateLimit": "حد المعدّل (طلب/ساعة)"
+          "rateLimit": "حد المعدّل (طلب/ساعة)",
+          "namePlaceholder": "مفتاح التكامل الخاص بي",
+          "slugsPlaceholder": "slug-1, slug-2",
+          "slugsHint": "مفصولة بفواصل. اتركه فارغًا للسماح بجميع القوالب.",
+          "rateLimitSuffix": " req/h"
         },
         "columns": {
           "name": "الاسم",

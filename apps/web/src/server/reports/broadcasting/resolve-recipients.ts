@@ -53,12 +53,10 @@ async function resolveBeneficiaries(
     const page = await listBeneficiariesService(ctx, {
       cursor,
       limit: 100,
-      filters: {
-        search: typeof filters.search === 'string' ? filters.search : undefined,
-        status: filters.status === 'active' || filters.status === 'inactive' ? filters.status : undefined,
-        officeId: typeof filters.officeId === 'string' ? filters.officeId : undefined,
-        genderCt: typeof filters.genderCt === 'string' ? filters.genderCt : undefined,
-      },
+      search: typeof filters.search === 'string' ? filters.search : undefined,
+      status: filters.status === 'active' || filters.status === 'inactive' ? filters.status : undefined,
+      officeId: typeof filters.officeId === 'string' ? filters.officeId : undefined,
+      genderCt: typeof filters.genderCt === 'string' ? filters.genderCt : undefined,
     });
     for (const row of page.rows) {
       out.push(mapBeneficiaryRow(row, bindingParam));

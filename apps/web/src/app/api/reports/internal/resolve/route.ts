@@ -1,10 +1,8 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import { prisma } from '@/server/prisma';
 import { env } from '@/server/env';
-import { resolveTemplateData } from '@/server/reports/resolve-template-data';
-import type { Datasource } from '@ga10/shared';
+import { resolvePublishedDatasources } from '@/server/services/report-subscription.service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -40,24 +38,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'invalid_body' }, { status: 400 });
   }
 
-  const template = await prisma.reportTemplate.findUnique({
-    where: { id: body.templateId },
-    select: { datasources: true, publishedVersionId: true },
-  });
-  if (!template) {
+  const resolvedData = await resolvePublishedDatasources(body.templateId, body.params, body.userId);
+  if (resolvedData === null) {
     return NextResponse.json({ error: 'template_not_found' }, { status: 404 });
   }
 
-  // End-user delivery (subscriptions): resolve against the PUBLISHED snapshot's
-  // datasources, not the live draft, so scheduled reports match what was published.
-  let datasources = (template.datasources as unknown as Datasource[]) ?? [];
-  if (template.publishedVersionId) {
-    const v = await prisma.reportTemplateVersion.findUnique({
-      where: { id: template.publishedVersionId },
-      select: { datasources: true },
-    });
-    if (v?.datasources) datasources = v.datasources as unknown as Datasource[];
-  }
-  const resolvedData = await resolveTemplateData(datasources, body.params, body.userId);
   return NextResponse.json({ resolvedData });
 }
