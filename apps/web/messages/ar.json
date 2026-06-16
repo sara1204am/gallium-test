@@ -252,7 +252,8 @@
       "total": "{count} إجمالاً",
       "afterFilters": "{shown} / {total} بعد الفلاتر",
       "prevPage": "الصفحة السابقة",
-      "nextPage": "الصفحة التالية"
+      "nextPage": "الصفحة التالية",
+      "of": "من"
     },
     "toast": {
       "notificationsAriaLabel": "الإشعارات",
@@ -277,7 +278,8 @@
       "chipsLabel": "{count, plural, one {# filter:} other {# filters:}}",
       "matchAll": "match all conditions",
       "matchAny": "match any conditions",
-      "builderSub": "اجمع الشروط بـ AND / OR"
+      "builderSub": "اجمع الشروط بـ AND / OR",
+      "completePrevious": "أكمل الشرط الحالي قبل إضافة شرط آخر"
     },
     "ai": {
       "openBtnTitle": "DataBrowser AI (Cmd+K)",
@@ -322,7 +324,12 @@
         "1m": "كل دقيقة",
         "5m": "كل 5 دقائق",
         "15m": "كل 15 دقيقة"
-      }
+      },
+      "behavior": "السلوك",
+      "selectionMode": "وضع التحديد",
+      "persist": "تذكّر الإعدادات",
+      "resetPrefs": "إعادة تعيين الإعدادات",
+      "columnFilters": "مرشحات الأعمدة"
     },
     "header": {
       "shown": "معروضة",
@@ -350,7 +357,8 @@
       "scopeSelected": "المحددة ({count})",
       "softLimitTitle": "تصدير كبير",
       "softLimitMessage": "أنت على وشك تصدير {count} صفًا، وقد يستغرق ذلك وقتًا. متابعة؟",
-      "softLimitConfirm": "تصدير"
+      "softLimitConfirm": "تصدير",
+      "scopeAll": "الكل — الخادم"
     },
     "viewMode": {
       "card": "Cards",
@@ -3198,6 +3206,11 @@
       "refreshIn": "التحديث خلال {seconds}ث",
       "refreshNow": "الآن",
       "processing": "جارٍ المعالجة",
+      "pausedBadge": "موقوفة مؤقتاً",
+      "pausedBadgeTitle": "قائمة الانتظار هذه موقوفة مؤقتاً — لن تُنفَّذ المهام حتى يُستأنف تشغيلها",
+      "idleBadge": "خاملة",
+      "idleBadgeTitle": "لا توجد مهام في أي حالة",
+      "failedWarningAria": "تحتوي على مهام فاشلة",
       "caption": "إحصائيات طوابير BullMQ · {count, plural, =1 {طابور واحد} other {# طوابير}}",
       "autoRefreshing": "تحديث تلقائي",
       "captionAutoRefresh": "إحصائيات طوابير BullMQ · {count, plural, =1 {طابور واحد} other {# طوابير}} — تحديث تلقائي كل 10 ثوانٍ",
@@ -3975,7 +3988,17 @@
     "session": {
       "expiredTitle": "انتهت الجلسة",
       "expiredMessage": "انتهت صلاحية جلستك. يرجى تسجيل الدخول مرة أخرى للمتابعة. يتم الاحتفاظ بأي تغييرات غير متزامنة حتى ذلك الحين.",
+      "idleTitle": "تم تسجيل خروجك بسبب عدم النشاط",
+      "idleMessage": "قمنا بتسجيل خروجك لحماية حسابك بعد فترة من عدم النشاط. يتم الاحتفاظ بأي تغييرات غير متزامنة حتى تسجّل الدخول مرة أخرى.",
+      "forceLogoutTitle": "تم إنهاء الجلسة",
+      "forceLogoutMessage": "تم إنهاء جلستك لأسباب أمنية — تم تغيير الحساب أو تسجيل الخروج من جهاز آخر. يرجى تسجيل الدخول مرة أخرى.",
       "loginAgain": "تسجيل الدخول مرة أخرى"
+    },
+    "idle": {
+      "warningTitle": "هل ما زلت هنا؟",
+      "warningBody": "لأسباب أمنية، سيتم تسجيل خروجك خلال {seconds, plural, zero {# ثانية} one {# ثانية} two {# ثانيتين} few {# ثوانٍ} many {# ثانية} other {# ثانية}} من عدم النشاط.",
+      "stay": "البقاء متصلاً",
+      "signOutNow": "تسجيل الخروج الآن"
     }
   },
   "portal": {
@@ -5226,7 +5249,14 @@
         "message": "[TODO] Message",
         "calculate": "[TODO] Calculation",
         "hidden": "[TODO] Hidden",
-        "date": "تاريخ"
+        "date": "تاريخ",
+        "map": "[TODO] Map / location",
+        "multipleUpload": "[TODO] Multiple files",
+        "time": "[TODO] Time",
+        "maskedText": "[TODO] Masked text",
+        "autocomplete": "[TODO] Autocomplete",
+        "selectInput": "[TODO] Cascading select",
+        "slider": "[TODO] Slider"
       },
       "fieldError": {
         "keyRequired": "[TODO] A field key is required.",
@@ -5610,7 +5640,12 @@
           "returnTypeString": "[TODO] String",
           "returnTypeDate": "[TODO] Date",
           "returnTypeBoolean": "[TODO] Boolean",
-          "preserveOnReset": "[TODO] Preserve on form reset"
+          "preserveOnReset": "[TODO] Preserve on form reset",
+          "sliderRange": "[TODO] Range (two handles)",
+          "mask": "[TODO] Input mask",
+          "maxFiles": "[TODO] Max files",
+          "mapZoom": "[TODO] Default zoom",
+          "mapGeocode": "[TODO] Reverse-geocode address"
         }
       },
       "logicTab": {
@@ -7048,12 +7083,30 @@
   },
   "adminLogs": {
     "title": "السجلات",
-    "subtitle": "عرض للقراءة فقط لسجلات النظام والتدقيق والتطبيق والكيان مع تحليلات الذكاء الاصطناعي الليلية.",
+    "subtitle": "عرض للقراءة فقط لسجلات النظام والتدقيق والتطبيق والكيان مع رؤى ذكاء اصطناعي ليلية.",
     "tabs": {
       "system": "النظام",
       "audit": "التدقيق",
       "app": "التطبيق",
-      "entity": "الكيان"
+      "entity": "الكيان",
+      "sessions": "الجلسات النشطة",
+      "auth": "المصادقة",
+      "dms": "المستندات",
+      "aiUsage": "استخدام الذكاء الاصطناعي",
+      "comms": "الاتصالات",
+      "library": "المكتبة",
+      "anonymizer": "أداة إخفاء الهوية",
+      "retention": "الاحتفاظ"
+    },
+    "detail": {
+      "title": "تفاصيل السجل",
+      "actor": "نُفِّذ بواسطة",
+      "unknownUser": "المستخدم غير موجود",
+      "system": "النظام",
+      "payload": "الحمولة",
+      "close": "إغلاق",
+      "field": "الحقل",
+      "value": "القيمة"
     },
     "filters": {
       "dateRange": "النطاق الزمني",
@@ -7082,13 +7135,77 @@
     "loadMore": "تحميل المزيد",
     "empty": "لا توجد إدخالات تطابق المرشحات الحالية.",
     "insights": {
-      "title": "تحليلات الذكاء الاصطناعي الليلية",
-      "empty": "لا توجد تحليلات متاحة بعد. يتم إنشاؤها كل ليلة في الساعة 03:00 بالتوقيت العالمي.",
+      "title": "رؤى الذكاء الاصطناعي الليلية",
+      "empty": "لا توجد رؤى متاحة بعد. يتم إنشاؤها كل ليلة الساعة 03:00 UTC.",
       "generatedAt": "تم الإنشاء",
       "dateRange": "النافذة",
-      "summary": "الملخّص",
-      "anomalies": "الشذوذ",
-      "topModules": "الوحدات الأبرز"
+      "summary": "الملخص",
+      "anomalies": "الحالات الشاذة",
+      "topModules": "أهم الوحدات",
+      "close": "إغلاق"
+    },
+    "sessions": {
+      "actions": {
+        "revoke": "إلغاء الجلسة"
+      },
+      "confirm": {
+        "title": "إلغاء الجلسة؟",
+        "body": "سيؤدي إلغاء العائلة {familyId} إلى إبطال جميع رموز التحديث في العائلة وإزالة الصف من القائمة النشطة.",
+        "reason": "السبب",
+        "cancel": "إلغاء",
+        "confirm": "إبطال",
+        "revoking": "جارٍ الإبطال…"
+      }
+    },
+    "desc": {
+      "system": "طلبات HTTP إلى الـ API — الطريقة والمسار والحالة والكمون.",
+      "app": "أحداث التطبيق مجمّعة حسب الوحدة والخطورة (info/warn/error).",
+      "audit": "تدقيق وصول المسؤولين إلى البيانات — عمليات البحث والتصدير.",
+      "entity": "عمليات الإنشاء والتعديل والحذف للسجلات مع فروق الحقول.",
+      "auth": "سجل تسجيل الدخول والخروج — المستخدم والوقت وعنوان IP والطريقة.",
+      "sessions": "جلسات الموظفين والبوابة النشطة؛ يمكن إبطالها هنا.",
+      "dms": "الوصول إلى المستندات — المشاهدات والتنزيلات والرفع والحذف.",
+      "library": "نشاط المكتبة — المشاهدات والتنزيلات وعمليات البحث.",
+      "comms": "اتصالات جهات الاتصال — البريد والرسائل والمكالمات وواتساب.",
+      "aiUsage": "استدعاءات الذكاء الاصطناعي — الميزة والسطح والنموذج والرموز والكمون.",
+      "anonymizer": "طلبات إخفاء الهوية (GDPR) وحالتها.",
+      "retention": "تشغيلات سياسات الاحتفاظ وعدد الصفوف المحذوفة."
+    },
+    "archive": {
+      "button": "الأرشفة والحذف",
+      "title": "أرشفة السجلات وحذفها",
+      "warning": "تتم أرشفة الإدخالات في النطاق المحدد في ملف قابل للتنزيل ثم حذفها نهائيًا.",
+      "from": "من",
+      "to": "إلى",
+      "fileName": "اسم ملف الأرشيف",
+      "reason": "السبب",
+      "reasonPlaceholder": "لماذا يتم حذف هذه السجلات؟",
+      "impact": "سيتم أرشفة وحذف {count} سجلًا.",
+      "confirm": "الأرشفة والحذف",
+      "cancel": "إلغاء",
+      "successTitle": "تمت أرشفة السجلات",
+      "successDetail": "تمت أرشفة {count} سجلًا في {fileName}",
+      "download": "تنزيل الأرشيف",
+      "done": "إغلاق",
+      "errors": {
+        "no_rows_in_range": "لا توجد سجلات في النطاق المحدد.",
+        "range_too_large": "النطاق كبير جدًا — قم بتضييق التواريخ.",
+        "forbidden": "ليس لديك إذن.",
+        "http_error": "حدث خطأ ما."
+      },
+      "deleting": "جارٍ الحذف…"
+    },
+    "archives": {
+      "button": "أرشيفات الحذف",
+      "title": "أرشيفات الحذف",
+      "subtitle": "الملفات الناتجة عن عمليات الأرشفة والحذف.",
+      "loading": "جارٍ التحميل…",
+      "error": "تعذّر تحميل الأرشيفات.",
+      "empty": "لم تتم أرشفة أي عملية حذف بعد.",
+      "count": "{count} سجلات",
+      "download": "تنزيل",
+      "subtitleFor": "الأرشيفات المُنشأة لـ {section}.",
+      "emptyFor": "لم تتم أرشفة أي عملية حذف لـ {section} بعد."
     }
   },
   "bugReporter": {
@@ -8440,7 +8557,8 @@
       "reviewConsents": "[TODO] Where can I review consents?",
       "updateContact": "[TODO] How do I update my contact details?",
       "myDocuments": "[TODO] Take me to my documents",
-      "giveConsent": "[TODO] How do I give consent?"
+      "giveConsent": "[TODO] How do I give consent?",
+      "changeTheme": "[TODO] Change the staff theme to dark with a vibrant orange primary"
     },
     "bubble": {
       "typing": "[TODO] Assistant is typing"
@@ -8457,7 +8575,20 @@
       "go": "[TODO] Go",
       "open": "[TODO] Open",
       "download": "[TODO] Download",
-      "openForm": "[TODO] Open form"
+      "openForm": "[TODO] Open form",
+      "style": {
+        "kicker": "[TODO] Styling preview",
+        "title": "[TODO] Proposed change",
+        "apply": "[TODO] Apply changes",
+        "applying": "[TODO] Applying…",
+        "applied": "[TODO] Applied",
+        "applyError": "[TODO] Couldn't apply: {error}",
+        "editInAdmin": "[TODO] Edit in Admin",
+        "scopeTheme": "[TODO] Staff theme",
+        "scopeBranding": "[TODO] Branding",
+        "scopeLogin": "[TODO] Staff login",
+        "scopePortal": "[TODO] Beneficiary portal"
+      }
     },
     "feedback": {
       "helpful": "[TODO] Helpful",
@@ -8842,6 +8973,15 @@
       "duplicateLang": "[TODO] Duplicate language",
       "duplicateLangMsg": "[TODO] This language already exists.",
       "exportReady": "[TODO] Export ready"
+    }
+  },
+  "sync": {
+    "required": {
+      "title": "[TODO] Update required",
+      "unsavedMessage": "[TODO] Your data is out of date and must be refreshed, but you have unsaved changes. Please save or discard them to continue.",
+      "reviewChanges": "[TODO] Review my changes",
+      "refreshingTitle": "[TODO] Refreshing your data",
+      "refreshingMessage": "[TODO] Your data was out of date. Please wait while we sync the latest changes…"
     }
   }
 }

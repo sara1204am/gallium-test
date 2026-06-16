@@ -5,6 +5,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import { logout, me, type AuthUser } from '@/lib/api/auth';
+import { useIdleTimeout } from '@/hooks/useIdleTimeout';
+import { IdleWarningModal } from '@/components/IdleWarningModal';
 import { WsStatusBanner } from '@/components/WsStatusBanner';
 import { TranslationsRefreshBanner } from '@/components/TranslationsRefreshBanner';
 import { I18nCatalogCache } from '@/components/I18nCatalogCache';
@@ -17,6 +19,9 @@ import { PageTrackingMount } from '@/components/tracking/PageTrackingMount';
 import { ConsoleCaptureMount } from '@/components/tracking/ConsoleCaptureMount';
 import BugReporterMount from '@/components/bug-reporter/BugReporterMount';
 import { installForceLogoutHandler } from '@/lib/sync/force-logout';
+import { installSessionSyncHandler } from '@/lib/auth/session-sync';
+import { postSessionEnded } from '@/lib/auth/session-channel';
+import { useConnectivity } from '@/hooks/useConnectivity';
 import { RailSidebar } from './RailSidebar';
 
 /* Panel open/closed preference (desktop). Replaces the old
@@ -96,6 +101,56 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   /* AUTH-007 — install the WS force_logout handler (wipe + redirect). */
   useEffect(() => installForceLogoutHandler(), []);
+
+  /* AUTH-008 — install the cross-tab session sync handler (mirror logout /
+     session-expired / login across open tabs). */
+  useEffect(() => installSessionSyncHandler(), []);
+
+  /* AUTH-006 — client-side idle logout. Counts inactivity on the dashboard
+     and shows a countdown warning before forcing a logout. Server doesn't
+     enforce idle today; if the user closes the tab, the next request after
+     the access TTL will fall through to `redirectOnUnauthorized`.
+
+     Read NEXT_PUBLIC_* directly via process.env: those vars are inlined by
+     Next.js into the client bundle at build time, while `env` from
+     `@/server/env` is server-only (it parses the full Zod schema including
+     DATABASE_URL etc., which would fail on the client). */
+  const [showIdleWarning, setShowIdleWarning] = useState(false);
+  const idleTimeoutMin = Number(process.env.NEXT_PUBLIC_IDLE_TIMEOUT_MIN ?? 15);
+  const idleWarningSec = Number(process.env.NEXT_PUBLIC_IDLE_WARNING_SEC ?? 60);
+
+  /* Idle logout: clear the local + server session and bounce to /login with a
+     dedicated reason so the login banner explains the eviction. Broadcast `idle`
+     first so sibling tabs (which were also idle — any activity there would have
+     reset this timer via the channel) mirror the end. Shared by the auto-timeout
+     and the modal's "Sign out now". */
+  const idleLogout = useCallback(async () => {
+    setShowIdleWarning(false);
+    postSessionEnded('idle');
+    try { await logout(); } catch { /* ignore — proceed to redirect */ }
+    router.replace('/login?reason=idle');
+    router.refresh();
+  }, [router]);
+
+  const idle = useIdleTimeout({
+    idleMs: idleTimeoutMin * 60_000,
+    warningMs: idleWarningSec * 1000,
+    onWarning: () => setShowIdleWarning(true),
+    onTimeout: idleLogout,
+  });
+
+  /* Pause the idle timer while the warning modal is open (so the modal's own
+     countdown is the single authority — ambient mouse/scroll no longer silently
+     resets it behind the dialog) and while OFFLINE (an offline-first user with
+     unsynced data must not be evicted to a login they can't reach; the timer
+     resumes fresh on reconnect). */
+  const { status: connStatus } = useConnectivity();
+  const idleOffline = connStatus === 'offline';
+  const { pause: idlePause, resume: idleResume } = idle;
+  useEffect(() => {
+    if (idleOffline || showIdleWarning) idlePause();
+    else idleResume();
+  }, [idleOffline, showIdleWarning, idlePause, idleResume]);
 
   async function onSignOut() {
     try { await logout(); } finally {
@@ -197,6 +252,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* AUTH-007 — blocking dialog when the session expires (silent refresh failed) */}
       <SessionExpiredModal />
+
+      {/* AUTH-006 — countdown warning before the idle timeout fires. While it's
+          open the idle hook is paused, so the modal's own countdown is the sole
+          authority: reaching 0 calls onSignOut, "Stay" resumes the timer. */}
+      <IdleWarningModal
+        open={showIdleWarning}
+        warningSec={idleWarningSec}
+        onStay={() => setShowIdleWarning(false)}
+        onSignOut={idleLogout}
+      />
 
       {/* Global floating mounts — rendered by the shell (not via `children`) so
           the blocking gate branch above can suppress them. */}

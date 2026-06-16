@@ -343,9 +343,13 @@ export function useLibraryUpload(options: UseLibraryUploadOptions = {}): UseLibr
             officeId: meta.officeId || undefined,
           });
 
-      const libraryId = ('libraryId' in init ? (init as any).libraryId : (init as any).id) as string;
-      const uploadUrl = ('uploadUrl' in init ? (init as any).uploadUrl : '') as string;
-      const requiredHeaders = ('requiredHeaders' in init ? (init as any).requiredHeaders : {}) as Record<string, string>;
+      // `replaceFileInit` and `initFileUpload` both resolve to UploadInitResult, but
+      // the resolved object may carry a `libraryId` alias on the replace path — read
+      // through a permissive record so we tolerate either field without `any`.
+      const initRecord = init as unknown as Record<string, unknown>;
+      const libraryId = ('libraryId' in initRecord ? initRecord.libraryId : initRecord.id) as string;
+      const uploadUrl = ('uploadUrl' in initRecord ? initRecord.uploadUrl : '') as string;
+      const requiredHeaders = ('requiredHeaders' in initRecord ? initRecord.requiredHeaders : {}) as Record<string, string>;
 
       patch(entry.id, { libraryId, progress: 5 });
 

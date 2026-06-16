@@ -11,7 +11,7 @@
  * drag-vs-click and resolves drop targets via elementFromPoint.
  */
 
-import React from 'react';
+import type React from 'react';
 import { useTranslations } from 'next-intl';
 import { TypeBadge } from '@/components/offices/badges';
 import { CodeBadge } from '@/components/offices/badges';

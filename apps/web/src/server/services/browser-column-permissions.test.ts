@@ -1,67 +1,59 @@
 import { describe, expect, it } from 'vitest';
 import {
-  getVisibleColumnsForRole,
+  getHiddenColumnsForRole,
+  pickEffectiveRole,
   stripHiddenColumns,
 } from './browser-column-permissions';
 
-describe('getVisibleColumnsForRole', () => {
-  it('hides email/phone from a viewer on beneficiaries', () => {
-    const keys = getVisibleColumnsForRole('beneficiaries', 'viewer');
-    expect(keys).not.toBeNull();
-    expect(keys).not.toContain('email');
-    expect(keys).not.toContain('phone');
-    expect(keys).toContain('name');
-    expect(keys).toContain('caseId');
+describe('pickEffectiveRole', () => {
+  it('picks the highest-privilege role', () => {
+    expect(pickEffectiveRole(['viewer', 'admin'])).toBe('admin');
+    expect(pickEffectiveRole(['viewer'])).toBe('viewer');
+    expect(pickEffectiveRole([])).toBeNull();
+    expect(pickEffectiveRole(undefined)).toBeNull();
+  });
+});
+
+describe('getHiddenColumnsForRole', () => {
+  it('hides email from a viewer / unauthenticated on beneficiaries', () => {
+    expect(getHiddenColumnsForRole('beneficiaries', 'viewer')).toEqual(['email']);
+    expect(getHiddenColumnsForRole('beneficiaries', null)).toEqual(['email']);
   });
 
-  it('hides email/phone from an unauthenticated (null) role on beneficiaries', () => {
-    const keys = getVisibleColumnsForRole('beneficiaries', null);
-    expect(keys).not.toContain('email');
-    expect(keys).not.toContain('phone');
+  it('reveals email for super_admin/admin/editor', () => {
+    expect(getHiddenColumnsForRole('beneficiaries', 'super_admin')).toEqual([]);
+    expect(getHiddenColumnsForRole('beneficiaries', 'admin')).toEqual([]);
+    expect(getHiddenColumnsForRole('beneficiaries', 'editor')).toEqual([]);
   });
 
-  it('lets admin keep email/phone on beneficiaries (null = no restriction)', () => {
-    expect(getVisibleColumnsForRole('beneficiaries', 'admin')).toBeNull();
-  });
-
-  it('lets super_admin and editor keep email/phone on beneficiaries', () => {
-    expect(getVisibleColumnsForRole('beneficiaries', 'super_admin')).toBeNull();
-    expect(getVisibleColumnsForRole('beneficiaries', 'editor')).toBeNull();
-  });
-
-  it('returns null for admin-users (no sensitive columns) regardless of role', () => {
-    expect(getVisibleColumnsForRole('admin-users', 'viewer')).toBeNull();
-    expect(getVisibleColumnsForRole('admin-users', 'admin')).toBeNull();
-  });
-
-  it('returns null (no restriction) for an unknown module', () => {
-    expect(getVisibleColumnsForRole('something-else', 'viewer')).toBeNull();
+  it('returns [] (no restriction) for an unknown module', () => {
+    expect(getHiddenColumnsForRole('something-else', 'viewer')).toEqual([]);
   });
 });
 
 describe('stripHiddenColumns', () => {
-  it('passes rows through unchanged when visibleKeys is null', () => {
-    const rows = [{ name: 'A', email: 'a@x.com' }];
-    expect(stripHiddenColumns(rows, null)).toBe(rows);
+  const rows = [
+    { id: 'a', name: 'A', email: 'a@x.com' },
+    { id: 'b', name: 'B', email: 'b@x.com' },
+  ];
+
+  it('passes rows through unchanged when nothing to hide', () => {
+    expect(stripHiddenColumns(rows, [])).toBe(rows);
   });
 
-  it('retains only the visible keys on each row', () => {
-    const rows = [
-      { name: 'A', email: 'a@x.com', phone: '111' },
-      { name: 'B', email: 'b@x.com', phone: '222' },
-    ];
-    const result = stripHiddenColumns(rows, ['name']);
-    expect(result).toEqual([{ name: 'A' }, { name: 'B' }]);
+  it('removes only the sensitive keys, preserving id and others', () => {
+    expect(stripHiddenColumns(rows, ['email'])).toEqual([
+      { id: 'a', name: 'A' },
+      { id: 'b', name: 'B' },
+    ]);
+  });
+
+  it('never strips id even if listed', () => {
+    expect(stripHiddenColumns(rows, ['id'])).toBe(rows);
   });
 
   it('does not mutate the input rows', () => {
-    const rows = [{ name: 'A', email: 'a@x.com' }];
-    stripHiddenColumns(rows, ['name']);
-    expect(rows[0]).toEqual({ name: 'A', email: 'a@x.com' });
-  });
-
-  it('ignores visible keys that are absent from a row', () => {
-    const rows = [{ name: 'A' }];
-    expect(stripHiddenColumns(rows, ['name', 'email'])).toEqual([{ name: 'A' }]);
+    stripHiddenColumns(rows, ['email']);
+    expect(rows[0]).toEqual({ id: 'a', name: 'A', email: 'a@x.com' });
   });
 });

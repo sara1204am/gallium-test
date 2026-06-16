@@ -21,6 +21,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { RouteModal } from './RouteModal';
 import type { RouteModalSize } from '@ga10/shared';
+import { useTrackDirty } from '@/hooks/useTrackDirty';
 
 export interface ModalFormBodyArgs {
   /** Pass to the body's `onDone` — closes the modal + refreshes the list. */
@@ -57,6 +58,10 @@ export function ModalFormShell({ titleKey, size, formId, submitLabelKey, childre
   const t = useTranslations();
   const [isDirty, setIsDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  // Feed the global unsaved-changes registry so a forced re-sync (StaleSyncGuard)
+  // blocks while this form has uncommitted edits.
+  useTrackDirty(isDirty);
 
   // Modal close + list refetch — the body has no router knowledge of its own.
   const onDone = useCallback(() => {

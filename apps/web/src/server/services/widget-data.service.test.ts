@@ -143,13 +143,13 @@ describe('list resolvers', () => {
   it('list.recentDocuments maps dms rows + scoped office filter', async () => {
     vi.mocked(acl.enforce).mockResolvedValue(false);
     vi.mocked(dmsRepo.listAll).mockResolvedValue({
-      items: [{ name: 'Doc A', categoryCt: 'cat', createdAt: new Date('2026-01-01') }],
+      rows: [{ name: 'Doc A', categoryCt: 'cat', createdAt: new Date('2026-01-01') }],
       total: 1,
       nextCursor: undefined,
     } as never);
     const data = await resolveWidgetData(scopedCtx, 'list.recentDocuments');
     expect(data).toMatchObject({ rows: [{ title: 'Doc A' }] });
-    expect(vi.mocked(dmsRepo.listAll).mock.calls[0]?.[1]).toMatchObject({ officeIds: ['office-1'] });
+    expect(vi.mocked(dmsRepo.listAll).mock.calls[0]?.[1]?.filters).toMatchObject({ officeIds: ['office-1'] });
   });
 
   it('list.recentBeneficiaries maps name + injects office allowlist', async () => {

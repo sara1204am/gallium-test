@@ -13,8 +13,13 @@ export interface ColumnDef<R = Row> {
   sortable?: boolean;
   /** When set, column is available to the unified FilterBuilder. */
   filterable?: boolean;
-  filterType?: 'text' | 'select' | 'number' | 'date-range';
+  filterType?: 'text' | 'select' | 'number' | 'date-range' | 'boolean';
   filterOptions?: { label: string; value: string }[];
+  /**
+   * Plain-text/number accessor used by CSV/XLSX/PDF export when the column has a
+   * React `render` (which cannot be serialized). Falls back to the raw cell value.
+   */
+  exportValue?: (row: R) => string | number;
   width?: number | string;
   minWidth?: number;
   maxWidth?: number;
@@ -87,6 +92,19 @@ export interface DataParams {
   sort?: { field: string; dir: 'asc' | 'desc' };
   filters: Record<string, unknown>;
   search?: string;
+  /**
+   * Advanced FilterBuilder groups. Forwarded to `fetchData` so consumers that
+   * support server-side filtering can translate them to a backend query. When a
+   * consumer handles these server-side it should set `serverFilter` on the
+   * DataBrowser so the client-side row derivation is bypassed (no double-filter).
+   */
+  filterGroups?: FilterGroup[];
+  /**
+   * Per-column header filters (key → value or {from,to} range). Forwarded only
+   * for `serverFilter` consumers; `makeFetchData` folds them into the same
+   * server-side filter as `filterGroups`.
+   */
+  colFilters?: Record<string, unknown>;
 }
 
 export interface DataPage<R = Row> {

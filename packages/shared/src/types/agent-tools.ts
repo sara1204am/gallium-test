@@ -1,5 +1,5 @@
 export interface AgentToolParameter {
-  type: 'string' | 'number' | 'boolean';
+  type: 'string' | 'number' | 'boolean' | 'object';
   description: string;
   required?: boolean;
 }
@@ -75,6 +75,66 @@ export const AGENT_TOOLS: AgentTool[] = [
       priority: { type: 'string', description: 'e.g. Low, Normal, High' },
       scheduledAt: { type: 'string', description: 'When to send (ISO or human date)' },
       recipients: { type: 'string', description: 'e.g. "role:north", "all", "user:<id>"' },
+    },
+    irreversible: false,
+  },
+  {
+    id: 'style_suggest',
+    name: 'style_suggest',
+    description:
+      "Propose a visual styling change and hand the user a pre-filled preview card to review and apply. NEVER persists; the user must click Apply. scope is one of: 'theme' (staff dashboard colors, custom preset), 'branding' (platform name), 'login' (staff login screen), or 'portal' (beneficiary portal login). Use only when the user asks to change the look, colors, branding, or login/portal styling.",
+    parameters: {
+      scope: {
+        type: 'string',
+        description: "One of 'theme', 'branding', 'login', 'portal'",
+        required: true,
+      },
+      mode: {
+        type: 'string',
+        description: "For scope='theme' only: 'light' or 'dark' (target mode)",
+      },
+      tokens: {
+        type: 'object',
+        description:
+          "For scope='theme': object with keys primary, primaryFg, bg, fg, border, muted, danger (all 6-digit hex like '#ff6b35') and radius (CSS length like '0.5rem').",
+      },
+      layout: {
+        type: 'string',
+        description: "For scope='login': one of 'split-left', 'split-right', 'fullbg-modal', 'solid-color-modal'. For scope='portal': one of 'split-card', 'centered-card'.",
+      },
+      solidColor: {
+        type: 'string',
+        description: "For scope='login' (when layout='solid-color-modal'): 6-digit hex color",
+      },
+      gradientFrom: {
+        type: 'string',
+        description: "For scope='portal': 6-digit hex starting color of the gradient",
+      },
+      gradientTo: {
+        type: 'string',
+        description: "For scope='portal': 6-digit hex ending color of the gradient",
+      },
+      overlayText: {
+        type: 'string',
+        description: "For scope='login' or 'portal': optional overlay text (max 280 chars)",
+      },
+      showSignup: {
+        type: 'boolean',
+        description: "For scope='portal': whether the signup button is shown",
+      },
+      platformName: {
+        type: 'string',
+        description: "For scope='branding': new platform name (1-64 chars)",
+      },
+      presetId: {
+        type: 'string',
+        description: "For scope='branding': one of 'filled', 'outline', 'gradient', 'mono', 'rounded', 'sharp' to pick a built-in logo preset; null means keep the current logo",
+      },
+      summary: {
+        type: 'string',
+        description: "Short human-readable explanation of the change, shown on the card",
+        required: true,
+      },
     },
     irreversible: false,
   },

@@ -366,14 +366,22 @@ function TreeLeaf({
           })}
         <StatusTag status={k.status as StatusTagValue} small />
       </div>
-      <div
-        style={{ opacity: hover ? 1 : 0, transition: 'opacity .12s' }}
+      <button
+        type="button"
+        style={{
+          opacity: hover ? 1 : 0,
+          transition: 'opacity .12s',
+          background: 'none',
+          border: 'none',
+          padding: 0,
+          cursor: 'pointer',
+        }}
         onClick={(e) => e.stopPropagation()}
         title={tAria('more')}
         aria-label={tAria('more')}
       >
         <Icon name="kebab" size={15} color="var(--tm-text-2)" />
-      </div>
+      </button>
     </div>
   );
 }

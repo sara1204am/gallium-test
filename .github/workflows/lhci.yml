@@ -16,7 +16,8 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16
+        # pgvector image (not stock postgres:16) — migrations run CREATE EXTENSION vector
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres

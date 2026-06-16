@@ -933,7 +933,8 @@
       "reviewConsents": "Where can I review consents?",
       "updateContact": "How do I update my contact details?",
       "myDocuments": "Take me to my documents",
-      "giveConsent": "How do I give consent?"
+      "giveConsent": "How do I give consent?",
+      "changeTheme": "Change the staff theme to dark with a vibrant orange primary"
     },
     "bubble": {
       "typing": "Assistant is typing"
@@ -950,7 +951,20 @@
       "go": "Go",
       "open": "Open",
       "download": "Download",
-      "openForm": "Open form"
+      "openForm": "Open form",
+      "style": {
+        "kicker": "Styling preview",
+        "title": "Proposed change",
+        "apply": "Apply changes",
+        "applying": "Applying…",
+        "applied": "Applied",
+        "applyError": "Couldn't apply: {error}",
+        "editInAdmin": "Edit in Admin",
+        "scopeTheme": "Staff theme",
+        "scopeBranding": "Branding",
+        "scopeLogin": "Staff login",
+        "scopePortal": "Beneficiary portal"
+      }
     },
     "feedback": {
       "helpful": "Helpful",
@@ -1292,7 +1306,8 @@
       "total": "{count} total",
       "afterFilters": "{shown} / {total} after filters",
       "prevPage": "Previous page",
-      "nextPage": "Next page"
+      "nextPage": "Next page",
+      "of": "of"
     },
     "toast": {
       "notificationsAriaLabel": "Notifications",
@@ -1317,7 +1332,12 @@
         "1m": "Every 1 min",
         "5m": "Every 5 min",
         "15m": "Every 15 min"
-      }
+      },
+      "behavior": "Behavior",
+      "selectionMode": "Selection mode",
+      "persist": "Remember settings",
+      "resetPrefs": "Reset settings",
+      "columnFilters": "Column filters"
     },
     "filter": {
       "builderTitle": "Filter builder",
@@ -1337,7 +1357,8 @@
       "chipsLabel": "{count, plural, one {# filter:} other {# filters:}}",
       "matchAll": "match all conditions",
       "matchAny": "match any conditions",
-      "builderSub": "Combine conditions with AND / OR"
+      "builderSub": "Combine conditions with AND / OR",
+      "completePrevious": "Complete the current condition before adding another"
     },
     "ai": {
       "openBtnTitle": "DataBrowser AI (Cmd+K)",
@@ -1389,7 +1410,8 @@
       "scopeSelected": "Selected ({count})",
       "softLimitTitle": "Large export",
       "softLimitMessage": "You're about to export {count} rows, which may take a while. Continue?",
-      "softLimitConfirm": "Export"
+      "softLimitConfirm": "Export",
+      "scopeAll": "All — server"
     },
     "viewMode": {
       "card": "Cards",
@@ -3358,7 +3380,25 @@
       "system": "System",
       "audit": "Audit",
       "app": "Application",
-      "entity": "Entity"
+      "entity": "Entity",
+      "sessions": "Active sessions",
+      "auth": "Auth",
+      "dms": "Documents",
+      "aiUsage": "AI usage",
+      "comms": "Communications",
+      "library": "Library",
+      "anonymizer": "Anonymizer",
+      "retention": "Retention"
+    },
+    "detail": {
+      "title": "Log detail",
+      "actor": "Performed by",
+      "unknownUser": "User not found",
+      "system": "System",
+      "payload": "Payload",
+      "close": "Close",
+      "field": "Field",
+      "value": "Value"
     },
     "filters": {
       "dateRange": "Date range",
@@ -3393,7 +3433,71 @@
       "dateRange": "Window",
       "summary": "Summary",
       "anomalies": "Anomalies",
-      "topModules": "Top modules"
+      "topModules": "Top modules",
+      "close": "Close"
+    },
+    "sessions": {
+      "actions": {
+        "revoke": "Revoke session"
+      },
+      "confirm": {
+        "title": "Revoke session?",
+        "body": "Revoking family {familyId} will invalidate every refresh token in the family and remove the row from the active list.",
+        "reason": "Reason",
+        "cancel": "Cancel",
+        "confirm": "Revoke",
+        "revoking": "Revoking…"
+      }
+    },
+    "desc": {
+      "system": "HTTP requests to the API — method, endpoint, status and latency.",
+      "app": "Application events grouped by module and severity (info/warn/error).",
+      "audit": "Admin data-access audit — record searches and exports.",
+      "entity": "Create, update and delete changes to records, with field-level diffs.",
+      "auth": "Login and logout history — user, time, IP and auth method.",
+      "sessions": "Active staff and portal sessions; revoke them here.",
+      "dms": "Document access — views, downloads, uploads and deletions.",
+      "library": "Library resource activity — views, downloads and searches.",
+      "comms": "Contact communications — emails, SMS, calls and WhatsApp.",
+      "aiUsage": "LLM calls — feature, surface, model, tokens and latency.",
+      "anonymizer": "GDPR redaction requests and their status.",
+      "retention": "Data-retention policy runs and rows deleted."
+    },
+    "archive": {
+      "button": "Archive & delete",
+      "title": "Archive & delete logs",
+      "warning": "Rows in the selected range are archived to a downloadable file, then permanently deleted.",
+      "from": "From",
+      "to": "To",
+      "fileName": "Archive file name",
+      "reason": "Reason",
+      "reasonPlaceholder": "Why are these records being deleted?",
+      "impact": "{count} records will be archived and deleted.",
+      "confirm": "Archive & delete",
+      "cancel": "Cancel",
+      "successTitle": "Logs archived",
+      "successDetail": "{count} records archived to {fileName}",
+      "download": "Download archive",
+      "done": "Close",
+      "errors": {
+        "no_rows_in_range": "No records in the selected range.",
+        "range_too_large": "Range too large — narrow the dates.",
+        "forbidden": "You don't have permission.",
+        "http_error": "Something went wrong."
+      },
+      "deleting": "Deleting…"
+    },
+    "archives": {
+      "button": "Deletion archives",
+      "title": "Deletion archives",
+      "subtitle": "Files generated by archive-and-delete operations.",
+      "loading": "Loading…",
+      "error": "Could not load the archives.",
+      "empty": "No deletions have been archived yet.",
+      "count": "{count} records",
+      "download": "Download",
+      "subtitleFor": "Archives generated for {section}.",
+      "emptyFor": "No deletions have been archived for {section} yet."
     }
   },
   "adminPages": {
@@ -4216,6 +4320,11 @@
       "refreshIn": "refresh in {seconds}s",
       "refreshNow": "Now",
       "processing": "processing",
+      "pausedBadge": "Paused",
+      "pausedBadgeTitle": "This queue is paused — jobs won't run until it's resumed",
+      "idleBadge": "Idle",
+      "idleBadgeTitle": "No jobs in any state",
+      "failedWarningAria": "Has failed jobs",
       "caption": "BullMQ queue stats · {count, plural, =1 {1 queue} other {# queues}}",
       "autoRefreshing": "auto-refreshing",
       "captionAutoRefresh": "BullMQ queue stats · {count, plural, =1 {1 queue} other {# queues}} — auto-refreshing every 10 seconds",
@@ -5002,6 +5111,15 @@
       "cancel": "Keep editing"
     }
   },
+  "sync": {
+    "required": {
+      "title": "Update required",
+      "unsavedMessage": "Your data is out of date and must be refreshed, but you have unsaved changes. Please save or discard them to continue.",
+      "reviewChanges": "Review my changes",
+      "refreshingTitle": "Refreshing your data",
+      "refreshingMessage": "Your data was out of date. Please wait while we sync the latest changes…"
+    }
+  },
   "beneficiaries": {
     "breadcrumbRoot": "Gallium",
     "breadcrumbList": "Beneficiaries",
@@ -5525,7 +5643,17 @@
     "session": {
       "expiredTitle": "Session expired",
       "expiredMessage": "Your session has expired. Please sign in again to continue. Any unsynced changes are kept until you do.",
+      "idleTitle": "Signed out for inactivity",
+      "idleMessage": "We signed you out to protect your account after a period of inactivity. Any unsynced changes are kept until you sign in again.",
+      "forceLogoutTitle": "Session ended",
+      "forceLogoutMessage": "Your session was ended for security — the account was changed or signed out from another device. Please sign in again.",
       "loginAgain": "Sign in again"
+    },
+    "idle": {
+      "warningTitle": "Are you still there?",
+      "warningBody": "For your security, we'll sign you out in {seconds, plural, one {# second} other {# seconds}} due to inactivity.",
+      "stay": "Stay signed in",
+      "signOutNow": "Sign out now"
     }
   },
   "portal": {
@@ -6966,6 +7094,11 @@
           "min": "Minimum",
           "max": "Maximum rating",
           "step": "Step",
+          "sliderRange": "Range (two handles)",
+          "mask": "Input mask",
+          "maxFiles": "Max files",
+          "mapZoom": "Default zoom",
+          "mapGeocode": "Reverse-geocode address",
           "decimals": "Decimal places",
           "thousands": "Group thousands",
           "unit": "Unit suffix",
@@ -7176,6 +7309,13 @@
         "upload": "Photo / file",
         "editor": "Rich text",
         "message": "Note / instructions",
+        "map": "Map / location",
+        "multipleUpload": "Multiple files",
+        "time": "Time",
+        "maskedText": "Masked text",
+        "autocomplete": "Autocomplete",
+        "selectInput": "Cascading select",
+        "slider": "Slider",
         "calculate": "Calculation",
         "hidden": "Hidden"
       },

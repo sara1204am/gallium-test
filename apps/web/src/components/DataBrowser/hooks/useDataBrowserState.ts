@@ -25,6 +25,9 @@ export interface DataBrowserState<R extends Row> {
   setFilters: Dispatch<SetStateAction<Record<string, unknown>>>;
   filterGroups: FilterGroup[];
   setFilterGroups: Dispatch<SetStateAction<FilterGroup[]>>;
+  /** Working copy edited inside the FilterBuilder modal; committed to filterGroups on Apply. */
+  draftFilterGroups: FilterGroup[];
+  setDraftFilterGroups: Dispatch<SetStateAction<FilterGroup[]>>;
   search: string;
   setSearch: Dispatch<SetStateAction<string>>;
   debouncedSearch: string;
@@ -85,6 +88,12 @@ export interface DataBrowserState<R extends Row> {
   setAutoRefresh: Dispatch<SetStateAction<AutoRefresh>>;
   summaryRowVisible: boolean;
   setSummaryRowVisible: Dispatch<SetStateAction<boolean>>;
+  /** When false the row-selection UI (checkboxes + bulk bar) is hidden entirely. */
+  selectionMode: boolean;
+  setSelectionMode: Dispatch<SetStateAction<boolean>>;
+  /** When false the per-column filter controls are hidden and ignored. */
+  columnFiltersEnabled: boolean;
+  setColumnFiltersEnabled: Dispatch<SetStateAction<boolean>>;
   menuRef: RefObject<HTMLDivElement | null>;
   contextMenuRef: RefObject<HTMLDivElement | null>;
   searchDebounceRef: RefObject<ReturnType<typeof setTimeout> | null>;
@@ -103,6 +112,7 @@ export function useDataBrowserState<R extends Row>({
   const [sort, setSort] = useState<{ field: string; dir: 'asc' | 'desc' } | undefined>(undefined);
   const [filters, setFilters] = useState<Record<string, unknown>>({});
   const [filterGroups, setFilterGroups] = useState<FilterGroup[]>([]);
+  const [draftFilterGroups, setDraftFilterGroups] = useState<FilterGroup[]>([]);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -134,6 +144,11 @@ export function useDataBrowserState<R extends Row>({
   const [showGroupByMenu, setShowGroupByMenu] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState<AutoRefresh>('off');
   const [summaryRowVisible, setSummaryRowVisible] = useState(true);
+  // Bulk selection is opt-in: hidden by default so a stray row click never shows
+  // the "(N) selected" bar. A "Selection mode" toggle in settings turns it on.
+  const [selectionMode, setSelectionMode] = useState(false);
+  // Per-column filter controls are shown by default; toggled from settings.
+  const [columnFiltersEnabled, setColumnFiltersEnabled] = useState(true);
 
   const menuRef = useRef<HTMLDivElement>(null);
   const contextMenuRef = useRef<HTMLDivElement>(null);
@@ -144,6 +159,7 @@ export function useDataBrowserState<R extends Row>({
     sort, setSort,
     filters, setFilters,
     filterGroups, setFilterGroups,
+    draftFilterGroups, setDraftFilterGroups,
     search, setSearch,
     debouncedSearch, setDebouncedSearch,
     selected, setSelected,
@@ -174,6 +190,8 @@ export function useDataBrowserState<R extends Row>({
     showGroupByMenu, setShowGroupByMenu,
     autoRefresh, setAutoRefresh,
     summaryRowVisible, setSummaryRowVisible,
+    selectionMode, setSelectionMode,
+    columnFiltersEnabled, setColumnFiltersEnabled,
     menuRef, contextMenuRef, searchDebounceRef,
   };
 }

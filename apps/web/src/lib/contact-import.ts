@@ -210,7 +210,12 @@ function parseVcf(buf: Buffer): ParseResult {
     const lineNum = i + 1;
 
     const get = (prop: string): string | null => {
-      const re = new RegExp(`^${prop}(?:;[^:]*)?:(.*)$`, 'im');
+      // `prop` is always a hardcoded vCard property name ('FN', 'N', 'EMAIL', …)
+      // supplied by this module — never user input. Escape it anyway so the
+      // pattern stays a literal, linear match (no metachars, no ReDoS).
+      const escaped = prop.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
+      const re = new RegExp(`^${escaped}(?:;[^:]*)?:(.*)$`, 'im');
       return card.match(re)?.[1]?.trim() ?? null;
     };
 

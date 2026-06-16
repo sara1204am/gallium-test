@@ -42,10 +42,10 @@ export function ColumnHeaderFilter({ column, value, onChange, rows }: Props) {
 
   const isRange = column.filterType === 'number' || column.filterType === 'date-range';
 
-  // Distinct values: enum-style `select` uses the declared options; everything
-  // else derives a deduped, sorted list from the visible rows.
+  // Distinct values: enum-style `select`/`boolean` use the declared options;
+  // everything else derives a deduped, sorted list from the visible rows.
   const distinct = useMemo<{ label: string; value: string }[]>(() => {
-    if (column.filterType === 'select') return column.filterOptions ?? [];
+    if (column.filterType === 'select' || column.filterType === 'boolean') return column.filterOptions ?? [];
     const set = new Set<string>();
     for (const row of rows) {
       const raw = row[column.key];

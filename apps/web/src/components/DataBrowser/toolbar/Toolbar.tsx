@@ -18,6 +18,8 @@ import { SavedViewsMenu } from './SavedViewsMenu';
 //   [Search] [Filters] [Columns] [Views]  ·spacer·  [density] [view] [settings] [export] [refresh]
 
 interface ToolbarProps<R extends Row> {
+  /** Slim mode: hide columns / saved-views / density / view-mode / settings. */
+  minimal?: boolean;
   isMobile: boolean;
   // search
   search: string;
@@ -40,6 +42,7 @@ interface ToolbarProps<R extends Row> {
   setInternalDensity: (d: RowDensity) => void;
   // refresh
   refreshList: () => void;
+  isRefreshing: boolean;
   // settings
   showSettings: boolean;
   setShowSettings: (updater: (v: boolean) => boolean) => void;
@@ -50,6 +53,14 @@ interface ToolbarProps<R extends Row> {
   setSummaryRowVisible: (updater: (v: boolean) => boolean) => void;
   autoRefresh: AutoRefresh;
   setAutoRefresh: (value: AutoRefresh) => void;
+  // selection mode + config persistence
+  selectionMode: boolean;
+  setSelectionMode: (updater: (v: boolean) => boolean) => void;
+  columnFiltersEnabled: boolean;
+  setColumnFiltersEnabled: (updater: (v: boolean) => boolean) => void;
+  persistEnabled: boolean;
+  setPersistEnabled: (next: boolean) => void;
+  onResetPrefs: () => void;
   // grouping
   enableGrouping: boolean;
   groupByOptions: Array<{ label: string; value: string }>;
@@ -75,6 +86,8 @@ interface ToolbarProps<R extends Row> {
   enablePdfExport: boolean;
   showExport: boolean;
   setShowExport: (updater: (v: boolean) => boolean) => void;
+  /** Full-dataset server export URL builder (undefined → option hidden). */
+  serverExportUrl?: (format: 'csv' | 'xlsx') => string | null;
   onCopyTsv: () => void;
   // mobile overflow
   showOverflow: boolean;
@@ -84,6 +97,7 @@ interface ToolbarProps<R extends Row> {
 
 export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
   const {
+    minimal = false,
     isMobile,
     search,
     setSearch,
@@ -99,6 +113,7 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
     density,
     setInternalDensity,
     refreshList,
+    isRefreshing,
     showSettings,
     setShowSettings,
     scrollMode,
@@ -108,6 +123,13 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
     setSummaryRowVisible,
     autoRefresh,
     setAutoRefresh,
+    selectionMode,
+    setSelectionMode,
+    columnFiltersEnabled,
+    setColumnFiltersEnabled,
+    persistEnabled,
+    setPersistEnabled,
+    onResetPrefs,
     enableGrouping,
     groupByOptions,
     activeGroupBy,
@@ -130,6 +152,7 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
     enablePdfExport,
     showExport,
     setShowExport,
+    serverExportUrl,
     onCopyTsv,
     showOverflow,
     setShowOverflow,
@@ -162,7 +185,7 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
                   { label: t('exportCsv'), icon: 'pi-file', fn: () => { if (exportFilename) exportToCsv(exportFilename, columns, displayedRows); setShowOverflow(() => false); } },
                   { label: t('exportXlsx'), icon: 'pi-file-excel', fn: () => { if (exportFilename) void exportToXlsx(exportFilename, columns, displayedRows); setShowOverflow(() => false); } },
                   { label: t('exportPdf'), icon: 'pi-file-pdf', fn: () => { if (exportFilename && enablePdfExport) void exportToPdf(exportFilename, columns, displayedRows); setShowOverflow(() => false); } },
-                  { label: t('refresh'), icon: 'pi-refresh', fn: () => { refreshList(); setShowOverflow(() => false); } },
+                  { label: t('refresh'), icon: isRefreshing ? 'pi-refresh pi-spin' : 'pi-refresh', fn: () => { refreshList(); setShowOverflow(() => false); } },
                 ].map((item) => (
                   <button key={item.label} type="button" onClick={item.fn} className={cl.menuItem}>
                     <span className={`pi ${item.icon}`} style={{ fontSize: 13, color: 'var(--g-muted)', width: 16, marginInlineEnd: 8 }} />
@@ -192,23 +215,27 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
         </button>
 
         {/* Columns button */}
-        <button type="button" onClick={onOpenColumnPanel} className={cl.toolbarBtnOutlined}>
-          <span className="pi pi-sliders-h" style={{ fontSize: 12 }} />
-          {t('columnsBtn')}
-        </button>
+        {!minimal && (
+          <button type="button" onClick={onOpenColumnPanel} className={cl.toolbarBtnOutlined}>
+            <span className="pi pi-sliders-h" style={{ fontSize: 12 }} />
+            {t('columnsBtn')}
+          </button>
+        )}
 
         {/* Saved views */}
-        <SavedViewsMenu
-          views={views}
-          viewName={viewName}
-          setViewName={setViewName}
-          onSaveView={onSaveView}
-          onApplyView={onApplyView}
-          onDeleteView={onDeleteView}
-          open={showViewsPanel}
-          setOpen={setShowViewsPanel}
-          closeOthers={() => { setShowExport(() => false); setShowGroupByMenu(() => false); }}
-        />
+        {!minimal && (
+          <SavedViewsMenu
+            views={views}
+            viewName={viewName}
+            setViewName={setViewName}
+            onSaveView={onSaveView}
+            onApplyView={onApplyView}
+            onDeleteView={onDeleteView}
+            open={showViewsPanel}
+            setOpen={setShowViewsPanel}
+            closeOthers={() => { setShowExport(() => false); setShowGroupByMenu(() => false); }}
+          />
+        )}
 
         {/* Quick filter presets */}
         {quickFilterPresets.length > 0 && (
@@ -238,31 +265,32 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
           />
         )}
 
-        {/* Summary toggle Σ (only when a summary row is configured) */}
-        {summaryRow !== undefined && (
-          <button type="button" onClick={() => setSummaryRowVisible((v) => !v)}
-            className={cl.iconBtn}
-            style={{ color: summaryRowVisible ? 'var(--g-primary)' : 'var(--g-muted)', fontWeight: 600, fontSize: 16 }}
-            title={t('settings.summaryRow')}>
-            Σ
-          </button>
+        {/* Summary-row toggle lives in the settings menu (BrowserSettings). */}
+
+        {!minimal && <DensityToggle density={density} setDensity={setInternalDensity} />}
+
+        {!minimal && <ViewModeToggle viewMode={viewMode} setViewMode={setViewMode} viewModes={viewModes} kanbanGroupBy={kanbanGroupBy} />}
+
+        {!minimal && (
+          <BrowserSettings
+            open={showSettings}
+            setOpen={setShowSettings}
+            scrollMode={scrollMode}
+            setScrollMode={setScrollMode}
+            summaryRowVisible={summaryRowVisible}
+            setSummaryRowVisible={setSummaryRowVisible}
+            hasSummaryRow={!!summaryRow}
+            autoRefresh={autoRefresh}
+            setAutoRefresh={setAutoRefresh}
+            selectionMode={selectionMode}
+            setSelectionMode={setSelectionMode}
+            columnFiltersEnabled={columnFiltersEnabled}
+            setColumnFiltersEnabled={setColumnFiltersEnabled}
+            persistEnabled={persistEnabled}
+            setPersistEnabled={setPersistEnabled}
+            onResetPrefs={onResetPrefs}
+          />
         )}
-
-        <DensityToggle density={density} setDensity={setInternalDensity} />
-
-        <ViewModeToggle viewMode={viewMode} setViewMode={setViewMode} viewModes={viewModes} kanbanGroupBy={kanbanGroupBy} />
-
-        <BrowserSettings
-          open={showSettings}
-          setOpen={setShowSettings}
-          scrollMode={scrollMode}
-          setScrollMode={setScrollMode}
-          summaryRowVisible={summaryRowVisible}
-          setSummaryRowVisible={setSummaryRowVisible}
-          hasSummaryRow={!!summaryRow}
-          autoRefresh={autoRefresh}
-          setAutoRefresh={setAutoRefresh}
-        />
 
         {exportFilename && (
           <ExportMenu
@@ -274,13 +302,22 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
             open={showExport}
             setOpen={setShowExport}
             closeOthers={() => { setShowViewsPanel(() => false); setShowGroupByMenu(() => false); }}
+            serverExportUrl={serverExportUrl}
             onCopyTsv={onCopyTsv}
           />
         )}
 
-        {/* Refresh */}
-        <button type="button" onClick={refreshList} className={cl.iconBtn} title={t('refresh')} aria-label={t('refresh')}>
-          <span className="pi pi-refresh" style={{ fontSize: 13 }} />
+        {/* Refresh — spins while a list fetch is in flight (manual or auto). */}
+        <button
+          type="button"
+          onClick={refreshList}
+          className={cl.iconBtn}
+          title={t('refresh')}
+          aria-label={t('refresh')}
+          aria-busy={isRefreshing}
+          disabled={isRefreshing}
+        >
+          <span className={`pi pi-refresh${isRefreshing ? ' pi-spin' : ''}`} style={{ fontSize: 13 }} />
         </button>
       </div>
     </div>

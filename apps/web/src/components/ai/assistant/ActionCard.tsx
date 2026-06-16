@@ -1,14 +1,16 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { ActionCard as ActionCardType } from './types';
+import type { AgentFormCard, AgentNavigateCard, AgentRecordCard, AgentReportCard } from '@ga10/shared';
+
+type ConfirmableCard = AgentNavigateCard | AgentRecordCard | AgentReportCard | AgentFormCard;
 
 export function ActionCard({
   card,
   onConfirm,
 }: {
-  card: ActionCardType;
-  onConfirm: (card: ActionCardType) => void;
+  card: ConfirmableCard;
+  onConfirm: (card: ConfirmableCard) => void;
 }) {
   const t = useTranslations('aiAssistant');
 

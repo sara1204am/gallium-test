@@ -7,7 +7,7 @@
 //   - the template's `fields` JSON seeds the workbench `schema` column (master
 //     wrote a `fields` column); `fieldCount` + `updatedAt` are stamped.
 
-import { Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import type { RequestContext } from '../../http/context';
 import { ConflictError, NotFoundError } from '../../http/errors';
 

@@ -31,7 +31,7 @@ vi.mock('../storage', () => ({
 }));
 
 import {
-  list,
+  listDmsService,
   summary,
   getDownloadUrl,
   initUpload,
@@ -89,13 +89,13 @@ beforeEach(() => {
 describe('dms.service — read ACL', () => {
   it('list throws ForbiddenError when read denied', async () => {
     vi.mocked(acl.enforce).mockResolvedValue(false);
-    await expect(list(ctx, readRoles, { limit: 10, offset: 0 })).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(listDmsService(ctx as never, { limit: 10 })).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it('list returns items when permitted', async () => {
     vi.mocked(acl.enforce).mockResolvedValue(true);
-    vi.mocked(repo.listAll).mockResolvedValue({ items: [fakeDoc as never], total: 1 } as never);
-    const result = await list(ctx, readRoles, { limit: 10, offset: 0 });
+    vi.mocked(repo.listAll).mockResolvedValue({ rows: [fakeDoc as never], total: 1 } as never);
+    const result = await listDmsService(ctx as never, { limit: 10 });
     expect(result.total).toBe(1);
   });
 
@@ -262,9 +262,14 @@ describe('dms.service — cross-tenant isolation', () => {
 
   it('list scopes the query to the caller offices', async () => {
     vi.mocked(acl.enforce).mockImplementation(scopedEnforce);
-    vi.mocked(repo.listAll).mockResolvedValue({ items: [], total: 0 } as never);
-    await list(ctxScoped, ['editor'], { limit: 10, offset: 0 });
-    expect(repo.listAll).toHaveBeenCalledWith({}, expect.objectContaining({ officeIds: ['o1'] }));
+    vi.mocked(repo.listAll).mockResolvedValue({ rows: [], total: 0 } as never);
+    await listDmsService(ctxScoped as never, { limit: 10 });
+    expect(repo.listAll).toHaveBeenCalledWith(
+      ctxScoped.prisma,
+      expect.objectContaining({
+        filters: expect.objectContaining({ officeIds: ['o1'] }),
+      }),
+    );
   });
 
   it('getDetail — a document in another office is 404', async () => {

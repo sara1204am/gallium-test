@@ -12,14 +12,47 @@ const schema = z.object({
   DATABASE_URL_REPLICA: z.string().url().optional(),
   REDIS_URL: z.string().url(),
 
-  JWT_SECRET: z.string().min(32),
-  JWT_EXPIRES_IN: z.string().default('1d'),
+  // IMP-3: JWT secret split. Staff and portal now have dedicated secrets; the
+  // legacy JWT_SECRET is kept as a dev-only fallback during the Tier 1
+  // deprecation window and is removed in Tier 2 (Q3 2026). All three are
+  // optional in the schema so the runtime guards in `auth/jwt.ts` and
+  // `auth/portal-jwt.ts` can enforce the "at least one" invariant per module.
+  JWT_SECRET_STAFF: z.string().min(32).optional(),
+  JWT_SECRET_PORTAL: z.string().min(32).optional(),
+  /**
+   * DEPRECATED: usa JWT_SECRET_STAFF y JWT_SECRET_PORTAL. Se eliminará en
+   * Tier 2 (Q3 2026). En Tier 1 se acepta como fallback de dev.
+   */
+  JWT_SECRET: z.string().min(32).optional(),
+  // MIN-2: portal access token TTL. Reduced from '1d' to '8h' to shrink the
+  // stolen-cookie blast radius. Only consumed by the portal token signer
+  // (portal-jwt.ts) and the portal session row `expiresAt` mirror
+  // (portal-auth.service.ts); the staff access token is short-lived
+  // (ACCESS_TOKEN_TTL_SEC, default 15 min) and is silently rotated by the
+  // opaque DB-backed refresh flow.
+  // TODO(MIN-2 / Tier 2): extend the opaque DB-backed refresh system to the
+  // portal flow so the access TTL can be shortened further (15 min like
+  // staff) without forcing the user to log in 3x/day. Until then, 8h is the
+  // best balance between UX and blast radius. ADR-lite follows inline at
+  // portal-jwt.ts.
+  JWT_EXPIRES_IN: z.string().default('8h'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
   // Sync v2 (F4) — opaque DB-backed refresh tokens. The access JWT drops to
   // 15 min and is silently refreshed (lib/auth/refresh-client.ts); the opaque
   // refresh token lives 30 d and rotates on every use.
   ACCESS_TOKEN_TTL_SEC: z.coerce.number().int().positive().default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+
+  // MIN-1: token / code TTLs. Were hardcoded inside each service; now
+  // configurable so production can tighten/loosen without a code change.
+  // Defaults match the previous hardcoded values exactly.
+  PASSWORD_RESET_TTL_MIN: z.coerce.number().int().positive().default(60),
+  INVITE_EXPIRES_HOURS: z.coerce.number().int().positive().default(48),
+  PORTAL_VERIFY_EMAIL_TTL_HOURS: z.coerce.number().int().positive().default(24),
+  PORTAL_RESET_PASSWORD_TTL_MIN: z.coerce.number().int().positive().default(60),
+  PASSKEY_RECOVERY_TTL_MIN: z.coerce.number().int().positive().default(15),
+  MAGIC_LINK_TTL_MIN: z.coerce.number().int().positive().default(15),
+  OTP_TTL_MIN: z.coerce.number().int().positive().default(5),
   // Sync v2 (F9 ROLLOUT) — hard cut for legacy v1 sync clients. An ISO 8601
   // timestamp after which /api/sync/* rejects requests that do not send
   // `X-Sync-Version: 2` with HTTP 503 `sync_v1_deprecated`. The literal
@@ -151,6 +184,15 @@ const schema = z.object({
     .union([z.literal('true'), z.literal('false')])
     .default('true')
     .transform((v) => v === 'true'),
+
+  // AUTH-006: client-side idle logout. The dashboard counts inactivity and
+  // shows a countdown warning before forcing a logout. Defaults to 15 min
+  // idle + 60 s warning, matching a typical banking/SaaS baseline. Tighten
+  // for kiosk/shared workstations, relax for kiosk/home.
+  // Marked as public so the AppShell can read the values from the inlined
+  // NEXT_PUBLIC_* bundle without a server round-trip.
+  NEXT_PUBLIC_IDLE_TIMEOUT_MIN: z.coerce.number().int().positive().default(15),
+  NEXT_PUBLIC_IDLE_WARNING_SEC: z.coerce.number().int().positive().default(60),
 });
 
 // `.env` files commonly contain `KEY=` with no value. That parses to the
@@ -187,11 +229,8 @@ function getEnv(): z.infer<typeof schema> {
       throw new Error('env: COOKIE_SECURE must be "true" in production.');
     }
     if (!parsed.TRUST_PROXY) {
-      // EXCEPTION: console.warn is allowed here (bootstrap phase before logger is initialized).
-      // This is the earliest point env validation runs; Pino is set up after env is loaded.
-      // eslint-disable-next-line no-console
-      console.warn(
-        'env: TRUST_PROXY is false in production. Per-IP rate limits will ' +
+      throw new Error(
+        'env: TRUST_PROXY must be "true" in production. Per-IP rate limits will ' +
           'collapse onto a single bucket. Set TRUST_PROXY=true if running behind ' +
           'NGINX or another reverse proxy that overrides X-Forwarded-For.',
       );

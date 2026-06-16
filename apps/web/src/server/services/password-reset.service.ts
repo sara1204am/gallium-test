@@ -14,7 +14,7 @@ import { signAccessToken, signRefreshToken } from '../auth/jwt';
 import { generateCsrfToken } from '../auth/cookies';
 import type { LoginResult } from './auth.service';
 
-const RESET_EXPIRES_MINUTES = 60;
+const RESET_EXPIRES_MINUTES = env.PASSWORD_RESET_TTL_MIN;
 
 function hashToken(raw: string): string {
   return crypto.createHash('sha256').update(raw).digest('hex');

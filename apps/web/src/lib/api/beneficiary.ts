@@ -1,6 +1,7 @@
 import { type DataRecord, dataRepository } from '@/lib/data';
 import { repoGetMany, repoGetOne } from '@/lib/data/repo-helpers';
 import { selectBackend } from '@/lib/data/selector';
+import { createListFetcher } from './create-list-fetcher';
 import { ApiError } from './auth';
 
 function readCookie(name: string): string | null {
@@ -73,17 +74,19 @@ export interface BeneficiaryListOpts {
   status?: string;
   officeId?: string;
   genderCt?: string;
+  /** Advanced FilterBuilder groups, base64(JSON) — translated server-side. */
+  filter?: string;
 }
 
 /**
- * DATA-004: list reads route through `dataRepository`. When online the
- * repository hits `/api/beneficiaries` (identical envelope semantics, so we keep
- * the direct call to preserve `total`/`nextCursor` paging metadata); when
- * offline it reads the `beneficiary` snapshot from Dexie. Either way no
- * component touches `fetch` directly (ADR-007 / data-layer rule).
+ * List beneficiaries via the shared list-fetcher (online → `/api/beneficiaries`;
+ * offline → Dexie snapshot via the repository). Advanced filter groups (`filter`)
+ * are online-only. No component touches `fetch` directly (ADR-007 / data-layer rule).
  */
-export async function listBeneficiaries(opts: BeneficiaryListOpts = {}): Promise<BeneficiaryListResult> {
-  if (selectBackend() === 'offline') {
+export const listBeneficiaries = createListFetcher<BeneficiaryRow, BeneficiaryListOpts>({
+  endpoint: '/api/beneficiaries',
+  listKey: 'rows',
+  offline: async (opts) => {
     const rows = await repoGetMany<BeneficiaryRow>('beneficiary', {
       where: {
         ...(opts.status ? { status: opts.status } : {}),
@@ -94,19 +97,9 @@ export async function listBeneficiaries(opts: BeneficiaryListOpts = {}): Promise
       sort: opts.sort,
       limit: opts.limit,
     });
-    return { rows, total: rows.length };
-  }
-  const params = new URLSearchParams();
-  if (opts.cursor) params.set('cursor', opts.cursor);
-  if (opts.limit !== undefined) params.set('limit', String(opts.limit));
-  if (opts.sort) params.set('sort', opts.sort);
-  if (opts.search) params.set('search', opts.search);
-  if (opts.status) params.set('status', opts.status);
-  if (opts.officeId) params.set('officeId', opts.officeId);
-  if (opts.genderCt) params.set('genderCt', opts.genderCt);
-  const qs = params.toString();
-  return call(`/api/beneficiaries${qs ? `?${qs}` : ''}`, { method: 'GET' });
-}
+    return { rows, nextCursor: undefined, total: rows.length };
+  },
+});
 
 export async function getBeneficiary(id: string, opts: { includeDeleted?: boolean } = {}): Promise<BeneficiaryRow> {
   if (selectBackend() === 'offline') {

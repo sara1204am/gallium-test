@@ -93,5 +93,7 @@ export function MenuItem({ icon, danger, children, className = '', ...rest }: Me
 
 /** Visual separator row (`.menu-sep`) inside a Dropdown. */
 export function MenuSeparator() {
-  return <div className="menu-sep" role="separator" />;
+  // `.menu-sep` paints the 1px rule via background; reset the native <hr> border
+  // so the semantic element renders identically to the previous styled div.
+  return <hr className="menu-sep" style={{ border: 0 }} />;
 }

@@ -59,7 +59,7 @@ beforeEach(() => {
   // Default the recipient name-resolution sources to empty so queries resolve.
   vi.mocked(api.listRoles).mockResolvedValue([]);
   vi.mocked(api.listOffices).mockResolvedValue({ rows: [], total: 0 });
-  vi.mocked(api.listAdminUsers).mockResolvedValue({ rows: [], nextCursor: null });
+  vi.mocked(api.listAdminUsers).mockResolvedValue({ rows: [], total: 0 });
 });
 
 function renderDetail(ui: ReactElement) {
@@ -108,7 +108,7 @@ describe('AlertDetailBody — content', () => {
     vi.mocked(api.listRoles).mockResolvedValue([{ id: 'role-abc', name: 'Caseworkers' } as never]);
     vi.mocked(api.listAdminUsers).mockResolvedValue({
       rows: [{ id: 'user-xyz', firstName: 'Nadia', lastName: 'Khan', email: 'nadia@example.com', status: 'active' } as never],
-      nextCursor: null,
+      total: 1,
     });
     const alert: AlertRow = {
       ...BASE,

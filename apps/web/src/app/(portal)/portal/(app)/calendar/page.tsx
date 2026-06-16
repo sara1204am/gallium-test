@@ -160,6 +160,7 @@ export default function PortalCalendarPage() {
         }}
       >
         <button
+          type="button"
           onClick={handlePrev}
           aria-label="Previous month"
           style={{
@@ -179,6 +180,7 @@ export default function PortalCalendarPage() {
           {currentMonthLabel}
         </span>
         <button
+          type="button"
           onClick={handleNext}
           aria-label="Next month"
           style={{

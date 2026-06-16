@@ -41,6 +41,14 @@ export type FieldType =
   | 'rating'
   | 'matrix'
   | 'group'
+  // Tier-2 renderers pulled forward from the zn45 roadmap (D-09 → implemented).
+  | 'map'
+  | 'slider'
+  | 'autocomplete'
+  | 'masked-text'
+  | 'select-input'
+  | 'multiple-upload'
+  | 'time'
   // Display-only / non-data runtime types (lowered from the authoring
   // `message` / `calculate` / `hidden` field types by the publish pipeline).
   // They carry no validated value — the response-schema builder falls through

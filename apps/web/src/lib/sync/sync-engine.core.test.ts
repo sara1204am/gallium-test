@@ -292,6 +292,66 @@ describe('SyncEngineCore.flush — backoff gating (SYN-003)', () => {
   });
 });
 
+describe('SyncEngineCore — syncRequired / resync (stale-data forced re-sync)', () => {
+  beforeEach(resetDb);
+
+  function emptyPage() {
+    return { entityType: 'beneficiary', items: [], cursor: null, hasMore: false };
+  }
+
+  it('emits sync_required when a pull response carries syncRequired:true', async () => {
+    const transport: Transport = {
+      post: async () => ({ status: 200, body: { outcomes: [] } }),
+      get: async () => ({
+        status: 200,
+        body: { pages: [emptyPage()], serverTime: 1, syncVersion: 2, syncRequired: true },
+      }),
+    };
+    const { engine, events } = makeEngine({ transport, isOnline: () => true });
+
+    await engine.pullAll();
+
+    expect(events.some((e) => e.type === 'sync_required')).toBe(true);
+  });
+
+  it('does NOT emit sync_required when the flag is absent', async () => {
+    const transport: Transport = {
+      post: async () => ({ status: 200, body: { outcomes: [] } }),
+      get: async () => ({
+        status: 200,
+        body: { pages: [emptyPage()], serverTime: 1, syncVersion: 2 },
+      }),
+    };
+    const { engine, events } = makeEngine({ transport, isOnline: () => true });
+
+    await engine.pullAll();
+
+    expect(events.some((e) => e.type === 'sync_required')).toBe(false);
+  });
+
+  it('resync() resets every cursor to null then re-pulls from scratch', async () => {
+    let getCalls = 0;
+    const transport: Transport = {
+      post: async () => ({ status: 200, body: { outcomes: [] } }),
+      get: async () => {
+        getCalls++;
+        return { status: 200, body: { pages: [emptyPage()], serverTime: 1, syncVersion: 2 } };
+      },
+    };
+    const { engine } = makeEngine({ transport, isOnline: () => true });
+
+    const { getPullCursorV2, setPullCursorV2 } = await import('@/lib/db/offline-db');
+    // Seed a stale cursor so we can prove resync clears it.
+    await setPullCursorV2('beneficiary', '2020-01-01T00:00:00.000Z');
+    expect(await getPullCursorV2('beneficiary')).toBe('2020-01-01T00:00:00.000Z');
+
+    await engine.resync();
+
+    expect(getCalls).toBeGreaterThan(0); // a fresh pull happened
+    expect(await getPullCursorV2('beneficiary')).toBeNull(); // cursor was reset
+  });
+});
+
 describe('SyncEngineCore.flush — applied outcome (SYN-003)', () => {
   beforeEach(resetDb);
 

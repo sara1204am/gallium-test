@@ -39,6 +39,10 @@ function renameShowOn(showOn: ShowOn | undefined, oldName: string, newName: stri
 function renameExprRefs(expr: string | undefined, oldName: string, newName: string, c: RenameCounter): string | undefined {
   if (!expr) return expr;
   // Match `{ name }` with optional inner whitespace; replace only exact-name refs.
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
+  // Safe: `oldName` is escaped (every regex metacharacter replaced with `\$&`) so
+  // it is matched literally. The fixed `\{\s*…\s*\}` wrapper is linear with no
+  // nested quantifiers — not vulnerable to ReDoS or pattern injection.
   const re = new RegExp(`\\{\\s*${oldName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\}`, 'g');
   if (!re.test(expr)) return expr;
   return expr.replace(re, () => {

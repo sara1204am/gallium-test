@@ -11,6 +11,8 @@ const MODEL_DELETE_MAP: Record<string, (threshold: Date) => Promise<{ count: num
   dms_log: (t) => prisma.dms_log.deleteMany({ where: { createdAt: { lt: t } } }),
   retention_audit_log: (t) => prisma.retention_audit_log.deleteMany({ where: { ranAt: { lt: t } } }),
   form_export_job: (t) => prisma.form_export_job.deleteMany({ where: { requestedAt: { lt: t } } }),
+  // MIN-3: user_login_log retained 90 days by default (seeded via migration).
+  user_login_log: (t) => prisma.user_login_log.deleteMany({ where: { createdAt: { lt: t } } }),
 };
 
 async function runRetention(): Promise<void> {

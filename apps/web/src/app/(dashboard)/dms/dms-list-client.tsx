@@ -5,12 +5,13 @@ import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { useQueryClient } from '@tanstack/react-query';
 import { DataBrowser } from '@/components/DataBrowser';
-import type { BulkAction, DataPage, DataParams, RowAction } from '@/components/DataBrowser/types';
+import { makeFetchData } from '@/components/DataBrowser/createFetchData';
+import type { BulkAction, RowAction } from '@/components/DataBrowser/types';
 import {
   bulkDeleteDocuments,
   deleteDocument,
   getDownload,
-  listDocuments,
+  listDms,
   type DmsListItem,
 } from '@/lib/api/dms';
 import { ApiError } from '@/lib/api/client';
@@ -62,17 +63,10 @@ export function DmsListClient() {
     [t],
   );
 
-  const fetchData = useCallback(
-    async (params: DataParams): Promise<DataPage<DmsListItem>> => {
-      const sort = params.sort ? `${params.sort.field}:${params.sort.dir}` : undefined;
-      const result = await listDocuments({
-        cursor: params.cursor,
-        limit: params.limit,
-        sort,
-        search: params.search,
-      });
-      return { rows: result.items, nextCursor: result.nextCursor, total: result.total };
-    },
+  // Server-side list: sort, search, simple filters, and advanced FilterBuilder
+  // groups (serialized to `filter`) are all resolved by the backend toolkit.
+  const fetchData = useMemo(
+    () => makeFetchData<DmsListItem>((opts) => listDms(opts as Parameters<typeof listDms>[0])),
     [],
   );
 
@@ -182,6 +176,7 @@ export function DmsListClient() {
         moduleId="dms"
         columns={columns}
         fetchData={fetchData}
+        serverFilter
         rowKey="id"
         rowActions={rowActions}
         bulkActions={bulkActions}

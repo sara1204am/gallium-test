@@ -9,6 +9,7 @@ import { ActionCard } from './ActionCard';
 import { FeedbackButtons } from './FeedbackButtons';
 import { EmptyState } from './EmptyState';
 import { Banner } from './Banner';
+import { StylingCard } from '@/components/ai/styling/StylingCard';
 
 export function MessageList({
   messages,
@@ -58,8 +59,11 @@ export function MessageList({
               {m.cards && m.cards.length > 0 && (
                 <div className="ai-cards">
                   {m.cards.map((c, i) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: cards are fixed per assistant message, never reordered.
-                    <ActionCard key={`${m.id}-card-${i}`} card={c} onConfirm={onConfirmCard} />
+                    c.type === 'style'
+                      // biome-ignore lint/suspicious/noArrayIndexKey: cards are fixed per assistant message, never reordered.
+                      ? <StylingCard key={`${m.id}-card-${i}`} card={c} />
+                      // biome-ignore lint/suspicious/noArrayIndexKey: cards are fixed per assistant message, never reordered.
+                      : <ActionCard key={`${m.id}-card-${i}`} card={c} onConfirm={onConfirmCard} />
                   ))}
                 </div>
               )}

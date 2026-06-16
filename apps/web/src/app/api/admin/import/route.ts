@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { withAuth } from '@/server/http/with-auth';
 import { json } from '@/server/http/response';
 import { ValidationError, ForbiddenError } from '@/server/http/errors';
@@ -86,7 +86,7 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
   let columns: string[] = [];
   let fileName = (formData.get('fileName') as string) || 'upload.csv';
   let fileKeyParent = meta.fileKeyParent ?? null;
-  let fileKeyChild = meta.fileKeyChild ?? null;
+  const fileKeyChild = meta.fileKeyChild ?? null;
   let totalRows = 0;
 
   if (file instanceof File) {

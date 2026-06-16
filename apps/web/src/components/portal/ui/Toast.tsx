@@ -106,7 +106,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   );
 
   const stack = (
-    <div className="portal-toast-wrap toast-wrap" role="region" aria-live="polite">
+    <section className="portal-toast-wrap toast-wrap" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className={`toast ${t.type}`}>
           <Icon name={TOAST_ICON[t.type]} size={18} color={TOAST_COLOR[t.type]} style={{ marginTop: 1 }} />
@@ -117,6 +117,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             ) : null}
           </div>
           <button
+            type="button"
             className="icon-btn"
             style={{ width: 26, height: 26 }}
             onClick={() => remove(t.id)}
@@ -126,7 +127,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           </button>
         </div>
       ))}
-    </div>
+    </section>
   );
 
   return (

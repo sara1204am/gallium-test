@@ -1,0 +1,13 @@
+- generic [ref=e1]:
+  - generic [ref=e2]:
+    - complementary [ref=e3]:
+      - generic [ref=e4]
+      - generic [ref=e34]
+    - generic [ref=e49]:
+      - banner [ref=e50]
+      - main [ref=e62]
+    - button "Open bug report form" [ref=e232] [cursor=pointer]:
+      - generic: 
+  - button "Open Next.js Dev Tools" [ref=e848] [cursor=pointer]:
+    - img [ref=e849]
+  - alert [ref=e852]

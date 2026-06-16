@@ -155,6 +155,11 @@ export function Icon({
       aria-hidden={ariaLabel ? undefined : true}
       aria-label={ariaLabel}
       role={ariaLabel ? 'img' : undefined}
+      // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml
+      // Safe: `__html` is sourced exclusively from the hardcoded `ICONS` const
+      // (an `as const` map of static SVG path markup). `name` is typed
+      // `IconName = keyof typeof ICONS`, so it can only index developer-authored
+      // entries — no user-provided input ever reaches this sink.
       dangerouslySetInnerHTML={{ __html: ICONS[name] }}
     />
   );

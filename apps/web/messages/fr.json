@@ -252,7 +252,8 @@
       "total": "{count} au total",
       "afterFilters": "{shown} / {total} après filtres",
       "prevPage": "Page précédente",
-      "nextPage": "Page suivante"
+      "nextPage": "Page suivante",
+      "of": "sur"
     },
     "toast": {
       "notificationsAriaLabel": "Notifications",
@@ -277,7 +278,8 @@
       "chipsLabel": "{count, plural, one {# filter:} other {# filters:}}",
       "matchAll": "match all conditions",
       "matchAny": "match any conditions",
-      "builderSub": "Combinez des conditions avec ET / OU"
+      "builderSub": "Combinez des conditions avec ET / OU",
+      "completePrevious": "Complétez la condition actuelle avant d'en ajouter une autre"
     },
     "ai": {
       "openBtnTitle": "DataBrowser IA (Cmd+K)",
@@ -322,7 +324,12 @@
         "1m": "Toutes les 1 min",
         "5m": "Toutes les 5 min",
         "15m": "Toutes les 15 min"
-      }
+      },
+      "behavior": "Comportement",
+      "selectionMode": "Mode sélection",
+      "persist": "Mémoriser les réglages",
+      "resetPrefs": "Réinitialiser les réglages",
+      "columnFilters": "Filtres par colonne"
     },
     "header": {
       "shown": "affichés",
@@ -350,7 +357,8 @@
       "scopeSelected": "Sélectionnées ({count})",
       "softLimitTitle": "Export volumineux",
       "softLimitMessage": "Vous allez exporter {count} lignes, cela peut prendre du temps. Continuer ?",
-      "softLimitConfirm": "Exporter"
+      "softLimitConfirm": "Exporter",
+      "scopeAll": "Tout — serveur"
     },
     "viewMode": {
       "card": "Cards",
@@ -3198,6 +3206,11 @@
       "refreshIn": "actualisation dans {seconds}s",
       "refreshNow": "Maintenant",
       "processing": "traitement en cours",
+      "pausedBadge": "En pause",
+      "pausedBadgeTitle": "Cette file est en pause — les tâches ne s'exécuteront pas tant qu'elle n'est pas reprise",
+      "idleBadge": "Inactive",
+      "idleBadgeTitle": "Aucune tâche dans aucun état",
+      "failedWarningAria": "Comporte des tâches échouées",
       "caption": "Statistiques des files BullMQ · {count, plural, =1 {1 file} other {# files}}",
       "autoRefreshing": "actualisation automatique",
       "captionAutoRefresh": "Statistiques des files BullMQ · {count, plural, =1 {1 file} other {# files}} — actualisation automatique toutes les 10 secondes",
@@ -3975,7 +3988,17 @@
     "session": {
       "expiredTitle": "Session expirée",
       "expiredMessage": "Votre session a expiré. Veuillez vous reconnecter pour continuer. Les modifications non synchronisées sont conservées jusque-là.",
+      "idleTitle": "Déconnecté pour inactivité",
+      "idleMessage": "Nous vous avons déconnecté pour protéger votre compte après une période d'inactivité. Les modifications non synchronisées sont conservées jusqu'à votre prochaine connexion.",
+      "forceLogoutTitle": "Session terminée",
+      "forceLogoutMessage": "Votre session a été terminée pour des raisons de sécurité : le compte a été modifié ou déconnecté depuis un autre appareil. Veuillez vous reconnecter.",
       "loginAgain": "Se reconnecter"
+    },
+    "idle": {
+      "warningTitle": "Êtes-vous toujours là ?",
+      "warningBody": "Pour votre sécurité, votre session se fermera dans {seconds, plural, one {# seconde} other {# secondes}} en raison de l'inactivité.",
+      "stay": "Rester connecté",
+      "signOutNow": "Se déconnecter maintenant"
     }
   },
   "portal": {
@@ -5226,7 +5249,14 @@
         "message": "[TODO] Message",
         "calculate": "[TODO] Calculation",
         "hidden": "[TODO] Hidden",
-        "date": "Date"
+        "date": "Date",
+        "map": "[TODO] Map / location",
+        "multipleUpload": "[TODO] Multiple files",
+        "time": "[TODO] Time",
+        "maskedText": "[TODO] Masked text",
+        "autocomplete": "[TODO] Autocomplete",
+        "selectInput": "[TODO] Cascading select",
+        "slider": "[TODO] Slider"
       },
       "fieldError": {
         "keyRequired": "[TODO] A field key is required.",
@@ -5610,7 +5640,12 @@
           "returnTypeString": "[TODO] String",
           "returnTypeDate": "[TODO] Date",
           "returnTypeBoolean": "[TODO] Boolean",
-          "preserveOnReset": "[TODO] Preserve on form reset"
+          "preserveOnReset": "[TODO] Preserve on form reset",
+          "sliderRange": "[TODO] Range (two handles)",
+          "mask": "[TODO] Input mask",
+          "maxFiles": "[TODO] Max files",
+          "mapZoom": "[TODO] Default zoom",
+          "mapGeocode": "[TODO] Reverse-geocode address"
         }
       },
       "logicTab": {
@@ -7053,7 +7088,25 @@
       "system": "Système",
       "audit": "Audit",
       "app": "Application",
-      "entity": "Entité"
+      "entity": "Entité",
+      "sessions": "Sessions actives",
+      "auth": "Authentification",
+      "dms": "Documents",
+      "aiUsage": "Utilisation IA",
+      "comms": "Communications",
+      "library": "Bibliothèque",
+      "anonymizer": "Anonymiseur",
+      "retention": "Rétention"
+    },
+    "detail": {
+      "title": "Détail du journal",
+      "actor": "Effectué par",
+      "unknownUser": "Utilisateur introuvable",
+      "system": "Système",
+      "payload": "Données",
+      "close": "Fermer",
+      "field": "Champ",
+      "value": "Valeur"
     },
     "filters": {
       "dateRange": "Plage de dates",
@@ -7088,7 +7141,71 @@
       "dateRange": "Période",
       "summary": "Résumé",
       "anomalies": "Anomalies",
-      "topModules": "Modules principaux"
+      "topModules": "Modules principaux",
+      "close": "Fermer"
+    },
+    "sessions": {
+      "actions": {
+        "revoke": "Révoquer la session"
+      },
+      "confirm": {
+        "title": "Révoquer la session ?",
+        "body": "La révocation de la famille {familyId} invalide tous les jetons de rafraîchissement de la famille et supprime la ligne de la liste active.",
+        "reason": "Motif",
+        "cancel": "Annuler",
+        "confirm": "Révoquer",
+        "revoking": "Révocation…"
+      }
+    },
+    "desc": {
+      "system": "Requêtes HTTP vers l’API — méthode, endpoint, statut et latence.",
+      "app": "Événements applicatifs par module et sévérité (info/warn/error).",
+      "audit": "Audit des accès admin — recherches et exports.",
+      "entity": "Créations, modifications et suppressions, avec différences par champ.",
+      "auth": "Historique des connexions et déconnexions — utilisateur, heure, IP, méthode.",
+      "sessions": "Sessions actives staff et portail ; révoquez-les ici.",
+      "dms": "Accès aux documents — vues, téléchargements, envois et suppressions.",
+      "library": "Activité de la bibliothèque — vues, téléchargements et recherches.",
+      "comms": "Communications des contacts — emails, SMS, appels et WhatsApp.",
+      "aiUsage": "Appels LLM — fonction, surface, modèle, tokens et latence.",
+      "anonymizer": "Demandes d’anonymisation (RGPD) et leur statut.",
+      "retention": "Exécutions des politiques de rétention et lignes supprimées."
+    },
+    "archive": {
+      "button": "Archiver et supprimer",
+      "title": "Archiver et supprimer les journaux",
+      "warning": "Les entrées de la plage sélectionnée sont archivées dans un fichier téléchargeable, puis supprimées définitivement.",
+      "from": "De",
+      "to": "À",
+      "fileName": "Nom du fichier d'archive",
+      "reason": "Motif",
+      "reasonPlaceholder": "Pourquoi ces enregistrements sont-ils supprimés ?",
+      "impact": "{count} enregistrements seront archivés et supprimés.",
+      "confirm": "Archiver et supprimer",
+      "cancel": "Annuler",
+      "successTitle": "Journaux archivés",
+      "successDetail": "{count} enregistrements archivés dans {fileName}",
+      "download": "Télécharger l'archive",
+      "done": "Fermer",
+      "errors": {
+        "no_rows_in_range": "Aucun enregistrement dans la plage sélectionnée.",
+        "range_too_large": "Plage trop large — affinez les dates.",
+        "forbidden": "Vous n'avez pas la permission.",
+        "http_error": "Une erreur s'est produite."
+      },
+      "deleting": "Suppression…"
+    },
+    "archives": {
+      "button": "Archives de suppression",
+      "title": "Archives de suppression",
+      "subtitle": "Fichiers générés par les opérations d’archivage et suppression.",
+      "loading": "Chargement…",
+      "error": "Impossible de charger les archives.",
+      "empty": "Aucune suppression n’a encore été archivée.",
+      "count": "{count} enregistrements",
+      "download": "Télécharger",
+      "subtitleFor": "Archives générées pour {section}.",
+      "emptyFor": "Aucune suppression n’a encore été archivée pour {section}."
     }
   },
   "bugReporter": {
@@ -8440,7 +8557,8 @@
       "reviewConsents": "[TODO] Where can I review consents?",
       "updateContact": "[TODO] How do I update my contact details?",
       "myDocuments": "[TODO] Take me to my documents",
-      "giveConsent": "[TODO] How do I give consent?"
+      "giveConsent": "[TODO] How do I give consent?",
+      "changeTheme": "[TODO] Change the staff theme to dark with a vibrant orange primary"
     },
     "bubble": {
       "typing": "[TODO] Assistant is typing"
@@ -8457,7 +8575,20 @@
       "go": "[TODO] Go",
       "open": "[TODO] Open",
       "download": "[TODO] Download",
-      "openForm": "[TODO] Open form"
+      "openForm": "[TODO] Open form",
+      "style": {
+        "kicker": "[TODO] Styling preview",
+        "title": "[TODO] Proposed change",
+        "apply": "[TODO] Apply changes",
+        "applying": "[TODO] Applying…",
+        "applied": "[TODO] Applied",
+        "applyError": "[TODO] Couldn't apply: {error}",
+        "editInAdmin": "[TODO] Edit in Admin",
+        "scopeTheme": "[TODO] Staff theme",
+        "scopeBranding": "[TODO] Branding",
+        "scopeLogin": "[TODO] Staff login",
+        "scopePortal": "[TODO] Beneficiary portal"
+      }
     },
     "feedback": {
       "helpful": "[TODO] Helpful",
@@ -8842,6 +8973,15 @@
       "duplicateLang": "[TODO] Duplicate language",
       "duplicateLangMsg": "[TODO] This language already exists.",
       "exportReady": "[TODO] Export ready"
+    }
+  },
+  "sync": {
+    "required": {
+      "title": "[TODO] Update required",
+      "unsavedMessage": "[TODO] Your data is out of date and must be refreshed, but you have unsaved changes. Please save or discard them to continue.",
+      "reviewChanges": "[TODO] Review my changes",
+      "refreshingTitle": "[TODO] Refreshing your data",
+      "refreshingMessage": "[TODO] Your data was out of date. Please wait while we sync the latest changes…"
     }
   }
 }

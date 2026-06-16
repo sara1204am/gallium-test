@@ -252,7 +252,8 @@
       "total": "{count} en total",
       "afterFilters": "{shown} / {total} después de filtros",
       "prevPage": "Página anterior",
-      "nextPage": "Página siguiente"
+      "nextPage": "Página siguiente",
+      "of": "de"
     },
     "toast": {
       "notificationsAriaLabel": "Notificaciones",
@@ -277,7 +278,8 @@
       "chipsLabel": "{count, plural, one {# filter:} other {# filters:}}",
       "matchAll": "match all conditions",
       "matchAny": "match any conditions",
-      "builderSub": "Combina condiciones con Y / O"
+      "builderSub": "Combina condiciones con Y / O",
+      "completePrevious": "Completa la condición actual antes de agregar otra"
     },
     "ai": {
       "openBtnTitle": "DataBrowser AI (Cmd+K)",
@@ -322,7 +324,12 @@
         "1m": "Cada 1 min",
         "5m": "Cada 5 min",
         "15m": "Cada 15 min"
-      }
+      },
+      "behavior": "Comportamiento",
+      "selectionMode": "Modo selección",
+      "persist": "Recordar configuración",
+      "resetPrefs": "Restablecer configuración",
+      "columnFilters": "Filtros por columna"
     },
     "header": {
       "shown": "mostrados",
@@ -350,7 +357,8 @@
       "scopeSelected": "Seleccionadas ({count})",
       "softLimitTitle": "Exportación grande",
       "softLimitMessage": "Vas a exportar {count} filas, que puede tardar. ¿Continuar?",
-      "softLimitConfirm": "Exportar"
+      "softLimitConfirm": "Exportar",
+      "scopeAll": "Todo — servidor"
     },
     "viewMode": {
       "card": "Cards",
@@ -3198,6 +3206,11 @@
       "refreshIn": "actualización en {seconds}s",
       "refreshNow": "Ahora",
       "processing": "procesando",
+      "pausedBadge": "Pausada",
+      "pausedBadgeTitle": "Esta cola está pausada: los jobs no se ejecutarán hasta que se reanude",
+      "idleBadge": "Inactiva",
+      "idleBadgeTitle": "Sin jobs en ningún estado",
+      "failedWarningAria": "Tiene jobs fallidos",
       "caption": "Estadísticas de colas BullMQ · {count, plural, =1 {1 cola} other {# colas}}",
       "autoRefreshing": "actualización automática",
       "captionAutoRefresh": "Estadísticas de colas BullMQ · {count, plural, =1 {1 cola} other {# colas}} — actualización automática cada 10 segundos",
@@ -3975,7 +3988,17 @@
     "session": {
       "expiredTitle": "Sesión caducada",
       "expiredMessage": "Tu sesión ha caducado. Vuelve a iniciar sesión para continuar. Los cambios sin sincronizar se conservan hasta entonces.",
+      "idleTitle": "Sesión cerrada por inactividad",
+      "idleMessage": "Hemos cerrado tu sesión para proteger tu cuenta tras un periodo de inactividad. Los cambios sin sincronizar se conservan hasta que vuelvas a iniciar sesión.",
+      "forceLogoutTitle": "Sesión finalizada",
+      "forceLogoutMessage": "Tu sesión se finalizó por seguridad: la cuenta se modificó o se cerró sesión desde otro dispositivo. Vuelve a iniciar sesión.",
       "loginAgain": "Iniciar sesión de nuevo"
+    },
+    "idle": {
+      "warningTitle": "¿Sigues ahí?",
+      "warningBody": "Por tu seguridad, cerraremos tu sesión en {seconds, plural, one {# segundo} other {# segundos}} por inactividad.",
+      "stay": "Seguir conectado",
+      "signOutNow": "Cerrar sesión ahora"
     }
   },
   "portal": {
@@ -5226,7 +5249,14 @@
         "message": "[TODO] Message",
         "calculate": "[TODO] Calculation",
         "hidden": "[TODO] Hidden",
-        "date": "Fecha"
+        "date": "Fecha",
+        "map": "[TODO] Map / location",
+        "multipleUpload": "[TODO] Multiple files",
+        "time": "[TODO] Time",
+        "maskedText": "[TODO] Masked text",
+        "autocomplete": "[TODO] Autocomplete",
+        "selectInput": "[TODO] Cascading select",
+        "slider": "[TODO] Slider"
       },
       "fieldError": {
         "keyRequired": "[TODO] A field key is required.",
@@ -5610,7 +5640,12 @@
           "returnTypeString": "[TODO] String",
           "returnTypeDate": "[TODO] Date",
           "returnTypeBoolean": "[TODO] Boolean",
-          "preserveOnReset": "[TODO] Preserve on form reset"
+          "preserveOnReset": "[TODO] Preserve on form reset",
+          "sliderRange": "[TODO] Range (two handles)",
+          "mask": "[TODO] Input mask",
+          "maxFiles": "[TODO] Max files",
+          "mapZoom": "[TODO] Default zoom",
+          "mapGeocode": "[TODO] Reverse-geocode address"
         }
       },
       "logicTab": {
@@ -7050,7 +7085,25 @@
       "system": "Sistema",
       "audit": "Auditoría",
       "app": "Aplicación",
-      "entity": "Entidad"
+      "entity": "Entidad",
+      "sessions": "Sesiones activas",
+      "auth": "Autenticación",
+      "dms": "Documentos",
+      "aiUsage": "Uso de IA",
+      "comms": "Comunicaciones",
+      "library": "Biblioteca",
+      "anonymizer": "Anonimizador",
+      "retention": "Retención"
+    },
+    "detail": {
+      "title": "Detalle del log",
+      "actor": "Realizado por",
+      "unknownUser": "Usuario no encontrado",
+      "system": "Sistema",
+      "payload": "Datos",
+      "close": "Cerrar",
+      "field": "Campo",
+      "value": "Valor"
     },
     "filters": {
       "dateRange": "Rango de fechas",
@@ -7085,7 +7138,71 @@
       "dateRange": "Ventana",
       "summary": "Resumen",
       "anomalies": "Anomalías",
-      "topModules": "Módulos principales"
+      "topModules": "Módulos principales",
+      "close": "Cerrar"
+    },
+    "sessions": {
+      "actions": {
+        "revoke": "Revocar sesión"
+      },
+      "confirm": {
+        "title": "¿Revocar sesión?",
+        "body": "Revocar la familia {familyId} invalidará todos los refresh tokens de la familia y eliminará la fila de la lista activa.",
+        "reason": "Motivo",
+        "cancel": "Cancelar",
+        "confirm": "Revocar",
+        "revoking": "Revocando…"
+      }
+    },
+    "desc": {
+      "system": "Peticiones HTTP a la API — método, endpoint, estado y latencia.",
+      "app": "Eventos de la aplicación por módulo y severidad (info/warn/error).",
+      "audit": "Auditoría de accesos de administración — búsquedas y exportaciones.",
+      "entity": "Altas, cambios y bajas de registros, con diferencias por campo.",
+      "auth": "Historial de inicios y cierres de sesión — usuario, hora, IP y método.",
+      "sessions": "Sesiones activas de staff y portal; revócalas aquí.",
+      "dms": "Acceso a documentos — vistas, descargas, subidas y borrados.",
+      "library": "Actividad de la biblioteca — vistas, descargas y búsquedas.",
+      "comms": "Comunicaciones con contactos — emails, SMS, llamadas y WhatsApp.",
+      "aiUsage": "Llamadas a IA — función, superficie, modelo, tokens y latencia.",
+      "anonymizer": "Solicitudes de anonimización (GDPR) y su estado.",
+      "retention": "Ejecuciones de políticas de retención y filas eliminadas."
+    },
+    "archive": {
+      "button": "Archivar y eliminar",
+      "title": "Archivar y eliminar registros",
+      "warning": "Los registros del rango seleccionado se archivan en un archivo descargable y luego se eliminan de forma permanente.",
+      "from": "Desde",
+      "to": "Hasta",
+      "fileName": "Nombre del archivo",
+      "reason": "Motivo",
+      "reasonPlaceholder": "¿Por qué se eliminan estos registros?",
+      "impact": "Se archivarán y eliminarán {count} registros.",
+      "confirm": "Archivar y eliminar",
+      "cancel": "Cancelar",
+      "successTitle": "Registros archivados",
+      "successDetail": "Se archivaron {count} registros en {fileName}",
+      "download": "Descargar archivo",
+      "done": "Cerrar",
+      "errors": {
+        "no_rows_in_range": "No hay registros en el rango seleccionado.",
+        "range_too_large": "Rango demasiado amplio — acota las fechas.",
+        "forbidden": "No tienes permiso.",
+        "http_error": "Algo salió mal."
+      },
+      "deleting": "Eliminando…"
+    },
+    "archives": {
+      "button": "Archivos de eliminación",
+      "title": "Archivos de eliminación",
+      "subtitle": "Archivos generados por las operaciones de archivar y eliminar.",
+      "loading": "Cargando…",
+      "error": "No se pudieron cargar los archivos.",
+      "empty": "Aún no se ha archivado ninguna eliminación.",
+      "count": "{count} registros",
+      "download": "Descargar",
+      "subtitleFor": "Archivos generados de {section}.",
+      "emptyFor": "Aún no se ha archivado ninguna eliminación de {section}."
     }
   },
   "bugReporter": {
@@ -8436,7 +8553,8 @@
       "reviewConsents": "[TODO] Where can I review consents?",
       "updateContact": "[TODO] How do I update my contact details?",
       "myDocuments": "[TODO] Take me to my documents",
-      "giveConsent": "[TODO] How do I give consent?"
+      "giveConsent": "[TODO] How do I give consent?",
+      "changeTheme": "[TODO] Cambia el tema del panel a oscuro con un naranja vibrante como color principal"
     },
     "bubble": {
       "typing": "[TODO] Assistant is typing"
@@ -8453,7 +8571,20 @@
       "go": "[TODO] Go",
       "open": "[TODO] Open",
       "download": "[TODO] Download",
-      "openForm": "[TODO] Open form"
+      "openForm": "[TODO] Open form",
+      "style": {
+        "kicker": "[TODO] Styling preview",
+        "title": "[TODO] Proposed change",
+        "apply": "[TODO] Apply changes",
+        "applying": "[TODO] Applying…",
+        "applied": "[TODO] Applied",
+        "applyError": "[TODO] Couldn't apply: {error}",
+        "editInAdmin": "[TODO] Edit in Admin",
+        "scopeTheme": "[TODO] Staff theme",
+        "scopeBranding": "[TODO] Branding",
+        "scopeLogin": "[TODO] Staff login",
+        "scopePortal": "[TODO] Beneficiary portal"
+      }
     },
     "feedback": {
       "helpful": "[TODO] Helpful",
@@ -8838,6 +8969,15 @@
       "duplicateLang": "[TODO] Duplicate language",
       "duplicateLangMsg": "[TODO] This language already exists.",
       "exportReady": "[TODO] Export ready"
+    }
+  },
+  "sync": {
+    "required": {
+      "title": "[TODO] Update required",
+      "unsavedMessage": "[TODO] Your data is out of date and must be refreshed, but you have unsaved changes. Please save or discard them to continue.",
+      "reviewChanges": "[TODO] Review my changes",
+      "refreshingTitle": "[TODO] Refreshing your data",
+      "refreshingMessage": "[TODO] Your data was out of date. Please wait while we sync the latest changes…"
     }
   }
 }

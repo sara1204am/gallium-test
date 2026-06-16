@@ -90,8 +90,9 @@ describe('refreshOnce — single-flight coalescing', () => {
     resolveRefresh(resp(200));
     const [ra, rb] = await Promise.all([a, b]);
 
-    expect(ra).toBe(true);
-    expect(rb).toBe(true);
+    // AUTH-008: refreshOnce returns the tri-state outcome, not a boolean.
+    expect(ra).toBe('rotated');
+    expect(rb).toBe('rotated');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

@@ -59,7 +59,7 @@ export function unflattenKeys(flat: Record<string, string>): NestedMessages {
       }
     }
     const leaf = parts[parts.length - 1] as string;
-    if (Object.prototype.hasOwnProperty.call(cursor, leaf)) {
+    if (Object.hasOwn(cursor, leaf)) {
       const existing = cursor[leaf];
       if (typeof existing === 'object' && !Array.isArray(existing)) {
         throw new KeyCollisionError(keyPath, 'leaf-vs-branch');

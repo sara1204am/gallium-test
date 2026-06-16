@@ -17,7 +17,7 @@
 import { randomUUID } from 'node:crypto';
 import { buildResponseSchema, type FormField } from '@ga10/shared';
 import { formEnginePivotRefreshQueue } from '../../queues/form-engine-pivot-refresh.queue';
-import { Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { enforce } from '../../auth/acl';
 import type { RequestContext } from '../../http/context';
@@ -111,7 +111,12 @@ export async function submitForm(
     if (failures.length > 0) {
       const fieldErrors: Record<string, string[]> = {};
       for (const f of failures) {
-        (fieldErrors[f.fieldKey] ??= []).push(f.message);
+        let messages = fieldErrors[f.fieldKey];
+        if (messages == null) {
+          messages = [];
+          fieldErrors[f.fieldKey] = messages;
+        }
+        messages.push(f.message);
       }
       throw new ValidationError({ fieldErrors, formErrors: [] });
     }
