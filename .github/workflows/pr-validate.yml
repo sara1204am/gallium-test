@@ -39,6 +39,8 @@ jobs:
         run: pnpm exec prisma generate
         env:
           DATABASE_URL: 'postgresql://x:x@localhost:5432/x'
+      - name: Build workspace packages
+        run: pnpm --filter @ga10/mcp-runtime build
       - name: Type check
         run: pnpm typecheck
         env:
@@ -60,6 +62,8 @@ jobs:
         run: pnpm exec prisma generate
         env:
           DATABASE_URL: 'postgresql://x:x@localhost:5432/x'
+      - name: Build workspace packages
+        run: pnpm --filter @ga10/mcp-runtime build
       - name: Build web
         working-directory: apps/web
         run: pnpm build
@@ -117,6 +121,8 @@ jobs:
         run: pnpm exec prisma generate
         env:
           DATABASE_URL: 'postgresql://x:x@localhost:5432/x'
+      - name: Build workspace packages
+        run: pnpm --filter @ga10/mcp-runtime build
       - name: Run unit tests (web)
         working-directory: apps/web
         run: pnpm test
