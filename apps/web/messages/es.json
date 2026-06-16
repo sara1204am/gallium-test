@@ -7094,7 +7094,8 @@
         "range_too_large": "Rango demasiado amplio — acota las fechas.",
         "forbidden": "No tienes permiso.",
         "http_error": "Algo salió mal."
-      }
+      },
+      "deleting": "Eliminando…"
     }
   },
   "bugReporter": {

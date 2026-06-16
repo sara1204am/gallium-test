@@ -132,6 +132,10 @@ export function ArchiveDeleteModal({
       onHide={onClose}
       style={{ width: '34rem' }}
       header={<span style={{ fontSize: 16, fontWeight: 600 }}>{t('title')}</span>}
+      // While the purge runs, lock the dialog: no X, no Escape, no mask-dismiss.
+      closable={!pending}
+      closeOnEscape={!pending}
+      dismissableMask={!pending}
     >
       {success ? (
         <SuccessView success={success} onClose={onClose} />
@@ -203,11 +207,28 @@ export function ArchiveDeleteModal({
           {error ? <p style={styles.error}>{error}</p> : null}
 
           <div style={styles.footer}>
-            <button type="button" onClick={onClose} style={btnSecondary}>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={pending}
+              style={{ ...btnSecondary, ...(pending ? disabledStyle : {}) }}
+            >
               {t('cancel')}
             </button>
-            <button type="button" onClick={handleConfirm} disabled={confirmDisabled} style={btnDanger}>
-              {t('confirm')}
+            <button
+              type="button"
+              onClick={handleConfirm}
+              disabled={confirmDisabled}
+              style={{ ...btnDanger, ...(confirmDisabled ? disabledStyle : {}) }}
+            >
+              {pending ? (
+                <>
+                  <i className="pi pi-spinner pi-spin" style={{ fontSize: 13, marginRight: 6 }} aria-hidden />
+                  {t('deleting')}
+                </>
+              ) : (
+                t('confirm')
+              )}
             </button>
           </div>
         </div>
@@ -293,6 +314,8 @@ const btnDanger: React.CSSProperties = {
   fontSize: 13,
   cursor: 'pointer',
 };
+
+const disabledStyle: React.CSSProperties = { opacity: 0.6, cursor: 'not-allowed' };
 
 const btnDownload: React.CSSProperties = {
   display: 'inline-flex',

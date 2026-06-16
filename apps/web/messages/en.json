@@ -3450,7 +3450,8 @@
         "range_too_large": "Range too large — narrow the dates.",
         "forbidden": "You don't have permission.",
         "http_error": "Something went wrong."
-      }
+      },
+      "deleting": "Deleting…"
     }
   },
   "adminPages": {

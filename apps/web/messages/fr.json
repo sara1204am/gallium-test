@@ -7097,7 +7097,8 @@
         "range_too_large": "Plage trop large — affinez les dates.",
         "forbidden": "Vous n'avez pas la permission.",
         "http_error": "Une erreur s'est produite."
-      }
+      },
+      "deleting": "Suppression…"
     }
   },
   "bugReporter": {

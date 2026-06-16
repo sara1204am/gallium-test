@@ -7097,7 +7097,8 @@
         "range_too_large": "Bereich zu groß — Datumsbereich eingrenzen.",
         "forbidden": "Sie haben keine Berechtigung.",
         "http_error": "Etwas ist schiefgelaufen."
-      }
+      },
+      "deleting": "Wird gelöscht…"
     }
   },
   "bugReporter": {

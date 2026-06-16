@@ -7097,7 +7097,8 @@
         "range_too_large": "Intervalo muito grande — restrinja as datas.",
         "forbidden": "Você não tem permissão.",
         "http_error": "Algo deu errado."
-      }
+      },
+      "deleting": "Excluindo…"
     }
   },
   "bugReporter": {
