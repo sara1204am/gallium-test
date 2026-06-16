@@ -5,6 +5,18 @@ afterEach(() => { vi.unstubAllEnvs(); });
 
 vi.mock('@/server/prisma', () => ({ prisma: { signatureAuditLog: { create: vi.fn().mockResolvedValue({}) }, pkiCertificate: { findFirst: vi.fn().mockResolvedValue(null), create: vi.fn().mockResolvedValue({}) } } }));
 
+// `signPdfReport` (and `resolveSigningCert`) read the org name / country / default
+// reason from the reports settings via `getReportSettings`, which queries
+// `prisma.reportSettings`. Mock the accessor at the boundary so the test signs
+// against a self-signed cert without a settings table / DB (testing.md).
+vi.mock('../settings/get-settings', () => ({
+  getReportSettings: vi.fn().mockResolvedValue({
+    pkiOrgName: 'Test Org',
+    pkiCountry: 'BO',
+    defaultSignReason: null,
+  }),
+}));
+
 import { signPdfReport } from './signer';
 
 describe('signPdfReport (org cert)', () => {

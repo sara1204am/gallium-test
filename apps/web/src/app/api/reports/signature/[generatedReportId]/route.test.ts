@@ -33,6 +33,15 @@ vi.mock('@/server/http/with-auth', () => {
 });
 vi.mock('@/server/prisma', () => ({ prisma }));
 
+// `getSignatureView` resolves the signer-name policy via `getReportSettings`,
+// which reads `prisma.reportSettings`. Mock the settings accessor at the boundary
+// so this stays a pure controller test (testing.md: "no DB, no network. Mock at
+// the boundary") — no settings table in the prisma mock, no Redis. The view echoes
+// the resolved `signerNameMode`.
+vi.mock('@/server/reports/settings/get-settings', () => ({
+  getReportSettings: vi.fn().mockResolvedValue({ signerNameMode: 'locked' }),
+}));
+
 import { GET } from './route';
 
 const call = (id: string) =>
@@ -63,7 +72,7 @@ describe('GET /api/reports/signature/[generatedReportId]', () => {
     prisma.reportSignature.findUnique.mockResolvedValue(null);
     const res = await call('gr1');
     const body = await res.json();
-    expect(body).toEqual({ status: 'none', signed: false, provider: 'native', area: null });
+    expect(body).toEqual({ status: 'none', signed: false, provider: 'native', area: null, signerNameMode: 'locked' });
   });
 
   it('returns signed:true for a signed signature row', async () => {
@@ -71,6 +80,6 @@ describe('GET /api/reports/signature/[generatedReportId]', () => {
     prisma.reportSignature.findUnique.mockResolvedValue({ status: 'signed', provider: 'native' });
     const res = await call('gr1');
     const body = await res.json();
-    expect(body).toEqual({ status: 'signed', signed: true, provider: 'native', area: null });
+    expect(body).toEqual({ status: 'signed', signed: true, provider: 'native', area: null, signerNameMode: 'locked' });
   });
 });

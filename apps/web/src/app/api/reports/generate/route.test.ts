@@ -40,6 +40,22 @@ vi.mock('@/server/prisma', () => {
 
 vi.mock('@/server/redis', () => ({ redis: {} }));
 
+// The generation pipeline consults the reports-module settings (output-cache TTL,
+// signer-name policy, job retries) via `getReportSettings`, which reads
+// `prisma.reportSettings`. Mock the accessor at the boundary so the handler never
+// hits the DB/Redis for settings (testing.md: "no DB, no network. Mock at the
+// boundary") and the cache-enabled check resolves deterministically.
+vi.mock('@/server/reports/settings/get-settings', () => ({
+  getReportSettings: vi.fn(async () => ({
+    cacheTtlSeconds: 0,
+    maxJobRetries: 3,
+    signerNameMode: 'locked',
+    defaultSignReason: null,
+    pkiOrgName: 'Test',
+    pkiCountry: 'BO',
+  })),
+}));
+
 vi.mock('@/server/http/rate-limit', () => ({
   consumeRateLimit: vi.fn(async () => undefined),
 }));

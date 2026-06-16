@@ -17,6 +17,14 @@ vi.mock('@/server/storage/storage', () => ({
     return Buffer.concat(chunks);
   }),
 }));
+// `signReport` reads the signer-name policy + default reason from the reports
+// settings via `getReportSettings` (which queries `prisma.reportSettings`). Mock
+// the accessor at the boundary so the unit test stays DB/Redis-free
+// (testing.md). 'open' mode honours the client-supplied `signerName` and avoids a
+// `prisma.user` lookup, keeping the prisma mock minimal.
+vi.mock('../settings/get-settings', () => ({
+  getReportSettings: vi.fn().mockResolvedValue({ signerNameMode: 'open', defaultSignReason: null }),
+}));
 vi.mock('./embed', () => ({ embedSignatureImage: vi.fn(async (b: Buffer) => Buffer.concat([b, Buffer.from('IMG')])) }));
 vi.mock('../pki/signer', () => ({ signPdfReport: vi.fn(async (b: Buffer) => ({ signedPdf: Buffer.concat([b, Buffer.from('SIG')]), hash: 'a'.repeat(64) })) }));
 const { upd } = vi.hoisted(() => ({ upd: vi.fn().mockResolvedValue({}) }));
