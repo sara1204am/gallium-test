@@ -3,6 +3,7 @@
 // the browser attaches them automatically with `credentials: 'include'`).
 
 import { isPublicPage } from '@/lib/auth/public-pages';
+import { notifySessionExpired } from '@/lib/auth/session-expired';
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, public details?: unknown) {
@@ -30,15 +31,25 @@ function readCookie(name: string): string | null {
 
 // Redirect to the appropriate login page preserving the current path as
 // ?next= so the user is returned here after re-authentication.
+// `reason=session_expired` is appended so the login form can show a
+// persistent banner explaining why the user landed on /login (without it,
+// the user gets silently bounced and has no idea their session ended —
+// see login-form.tsx `useEffect` for the banner).
 // Guard: skip if we are already on a public page (e.g. wrong-password 401 on
 // /login, or a background 401 on /reset-password/<token>).
 export function redirectOnUnauthorized(): void {
   if (typeof window === 'undefined') return;
   const { pathname, search } = window.location;
   if (isPublicPage(pathname)) return;
+  // Mirror what `authedFetch` does: flip the connectivity store + fire the
+  // session-expired event so the <SessionExpiredModal/> appears above the
+  // navigation. Without this the user was silently redirected to /login with
+  // no UI signal that the session had died.
+  notifySessionExpired();
   const isPortal = pathname.startsWith('/portal');
   const next = encodeURIComponent(pathname + search);
-  window.location.replace(`${isPortal ? '/portal/login' : '/login'}?next=${next}`);
+  const target = isPortal ? '/portal/login' : '/login';
+  window.location.replace(`${target}?reason=session_expired&next=${next}`);
 }
 
 // Sync v2 (F4, AUTH-005): coalesced single-flight silent refresh. A 401 from

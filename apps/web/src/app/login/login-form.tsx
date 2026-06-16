@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { loginSchema, type LoginFormValues } from '@ga10/shared';
 import { ApiError, login, logout, me, type AuthUser } from '@/lib/api/auth';
+import { useConnectivityStore } from '@/store/connectivityStore';
 import { loginWithPasskey } from '@/lib/api/passkey';
 import { useToast } from '@/context/ToastContext';
 import {
@@ -31,10 +32,19 @@ type PasskeyMsg = { kind: 'info' } | { kind: 'credential_unknown' };
 
 export function LoginForm() {
   const t = useTranslations('accessPages');
+  const tSession = useTranslations('auth.session');
   const toast = useToast();
   const router = useRouter();
   const search = useSearchParams();
   const next = sanitizeNext(search.get('next'));
+  // Persistent banner: when the user lands on /login with `?reason=session_expired`
+  // (set by `redirectOnUnauthorized` after a silent-refresh failure, or by the
+  // <SessionExpiredModal/> "Sign in again" button), explain why they're here
+  // so they don't think it's a bug. Lives until they sign in successfully
+  // (the URL is replaced on navigation) or until they refresh (the URL
+  // changes and the search param is gone). We intentionally do NOT clear
+  // the param on form interaction — the message should stay visible.
+  const sessionExpired = search.get('reason') === 'session_expired';
   const { showPasskey, showForgot, showRemember, showBeneficiary } = useLoginConfig();
 
   const [remember, setRemember] = useState(false);
@@ -71,6 +81,14 @@ export function LoginForm() {
   // Detect an existing session so we can offer the "already signed in" banner.
   useEffect(() => {
     let active = true;
+    // If the connectivity store already knows the session is dead (the user
+    // was just auto-logged-out elsewhere and bounced here), don't bother
+    // probing — the server-side cookie wipe from /api/auth/refresh will
+    // also invalidate the access token, but the store is the single source
+    // of truth in the meantime.
+    if (useConnectivityStore.getState().status === 'session_expired') {
+      return;
+    }
     me()
       .then((r) => {
         if (active) setAlready(r.user);
@@ -162,6 +180,12 @@ export function LoginForm() {
   return (
     <>
       <ProgressBar active={isSubmitting} label={t('login.loading')} />
+
+      {sessionExpired && (
+        <Banner kind="warning" title={tSession('expiredTitle')}>
+          {tSession('expiredMessage')}
+        </Banner>
+      )}
 
       {already && (
         <AuthAlreadyLoggedInBanner

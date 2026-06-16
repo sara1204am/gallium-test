@@ -9,14 +9,16 @@
 // fire N rotations — which would otherwise trip the refresh reuse-detection.
 //
 // If the refresh fails (refresh token expired / compromised / offline), the
-// session is over: we flip the connectivity store to `session_expired`, pause
-// the sync engine (so the outbox stops draining against a dead session and
-// queued writes are preserved for the next login), and dispatch
-// `ga10:session_expired` for the <SessionExpiredModal/> (AUTH-007).
-import { useConnectivityStore } from '@/store/connectivityStore';
+// session is over: we notify via the centralized session-expired handler
+// (flips the connectivity store, fires `ga10:session_expired` for the
+// <SessionExpiredModal/>) and pause the sync engine so the outbox stops
+// draining against a dead session and queued writes are preserved for the
+// next login.
+import { notifySessionExpired } from '@/lib/auth/session-expired';
 
-/** Custom event the SessionExpiredModal listens for. */
-export const SESSION_EXPIRED_EVENT = 'ga10:session_expired';
+// Re-export for back-compat — components historically imported the event name
+// from this module. New code should import from `lib/auth/session-expired`.
+export { SESSION_EXPIRED_EVENT } from '@/lib/auth/session-expired';
 
 let refreshing: Promise<boolean> | null = null;
 
@@ -62,11 +64,8 @@ export async function refreshOnce(): Promise<boolean> {
 
 /** Tear down the session client-side after an unrecoverable refresh failure. */
 async function onSessionExpired(): Promise<void> {
-  useConnectivityStore.getState().set({ status: 'session_expired' });
+  notifySessionExpired();
   await pauseSyncQueue();
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
-  }
 }
 
 /**
