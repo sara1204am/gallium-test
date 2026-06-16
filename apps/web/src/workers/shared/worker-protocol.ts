@@ -32,6 +32,8 @@ export interface SyncApi {
   flush(): Promise<void>;
   /** Force an immediate pull of all registered entity types. */
   pullAll(): Promise<void>;
+  /** Force a full re-sync: flush, reset all pull cursors, then re-pull from scratch. */
+  resync(): Promise<void>;
   /** Wipe all offline data (force-logout / account switch). */
   wipeLocalData(): Promise<void>;
   /**

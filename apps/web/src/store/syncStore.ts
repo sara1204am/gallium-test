@@ -20,21 +20,31 @@ export interface SyncState {
   lastError: string | null;
   /** True while a flush is in flight. */
   isFlushing: boolean;
+  /** True once the engine signals the local state is stale and must re-sync. */
+  syncRequired: boolean;
   /** Apply one engine event, updating the derived counters. */
   applyEvent: (event: SyncEvent) => void;
+  /** Clear the `syncRequired` flag once the forced re-sync has been handled. */
+  clearSyncRequired: () => void;
   /** Reset to the initial state (force-logout / account switch). */
   reset: () => void;
 }
 
 const INITIAL: Pick<
   SyncState,
-  'pendingCount' | 'deadCount' | 'lastSyncAt' | 'lastError' | 'isFlushing'
+  | 'pendingCount'
+  | 'deadCount'
+  | 'lastSyncAt'
+  | 'lastError'
+  | 'isFlushing'
+  | 'syncRequired'
 > = {
   pendingCount: 0,
   deadCount: 0,
   lastSyncAt: null,
   lastError: null,
   isFlushing: false,
+  syncRequired: false,
 };
 
 export const useSyncStore = create<SyncState>((set) => ({
@@ -58,9 +68,12 @@ export const useSyncStore = create<SyncState>((set) => ({
           return { deadCount: state.deadCount + 1 };
         case 'op_error':
           return { lastError: event.error };
+        case 'sync_required':
+          return { syncRequired: true };
         default:
           return state;
       }
     }),
+  clearSyncRequired: () => set({ syncRequired: false }),
   reset: () => set({ ...INITIAL }),
 }));
