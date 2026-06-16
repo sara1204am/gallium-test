@@ -256,19 +256,15 @@
 }
 
 /* De-rainbowed headers: neutral label + a small status-colour dot accent
-   (kept as the legend) instead of six coloured header texts. */
-.qb-th-status {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
+   (kept as the legend) instead of six coloured header texts. The dot is
+   inline-block (NOT flex) so the <th> stays a table-cell and columns align. */
 .qb-th-dot {
+  display: inline-block;
   width: 7px;
   height: 7px;
+  margin-right: 6px;
   border-radius: 50%;
-  flex-shrink: 0;
+  vertical-align: middle;
 }
 
 .qb-dot-active { background: var(--queue-active); }
