@@ -147,6 +147,7 @@ export function TreeNode({
             <i
               className="pi pi-spin pi-spinner"
               style={{ fontSize: 12, color: 'var(--color-primary, #3b82f6)' }}
+              role="img"
               aria-label={t('moving')}
               title={t('moving')}
             />

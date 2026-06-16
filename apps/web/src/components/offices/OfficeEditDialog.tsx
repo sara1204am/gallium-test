@@ -25,7 +25,8 @@ export interface OfficeEditDialogProps {
 }
 
 export function OfficeEditDialog({ officeId, onClose, onSaved }: OfficeEditDialogProps) {
-  const t = useTranslations();
+  const t = useTranslations('offices.modal');
+  const tDiscard = useTranslations('modal.discard');
   const [dirty, setDirty] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
@@ -47,12 +48,12 @@ export function OfficeEditDialog({ officeId, onClose, onSaved }: OfficeEditDialo
       <AppDialog
         visible={officeId !== null}
         onHide={requestClose}
-        header={t('offices.modal.editTitle')}
+        header={t('editTitle')}
         dismissableMask
         closeOnEscape
         style={{ width: '900px', maxWidth: '95vw' }}
         aria-modal="true"
-        aria-label={t('offices.modal.editTitle')}
+        aria-label={t('editTitle')}
         closeIcon="pi pi-times"
       >
         {officeId && (
@@ -72,18 +73,18 @@ export function OfficeEditDialog({ officeId, onClose, onSaved }: OfficeEditDialo
         visible={confirmDiscard}
         onHide={() => setConfirmDiscard(false)}
         icon="pi pi-exclamation-triangle"
-        header={t('modal.discard.title')}
-        message={t('modal.discard.message')}
+        header={tDiscard('title')}
+        message={tDiscard('message')}
         pt={{ root: { className: 'g-confirm' } }}
         footer={
           <div className="flex justify-end gap-2">
             <Button
-              label={t('modal.discard.cancel')}
+              label={tDiscard('cancel')}
               severity="secondary"
               onClick={() => setConfirmDiscard(false)}
             />
             <Button
-              label={t('modal.discard.confirm')}
+              label={tDiscard('confirm')}
               severity="danger"
               onClick={() => {
                 setConfirmDiscard(false);

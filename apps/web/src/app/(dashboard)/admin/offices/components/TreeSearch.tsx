@@ -76,7 +76,7 @@ export function TreeSearch({
           <>
             <div className="tree-toolbar-sep" />
             <span className="tree-level-label">{t('level.label')}</span>
-            <div className="tree-level-seg" role="group" aria-label={t('level.label')}>
+            <fieldset className="tree-level-seg" aria-label={t('level.label')}>
               <button
                 type="button"
                 className="tree-level-btn"
@@ -120,7 +120,7 @@ export function TreeSearch({
               >
                 <i className="pi pi-angle-double-down" style={{ fontSize: 11 }} />
               </button>
-            </div>
+            </fieldset>
           </>
         )}
       </div>

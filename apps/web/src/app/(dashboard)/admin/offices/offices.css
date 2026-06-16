@@ -144,6 +144,11 @@
 }
 
 .tree-level-seg {
+  /* Rendered as a <fieldset> for native grouping semantics; reset UA defaults
+     (margin / padding / min-inline-size) so it lays out like the old <div>. */
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
   display: inline-flex;
   align-items: center;
   border: 1px solid #e2e8f0;

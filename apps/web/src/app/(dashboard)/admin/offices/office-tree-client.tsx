@@ -72,9 +72,6 @@ const OFFICE_MOVE_CONFIRM_GROUP = 'offices-tree-move';
 export function OfficeTreeClient() {
   const router = useRouter();
   const t = useTranslations('dashboardPages.offices');
-  // The offices `actions.cancel` fallback is untranslated ([TODO]); use the
-  // canonical, fully-translated common cancel for the confirm dialog.
-  const tCommon = useTranslations('common');
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -207,7 +204,7 @@ export function OfficeTreeClient() {
   // Cancelling leaves the tree untouched.
   const commitMove = useCallback(
     async (id: string, parentId: string | null) => {
-      let stats;
+      let stats: Awaited<ReturnType<typeof getOfficeStats>>;
       try {
         stats = await getOfficeStats(id);
       } catch {
@@ -227,14 +224,14 @@ export function OfficeTreeClient() {
           }),
           icon: 'pi pi-exclamation-triangle',
           acceptLabel: t('tree.moveConfirmAccept'),
-          rejectLabel: tCommon('cancel'),
+          rejectLabel: t('actions.cancel'),
           accept: () => moveMutation.mutate({ id, parentId }),
         });
         return;
       }
       moveMutation.mutate({ id, parentId });
     },
-    [flatOffices, moveMutation, t, tCommon],
+    [flatOffices, moveMutation, t],
   );
 
   // Keep the latest commit fn in a ref so the global listeners (subscribed once)

@@ -38,13 +38,17 @@ export function initExpandedKeys(
     );
     if (children.length) {
       keys[id] = true;
-      children.forEach(c => walk(c.id, d + 1));
+      children.forEach(c => {
+        walk(c.id, d + 1);
+      });
     }
   }
 
   offices
     .filter(o => !o.softDelete && !o.officeDependencyId)
-    .forEach(o => walk(o.id, 0));
+    .forEach(o => {
+      walk(o.id, 0);
+    });
 
   return keys;
 }
@@ -141,7 +145,11 @@ export function useTreeState(offices: OfficeRow[]): UseTreeStateReturn {
     );
 
     const ids = new Set(matched.map(o => o.id));
-    matched.forEach(o => getAncestorIds(o.id, offices).forEach(id => ids.add(id)));
+    matched.forEach(o => {
+      getAncestorIds(o.id, offices).forEach(id => {
+        ids.add(id);
+      });
+    });
     return ids;
   }, [filter, offices]);
 
