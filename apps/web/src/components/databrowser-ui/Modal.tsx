@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { Icon } from '../alerts/Icon';
 import { IconButton } from './IconButton';

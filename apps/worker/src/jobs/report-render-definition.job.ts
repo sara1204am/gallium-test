@@ -108,6 +108,7 @@ function renderElementHtml(el: AnyElement, ctx: EvalContext): string {
         // tokens with already-escaped column values — avoids double-escaping.
         const safeTemplate = el.text.replace(/\{\{(\w+)\}\}/g, '\x00$1\x00');
         const escapedTemplate = esc(safeTemplate);
+        // biome-ignore lint/suspicious/noControlCharactersInRegex: \x00 sentinels isolate template tokens from surrounding text before HTML-escaping
         const interpolated = escapedTemplate.replace(/\x00(\w+)\x00/g, (_: string, col: string) =>
           esc(ctx.currentRow?.[col] ?? ''),
         );

@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import type { NextResponse } from 'next/server';
 import { ValidationError } from '@/server/http/errors';
 import { withAuth } from '@/server/http/with-auth';
 import { catalogExportSchema } from '@/server/http/schemas/catalog';

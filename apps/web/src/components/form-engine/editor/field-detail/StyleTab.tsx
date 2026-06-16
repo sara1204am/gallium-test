@@ -93,7 +93,7 @@ export function StyleTab({ field, readOnly, onChange }: StyleTabProps) {
   return (
     <div className="fe-ed-style">
       {/* Live preview */}
-      <div className="fe-ed-style-preview" aria-label={t('previewLabel')}>
+      <div className="fe-ed-style-preview">
         <span className="fe-ed-style-preview-caption">{t('previewLabel')}</span>
         <div className="fe-ed-style-preview-card">
           <span className="fe-ed-style-preview-label" style={previewLabelStyle}>
@@ -112,6 +112,7 @@ export function StyleTab({ field, readOnly, onChange }: StyleTabProps) {
       {/* Label weight */}
       <div className="fe-ed-field">
         <span className="fe-ed-field-label">{t('labelWeight')}</span>
+        {/* biome-ignore lint/a11y/useSemanticElements: styled segmented control whose <Button> children are grouped via role/aria; a <fieldset> would inject default chrome and min-width that break this inline-flex layout */}
         <div className="fe-ed-segmented" role="group" aria-label={t('labelWeight')}>
           {WEIGHTS.map((w) => (
             <Button
@@ -132,6 +133,7 @@ export function StyleTab({ field, readOnly, onChange }: StyleTabProps) {
       {/* Label case */}
       <div className="fe-ed-field">
         <span className="fe-ed-field-label">{t('labelCase')}</span>
+        {/* biome-ignore lint/a11y/useSemanticElements: styled segmented control whose <Button> children are grouped via role/aria; a <fieldset> would inject default chrome and min-width that break this inline-flex layout */}
         <div className="fe-ed-segmented" role="group" aria-label={t('labelCase')}>
           {CASES.map((c) => (
             <Button
@@ -152,6 +154,7 @@ export function StyleTab({ field, readOnly, onChange }: StyleTabProps) {
       {/* Label color */}
       <div className="fe-ed-field">
         <span className="fe-ed-field-label">{t('labelColor')}</span>
+        {/* biome-ignore lint/a11y/useSemanticElements: styled swatch group whose <Button> children are grouped via role/aria; a <fieldset> would inject default chrome that breaks this flex-wrap layout */}
         <div className="fe-ed-swatches" role="group" aria-label={t('labelColor')}>
           {COLOR_SWATCHES.map((c) => (
             <Button
@@ -190,6 +193,7 @@ export function StyleTab({ field, readOnly, onChange }: StyleTabProps) {
           disabled={readOnly}
           placeholder={t('iconPlaceholder')}
         />
+        {/* biome-ignore lint/a11y/useSemanticElements: styled icon-suggestion group whose <Button> children are grouped via role/aria; a <fieldset> would inject default chrome that breaks this flex-wrap layout */}
         <div className="fe-ed-icon-suggestions" role="group" aria-label={t('iconSuggestions')}>
           {ICON_SUGGESTIONS.map((icon) => {
             const on = labelIcon === icon;

@@ -105,7 +105,7 @@ function CompletenessRing({ value, size = 82 }: { value: number; size?: number }
   const circ = 2 * Math.PI * r;
   const dash = (value / 100) * circ;
   return (
-    <svg width={size} height={size} style={{ transform: 'rotate(-90deg)', flexShrink: 0 }}>
+    <svg aria-hidden="true" width={size} height={size} style={{ transform: 'rotate(-90deg)', flexShrink: 0 }}>
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#e2e8f0" strokeWidth={stroke} />
       <circle
         cx={size / 2} cy={size / 2} r={r} fill="none"
@@ -938,7 +938,8 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
           <ul className="p-tabview-nav" role="tablist" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', gap: 0, borderBottom: '2px solid var(--color-border)' }}>
             {TABS.map((tab_item) => (
               <li key={tab_item.key} className={`p-tabview-header${tab === tab_item.key ? ' p-highlight' : ''}`} role="presentation">
-                <a
+                <button
+                  type="button"
                   role="tab"
                   className="p-tabview-nav-link"
                   aria-selected={tab === tab_item.key}
@@ -955,7 +956,7 @@ export default function ContactDetailPage({ params }: { params: Promise<{ id: st
                 >
                   <span className={`p-tabview-left-icon pi ${tab_item.icon}`} style={{ fontSize: 13 }} />
                   <span className="p-tabview-title">{tab_item.label}</span>
-                </a>
+                </button>
               </li>
             ))}
           </ul>

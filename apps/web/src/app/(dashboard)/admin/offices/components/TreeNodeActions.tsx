@@ -16,7 +16,8 @@
  *  5. Delete          pi-trash  .p-menuitem-danger  → confirmDialog
  */
 
-import React, {
+import type React from 'react';
+import {
   forwardRef,
   useImperativeHandle,
   useMemo,

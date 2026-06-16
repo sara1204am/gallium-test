@@ -273,7 +273,7 @@ export function BugReportDetailDrawer({ bugReportId, onHide, onUpdated }: BugRep
                     <h4 className="text-sm font-medium mb-1">{t('detail.steps')}</h4>
                     <ol className="list-decimal pl-5 text-sm whitespace-pre-wrap">
                       {row.steps.split('\n').filter(Boolean).map((s, i) => (
-                        <li key={i}>{s.replace(/^\s*\d+[\.\)]\s*/, '')}</li>
+                        <li key={i}>{s.replace(/^\s*\d+[.)]\s*/, '')}</li>
                       ))}
                     </ol>
                   </div>

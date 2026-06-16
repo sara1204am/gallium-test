@@ -627,4 +627,3 @@ test.describe('System Settings — Login + Consent', () => {
     await page.close();
   });
 });
-});

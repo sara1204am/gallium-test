@@ -1,4 +1,4 @@
-import { type NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { json } from '@/server/http/response';
 import { ValidationError } from '@/server/http/errors';
 import { withAuth } from '@/server/http/with-auth';

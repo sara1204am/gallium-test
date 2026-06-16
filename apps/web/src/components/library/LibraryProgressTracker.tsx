@@ -68,6 +68,7 @@ export function LibraryProgressTracker({ item }: { item: LibraryItem }) {
 
         {progress < 100 && (
           <button
+            type="button"
             onClick={() => handleSaveProgress(100)}
             className="text-sm font-medium text-[var(--lib-accent)] hover:opacity-90 transition-colors bg-[var(--lib-accent-surf)] px-3 py-1.5 rounded-[var(--lib-radius-lg)]"
           >

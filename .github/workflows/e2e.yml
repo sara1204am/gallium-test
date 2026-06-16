@@ -18,7 +18,8 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16
+        # pgvector image (not stock postgres:16) — migrations run CREATE EXTENSION vector
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -45,8 +46,6 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - uses: actions/setup-node@v4
         with:

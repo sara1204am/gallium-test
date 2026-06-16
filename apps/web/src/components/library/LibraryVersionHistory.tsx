@@ -96,6 +96,7 @@ export function LibraryVersionHistory({ item }: { item: LibraryItem }) {
             </div>
 
             <button
+              type="button"
               onClick={() => {
                 if (confirm('Are you sure you want to restore this version?')) {
                   restoreMutation.mutate(v.id);

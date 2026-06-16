@@ -49,7 +49,7 @@ export function decryptSecret(payload: string): string {
   const iv = buf.subarray(0, IV_LEN);
   const tag = buf.subarray(IV_LEN, IV_LEN + TAG_LEN);
   const ciphertext = buf.subarray(IV_LEN + TAG_LEN);
-  const decipher = createDecipheriv(ALGO, getKey(), iv);
+  const decipher = createDecipheriv(ALGO, getKey(), iv, { authTagLength: TAG_LEN });
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
 }

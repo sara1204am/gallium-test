@@ -21,6 +21,7 @@ function TypingDots() {
         width: 'fit-content',
         maxWidth: '80%',
       }}
+      role="status"
       aria-label="Assistant is typing"
     >
       {[0, 1, 2].map((i) => (
