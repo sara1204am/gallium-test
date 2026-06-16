@@ -2,7 +2,7 @@
 // Cursor-based pagination — each query keys on `cursor` and the filter set.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from './auth';
-import type { SystemLogRow, AuditLogRow, AppLogRow } from './logs';
+import type { SystemLogRow, AuditLogRow, AppLogRow, LogActor } from './logs';
 
 async function call<T>(path: string): Promise<T> {
   const res = await fetch(path, { credentials: 'include' });
@@ -38,6 +38,7 @@ export type EntityLogRow = {
   operation: string;
   userId: string | null;
   diffJson: unknown;
+  actor: LogActor | null;
 };
 
 export type AiInsightMetadata = {
@@ -207,6 +208,75 @@ export function useRevokeSession() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['admin-logs', 'sessions'] });
     },
+  });
+}
+
+// ─── Archive & delete logs by date range ───────────────────────────────────────
+
+export function useArchiveDeleteLogs() {
+  const qc = useQueryClient();
+  return useMutation<
+    { deletedCount: number; archiveKey: string; fileName: string; downloadUrl: string },
+    ApiError,
+    { model: string; moduleId: string; from: string; to: string; fileName: string; reason: string }
+  >({
+    mutationFn: async (body) => {
+      const res = await fetch('/api/admin/logs/purge', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-csrf-token': readCsrf() },
+        credentials: 'include',
+        body: JSON.stringify({
+          model: body.model,
+          from: body.from,
+          to: body.to,
+          fileName: body.fileName,
+          reason: body.reason,
+        }),
+      });
+      const text = await res.text();
+      let parsed: unknown = null;
+      if (text) {
+        try {
+          parsed = JSON.parse(text);
+        } catch {
+          parsed = text;
+        }
+      }
+      if (!res.ok) {
+        const err = (parsed as { error?: { code?: string } } | null)?.error;
+        throw new ApiError(res.status, err?.code ?? 'http_error');
+      }
+      return parsed as { deletedCount: number; archiveKey: string; fileName: string; downloadUrl: string };
+    },
+    onSuccess: (_d, vars) => {
+      void qc.invalidateQueries({ queryKey: [vars.moduleId, 'list'] });
+      void qc.invalidateQueries({ queryKey: ['admin-logs', 'archives'] });
+    },
+  });
+}
+
+// ─── Deletion archives (audit trail of past archive-and-delete purges) ──────────
+
+export interface DeletionArchive {
+  id: string;
+  model: string;
+  fromDate: string;
+  toDate: string;
+  deletedCount: number;
+  fileName: string;
+  reason: string;
+  createdAt: string;
+  actor: { id: string; name: string; email: string | null } | null;
+  downloadUrl: string;
+}
+
+export function useDeletionArchives(enabled: boolean, model?: string) {
+  return useQuery<{ items: DeletionArchive[] }>({
+    queryKey: ['admin-logs', 'archives', model ?? 'all'],
+    queryFn: () =>
+      call(`/api/admin/logs/archives${model ? `?model=${encodeURIComponent(model)}` : ''}`),
+    enabled,
+    staleTime: 0,
   });
 }
 

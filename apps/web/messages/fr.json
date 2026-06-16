@@ -252,7 +252,8 @@
       "total": "{count} au total",
       "afterFilters": "{shown} / {total} après filtres",
       "prevPage": "Page précédente",
-      "nextPage": "Page suivante"
+      "nextPage": "Page suivante",
+      "of": "sur"
     },
     "toast": {
       "notificationsAriaLabel": "Notifications",
@@ -6993,7 +6994,24 @@
       "audit": "Audit",
       "app": "Application",
       "entity": "Entité",
-      "sessions": "Sessions actives"
+      "sessions": "Sessions actives",
+      "auth": "Authentification",
+      "dms": "Documents",
+      "aiUsage": "Utilisation IA",
+      "comms": "Communications",
+      "library": "Bibliothèque",
+      "anonymizer": "Anonymiseur",
+      "retention": "Rétention"
+    },
+    "detail": {
+      "title": "Détail du journal",
+      "actor": "Effectué par",
+      "unknownUser": "Utilisateur introuvable",
+      "system": "Système",
+      "payload": "Données",
+      "close": "Fermer",
+      "field": "Champ",
+      "value": "Valeur"
     },
     "filters": {
       "dateRange": "Plage de dates",
@@ -7028,7 +7046,8 @@
       "dateRange": "Période",
       "summary": "Résumé",
       "anomalies": "Anomalies",
-      "topModules": "Modules principaux"
+      "topModules": "Modules principaux",
+      "close": "Fermer"
     },
     "sessions": {
       "actions": {
@@ -7042,6 +7061,56 @@
         "confirm": "Révoquer",
         "revoking": "Révocation…"
       }
+    },
+    "desc": {
+      "system": "Requêtes HTTP vers l’API — méthode, endpoint, statut et latence.",
+      "app": "Événements applicatifs par module et sévérité (info/warn/error).",
+      "audit": "Audit des accès admin — recherches et exports.",
+      "entity": "Créations, modifications et suppressions, avec différences par champ.",
+      "auth": "Historique des connexions et déconnexions — utilisateur, heure, IP, méthode.",
+      "sessions": "Sessions actives staff et portail ; révoquez-les ici.",
+      "dms": "Accès aux documents — vues, téléchargements, envois et suppressions.",
+      "library": "Activité de la bibliothèque — vues, téléchargements et recherches.",
+      "comms": "Communications des contacts — emails, SMS, appels et WhatsApp.",
+      "aiUsage": "Appels LLM — fonction, surface, modèle, tokens et latence.",
+      "anonymizer": "Demandes d’anonymisation (RGPD) et leur statut.",
+      "retention": "Exécutions des politiques de rétention et lignes supprimées."
+    },
+    "archive": {
+      "button": "Archiver et supprimer",
+      "title": "Archiver et supprimer les journaux",
+      "warning": "Les entrées de la plage sélectionnée sont archivées dans un fichier téléchargeable, puis supprimées définitivement.",
+      "from": "De",
+      "to": "À",
+      "fileName": "Nom du fichier d'archive",
+      "reason": "Motif",
+      "reasonPlaceholder": "Pourquoi ces enregistrements sont-ils supprimés ?",
+      "impact": "{count} enregistrements seront archivés et supprimés.",
+      "confirm": "Archiver et supprimer",
+      "cancel": "Annuler",
+      "successTitle": "Journaux archivés",
+      "successDetail": "{count} enregistrements archivés dans {fileName}",
+      "download": "Télécharger l'archive",
+      "done": "Fermer",
+      "errors": {
+        "no_rows_in_range": "Aucun enregistrement dans la plage sélectionnée.",
+        "range_too_large": "Plage trop large — affinez les dates.",
+        "forbidden": "Vous n'avez pas la permission.",
+        "http_error": "Une erreur s'est produite."
+      },
+      "deleting": "Suppression…"
+    },
+    "archives": {
+      "button": "Archives de suppression",
+      "title": "Archives de suppression",
+      "subtitle": "Fichiers générés par les opérations d’archivage et suppression.",
+      "loading": "Chargement…",
+      "error": "Impossible de charger les archives.",
+      "empty": "Aucune suppression n’a encore été archivée.",
+      "count": "{count} enregistrements",
+      "download": "Télécharger",
+      "subtitleFor": "Archives générées pour {section}.",
+      "emptyFor": "Aucune suppression n’a encore été archivée pour {section}."
     }
   },
   "bugReporter": {

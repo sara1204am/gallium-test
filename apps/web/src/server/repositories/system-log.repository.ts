@@ -16,28 +16,32 @@ export async function listSystemLogs(
     to?: Date;
   },
 ) {
-  const rows = await prisma.system_log.findMany({
-    where: {
-      isArchived: false,
-      ...(opts.userId ? { userId: opts.userId } : {}),
-      ...(opts.endpoint ? { endpoint: { contains: opts.endpoint } } : {}),
-      ...(opts.statusCode !== undefined ? { statusCode: opts.statusCode } : {}),
-      ...(opts.actionType ? { actionType: opts.actionType } : {}),
-      ...((opts.from || opts.to) ? {
-        createdAt: {
-          ...(opts.from ? { gte: opts.from } : {}),
-          ...(opts.to ? { lte: opts.to } : {}),
-        },
-      } : {}),
-    },
-    orderBy: { createdAt: 'desc' },
-    take: opts.limit + 1,
-    ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
-  });
+  const where = {
+    isArchived: false,
+    ...(opts.userId ? { userId: opts.userId } : {}),
+    ...(opts.endpoint ? { endpoint: { contains: opts.endpoint } } : {}),
+    ...(opts.statusCode !== undefined ? { statusCode: opts.statusCode } : {}),
+    ...(opts.actionType ? { actionType: opts.actionType } : {}),
+    ...((opts.from || opts.to) ? {
+      createdAt: {
+        ...(opts.from ? { gte: opts.from } : {}),
+        ...(opts.to ? { lte: opts.to } : {}),
+      },
+    } : {}),
+  };
+  const [rows, total] = await Promise.all([
+    prisma.system_log.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      take: opts.limit + 1,
+      ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
+    }),
+    prisma.system_log.count({ where }),
+  ]);
 
   const hasMore = rows.length > opts.limit;
   const page = hasMore ? rows.slice(0, opts.limit) : rows;
-  return { rows: page, nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null };
+  return { rows: page, nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null, total };
 }
 
 export async function writeSystemLog(
@@ -160,26 +164,30 @@ export async function listAppLogs(
     to?: Date;
   },
 ) {
-  const rows = await prisma.unified_application_log.findMany({
-    where: {
-      ...(opts.userId ? { userId: opts.userId } : {}),
-      ...(opts.module ? { module: opts.module } : {}),
-      ...(opts.level ? { level: opts.level } : {}),
-      ...((opts.from || opts.to) ? {
-        createdAt: {
-          ...(opts.from ? { gte: opts.from } : {}),
-          ...(opts.to ? { lte: opts.to } : {}),
-        },
-      } : {}),
-    },
-    orderBy: { createdAt: 'desc' },
-    take: opts.limit + 1,
-    ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
-  });
+  const where = {
+    ...(opts.userId ? { userId: opts.userId } : {}),
+    ...(opts.module ? { module: opts.module } : {}),
+    ...(opts.level ? { level: opts.level } : {}),
+    ...((opts.from || opts.to) ? {
+      createdAt: {
+        ...(opts.from ? { gte: opts.from } : {}),
+        ...(opts.to ? { lte: opts.to } : {}),
+      },
+    } : {}),
+  };
+  const [rows, total] = await Promise.all([
+    prisma.unified_application_log.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      take: opts.limit + 1,
+      ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
+    }),
+    prisma.unified_application_log.count({ where }),
+  ]);
 
   const hasMore = rows.length > opts.limit;
   const page = hasMore ? rows.slice(0, opts.limit) : rows;
-  return { rows: page, nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null };
+  return { rows: page, nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null, total };
 }
 
 export async function writeAppLog(

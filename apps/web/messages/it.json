@@ -252,7 +252,8 @@
       "total": "{count} in totale",
       "afterFilters": "{shown} / {total} dopo i filtri",
       "prevPage": "Pagina precedente",
-      "nextPage": "Pagina successiva"
+      "nextPage": "Pagina successiva",
+      "of": "di"
     },
     "toast": {
       "notificationsAriaLabel": "Notifiche",
@@ -6993,7 +6994,24 @@
       "audit": "Audit",
       "app": "Applicazione",
       "entity": "Entità",
-      "sessions": "Sessioni attive"
+      "sessions": "Sessioni attive",
+      "auth": "Autenticazione",
+      "dms": "Documenti",
+      "aiUsage": "Uso IA",
+      "comms": "Comunicazioni",
+      "library": "Biblioteca",
+      "anonymizer": "Anonimizzatore",
+      "retention": "Conservazione"
+    },
+    "detail": {
+      "title": "Dettaglio log",
+      "actor": "Eseguito da",
+      "unknownUser": "Utente non trovato",
+      "system": "Sistema",
+      "payload": "Dati",
+      "close": "Chiudi",
+      "field": "Campo",
+      "value": "Valore"
     },
     "filters": {
       "dateRange": "Intervallo di date",
@@ -7028,7 +7046,8 @@
       "dateRange": "Finestra",
       "summary": "Riepilogo",
       "anomalies": "Anomalie",
-      "topModules": "Moduli principali"
+      "topModules": "Moduli principali",
+      "close": "Chiudi"
     },
     "sessions": {
       "actions": {
@@ -7042,6 +7061,56 @@
         "confirm": "Revoca",
         "revoking": "Revoca in corso…"
       }
+    },
+    "desc": {
+      "system": "Richieste HTTP all’API — metodo, endpoint, stato e latenza.",
+      "app": "Eventi applicativi per modulo e gravità (info/warn/error).",
+      "audit": "Audit degli accessi admin — ricerche ed esportazioni.",
+      "entity": "Creazioni, modifiche ed eliminazioni di record, con differenze per campo.",
+      "auth": "Cronologia di accessi e disconnessioni — utente, ora, IP e metodo.",
+      "sessions": "Sessioni attive staff e portale; revocale qui.",
+      "dms": "Accesso ai documenti — visualizzazioni, download, caricamenti ed eliminazioni.",
+      "library": "Attività della libreria — visualizzazioni, download e ricerche.",
+      "comms": "Comunicazioni con i contatti — email, SMS, chiamate e WhatsApp.",
+      "aiUsage": "Chiamate LLM — funzione, superficie, modello, token e latenza.",
+      "anonymizer": "Richieste di anonimizzazione (GDPR) e relativo stato.",
+      "retention": "Esecuzioni delle policy di conservazione e righe eliminate."
+    },
+    "archive": {
+      "button": "Archivia ed elimina",
+      "title": "Archivia ed elimina i log",
+      "warning": "Le voci nell'intervallo selezionato vengono archiviate in un file scaricabile e poi eliminate definitivamente.",
+      "from": "Da",
+      "to": "A",
+      "fileName": "Nome del file di archivio",
+      "reason": "Motivo",
+      "reasonPlaceholder": "Perché questi record vengono eliminati?",
+      "impact": "{count} record verranno archiviati ed eliminati.",
+      "confirm": "Archivia ed elimina",
+      "cancel": "Annulla",
+      "successTitle": "Log archiviati",
+      "successDetail": "{count} record archiviati in {fileName}",
+      "download": "Scarica archivio",
+      "done": "Chiudi",
+      "errors": {
+        "no_rows_in_range": "Nessun record nell'intervallo selezionato.",
+        "range_too_large": "Intervallo troppo ampio — restringi le date.",
+        "forbidden": "Non disponi dell'autorizzazione.",
+        "http_error": "Qualcosa è andato storto."
+      },
+      "deleting": "Eliminazione…"
+    },
+    "archives": {
+      "button": "Archivi di eliminazione",
+      "title": "Archivi di eliminazione",
+      "subtitle": "File generati dalle operazioni di archiviazione ed eliminazione.",
+      "loading": "Caricamento…",
+      "error": "Impossibile caricare gli archivi.",
+      "empty": "Nessuna eliminazione è stata ancora archiviata.",
+      "count": "{count} record",
+      "download": "Scarica",
+      "subtitleFor": "Archivi generati per {section}.",
+      "emptyFor": "Nessuna eliminazione è stata ancora archiviata per {section}."
     }
   },
   "bugReporter": {

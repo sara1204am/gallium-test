@@ -252,7 +252,8 @@
       "total": "{count} en total",
       "afterFilters": "{shown} / {total} después de filtros",
       "prevPage": "Página anterior",
-      "nextPage": "Página siguiente"
+      "nextPage": "Página siguiente",
+      "of": "de"
     },
     "toast": {
       "notificationsAriaLabel": "Notificaciones",
@@ -6990,7 +6991,24 @@
       "audit": "Auditoría",
       "app": "Aplicación",
       "entity": "Entidad",
-      "sessions": "Sesiones activas"
+      "sessions": "Sesiones activas",
+      "auth": "Autenticación",
+      "dms": "Documentos",
+      "aiUsage": "Uso de IA",
+      "comms": "Comunicaciones",
+      "library": "Biblioteca",
+      "anonymizer": "Anonimizador",
+      "retention": "Retención"
+    },
+    "detail": {
+      "title": "Detalle del log",
+      "actor": "Realizado por",
+      "unknownUser": "Usuario no encontrado",
+      "system": "Sistema",
+      "payload": "Datos",
+      "close": "Cerrar",
+      "field": "Campo",
+      "value": "Valor"
     },
     "filters": {
       "dateRange": "Rango de fechas",
@@ -7025,7 +7043,8 @@
       "dateRange": "Ventana",
       "summary": "Resumen",
       "anomalies": "Anomalías",
-      "topModules": "Módulos principales"
+      "topModules": "Módulos principales",
+      "close": "Cerrar"
     },
     "sessions": {
       "actions": {
@@ -7039,6 +7058,56 @@
         "confirm": "Revocar",
         "revoking": "Revocando…"
       }
+    },
+    "desc": {
+      "system": "Peticiones HTTP a la API — método, endpoint, estado y latencia.",
+      "app": "Eventos de la aplicación por módulo y severidad (info/warn/error).",
+      "audit": "Auditoría de accesos de administración — búsquedas y exportaciones.",
+      "entity": "Altas, cambios y bajas de registros, con diferencias por campo.",
+      "auth": "Historial de inicios y cierres de sesión — usuario, hora, IP y método.",
+      "sessions": "Sesiones activas de staff y portal; revócalas aquí.",
+      "dms": "Acceso a documentos — vistas, descargas, subidas y borrados.",
+      "library": "Actividad de la biblioteca — vistas, descargas y búsquedas.",
+      "comms": "Comunicaciones con contactos — emails, SMS, llamadas y WhatsApp.",
+      "aiUsage": "Llamadas a IA — función, superficie, modelo, tokens y latencia.",
+      "anonymizer": "Solicitudes de anonimización (GDPR) y su estado.",
+      "retention": "Ejecuciones de políticas de retención y filas eliminadas."
+    },
+    "archive": {
+      "button": "Archivar y eliminar",
+      "title": "Archivar y eliminar registros",
+      "warning": "Los registros del rango seleccionado se archivan en un archivo descargable y luego se eliminan de forma permanente.",
+      "from": "Desde",
+      "to": "Hasta",
+      "fileName": "Nombre del archivo",
+      "reason": "Motivo",
+      "reasonPlaceholder": "¿Por qué se eliminan estos registros?",
+      "impact": "Se archivarán y eliminarán {count} registros.",
+      "confirm": "Archivar y eliminar",
+      "cancel": "Cancelar",
+      "successTitle": "Registros archivados",
+      "successDetail": "Se archivaron {count} registros en {fileName}",
+      "download": "Descargar archivo",
+      "done": "Cerrar",
+      "errors": {
+        "no_rows_in_range": "No hay registros en el rango seleccionado.",
+        "range_too_large": "Rango demasiado amplio — acota las fechas.",
+        "forbidden": "No tienes permiso.",
+        "http_error": "Algo salió mal."
+      },
+      "deleting": "Eliminando…"
+    },
+    "archives": {
+      "button": "Archivos de eliminación",
+      "title": "Archivos de eliminación",
+      "subtitle": "Archivos generados por las operaciones de archivar y eliminar.",
+      "loading": "Cargando…",
+      "error": "No se pudieron cargar los archivos.",
+      "empty": "Aún no se ha archivado ninguna eliminación.",
+      "count": "{count} registros",
+      "download": "Descargar",
+      "subtitleFor": "Archivos generados de {section}.",
+      "emptyFor": "Aún no se ha archivado ninguna eliminación de {section}."
     }
   },
   "bugReporter": {

@@ -252,7 +252,8 @@
       "total": "{count} gesamt",
       "afterFilters": "{shown} / {total} nach Filtern",
       "prevPage": "Vorherige Seite",
-      "nextPage": "Nächste Seite"
+      "nextPage": "Nächste Seite",
+      "of": "von"
     },
     "toast": {
       "notificationsAriaLabel": "Benachrichtigungen",
@@ -6993,7 +6994,24 @@
       "audit": "Audit",
       "app": "Anwendung",
       "entity": "Entität",
-      "sessions": "Aktive Sitzungen"
+      "sessions": "Aktive Sitzungen",
+      "auth": "Authentifizierung",
+      "dms": "Dokumente",
+      "aiUsage": "KI-Nutzung",
+      "comms": "Kommunikation",
+      "library": "Bibliothek",
+      "anonymizer": "Anonymisierer",
+      "retention": "Aufbewahrung"
+    },
+    "detail": {
+      "title": "Protokolldetails",
+      "actor": "Ausgeführt von",
+      "unknownUser": "Benutzer nicht gefunden",
+      "system": "System",
+      "payload": "Nutzdaten",
+      "close": "Schließen",
+      "field": "Feld",
+      "value": "Wert"
     },
     "filters": {
       "dateRange": "Zeitraum",
@@ -7028,7 +7046,8 @@
       "dateRange": "Zeitraum",
       "summary": "Zusammenfassung",
       "anomalies": "Anomalien",
-      "topModules": "Top-Module"
+      "topModules": "Top-Module",
+      "close": "Schließen"
     },
     "sessions": {
       "actions": {
@@ -7042,6 +7061,56 @@
         "confirm": "Widerrufen",
         "revoking": "Widerrufe…"
       }
+    },
+    "desc": {
+      "system": "HTTP-Anfragen an die API — Methode, Endpunkt, Status und Latenz.",
+      "app": "Anwendungsereignisse nach Modul und Schweregrad (info/warn/error).",
+      "audit": "Audit von Admin-Datenzugriffen — Suchen und Exporte.",
+      "entity": "Anlegen, Ändern und Löschen von Datensätzen, mit Feld-Diffs.",
+      "auth": "Anmelde- und Abmeldeverlauf — Benutzer, Zeit, IP und Methode.",
+      "sessions": "Aktive Mitarbeiter- und Portal-Sitzungen; hier widerrufbar.",
+      "dms": "Dokumentzugriff — Ansichten, Downloads, Uploads und Löschungen.",
+      "library": "Bibliotheksaktivität — Ansichten, Downloads und Suchen.",
+      "comms": "Kontaktkommunikation — E-Mails, SMS, Anrufe und WhatsApp.",
+      "aiUsage": "LLM-Aufrufe — Funktion, Oberfläche, Modell, Tokens und Latenz.",
+      "anonymizer": "DSGVO-Anonymisierungsanfragen und ihr Status.",
+      "retention": "Aufbewahrungsrichtlinien-Läufe und gelöschte Zeilen."
+    },
+    "archive": {
+      "button": "Archivieren & löschen",
+      "title": "Protokolle archivieren & löschen",
+      "warning": "Einträge im ausgewählten Bereich werden in einer herunterladbaren Datei archiviert und anschließend dauerhaft gelöscht.",
+      "from": "Von",
+      "to": "Bis",
+      "fileName": "Name der Archivdatei",
+      "reason": "Grund",
+      "reasonPlaceholder": "Warum werden diese Einträge gelöscht?",
+      "impact": "{count} Einträge werden archiviert und gelöscht.",
+      "confirm": "Archivieren & löschen",
+      "cancel": "Abbrechen",
+      "successTitle": "Protokolle archiviert",
+      "successDetail": "{count} Einträge in {fileName} archiviert",
+      "download": "Archiv herunterladen",
+      "done": "Schließen",
+      "errors": {
+        "no_rows_in_range": "Keine Einträge im ausgewählten Bereich.",
+        "range_too_large": "Bereich zu groß — Datumsbereich eingrenzen.",
+        "forbidden": "Sie haben keine Berechtigung.",
+        "http_error": "Etwas ist schiefgelaufen."
+      },
+      "deleting": "Wird gelöscht…"
+    },
+    "archives": {
+      "button": "Löscharchive",
+      "title": "Löscharchive",
+      "subtitle": "Dateien aus Archivieren-und-Löschen-Vorgängen.",
+      "loading": "Wird geladen…",
+      "error": "Archive konnten nicht geladen werden.",
+      "empty": "Es wurden noch keine Löschungen archiviert.",
+      "count": "{count} Datensätze",
+      "download": "Herunterladen",
+      "subtitleFor": "Archive für {section}.",
+      "emptyFor": "Für {section} wurden noch keine Löschungen archiviert."
     }
   },
   "bugReporter": {

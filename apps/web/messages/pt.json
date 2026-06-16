@@ -252,7 +252,8 @@
       "total": "{count} no total",
       "afterFilters": "{shown} / {total} após filtros",
       "prevPage": "Página anterior",
-      "nextPage": "Próxima página"
+      "nextPage": "Próxima página",
+      "of": "de"
     },
     "toast": {
       "notificationsAriaLabel": "Notificações",
@@ -6993,7 +6994,24 @@
       "audit": "Auditoria",
       "app": "Aplicação",
       "entity": "Entidade",
-      "sessions": "Sessões ativas"
+      "sessions": "Sessões ativas",
+      "auth": "Autenticação",
+      "dms": "Documentos",
+      "aiUsage": "Uso de IA",
+      "comms": "Comunicações",
+      "library": "Biblioteca",
+      "anonymizer": "Anonimizador",
+      "retention": "Retenção"
+    },
+    "detail": {
+      "title": "Detalhe do log",
+      "actor": "Realizado por",
+      "unknownUser": "Usuário não encontrado",
+      "system": "Sistema",
+      "payload": "Dados",
+      "close": "Fechar",
+      "field": "Campo",
+      "value": "Valor"
     },
     "filters": {
       "dateRange": "Intervalo de datas",
@@ -7028,7 +7046,8 @@
       "dateRange": "Janela",
       "summary": "Resumo",
       "anomalies": "Anomalias",
-      "topModules": "Principais módulos"
+      "topModules": "Principais módulos",
+      "close": "Fechar"
     },
     "sessions": {
       "actions": {
@@ -7042,6 +7061,56 @@
         "confirm": "Revogar",
         "revoking": "Revogando…"
       }
+    },
+    "desc": {
+      "system": "Requisições HTTP à API — método, endpoint, status e latência.",
+      "app": "Eventos da aplicação por módulo e severidade (info/warn/error).",
+      "audit": "Auditoria de acessos de administração — buscas e exportações.",
+      "entity": "Criações, alterações e exclusões de registros, com diferenças por campo.",
+      "auth": "Histórico de logins e logouts — usuário, hora, IP e método.",
+      "sessions": "Sessões ativas de staff e portal; revogue-as aqui.",
+      "dms": "Acesso a documentos — visualizações, downloads, envios e exclusões.",
+      "library": "Atividade da biblioteca — visualizações, downloads e buscas.",
+      "comms": "Comunicações com contatos — e-mails, SMS, chamadas e WhatsApp.",
+      "aiUsage": "Chamadas de IA — recurso, superfície, modelo, tokens e latência.",
+      "anonymizer": "Solicitações de anonimização (LGPD/GDPR) e seu status.",
+      "retention": "Execuções de políticas de retenção e linhas excluídas."
+    },
+    "archive": {
+      "button": "Arquivar e excluir",
+      "title": "Arquivar e excluir registros",
+      "warning": "Os registros do intervalo selecionado são arquivados em um arquivo para download e, em seguida, excluídos permanentemente.",
+      "from": "De",
+      "to": "Até",
+      "fileName": "Nome do arquivo",
+      "reason": "Motivo",
+      "reasonPlaceholder": "Por que esses registros estão sendo excluídos?",
+      "impact": "{count} registros serão arquivados e excluídos.",
+      "confirm": "Arquivar e excluir",
+      "cancel": "Cancelar",
+      "successTitle": "Registros arquivados",
+      "successDetail": "{count} registros arquivados em {fileName}",
+      "download": "Baixar arquivo",
+      "done": "Fechar",
+      "errors": {
+        "no_rows_in_range": "Nenhum registro no intervalo selecionado.",
+        "range_too_large": "Intervalo muito grande — restrinja as datas.",
+        "forbidden": "Você não tem permissão.",
+        "http_error": "Algo deu errado."
+      },
+      "deleting": "Excluindo…"
+    },
+    "archives": {
+      "button": "Arquivos de exclusão",
+      "title": "Arquivos de exclusão",
+      "subtitle": "Arquivos gerados pelas operações de arquivar e excluir.",
+      "loading": "Carregando…",
+      "error": "Não foi possível carregar os arquivos.",
+      "empty": "Nenhuma exclusão foi arquivada ainda.",
+      "count": "{count} registros",
+      "download": "Baixar",
+      "subtitleFor": "Arquivos gerados de {section}.",
+      "emptyFor": "Nenhuma exclusão foi arquivada para {section} ainda."
     }
   },
   "bugReporter": {
