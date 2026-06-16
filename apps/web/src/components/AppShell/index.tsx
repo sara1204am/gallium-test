@@ -5,6 +5,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import { logout, me, type AuthUser } from '@/lib/api/auth';
+import { useIdleTimeout } from '@/hooks/useIdleTimeout';
+import { IdleWarningModal } from '@/components/IdleWarningModal';
 import { WsStatusBanner } from '@/components/WsStatusBanner';
 import { TranslationsRefreshBanner } from '@/components/TranslationsRefreshBanner';
 import { I18nCatalogCache } from '@/components/I18nCatalogCache';
@@ -96,6 +98,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   /* AUTH-007 — install the WS force_logout handler (wipe + redirect). */
   useEffect(() => installForceLogoutHandler(), []);
+
+  /* AUTH-006 — client-side idle logout. Counts inactivity on the dashboard
+     and shows a countdown warning before forcing a logout. Server doesn't
+     enforce idle today; if the user closes the tab, the next request after
+     the access TTL will fall through to `redirectOnUnauthorized`.
+
+     Read NEXT_PUBLIC_* directly via process.env: those vars are inlined by
+     Next.js into the client bundle at build time, while `env` from
+     `@/server/env` is server-only (it parses the full Zod schema including
+     DATABASE_URL etc., which would fail on the client). */
+  const [showIdleWarning, setShowIdleWarning] = useState(false);
+  const idleTimeoutMin = Number(process.env.NEXT_PUBLIC_IDLE_TIMEOUT_MIN ?? 15);
+  const idleWarningSec = Number(process.env.NEXT_PUBLIC_IDLE_WARNING_SEC ?? 60);
+  useIdleTimeout({
+    idleMs: idleTimeoutMin * 60_000,
+    warningMs: idleWarningSec * 1000,
+    onWarning: () => setShowIdleWarning(true),
+    onTimeout: async () => {
+      setShowIdleWarning(false);
+      try { await logout(); } catch { /* ignore — proceed to redirect */ }
+      router.replace('/login');
+      router.refresh();
+    },
+  });
 
   async function onSignOut() {
     try { await logout(); } finally {
@@ -197,6 +223,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* AUTH-007 — blocking dialog when the session expires (silent refresh failed) */}
       <SessionExpiredModal />
+
+      {/* AUTH-006 — countdown warning before the idle timeout fires */}
+      <IdleWarningModal
+        open={showIdleWarning}
+        warningSec={idleWarningSec}
+        onStay={() => setShowIdleWarning(false)}
+        onSignOut={async () => {
+          setShowIdleWarning(false);
+          try { await logout(); } catch { /* ignore */ }
+          router.replace('/login');
+          router.refresh();
+        }}
+      />
 
       {/* Global floating mounts — rendered by the shell (not via `children`) so
           the blocking gate branch above can suppress them. */}

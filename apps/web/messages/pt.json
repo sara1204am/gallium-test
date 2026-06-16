@@ -3955,6 +3955,12 @@
       "expiredTitle": "Sessão expirada",
       "expiredMessage": "A sua sessão expirou. Inicie sessão novamente para continuar. As alterações não sincronizadas são mantidas até lá.",
       "loginAgain": "Iniciar sessão novamente"
+    },
+    "idle": {
+      "warningTitle": "Ainda está aí?",
+      "warningBody": "Por segurança, a sua sessão será encerrada em {seconds, plural, one {# segundo} other {# segundos}} por inatividade.",
+      "stay": "Manter sessão",
+      "signOutNow": "Sair agora"
     }
   },
   "portal": {

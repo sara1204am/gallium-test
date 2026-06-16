@@ -3955,6 +3955,12 @@
       "expiredTitle": "Sitzung abgelaufen",
       "expiredMessage": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an, um fortzufahren. Nicht synchronisierte Änderungen bleiben bis dahin erhalten.",
       "loginAgain": "Erneut anmelden"
+    },
+    "idle": {
+      "warningTitle": "Sind Sie noch da?",
+      "warningBody": "Aus Sicherheitsgründen melden wir Sie in {seconds, plural, one {# Sekunde} other {# Sekunden}} wegen Inaktivität ab.",
+      "stay": "Angemeldet bleiben",
+      "signOutNow": "Jetzt abmelden"
     }
   },
   "portal": {

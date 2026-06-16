@@ -3955,6 +3955,12 @@
       "expiredTitle": "Sesión caducada",
       "expiredMessage": "Tu sesión ha caducado. Vuelve a iniciar sesión para continuar. Los cambios sin sincronizar se conservan hasta entonces.",
       "loginAgain": "Iniciar sesión de nuevo"
+    },
+    "idle": {
+      "warningTitle": "¿Sigues ahí?",
+      "warningBody": "Por tu seguridad, cerraremos tu sesión en {seconds, plural, one {# segundo} other {# segundos}} por inactividad.",
+      "stay": "Seguir conectado",
+      "signOutNow": "Cerrar sesión ahora"
     }
   },
   "portal": {

@@ -3955,6 +3955,12 @@
       "expiredTitle": "Sessione scaduta",
       "expiredMessage": "La tua sessione è scaduta. Accedi di nuovo per continuare. Le modifiche non sincronizzate vengono conservate fino ad allora.",
       "loginAgain": "Accedi di nuovo"
+    },
+    "idle": {
+      "warningTitle": "Sei ancora lì?",
+      "warningBody": "Per la tua sicurezza, la sessione verrà chiusa tra {seconds, plural, one {# secondo} other {# secondi}} per inattività.",
+      "stay": "Resta connesso",
+      "signOutNow": "Disconnetti ora"
     }
   },
   "portal": {
