@@ -20,6 +20,11 @@ export function resolveFakerValue(rule: string, faker: FakerLike): unknown {
   let cursor: unknown = faker;
   for (const seg of segments) {
     if (cursor == null || typeof cursor !== 'object') return undefined;
+    // Read-only descent. `FAKER_RULE_REGEX` already forbids underscores so
+    // `__proto__`/`constructor`/`prototype` cannot appear, but guard explicitly
+    // for defence-in-depth — this only ever reads, never assigns.
+    if (seg === '__proto__' || seg === 'constructor' || seg === 'prototype') return undefined;
+    // nosemgrep: javascript.lang.security.audit.prototype-pollution.prototype-pollution-loop.prototype-pollution-loop
     cursor = (cursor as Record<string, unknown>)[seg];
   }
   if (typeof cursor !== 'function') return undefined;

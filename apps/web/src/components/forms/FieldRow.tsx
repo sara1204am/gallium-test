@@ -29,6 +29,11 @@ function getNestedError(errors: FieldErrors<FormValues>, name: string): { messag
   let cur: unknown = errors;
   for (const seg of name.split('.')) {
     if (cur == null || typeof cur !== 'object') return undefined;
+    // Read-only descent. Skip prototype keys so a crafted field name can never
+    // reach `__proto__`/`constructor`/`prototype` (defence-in-depth; this only
+    // ever reads, never assigns into an object's prototype).
+    if (seg === '__proto__' || seg === 'constructor' || seg === 'prototype') return undefined;
+    // nosemgrep: javascript.lang.security.audit.prototype-pollution.prototype-pollution-loop.prototype-pollution-loop
     cur = (cur as Record<string, unknown>)[seg];
   }
   return cur as { message?: unknown } | undefined;
