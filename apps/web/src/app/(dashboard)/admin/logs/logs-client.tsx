@@ -2,14 +2,13 @@
 
 import { useCallback, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { DataBrowser } from '@/components/DataBrowser';
 import {
   listSystemLogs, listAuditLogs, listAppLogs,
   listAuthLogs, listDmsLogs, listAiUsageLogs, listCommsLogs,
   listLibraryLogs, listAnonymizerLogs, listRetentionLogs,
 } from '@/lib/api/logs';
 import { ApiError } from '@/lib/api/auth';
-import type { Row, DataParams, DataPage, BrowserColumn } from '@/components/DataBrowser/types';
+import type { DataParams, DataPage } from '@/components/DataBrowser/types';
 import type { EntityLogRow } from '@/lib/api/admin-logs';
 import type { HistoryEntry } from '@/lib/api/beneficiary-detail';
 import {
@@ -25,9 +24,9 @@ import {
   ANONYMIZER_LOG_COLUMNS,
   RETENTION_LOG_COLUMNS,
 } from './_browser-schema';
-import { AiInsightsWidget } from './AiInsightsWidget';
+import { AiInsightsButton } from './AiInsightsWidget';
 import { SessionsBrowser } from './SessionsBrowser';
-import { LogDetailModal } from './LogDetailModal';
+import { LogBrowser } from './LogBrowser';
 import { ChangeDetailsModal } from '../../beneficiaries/[id]/tabs/ChangeDetailsModal';
 
 type LogTab =
@@ -61,18 +60,20 @@ export function LogsClient() {
   return (
     <div style={styles.root}>
       <div style={styles.fixed}>
-        <AiInsightsWidget />
-        <div style={styles.tabs}>
-          {TAB_ORDER.map((tabKey) => (
-            <button
-              key={tabKey}
-              type="button"
-              style={{ ...styles.tab, ...(tab === tabKey ? styles.tabActive : {}) }}
-              onClick={() => setTab(tabKey)}
-            >
-              {TAB_LABELS[tabKey]}
-            </button>
-          ))}
+        <div style={styles.tabsRow}>
+          <div style={styles.tabs}>
+            {TAB_ORDER.map((tabKey) => (
+              <button
+                key={tabKey}
+                type="button"
+                style={{ ...styles.tab, ...(tab === tabKey ? styles.tabActive : {}) }}
+                onClick={() => setTab(tabKey)}
+              >
+                {TAB_LABELS[tabKey]}
+              </button>
+            ))}
+          </div>
+          <AiInsightsButton />
         </div>
       </div>
       <div style={styles.body}>
@@ -80,7 +81,7 @@ export function LogsClient() {
         {tab === 'audit' && <AuditLogBrowser sourceLabel={TAB_LABELS.audit} />}
         {tab === 'app' && <AppLogBrowser sourceLabel={TAB_LABELS.app} />}
         {tab === 'entity' && <EntityLogBrowser />}
-        {tab === 'sessions' && <SessionsBrowser />}
+        {tab === 'sessions' && <SessionsBrowser sourceLabel={TAB_LABELS.sessions} />}
         {tab === 'auth' && <AuthLogBrowser sourceLabel={TAB_LABELS.auth} />}
         {tab === 'dms' && <DmsLogBrowser sourceLabel={TAB_LABELS.dms} />}
         {tab === 'aiUsage' && <AiUsageLogBrowser sourceLabel={TAB_LABELS.aiUsage} />}
@@ -90,49 +91,6 @@ export function LogsClient() {
         {tab === 'retention' && <RetentionLogBrowser sourceLabel={TAB_LABELS.retention} />}
       </div>
     </div>
-  );
-}
-
-// ─── Generic log browser ───────────────────────────────────────────────────────
-// One DataBrowser + a row-click detail modal. Every log tab routes through this
-// to avoid ~11 near-identical components. `renderDetail` overrides the default
-// generic modal (used by the entity tab to reuse the rich diff modal).
-
-interface LogBrowserProps<R extends Row> {
-  moduleId: string;
-  columns: BrowserColumn<R>[];
-  fetchData: (params: DataParams) => Promise<DataPage<R>>;
-  exportFilename: string;
-  /** Title shown in the default detail modal (the tab label). */
-  sourceLabel: string;
-  renderDetail?: (row: R, onClose: () => void) => React.ReactNode;
-}
-
-function LogBrowser<R extends Row>({
-  moduleId,
-  columns,
-  fetchData,
-  exportFilename,
-  sourceLabel,
-  renderDetail,
-}: LogBrowserProps<R>) {
-  const [detail, setDetail] = useState<R | null>(null);
-  return (
-    <>
-      <DataBrowser<R>
-        moduleId={moduleId}
-        columns={columns}
-        fetchData={fetchData}
-        viewModes={['table']}
-        exportFilename={exportFilename}
-        onRowClick={setDetail}
-      />
-      {detail
-        ? renderDetail
-          ? renderDetail(detail, () => setDetail(null))
-          : <LogDetailModal row={detail} title={sourceLabel} onClose={() => setDetail(null)} />
-        : null}
-    </>
   );
 }
 
@@ -338,7 +296,8 @@ const styles: Record<string, React.CSSProperties> = {
   root: { flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 },
   fixed: { flexShrink: 0 },
   body: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' },
-  tabs: { display: 'flex', flexWrap: 'wrap', borderBottom: '1px solid var(--color-border)', marginBottom: 16 },
+  tabsRow: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, borderBottom: '1px solid var(--color-border)', marginBottom: 16 },
+  tabs: { display: 'flex', flexWrap: 'wrap', minWidth: 0 },
   tab: { background: 'none', border: 'none', borderBottomWidth: 2, borderBottomStyle: 'solid', borderBottomColor: 'transparent', padding: '8px 16px', fontSize: 14, cursor: 'pointer', color: 'var(--color-muted)' },
   tabActive: { borderBottomColor: 'var(--color-primary)', color: 'var(--color-fg)', fontWeight: 500 },
 };

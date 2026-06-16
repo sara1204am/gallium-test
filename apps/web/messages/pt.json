@@ -7045,7 +7045,8 @@
       "dateRange": "Janela",
       "summary": "Resumo",
       "anomalies": "Anomalias",
-      "topModules": "Principais módulos"
+      "topModules": "Principais módulos",
+      "close": "Fechar"
     },
     "sessions": {
       "actions": {

@@ -7045,7 +7045,8 @@
       "dateRange": "Finestra",
       "summary": "Riepilogo",
       "anomalies": "Anomalie",
-      "topModules": "Moduli principali"
+      "topModules": "Moduli principali",
+      "close": "Chiudi"
     },
     "sessions": {
       "actions": {

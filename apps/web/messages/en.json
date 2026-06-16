@@ -3398,7 +3398,8 @@
       "dateRange": "Window",
       "summary": "Summary",
       "anomalies": "Anomalies",
-      "topModules": "Top modules"
+      "topModules": "Top modules",
+      "close": "Close"
     },
     "sessions": {
       "actions": {

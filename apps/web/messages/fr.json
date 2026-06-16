@@ -7045,7 +7045,8 @@
       "dateRange": "Période",
       "summary": "Résumé",
       "anomalies": "Anomalies",
-      "topModules": "Modules principaux"
+      "topModules": "Modules principaux",
+      "close": "Fermer"
     },
     "sessions": {
       "actions": {

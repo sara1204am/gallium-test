@@ -5,7 +5,6 @@
 // the table, AppDialog for the confirm step.
 import { useCallback, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { DataBrowser } from '@/components/DataBrowser';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { ApiError } from '@/lib/api/auth';
 import {
@@ -15,6 +14,7 @@ import {
 } from '@/lib/api/admin-logs';
 import type { DataParams, DataPage } from '@/components/DataBrowser/types';
 import { SESSION_LOG_COLUMNS } from './_browser-schema';
+import { LogBrowser } from './LogBrowser';
 
 function buildQuery(params: Record<string, string | number | undefined>): string {
   const q = new URLSearchParams();
@@ -24,7 +24,7 @@ function buildQuery(params: Record<string, string | number | undefined>): string
   return q.toString();
 }
 
-export function SessionsBrowser() {
+export function SessionsBrowser({ sourceLabel }: { sourceLabel: string }) {
   const t = useTranslations('adminLogs.sessions');
   const [confirmRow, setConfirmRow] = useState<SessionRow | null>(null);
   const [revokeReason, setRevokeReason] = useState('admin_revoked');
@@ -74,12 +74,12 @@ export function SessionsBrowser() {
 
   return (
     <>
-      <DataBrowser<SessionRow>
+      <LogBrowser<SessionRow>
         moduleId="active-sessions"
         columns={SESSION_LOG_COLUMNS}
         fetchData={fetchData}
-        viewModes={['table']}
         exportFilename="active-sessions"
+        sourceLabel={sourceLabel}
         rowActions={[
           {
             label: t('actions.revoke'),

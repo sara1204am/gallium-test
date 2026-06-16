@@ -7045,7 +7045,8 @@
       "dateRange": "Zeitraum",
       "summary": "Zusammenfassung",
       "anomalies": "Anomalien",
-      "topModules": "Top-Module"
+      "topModules": "Top-Module",
+      "close": "Schließen"
     },
     "sessions": {
       "actions": {

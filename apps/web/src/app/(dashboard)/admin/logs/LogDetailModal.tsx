@@ -52,7 +52,24 @@ export function LogDetailModal({
   const t = useTranslations('adminLogs.detail');
   if (!row) return null;
 
-  const actor = (row.actor ?? null) as LogActor | null;
+  // Sessions carry a nested `user` / `beneficiary` principal instead of the
+  // resolved `actor`; derive a LogActor from it so the banner still names them.
+  const principal = (row.user ?? row.beneficiary ?? null) as
+    | { id: string; firstName?: string | null; lastName?: string | null; username?: string | null; email?: string | null }
+    | null;
+  const actor: LogActor | null =
+    (row.actor as LogActor | null) ??
+    (principal
+      ? {
+          id: principal.id,
+          name:
+            [principal.firstName, principal.lastName].filter(Boolean).join(' ').trim() ||
+            principal.username ||
+            principal.email ||
+            principal.id,
+          email: principal.email ?? null,
+        }
+      : null);
   // Fallback id when the actor could not be resolved to a user.
   const rawActorId =
     (row.userId as string | null | undefined) ??

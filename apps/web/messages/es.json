@@ -7042,7 +7042,8 @@
       "dateRange": "Ventana",
       "summary": "Resumen",
       "anomalies": "Anomalías",
-      "topModules": "Módulos principales"
+      "topModules": "Módulos principales",
+      "close": "Cerrar"
     },
     "sessions": {
       "actions": {

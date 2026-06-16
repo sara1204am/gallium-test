@@ -7045,7 +7045,8 @@
       "dateRange": "النافذة",
       "summary": "الملخص",
       "anomalies": "الحالات الشاذة",
-      "topModules": "أهم الوحدات"
+      "topModules": "أهم الوحدات",
+      "close": "إغلاق"
     },
     "sessions": {
       "actions": {

@@ -18,6 +18,8 @@ import { SavedViewsMenu } from './SavedViewsMenu';
 //   [Search] [Filters] [Columns] [Views]  ·spacer·  [density] [view] [settings] [export] [refresh]
 
 interface ToolbarProps<R extends Row> {
+  /** Slim mode: hide columns / saved-views / density / view-mode / settings. */
+  minimal?: boolean;
   isMobile: boolean;
   // search
   search: string;
@@ -95,6 +97,7 @@ interface ToolbarProps<R extends Row> {
 
 export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
   const {
+    minimal = false,
     isMobile,
     search,
     setSearch,
@@ -212,23 +215,27 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
         </button>
 
         {/* Columns button */}
-        <button type="button" onClick={onOpenColumnPanel} className={cl.toolbarBtnOutlined}>
-          <span className="pi pi-sliders-h" style={{ fontSize: 12 }} />
-          {t('columnsBtn')}
-        </button>
+        {!minimal && (
+          <button type="button" onClick={onOpenColumnPanel} className={cl.toolbarBtnOutlined}>
+            <span className="pi pi-sliders-h" style={{ fontSize: 12 }} />
+            {t('columnsBtn')}
+          </button>
+        )}
 
         {/* Saved views */}
-        <SavedViewsMenu
-          views={views}
-          viewName={viewName}
-          setViewName={setViewName}
-          onSaveView={onSaveView}
-          onApplyView={onApplyView}
-          onDeleteView={onDeleteView}
-          open={showViewsPanel}
-          setOpen={setShowViewsPanel}
-          closeOthers={() => { setShowExport(() => false); setShowGroupByMenu(() => false); }}
-        />
+        {!minimal && (
+          <SavedViewsMenu
+            views={views}
+            viewName={viewName}
+            setViewName={setViewName}
+            onSaveView={onSaveView}
+            onApplyView={onApplyView}
+            onDeleteView={onDeleteView}
+            open={showViewsPanel}
+            setOpen={setShowViewsPanel}
+            closeOthers={() => { setShowExport(() => false); setShowGroupByMenu(() => false); }}
+          />
+        )}
 
         {/* Quick filter presets */}
         {quickFilterPresets.length > 0 && (
@@ -260,28 +267,30 @@ export function Toolbar<R extends Row>(props: ToolbarProps<R>) {
 
         {/* Summary-row toggle lives in the settings menu (BrowserSettings). */}
 
-        <DensityToggle density={density} setDensity={setInternalDensity} />
+        {!minimal && <DensityToggle density={density} setDensity={setInternalDensity} />}
 
-        <ViewModeToggle viewMode={viewMode} setViewMode={setViewMode} viewModes={viewModes} kanbanGroupBy={kanbanGroupBy} />
+        {!minimal && <ViewModeToggle viewMode={viewMode} setViewMode={setViewMode} viewModes={viewModes} kanbanGroupBy={kanbanGroupBy} />}
 
-        <BrowserSettings
-          open={showSettings}
-          setOpen={setShowSettings}
-          scrollMode={scrollMode}
-          setScrollMode={setScrollMode}
-          summaryRowVisible={summaryRowVisible}
-          setSummaryRowVisible={setSummaryRowVisible}
-          hasSummaryRow={!!summaryRow}
-          autoRefresh={autoRefresh}
-          setAutoRefresh={setAutoRefresh}
-          selectionMode={selectionMode}
-          setSelectionMode={setSelectionMode}
-          columnFiltersEnabled={columnFiltersEnabled}
-          setColumnFiltersEnabled={setColumnFiltersEnabled}
-          persistEnabled={persistEnabled}
-          setPersistEnabled={setPersistEnabled}
-          onResetPrefs={onResetPrefs}
-        />
+        {!minimal && (
+          <BrowserSettings
+            open={showSettings}
+            setOpen={setShowSettings}
+            scrollMode={scrollMode}
+            setScrollMode={setScrollMode}
+            summaryRowVisible={summaryRowVisible}
+            setSummaryRowVisible={setSummaryRowVisible}
+            hasSummaryRow={!!summaryRow}
+            autoRefresh={autoRefresh}
+            setAutoRefresh={setAutoRefresh}
+            selectionMode={selectionMode}
+            setSelectionMode={setSelectionMode}
+            columnFiltersEnabled={columnFiltersEnabled}
+            setColumnFiltersEnabled={setColumnFiltersEnabled}
+            persistEnabled={persistEnabled}
+            setPersistEnabled={setPersistEnabled}
+            onResetPrefs={onResetPrefs}
+          />
+        )}
 
         {exportFilename && (
           <ExportMenu
