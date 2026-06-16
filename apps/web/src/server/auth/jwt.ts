@@ -1,17 +1,25 @@
 // JWT sign + verify via jose (HS256). Access token carries identity + roles +
-// office scope; refresh token is minimal (sub only). Both signed with the same
-// JWT_SECRET — Tier 1 simplification (Tier 2+ may split secrets).
+// office scope; refresh token is minimal (sub only).
+//
+// IMP-3: signed with JWT_SECRET_STAFF. The legacy JWT_SECRET is accepted as a
+// dev fallback during the Tier 1 deprecation window (removed in Tier 2 / Q3
+// 2026). The module-level guard below throws if neither is set — caught at
+// import time by the Next.js boot, the worker, vitest, and any CLI script.
 //
 // Staff tokens carry `aud: "staff"`; the parallel portal token (see
 // `portal-jwt.ts`) carries `aud: "portal"`. The `aud` check is the
 // cross-token guard: a portal cookie cannot pass staff routes and vice
-// versa even though both share the same signing secret.
+// versa even though both tokens may share the legacy JWT_SECRET in dev.
 import { SignJWT, jwtVerify, errors as joseErrors } from 'jose';
 import { randomUUID } from 'node:crypto';
 import { env } from '../env';
 import { UnauthorizedError } from '../http/errors';
 
-const secret = new TextEncoder().encode(env.JWT_SECRET);
+if (!env.JWT_SECRET_STAFF && !env.JWT_SECRET) {
+  throw new Error('JWT_SECRET_STAFF or legacy JWT_SECRET required');
+}
+
+const secret = new TextEncoder().encode(env.JWT_SECRET_STAFF ?? env.JWT_SECRET ?? '');
 
 export const STAFF_AUD = 'staff' as const;
 

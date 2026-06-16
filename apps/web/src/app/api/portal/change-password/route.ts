@@ -25,6 +25,10 @@ export const POST = withPortalAuth(async ({ req, ctx, claims }) => {
       claims.beneficiaryId,
       input.currentPassword,
       input.newPassword,
+      {
+        userAgent: req.headers.get('user-agent') ?? '',
+        ip: ctx.ip,
+      },
     );
     const res = json({ ok: true });
     res.cookies.set(portalAccessCookie(session.access));

@@ -6989,7 +6989,8 @@
       "system": "Sistema",
       "audit": "Auditoría",
       "app": "Aplicación",
-      "entity": "Entidad"
+      "entity": "Entidad",
+      "sessions": "Sesiones activas"
     },
     "filters": {
       "dateRange": "Rango de fechas",
@@ -7025,6 +7026,19 @@
       "summary": "Resumen",
       "anomalies": "Anomalías",
       "topModules": "Módulos principales"
+    },
+    "sessions": {
+      "actions": {
+        "revoke": "Revocar sesión"
+      },
+      "confirm": {
+        "title": "¿Revocar sesión?",
+        "body": "Revocar la familia {familyId} invalidará todos los refresh tokens de la familia y eliminará la fila de la lista activa.",
+        "reason": "Motivo",
+        "cancel": "Cancelar",
+        "confirm": "Revocar",
+        "revoking": "Revocando…"
+      }
     }
   },
   "bugReporter": {

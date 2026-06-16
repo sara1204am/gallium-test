@@ -14,6 +14,7 @@ const claims = {
   aud: 'portal' as const,
   sessionVersion: 0,
   otpVerifiedAt: 0,
+  familyId: 'fam-1',
   iat: 0,
 };
 

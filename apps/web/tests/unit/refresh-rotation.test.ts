@@ -27,6 +27,23 @@ vi.mock('@/server/repositories/refresh-token.repository', () => ({
   revokeAllForUser: (...a: unknown[]) => repo.revokeAllForUser(...a),
 }));
 
+// IMP-1: session tracking — mock the session repository so the auth-refresh
+// service can call into it without a real Prisma client.
+const sessionRepo = {
+  upsertSession: vi.fn().mockResolvedValue({}),
+  revokeSessionByFamilyId: vi.fn().mockResolvedValue({ count: 0 }),
+  revokeAllSessionsForUser: vi.fn().mockResolvedValue({ count: 0 }),
+  revokeAllSessionsForBeneficiary: vi.fn().mockResolvedValue({ count: 0 }),
+  listActiveSessions: vi.fn().mockResolvedValue({ rows: [], nextCursor: null }),
+};
+vi.mock('@/server/repositories/session.repository', () => ({
+  upsertSession: (...a: unknown[]) => sessionRepo.upsertSession(...a),
+  revokeSessionByFamilyId: (...a: unknown[]) => sessionRepo.revokeSessionByFamilyId(...a),
+  revokeAllSessionsForUser: (...a: unknown[]) => sessionRepo.revokeAllSessionsForUser(...a),
+  revokeAllSessionsForBeneficiary: (...a: unknown[]) => sessionRepo.revokeAllSessionsForBeneficiary(...a),
+  listActiveSessions: (...a: unknown[]) => sessionRepo.listActiveSessions(...a),
+}));
+
 import {
   CompromiseDetectedError,
   generateRefreshToken,

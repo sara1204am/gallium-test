@@ -1,6 +1,6 @@
 import type { BrowserColumn } from '@/components/DataBrowser/types';
 import type { SystemLogRow, AuditLogRow, AppLogRow } from '@/lib/api/logs';
-import type { EntityLogRow } from '@/lib/api/admin-logs';
+import type { EntityLogRow, SessionRow } from '@/lib/api/admin-logs';
 import { formatDateTime, formatTime } from '@/lib/format/datetime';
 
 const LEVEL_COLORS: Record<string, { bg: string; color: string }> = {
@@ -177,5 +177,96 @@ export const APP_LOG_COLUMNS: BrowserColumn<AppLogRow>[] = [
     key: 'userId',
     header: 'User',
     render: (_v, row) => (row.userId ? `${row.userId.slice(0, 8)}…` : '—'),
+  },
+];
+
+// AUTH-005 — Active sessions browser. Kind, principal, agent/ip (truncated
+// so the security-paste is not over-shared in the table view), timestamps.
+function shortId(value: string | null | undefined, head = 8, tail = 4): string {
+  if (!value) return '—';
+  if (value.length <= head + tail + 1) return value;
+  return `${value.slice(0, head)}…${value.slice(-tail)}`;
+}
+
+function principalLabel(row: SessionRow): string {
+  if (row.user) {
+    return row.user.email ?? row.user.username ?? shortId(row.user.id);
+  }
+  if (row.beneficiary) {
+    return row.beneficiary.email ?? row.beneficiary.username ?? shortId(row.beneficiary.id);
+  }
+  return '—';
+}
+
+export const SESSION_LOG_COLUMNS: BrowserColumn<SessionRow>[] = [
+  {
+    key: 'kind',
+    header: 'Kind',
+    filterable: true,
+    filterType: 'select',
+    filterOptions: [
+      { label: 'Staff', value: 'STAFF' },
+      { label: 'Portal', value: 'PORTAL' },
+    ],
+    render: (_v, row) => (
+      <span
+        style={{
+          display: 'inline-block',
+          padding: '1px 6px',
+          borderRadius: 8,
+          fontSize: 11,
+          fontWeight: 500,
+          background: row.kind === 'STAFF' ? '#dbeafe' : '#fef3c7',
+          color: row.kind === 'STAFF' ? '#1e40af' : '#92400e',
+        }}
+      >
+        {row.kind}
+      </span>
+    ),
+  },
+  {
+    key: 'userId',
+    header: 'Principal',
+    filterable: true,
+    filterType: 'text',
+    render: (_v, row) => principalLabel(row),
+  },
+  {
+    key: 'familyId',
+    header: 'Family ID',
+    render: (_v, row) => (
+      <code style={{ fontFamily: 'monospace', fontSize: 11 }}>{shortId(row.familyId, 10, 6)}</code>
+    ),
+  },
+  {
+    key: 'userAgent',
+    header: 'User agent',
+    render: (_v, row) => {
+      if (!row.userAgent) return '—';
+      const trimmed = row.userAgent.length > 56 ? `${row.userAgent.slice(0, 56)}…` : row.userAgent;
+      return <span title={row.userAgent} style={{ fontSize: 11 }}>{trimmed}</span>;
+    },
+  },
+  {
+    key: 'ipHash',
+    header: 'IP hash',
+    render: (_v, row) => (row.ipHash ? <code style={{ fontFamily: 'monospace', fontSize: 11 }}>{shortId(row.ipHash, 10, 4)}</code> : '—'),
+  },
+  {
+    key: 'createdAt',
+    header: 'Created',
+    sortable: true,
+    render: (_v, row) => formatDateTime(row.createdAt),
+  },
+  {
+    key: 'lastSeenAt',
+    header: 'Last seen',
+    sortable: true,
+    render: (_v, row) => formatTime(row.lastSeenAt),
+  },
+  {
+    key: 'expiresAt',
+    header: 'Expires',
+    render: (_v, row) => formatDateTime(row.expiresAt),
   },
 ];

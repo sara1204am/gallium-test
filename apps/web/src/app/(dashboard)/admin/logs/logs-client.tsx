@@ -7,7 +7,7 @@ import {
   listSystemLogs, listAuditLogs, listAppLogs,
   type SystemLogRow, type AuditLogRow, type AppLogRow,
 } from '@/lib/api/logs';
-import { type EntityLogRow } from '@/lib/api/admin-logs';
+import type { EntityLogRow } from '@/lib/api/admin-logs';
 import { ApiError } from '@/lib/api/auth';
 import type { DataParams, DataPage } from '@/components/DataBrowser/types';
 import {
@@ -17,8 +17,9 @@ import {
   ENTITY_LOG_COLUMNS,
 } from './_browser-schema';
 import { AiInsightsWidget } from './AiInsightsWidget';
+import { SessionsBrowser } from './SessionsBrowser';
 
-type LogTab = 'system' | 'audit' | 'app' | 'entity';
+type LogTab = 'system' | 'audit' | 'app' | 'entity' | 'sessions';
 
 export function LogsClient() {
   const t = useTranslations('adminLogs');
@@ -29,13 +30,14 @@ export function LogsClient() {
     audit: t('tabs.audit'),
     app: t('tabs.app'),
     entity: t('tabs.entity'),
+    sessions: t('tabs.sessions'),
   };
 
   return (
     <div>
       <AiInsightsWidget />
       <div style={styles.tabs}>
-        {(['system', 'audit', 'app', 'entity'] as LogTab[]).map((tabKey) => (
+        {(['system', 'audit', 'app', 'entity', 'sessions'] as LogTab[]).map((tabKey) => (
           <button
             key={tabKey}
             type="button"
@@ -50,6 +52,7 @@ export function LogsClient() {
       {tab === 'audit' && <AuditLogBrowser />}
       {tab === 'app' && <AppLogBrowser />}
       {tab === 'entity' && <EntityLogBrowser />}
+      {tab === 'sessions' && <SessionsBrowser />}
     </div>
   );
 }

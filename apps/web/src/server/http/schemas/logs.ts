@@ -46,3 +46,21 @@ export const entityAuditLogQuerySchema = z.object({
   from: z.string().datetime().optional(),
   to: z.string().datetime().optional(),
 });
+
+// AUTH-005: admin "Active sessions" browser. Mirrors the other log query
+// schemas (cursor + limit + kind/userId/beneficiaryId filters).
+export const sessionQuerySchema = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  kind: z.enum(['STAFF', 'PORTAL']).optional(),
+  userId: z.string().max(50).optional(),
+  beneficiaryId: z.string().max(50).optional(),
+});
+
+// AUTH-005: admin revoke body — single familyId + reason. The reason is
+// stored verbatim in `session.revokedReason` (capped at 50 chars to match
+// the column width).
+export const sessionRevokeBodySchema = z.object({
+  familyId: z.string().min(1).max(50),
+  reason: z.string().min(1).max(50),
+});
