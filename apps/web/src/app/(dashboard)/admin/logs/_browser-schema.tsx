@@ -14,7 +14,7 @@ import type {
   RetentionLogRow,
 } from '@/lib/api/logs';
 import type { EntityLogRow, SessionRow } from '@/lib/api/admin-logs';
-import { formatDateTime, formatTime } from '@/lib/format/datetime';
+import { formatDateTime } from '@/lib/format/datetime';
 
 const LEVEL_COLORS: Record<string, { bg: string; color: string }> = {
   error: { bg: '#fee2e2', color: '#991b1b' },
@@ -112,7 +112,7 @@ export const SYSTEM_LOG_COLUMNS: BrowserColumn<SystemLogRow>[] = [
     key: 'createdAt',
     header: 'Time',
     sortable: true,
-    render: (_v, row) => formatTime(row.createdAt),
+    render: (_v, row) => formatDateTime(row.createdAt),
   },
   {
     key: 'method',
@@ -330,7 +330,7 @@ export const SESSION_LOG_COLUMNS: BrowserColumn<SessionRow>[] = [
     key: 'lastSeenAt',
     header: 'Last seen',
     sortable: true,
-    render: (_v, row) => formatTime(row.lastSeenAt),
+    render: (_v, row) => formatDateTime(row.lastSeenAt),
   },
   {
     key: 'expiresAt',
