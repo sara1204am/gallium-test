@@ -24,8 +24,6 @@ jobs:
           fetch-depth: 2   # need base commit for score comparison
 
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - uses: actions/setup-node@v4
         with:
