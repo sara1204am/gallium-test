@@ -213,7 +213,7 @@ export function StartReportDialog({
           canvas.dataSources = [{ id: 'main', queryKey: `custom:${id}` }];
           const detailBand = canvas.bands.find((b) => b.kind === 'detail');
           if (detailBand) {
-            (detailBand as any).repeatsOver = 'main';
+            detailBand.repeatsOver = 'main';
           }
           onCreate({ canvas, queryKey: `custom:${id}`, tags: models });
           close();

@@ -4,6 +4,7 @@ import { ForbiddenError, NotFoundError, ValidationError } from '@/server/http/er
 import { enforce } from '@/server/auth/acl';
 import { env } from '@/server/env';
 import { prisma } from '@/server/prisma';
+import { Prisma } from '@prisma/client';
 import { customQueryDefinitionSchema, CustomQueryDefinition } from '@ga10/shared';
 import { DynamicQueryBuilderService } from '@/server/reports/queries/dynamic-query-builder';
 
@@ -60,7 +61,7 @@ export const POST = withAuth(async ({ req, claims }) => {
       models: parsed.models,
       relations: parsed.relations,
       columns: parsed.columns,
-      filters: parsed.filters as any,
+      filters: parsed.filters as unknown as Prisma.InputJsonValue,
       createdBy: claims.sub,
     },
   });
