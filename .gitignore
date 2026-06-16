@@ -35,3 +35,21 @@ graphify-out/
 # Playwright MCP session artifacts (snapshots, console logs, screenshots)
 .playwright-mcp/
 .png
+
+# Superpowers tooling / worktrees (local only)
+.claude/skills/superpowers/
+.claude/worktrees/
+.superpowers/
+
+# Local scratch / analysis docs (not tracked)
+BUILD-MODES.md
+OFFICES-ANALYSIS.md
+improve.md
+produ.json
+
+# Generated PDF worker assets
+apps/web/public/pdf-worker/
+
+# Superpowers plans (ignore all except the confirm-action-modal plan)
+docs/superpowers/plans/*
+!docs/superpowers/plans/2026-06-16-confirm-action-modal.md

@@ -727,6 +727,12 @@
       "summary": {
         "total": "{count} angezeigt",
         "active": "{count} aktiv"
+      },
+      "delete": {
+        "success": "Begünstigter gelöscht",
+        "title": "Löschen des Begünstigten bestätigen",
+        "description": "Dieser Begünstigte wird dauerhaft aus dem System entfernt.",
+        "cta": "Verifizieren und löschen"
       }
     },
     "catalogs": {
@@ -8892,6 +8898,65 @@
       "reviewChanges": "[TODO] Review my changes",
       "refreshingTitle": "[TODO] Refreshing your data",
       "refreshingMessage": "[TODO] Your data was out of date. Please wait while we sync the latest changes…"
+    }
+  },
+  "confirmModal": {
+    "title": {
+      "default": "Aktion bestätigen"
+    },
+    "description": {
+      "default": "Bitte bestätigen Sie, dass Sie mit dieser Aktion fortfahren möchten."
+    },
+    "button": {
+      "confirm": "Bestätigen",
+      "cancel": "Abbrechen",
+      "retry": "Erneut versuchen",
+      "verifyAndConfirm": "Verifizieren und fortfahren"
+    },
+    "cooldown": {
+      "waiting": "Warten Sie {seconds}s",
+      "ready": "Bestätigen"
+    },
+    "consequences": {
+      "title": "Was das bedeutet",
+      "irreversible": "Diese Aktion ist dauerhaft und kann nicht rückgängig gemacht werden."
+    },
+    "offline": {
+      "banner": "Sie sind offline. Geben Sie den Namen ein, um zu bestätigen — eine erneute Authentifizierung ist offline nicht verfügbar.",
+      "inputHint": "Geben Sie \"{name}\" ein, um zu bestätigen",
+      "mismatch": "Der Text stimmt nicht überein. Überprüfen Sie ihn und versuchen Sie es erneut.",
+      "noTarget": "Diese Aktion kann offline nicht bestätigt werden, da kein Bestätigungstext vorhanden ist."
+    },
+    "submitting": {
+      "hint": "Wird verarbeitet… schließen Sie dieses Fenster nicht."
+    },
+    "error": {
+      "reference": "Etwas ist schiefgelaufen. Referenz: {ref}"
+    },
+    "lockedClose": "Bitte warten Sie, bis die Aktion abgeschlossen ist.",
+    "reauth": {
+      "hint": "Bitte bestätigen Sie aus Sicherheitsgründen Ihre Identität, um fortzufahren.",
+      "loading": "Anmeldemethoden werden geladen…",
+      "verified": "Identität bestätigt",
+      "noMethods": "Für dieses Konto ist keine erneute Authentifizierungsmethode verfügbar.",
+      "password": {
+        "label": "Passwort",
+        "cta": "Verifizieren",
+        "placeholder": "Geben Sie Ihr Passwort ein"
+      },
+      "passkey": {
+        "cta": "Passkey verwenden",
+        "hint": "Am schnellsten und sichersten",
+        "label": "Passkey"
+      },
+      "error": "Ihre Identität konnte nicht verifiziert werden. Versuchen Sie es erneut.",
+      "sectionTitle": "Zum Fortfahren erneut authentifizieren",
+      "recommended": "Empfohlen",
+      "or": "oder",
+      "passkeyRecommended": "Empfohlen — schneller und sicherer. Drücken Sie „Verifizieren“, um fortzufahren.",
+      "passkeyError": "Verifizierung mit Passkey fehlgeschlagen. Versuchen Sie es erneut oder verwenden Sie Ihr Passwort.",
+      "usePassword": "Passwort verwenden",
+      "usePasskey": "Passkey verwenden"
     }
   }
 }
