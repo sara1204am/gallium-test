@@ -88,7 +88,7 @@ function buildQuery(params: Record<string, string | number | undefined>): URLSea
 export async function listSystemLogs(params?: {
   cursor?: string; limit?: number; userId?: string; endpoint?: string;
   statusCode?: number; actionType?: string; from?: string; to?: string;
-}): Promise<{ rows: SystemLogRow[]; nextCursor: string | null }> {
+}): Promise<{ rows: SystemLogRow[]; nextCursor: string | null; total?: number }> {
   return call(`/api/admin/logs/system?${buildQuery(params ?? {})}`);
 }
 
@@ -118,54 +118,54 @@ export const listAuditLogs = createListFetcher<AuditLogRow, AuditLogListOpts>({
 export async function listAppLogs(params?: {
   cursor?: string; limit?: number; userId?: string; module?: string;
   level?: string; from?: string; to?: string;
-}): Promise<{ rows: AppLogRow[]; nextCursor: string | null }> {
+}): Promise<{ rows: AppLogRow[]; nextCursor: string | null; total?: number }> {
   return call(`/api/admin/logs/app?${buildQuery(params ?? {})}`);
 }
 
 export async function listAuthLogs(params?: {
   cursor?: string; limit?: number; userId?: string; actionType?: string;
   status?: string; from?: string; to?: string;
-}): Promise<{ rows: AuthLogRow[]; nextCursor: string | null }> {
+}): Promise<{ rows: AuthLogRow[]; nextCursor: string | null; total?: number }> {
   return call(`/api/admin/logs/auth?${buildQuery(params ?? {})}`);
 }
 
 export async function listDmsLogs(params?: {
   cursor?: string; limit?: number; userId?: string; actionType?: string;
   model?: string; from?: string; to?: string;
-}): Promise<{ rows: DmsLogRow[]; nextCursor: string | null }> {
+}): Promise<{ rows: DmsLogRow[]; nextCursor: string | null; total?: number }> {
   return call(`/api/admin/logs/dms?${buildQuery(params ?? {})}`);
 }
 
 export async function listAiUsageLogs(params?: {
   cursor?: string; limit?: number; userId?: string; feature?: string;
   surface?: string; status?: string; from?: string; to?: string;
-}): Promise<{ rows: AiUsageLogRow[]; nextCursor: string | null }> {
+}): Promise<{ rows: AiUsageLogRow[]; nextCursor: string | null; total?: number }> {
   return call(`/api/admin/logs/ai-usage?${buildQuery(params ?? {})}`);
 }
 
 export async function listCommsLogs(params?: {
   cursor?: string; limit?: number; userId?: string; actionType?: string;
   direction?: string; from?: string; to?: string;
-}): Promise<{ rows: CommsLogRow[]; nextCursor: string | null }> {
+}): Promise<{ rows: CommsLogRow[]; nextCursor: string | null; total?: number }> {
   return call(`/api/admin/logs/comms?${buildQuery(params ?? {})}`);
 }
 
 export async function listLibraryLogs(params?: {
   cursor?: string; limit?: number; userId?: string; actionType?: string;
   from?: string; to?: string;
-}): Promise<{ rows: LibraryLogRow[]; nextCursor: string | null }> {
+}): Promise<{ rows: LibraryLogRow[]; nextCursor: string | null; total?: number }> {
   return call(`/api/admin/logs/library?${buildQuery(params ?? {})}`);
 }
 
 export async function listAnonymizerLogs(params?: {
   cursor?: string; limit?: number; status?: string; entityType?: string;
   from?: string; to?: string;
-}): Promise<{ rows: AnonymizerLogRow[]; nextCursor: string | null }> {
+}): Promise<{ rows: AnonymizerLogRow[]; nextCursor: string | null; total?: number }> {
   return call(`/api/admin/logs/anonymizer?${buildQuery(params ?? {})}`);
 }
 
 export async function listRetentionLogs(params?: {
   cursor?: string; limit?: number; policyId?: string; from?: string; to?: string;
-}): Promise<{ rows: RetentionLogRow[]; nextCursor: string | null }> {
+}): Promise<{ rows: RetentionLogRow[]; nextCursor: string | null; total?: number }> {
   return call(`/api/admin/logs/retention?${buildQuery(params ?? {})}`);
 }

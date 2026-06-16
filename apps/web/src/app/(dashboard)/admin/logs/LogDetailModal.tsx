@@ -44,10 +44,13 @@ export function LogDetailModal({
   row,
   title,
   onClose,
+  actions,
 }: {
   row: Row | null;
   title: string;
   onClose: () => void;
+  /** Extra footer actions rendered before the Close button (e.g. revoke session). */
+  actions?: React.ReactNode;
 }) {
   const t = useTranslations('adminLogs.detail');
   if (!row) return null;
@@ -90,7 +93,12 @@ export function LogDetailModal({
           <div style={{ marginTop: 2, fontSize: 12.5, fontWeight: 400, color: 'var(--color-muted)' }}>{title}</div>
         </div>
       }
-      footer={<Button label={t('close')} severity="secondary" outlined onClick={onClose} />}
+      footer={
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+          {actions}
+          <Button label={t('close')} severity="secondary" outlined onClick={onClose} />
+        </div>
+      }
     >
       {/* Actor banner — who performed the action */}
       <div style={styles.banner}>

@@ -138,7 +138,7 @@ function SystemLogBrowser({ sourceLabel }: { sourceLabel: string }) {
       from: params.filters.from as string | undefined,
       to: params.filters.to as string | undefined,
     });
-    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined };
+    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined, total: result.total };
   }, []);
   return <LogBrowser moduleId="system-logs" columns={SYSTEM_LOG_COLUMNS} fetchData={fetchData} exportFilename="system-logs" sourceLabel={sourceLabel} />;
 }
@@ -153,7 +153,7 @@ function AuditLogBrowser({ sourceLabel }: { sourceLabel: string }) {
       from: params.filters.from as string | undefined,
       to: params.filters.to as string | undefined,
     });
-    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined };
+    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined, total: result.total };
   }, []);
   return <LogBrowser moduleId="audit-logs" columns={AUDIT_LOG_COLUMNS} fetchData={fetchData} exportFilename="audit-logs" sourceLabel={sourceLabel} />;
 }
@@ -169,7 +169,7 @@ function AppLogBrowser({ sourceLabel }: { sourceLabel: string }) {
       from: params.filters.from as string | undefined,
       to: params.filters.to as string | undefined,
     });
-    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined };
+    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined, total: result.total };
   }, []);
   return <LogBrowser moduleId="app-logs" columns={APP_LOG_COLUMNS} fetchData={fetchData} exportFilename="app-logs" sourceLabel={sourceLabel} />;
 }
@@ -196,8 +196,8 @@ function EntityLogBrowser() {
       const err = (body as { error?: { code?: string } } | null)?.error;
       throw new ApiError(res.status, err?.code ?? 'http_error');
     }
-    const data = body as { rows: EntityLogRow[]; nextCursor: string | null };
-    return { rows: data.rows, nextCursor: data.nextCursor ?? undefined };
+    const data = body as { rows: EntityLogRow[]; nextCursor: string | null; total?: number };
+    return { rows: data.rows, nextCursor: data.nextCursor ?? undefined, total: data.total };
   }, []);
   return (
     <LogBrowser
@@ -224,7 +224,7 @@ function AuthLogBrowser({ sourceLabel }: { sourceLabel: string }) {
       from: params.filters.from as string | undefined,
       to: params.filters.to as string | undefined,
     });
-    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined };
+    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined, total: result.total };
   }, []);
   return <LogBrowser moduleId="auth-logs" columns={AUTH_LOG_COLUMNS} fetchData={fetchData} exportFilename="auth-logs" sourceLabel={sourceLabel} />;
 }
@@ -240,7 +240,7 @@ function DmsLogBrowser({ sourceLabel }: { sourceLabel: string }) {
       from: params.filters.from as string | undefined,
       to: params.filters.to as string | undefined,
     });
-    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined };
+    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined, total: result.total };
   }, []);
   return <LogBrowser moduleId="dms-logs" columns={DMS_LOG_COLUMNS} fetchData={fetchData} exportFilename="dms-logs" sourceLabel={sourceLabel} />;
 }
@@ -257,7 +257,7 @@ function AiUsageLogBrowser({ sourceLabel }: { sourceLabel: string }) {
       from: params.filters.from as string | undefined,
       to: params.filters.to as string | undefined,
     });
-    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined };
+    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined, total: result.total };
   }, []);
   return <LogBrowser moduleId="ai-usage-logs" columns={AI_USAGE_LOG_COLUMNS} fetchData={fetchData} exportFilename="ai-usage-logs" sourceLabel={sourceLabel} />;
 }
@@ -273,7 +273,7 @@ function CommsLogBrowser({ sourceLabel }: { sourceLabel: string }) {
       from: params.filters.from as string | undefined,
       to: params.filters.to as string | undefined,
     });
-    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined };
+    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined, total: result.total };
   }, []);
   return <LogBrowser moduleId="comms-logs" columns={COMMS_LOG_COLUMNS} fetchData={fetchData} exportFilename="comms-logs" sourceLabel={sourceLabel} />;
 }
@@ -288,7 +288,7 @@ function LibraryLogBrowser({ sourceLabel }: { sourceLabel: string }) {
       from: params.filters.from as string | undefined,
       to: params.filters.to as string | undefined,
     });
-    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined };
+    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined, total: result.total };
   }, []);
   return <LogBrowser moduleId="library-logs" columns={LIBRARY_LOG_COLUMNS} fetchData={fetchData} exportFilename="library-logs" sourceLabel={sourceLabel} />;
 }
@@ -303,7 +303,7 @@ function AnonymizerLogBrowser({ sourceLabel }: { sourceLabel: string }) {
       from: params.filters.from as string | undefined,
       to: params.filters.to as string | undefined,
     });
-    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined };
+    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined, total: result.total };
   }, []);
   return <LogBrowser moduleId="anonymizer-logs" columns={ANONYMIZER_LOG_COLUMNS} fetchData={fetchData} exportFilename="anonymizer-logs" sourceLabel={sourceLabel} />;
 }
@@ -317,7 +317,7 @@ function RetentionLogBrowser({ sourceLabel }: { sourceLabel: string }) {
       from: params.filters.from as string | undefined,
       to: params.filters.to as string | undefined,
     });
-    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined };
+    return { rows: result.rows, nextCursor: result.nextCursor ?? undefined, total: result.total };
   }, []);
   return <LogBrowser moduleId="retention-logs" columns={RETENTION_LOG_COLUMNS} fetchData={fetchData} exportFilename="retention-logs" sourceLabel={sourceLabel} />;
 }

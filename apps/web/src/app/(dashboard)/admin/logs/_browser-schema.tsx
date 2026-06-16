@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { BrowserColumn } from '@/components/DataBrowser/types';
 import type {
+  LogActor,
   SystemLogRow,
   AuditLogRow,
   AppLogRow,
@@ -29,6 +30,32 @@ function LevelBadge({ level }: { level: string | null }) {
       {level ?? 'info'}
     </span>
   );
+}
+
+// Shared "who did it" cell: the actor's full name on top + email muted below.
+// Falls back to a shortened raw id (or em-dash) when the actor is unresolved.
+// Used by every log table so the acting user is shown consistently.
+function ActorCell({ actor, fallbackId }: { actor: LogActor | null; fallbackId?: string | null }) {
+  if (!actor) return <span>{fallbackId ? shortId(fallbackId) : '—'}</span>;
+  return (
+    <span style={{ display: 'inline-flex', flexDirection: 'column', lineHeight: 1.25, maxWidth: 220, overflow: 'hidden' }}>
+      <span style={{ fontSize: 12.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{actor.name}</span>
+      {actor.email ? (
+        <span style={{ fontSize: 11, color: 'var(--color-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {actor.email}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+// Sessions carry a nested user/beneficiary principal (not a resolved `actor`);
+// derive a LogActor-shaped object so the same ActorCell renders name + email.
+function sessionPrincipal(row: SessionRow): LogActor | null {
+  const p = row.user ?? row.beneficiary;
+  if (!p) return null;
+  const name = [p.firstName, p.lastName].filter(Boolean).join(' ').trim() || p.username || p.email || p.id;
+  return { id: p.id, name, email: p.email ?? null };
 }
 
 function HttpStatusBadge({ code }: { code: number | null }) {
@@ -115,7 +142,7 @@ export const SYSTEM_LOG_COLUMNS: BrowserColumn<SystemLogRow>[] = [
   {
     key: 'userId',
     header: 'User',
-    render: (_v, row) => (row.userId ? `${row.userId.slice(0, 8)}…` : '—'),
+    render: (_v, row) => <ActorCell actor={row.actor} fallbackId={row.userId} />,
   },
   {
     key: 'ipAddress',
@@ -145,7 +172,7 @@ export const AUDIT_LOG_COLUMNS: BrowserColumn<AuditLogRow>[] = [
   {
     key: 'adminUserId',
     header: 'Admin user',
-    render: (_v, row) => `${row.adminUserId.slice(0, 8)}…`,
+    render: (_v, row) => <ActorCell actor={row.actor} fallbackId={row.adminUserId} />,
   },
   {
     key: 'ipAddress',
@@ -189,7 +216,7 @@ export const ENTITY_LOG_COLUMNS: BrowserColumn<EntityLogRow>[] = [
   {
     key: 'userId',
     header: 'User',
-    render: (_v, row) => (row.userId ? `${row.userId.slice(0, 8)}…` : '—'),
+    render: (_v, row) => <ActorCell actor={row.actor} fallbackId={row.userId} />,
   },
 ];
 
@@ -227,7 +254,7 @@ export const APP_LOG_COLUMNS: BrowserColumn<AppLogRow>[] = [
   {
     key: 'userId',
     header: 'User',
-    render: (_v, row) => (row.userId ? `${row.userId.slice(0, 8)}…` : '—'),
+    render: (_v, row) => <ActorCell actor={row.actor} fallbackId={row.userId} />,
   },
 ];
 
@@ -237,16 +264,6 @@ function shortId(value: string | null | undefined, head = 8, tail = 4): string {
   if (!value) return '—';
   if (value.length <= head + tail + 1) return value;
   return `${value.slice(0, head)}…${value.slice(-tail)}`;
-}
-
-function principalLabel(row: SessionRow): string {
-  if (row.user) {
-    return row.user.email ?? row.user.username ?? shortId(row.user.id);
-  }
-  if (row.beneficiary) {
-    return row.beneficiary.email ?? row.beneficiary.username ?? shortId(row.beneficiary.id);
-  }
-  return '—';
 }
 
 export const SESSION_LOG_COLUMNS: BrowserColumn<SessionRow>[] = [
@@ -280,7 +297,7 @@ export const SESSION_LOG_COLUMNS: BrowserColumn<SessionRow>[] = [
     header: 'Principal',
     filterable: true,
     filterType: 'text',
-    render: (_v, row) => principalLabel(row),
+    render: (_v, row) => <ActorCell actor={sessionPrincipal(row)} fallbackId={row.userId ?? row.beneficiaryId} />,
   },
   {
     key: 'familyId',
@@ -355,7 +372,7 @@ export const AUTH_LOG_COLUMNS: BrowserColumn<AuthLogRow>[] = [
   {
     key: 'actor',
     header: 'User',
-    render: (_v, row) => row.actor?.name ?? '—',
+    render: (_v, row) => <ActorCell actor={row.actor} fallbackId={row.userId} />,
   },
   {
     key: 'ip',
@@ -403,7 +420,7 @@ export const DMS_LOG_COLUMNS: BrowserColumn<DmsLogRow>[] = [
   {
     key: 'actor',
     header: 'User',
-    render: (_v, row) => row.actor?.name ?? '—',
+    render: (_v, row) => <ActorCell actor={row.actor} fallbackId={row.userId} />,
   },
   {
     key: 'ipAddress',
@@ -472,7 +489,7 @@ export const AI_USAGE_LOG_COLUMNS: BrowserColumn<AiUsageLogRow>[] = [
   {
     key: 'actor',
     header: 'User',
-    render: (_v, row) => row.actor?.name ?? '—',
+    render: (_v, row) => <ActorCell actor={row.actor} fallbackId={row.userId} />,
   },
 ];
 
@@ -514,7 +531,7 @@ export const COMMS_LOG_COLUMNS: BrowserColumn<CommsLogRow>[] = [
   {
     key: 'actor',
     header: 'User',
-    render: (_v, row) => row.actor?.name ?? '—',
+    render: (_v, row) => <ActorCell actor={row.actor} fallbackId={row.userId} />,
   },
 ];
 
@@ -540,7 +557,7 @@ export const LIBRARY_LOG_COLUMNS: BrowserColumn<LibraryLogRow>[] = [
   {
     key: 'actor',
     header: 'User',
-    render: (_v, row) => row.actor?.name ?? '—',
+    render: (_v, row) => <ActorCell actor={row.actor} fallbackId={row.userId} />,
   },
   {
     key: 'ipAddress',
@@ -588,7 +605,7 @@ export const ANONYMIZER_LOG_COLUMNS: BrowserColumn<AnonymizerLogRow>[] = [
   {
     key: 'requestedBy',
     header: 'Requested by',
-    render: (_v, row) => row.actor?.name ?? '—',
+    render: (_v, row) => <ActorCell actor={row.actor} fallbackId={row.requestedBy} />,
   },
   {
     key: 'completedAt',

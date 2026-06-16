@@ -48,6 +48,7 @@ export async function listAuthLogsService(
   return {
     rows: page.rows.map((r) => ({ ...r, actor: r.userId ? actors.get(r.userId) ?? null : null })),
     nextCursor: page.nextCursor,
+    total: page.total,
   };
 }
 
@@ -73,6 +74,7 @@ export async function listDmsLogsService(
   return {
     rows: page.rows.map((r) => ({ ...r, actor: r.userId ? actors.get(r.userId) ?? null : null })),
     nextCursor: page.nextCursor,
+    total: page.total,
   };
 }
 
@@ -99,6 +101,7 @@ export async function listAiUsageLogsService(
   return {
     rows: page.rows.map((r) => ({ ...r, actor: r.userId ? actors.get(r.userId) ?? null : null })),
     nextCursor: page.nextCursor,
+    total: page.total,
   };
 }
 
@@ -124,6 +127,7 @@ export async function listCommsLogsService(
   return {
     rows: page.rows.map((r) => ({ ...r, actor: r.userId ? actors.get(r.userId) ?? null : null })),
     nextCursor: page.nextCursor,
+    total: page.total,
   };
 }
 
@@ -148,6 +152,7 @@ export async function listLibraryLogsService(
   return {
     rows: page.rows.map((r) => ({ ...r, actor: r.userId ? actors.get(r.userId) ?? null : null })),
     nextCursor: page.nextCursor,
+    total: page.total,
   };
 }
 
@@ -175,6 +180,7 @@ export async function listAnonymizerLogsService(
       actor: r.requestedBy ? actors.get(r.requestedBy) ?? null : null,
     })),
     nextCursor: page.nextCursor,
+    total: page.total,
   };
 }
 

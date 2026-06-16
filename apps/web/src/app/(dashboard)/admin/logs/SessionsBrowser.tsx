@@ -15,6 +15,7 @@ import {
 import type { DataParams, DataPage } from '@/components/DataBrowser/types';
 import { SESSION_LOG_COLUMNS } from './_browser-schema';
 import { LogBrowser } from './LogBrowser';
+import { LogDetailModal } from './LogDetailModal';
 
 function buildQuery(params: Record<string, string | number | undefined>): string {
   const q = new URLSearchParams();
@@ -91,6 +92,29 @@ export function SessionsBrowser({ sourceLabel }: { sourceLabel: string }) {
             },
           },
         ]}
+        renderDetail={(row, onClose) => (
+          <LogDetailModal
+            row={row}
+            title={sourceLabel}
+            onClose={onClose}
+            actions={
+              row.revokedAt ? null : (
+                <button
+                  type="button"
+                  style={btnDanger}
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setRevokeReason('admin_revoked');
+                    setConfirmRow(row);
+                    onClose();
+                  }}
+                >
+                  {t('actions.revoke')}
+                </button>
+              )
+            }
+          />
+        )}
       />
 
       <AppDialog

@@ -38,6 +38,7 @@ export async function listSystemLogsService(
   return {
     rows: page.rows.map((r) => ({ ...r, actor: r.userId ? actors.get(r.userId) ?? null : null })),
     nextCursor: page.nextCursor,
+    total: page.total,
   };
 }
 
@@ -96,5 +97,6 @@ export async function listAppLogsService(
   return {
     rows: page.rows.map((r) => ({ ...r, actor: r.userId ? actors.get(r.userId) ?? null : null })),
     nextCursor: page.nextCursor,
+    total: page.total,
   };
 }
