@@ -22,6 +22,10 @@ function escapeRegExp(value: string): string {
  * Exact-name only — `{oldGroup}` is NOT matched when renaming `old`.
  */
 function tokenRegExp(key: string): RegExp {
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
+  // Safe: `key` is passed through `escapeRegExp` first, so every metacharacter is
+  // matched literally. The surrounding pattern is a fixed, linear `\{\s*…\s*\}`
+  // shape with no nested quantifiers — not vulnerable to ReDoS or injection.
   return new RegExp(`\\{\\s*${escapeRegExp(key)}\\s*\\}`, 'g');
 }
 

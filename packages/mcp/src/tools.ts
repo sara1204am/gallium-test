@@ -12,8 +12,27 @@ function readFileSafe(p: string): string {
   try { return fs.readFileSync(p, 'utf8'); } catch { return ''; }
 }
 
+/**
+ * Resolve `input` (a relative sub-path or absolute path) against `base` and
+ * guarantee the result stays inside `base`. Returns `null` for any path that
+ * escapes the base directory (e.g. via `../` traversal or an absolute path
+ * pointing elsewhere). Use this for every path derived from a tool argument
+ * before touching the filesystem.
+ */
+function resolveWithin(base: string, input: string): string | null {
+  const baseResolved = path.resolve(base);
+  const candidate = path.resolve(baseResolved, input);
+  const rel = path.relative(baseResolved, candidate);
+  if (rel === '') return candidate; // input resolved to the base itself
+  if (rel.startsWith('..') || path.isAbsolute(rel)) return null;
+  return candidate;
+}
+
 function listRuleFiles(): string[] {
   try {
+    // `RULES_DIR` is a fixed constant and `f` is a directory entry name read
+    // from disk — neither is user input, so no path traversal is possible.
+    // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
     return fs.readdirSync(RULES_DIR).map((f: string) => path.join(RULES_DIR, f));
   } catch { return []; }
 }
@@ -62,9 +81,12 @@ const VIOLATION_CHECKS: Array<{ rule: string; pattern: RegExp; message: string }
 ];
 
 export function ga10Validate(filePath: string): ValidateResult {
+  // Confine the target to the web `src/` tree; reject traversal/absolute escapes.
+  const srcRoot = path.join(WORKSPACE_ROOT, 'apps', 'web', 'src');
   const absPath = path.isAbsolute(filePath)
-    ? filePath
-    : path.join(WORKSPACE_ROOT, 'apps', 'web', 'src', filePath);
+    ? resolveWithin(srcRoot, path.relative(srcRoot, filePath))
+    : resolveWithin(srcRoot, filePath);
+  if (!absPath) return { filePath, violations: [] };
   const content = readFileSafe(absPath);
   const lines = content.split('\n');
   const violations: Violation[] = [];
@@ -91,12 +113,17 @@ function findLegacyFiles(baseDir: string, moduleName: string): Array<{ path: str
   if (!fs.existsSync(baseDir)) return results;
   const walk = (dir: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      // `dir`/`entry.name` come from walking a fixed `baseDir` root (LEGACY_*),
+      // and every segment is a real directory entry read from disk — not user
+      // input — so no path-traversal sink exists here.
+      // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         if (entry.name.toLowerCase().includes(moduleName.toLowerCase())) {
           // Collect all files in this directory
           fs.readdirSync(full, { withFileTypes: true })
             .filter((e: fs.Dirent) => e.isFile())
+            // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
             .forEach((e: fs.Dirent) => {
               results.push({ path: path.join(full, e.name), content: readFileSafe(path.join(full, e.name)) });
             });
@@ -155,8 +182,12 @@ export interface SchemaResult {
 
 export function ga10Schema(modelName: string): SchemaResult {
   const content = readFileSafe(SCHEMA_PATH);
-  // Match model block (greedy until next model/enum or EOF)
-  const modelRe = new RegExp(`model\\s+${modelName}\\s*\\{([^}]*)\\}`, 's');
+  // Match model block (greedy until next model/enum or EOF). Escape the
+  // caller-supplied model name so it is matched literally (no regex injection,
+  // no ReDoS); the surrounding pattern is linear.
+  const escapedModel = modelName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
+  const modelRe = new RegExp(`model\\s+${escapedModel}\\s*\\{([^}]*)\\}`, 's');
   const match = content.match(modelRe);
   if (!match) return { model: modelName, found: false, rawBlock: '', fields: [], zodSchema: '', vectorFields: [] };
 
@@ -256,6 +287,9 @@ export function ga10SearchCodebase(query: string, maxResults = 20): SearchResult
     let entries: fs.Dirent[];
     try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
     for (const entry of entries) {
+      // Walking a fixed `srcDir` root; `entry.name` is a real on-disk entry, not
+      // user input — no path-traversal sink.
+      // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         if (entry.name === 'node_modules' || entry.name === '.next') continue;
@@ -391,8 +425,9 @@ function generatePortRoute(legacyFilePath: string): Array<{ path: string; conten
 }
 
 export function ga10RunSkill(skillName: string, args: Record<string, string>): RunSkillResult {
-  const skillDir = path.join(SKILLS_DIR, skillName);
-  const skillMd = readFileSafe(path.join(skillDir, 'SKILL.md'));
+  // Confine the skill lookup to SKILLS_DIR; reject traversal/absolute escapes.
+  const skillDir = resolveWithin(SKILLS_DIR, skillName);
+  const skillMd = skillDir ? readFileSafe(path.join(skillDir, 'SKILL.md')) : '';
   if (!skillMd) {
     return { skill: skillName, args, skillMd: `Skill '${skillName}' not found. Available: ${fs.readdirSync(SKILLS_DIR).join(', ')}`, generatedFiles: [], notes: '' };
   }
@@ -404,11 +439,19 @@ export function ga10RunSkill(skillName: string, args: Record<string, string>): R
     generatedFiles = generateNewModule(args.name);
     notes = `Generated ${generatedFiles.length} scaffold files for module '${args.name}'. Write each file to disk to complete the scaffold.`;
   } else if ((skillName === 'port-fastify-route' || skillName === 'port-route') && args.legacyFile) {
-    const legacyPath = path.isAbsolute(args.legacyFile)
-      ? args.legacyFile
-      : path.join(WORKSPACE_ROOT, '..', args.legacyFile);
-    generatedFiles = generatePortRoute(legacyPath);
-    notes = 'Legacy source embedded in __port_context__.md. Have the AI follow the SKILL steps to generate the Route Handler.';
+    // Legacy demo sources live alongside the workspace (WORKSPACE_ROOT/..).
+    // Confine the lookup there and reject any traversal/absolute escape.
+    const legacyRoot = path.resolve(WORKSPACE_ROOT, '..');
+    const rel = path.isAbsolute(args.legacyFile)
+      ? path.relative(legacyRoot, args.legacyFile)
+      : args.legacyFile;
+    const legacyPath = resolveWithin(legacyRoot, rel);
+    if (legacyPath) {
+      generatedFiles = generatePortRoute(legacyPath);
+      notes = 'Legacy source embedded in __port_context__.md. Have the AI follow the SKILL steps to generate the Route Handler.';
+    } else {
+      notes = 'Rejected legacyFile path: outside the permitted legacy source root.';
+    }
   }
 
   return { skill: skillName, args, skillMd, generatedFiles, notes };
@@ -427,6 +470,9 @@ export function ga10Doctor(): DoctorResult {
   const allViolations: Array<ValidateResult & { file: string }> = [];
   const walk = (dir: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      // Walking a fixed `srcDir` root; `entry.name` is a real on-disk entry, not
+      // user input — no path-traversal sink.
+      // nosemgrep: javascript.lang.security.audit.path-traversal.path-join-resolve-traversal.path-join-resolve-traversal
       const full = path.join(dir, entry.name);
       if (entry.isDirectory() && entry.name !== 'node_modules') { walk(full); continue; }
       if (entry.isFile() && /\.(ts|tsx)$/.test(entry.name) && !entry.name.endsWith('.d.ts')) {
