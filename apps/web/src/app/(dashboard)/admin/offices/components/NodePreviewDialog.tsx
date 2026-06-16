@@ -215,13 +215,6 @@ export function NodePreviewDialog({
           icon="pi pi-file"
           style={{ fontSize: 12 }}
         />
-        {stats && stats.aiUsageCurrentMonthUsd > 0 && (
-          <Chip
-            label={`$${stats.aiUsageCurrentMonthUsd.toFixed(1)} ${t('stats.aiBudget')}`}
-            icon="pi pi-sparkles"
-            style={{ fontSize: 12 }}
-          />
-        )}
       </div>
     </AppDialog>
   );

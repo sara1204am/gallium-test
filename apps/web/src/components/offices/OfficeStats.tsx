@@ -1,49 +1,12 @@
 'use client';
 
 // `OfficeStats` — Statistics card body for the office detail page.
-// Fetches real counts + AI spend via getOfficeStats. Spec §10.4 / §12.4.
+// Fetches real relation counts via getOfficeStats. Spec §10.4 / §12.4.
 
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { ProgressBar } from 'primereact/progressbar';
-import { getOfficeStats } from '@/lib/api/office';
-
-// ─── AiProgressBar ──────────────────────────────────────────────────────────────
-
-/**
- * AI Budget progress bar. Color thresholds (by pct = used / limit * 100):
- *   < 70  → blue, 70–90 → amber, >= 90 → red.
- */
-function AiProgressBar({ used, limit }: { used: number; limit: number }) {
-  const t = useTranslations('dashboardPages.offices');
-  const pct = limit > 0 ? (used / limit) * 100 : 0;
-  const color = pct >= 90 ? '#ef4444' : pct >= 70 ? '#f59e0b' : '#3b82f6';
-  return (
-    <div style={{ marginTop: 12 }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'baseline',
-          justifyContent: 'space-between',
-          marginBottom: 6,
-        }}
-      >
-        <span style={{ fontSize: 12, fontWeight: 600, color: '#475569' }}>
-          {t('stats.aiBudget')}
-        </span>
-        <span style={{ fontSize: 12, color: '#64748b', fontFamily: 'monospace' }}>
-          ${used.toFixed(1)} / ${limit}/mo
-        </span>
-      </div>
-      <ProgressBar
-        value={Math.min(100, Math.round(pct))}
-        showValue={false}
-        style={{ height: 6 }}
-        color={color}
-      />
-    </div>
-  );
-}
+import { getOfficeStats, type OfficeRelationEntity } from '@/lib/api/office';
 
 // ─── StatBox ────────────────────────────────────────────────────────────────────
 
@@ -52,40 +15,68 @@ function StatBox({
   label,
   accent,
   icon,
+  href,
+  onClick,
 }: {
   value: number;
   label: string;
   accent: string;
   icon: string;
+  /** When set (and no onClick), the whole box links to a pre-filtered list. */
+  href?: string;
+  /** When set, the box becomes a button that selects the matching Relations tab
+   *  (takes priority over `href`). */
+  onClick?: () => void;
 }) {
-  return (
-    <div
-      style={{
-        background: '#f8fafc',
-        borderRadius: 8,
-        padding: '10px 12px',
-        border: '1px solid #f1f5f9',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-        <span
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: 28,
-            height: 28,
-            borderRadius: 7,
-            background: accent + '18',
-            color: accent,
-          }}
-        >
-          <i className={icon} style={{ fontSize: 14 }} />
-        </span>
-        <span style={{ fontSize: 12, color: '#64748b', fontWeight: 500 }}>{label}</span>
-      </div>
-      <div style={{ fontSize: 22, fontWeight: 700, color: '#0f172a' }}>{value}</div>
-    </div>
+  const boxStyle: React.CSSProperties = {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: 4,
+    width: '100%',
+    textAlign: 'center',
+    background: '#f8fafc',
+    borderRadius: 8,
+    padding: '12px 6px',
+    border: '1px solid #f1f5f9',
+    textDecoration: 'none',
+    color: 'inherit',
+    cursor: onClick ? 'pointer' : 'default',
+    font: 'inherit',
+  };
+  const body = (
+    <>
+      <span
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: 28,
+          height: 28,
+          borderRadius: 7,
+          background: accent + '18',
+          color: accent,
+        }}
+      >
+        <i className={icon} style={{ fontSize: 14 }} />
+      </span>
+      <div style={{ fontSize: 20, fontWeight: 700, color: '#0f172a', lineHeight: 1.1 }}>{value}</div>
+      <span style={{ fontSize: 11, color: '#64748b', fontWeight: 500, lineHeight: 1.2 }}>{label}</span>
+    </>
+  );
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} style={boxStyle}>
+        {body}
+      </button>
+    );
+  }
+  return href && value > 0 ? (
+    <Link href={href} style={boxStyle}>
+      {body}
+    </Link>
+  ) : (
+    <div style={boxStyle}>{body}</div>
   );
 }
 
@@ -112,7 +103,15 @@ function StatsSkeleton() {
 
 // ─── Component ──────────────────────────────────────────────────────────────────
 
-export function OfficeStats({ officeId }: { officeId: string }) {
+export function OfficeStats({
+  officeId,
+  onSelect,
+}: {
+  officeId: string;
+  /** When set, each box becomes a button that activates the matching Relations
+   *  tab on the detail page instead of deep-linking to a filtered list. */
+  onSelect?: (entity: OfficeRelationEntity) => void;
+}) {
   const t = useTranslations('dashboardPages.offices');
   const { data, isLoading, isError } = useQuery({
     queryKey: ['office-stats', officeId],
@@ -123,23 +122,50 @@ export function OfficeStats({ officeId }: { officeId: string }) {
   // On error, omit the card body entirely.
   if (isError || !data) return null;
 
+  const total = data.beneficiaryCount + data.contactCount + data.documentCount + data.userCount;
+  if (total === 0) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '20px 12px', color: '#94a3b8' }}>
+        <i className="pi pi-inbox" style={{ fontSize: 26 }} />
+        <span style={{ fontSize: 13 }}>{t('stats.empty')}</span>
+      </div>
+    );
+  }
+
   return (
     <div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
         <StatBox
           value={data.beneficiaryCount}
           label={t('stats.beneficiaries')}
           accent="#3b82f6"
           icon="pi pi-users"
+          href={`/beneficiaries?officeId=${officeId}`}
+          onClick={onSelect ? () => onSelect('beneficiaries') : undefined}
+        />
+        <StatBox
+          value={data.contactCount}
+          label={t('stats.contacts')}
+          accent="#10b981"
+          icon="pi pi-id-card"
+          href={`/address-book?officeId=${officeId}`}
+          onClick={onSelect ? () => onSelect('contacts') : undefined}
         />
         <StatBox
           value={data.documentCount}
           label={t('stats.documents')}
           accent="#8b5cf6"
           icon="pi pi-file"
+          onClick={onSelect ? () => onSelect('documents') : undefined}
+        />
+        <StatBox
+          value={data.userCount}
+          label={t('stats.users')}
+          accent="#f59e0b"
+          icon="pi pi-user"
+          onClick={onSelect ? () => onSelect('users') : undefined}
         />
       </div>
-      <AiProgressBar used={data.aiUsageCurrentMonthUsd} limit={data.aiMonthlyLimitUsd} />
     </div>
   );
 }

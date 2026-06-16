@@ -41,7 +41,6 @@ function makeOffice(
     officeDependencyId: null,
     softDelete: false,
     status: true,
-    aiMonthlyLimitUsd: 0,
     createdAt: null,
     ...overrides,
   };

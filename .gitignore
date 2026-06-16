@@ -35,3 +35,13 @@ graphify-out/
 # Playwright MCP session artifacts (snapshots, console logs, screenshots)
 .playwright-mcp/
 .png
+
+# Local-only working files (untracked, not for commit) — 2026-06-15
+OFFICES-ANALYSIS.md
+.claude/skills/superpowers/
+.claude/worktrees/
+BUILD-MODES.md
+apps/web/public/pdf-worker/
+docs/demo/
+improve.md
+produ.json

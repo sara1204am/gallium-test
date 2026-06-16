@@ -69,10 +69,6 @@ const schema = z.object({
     .union([z.literal('true'), z.literal('false')])
     .default('false')
     .transform((v) => v === 'true'),
-  SCHEDULER_AI_SPEND_REFRESH_ENABLED: z
-    .union([z.literal('true'), z.literal('false')])
-    .default('false')
-    .transform((v) => v === 'true'),
   SCHEDULER_AI_SPIKE_DETECT_ENABLED: z
     .union([z.literal('true'), z.literal('false')])
     .default('false')

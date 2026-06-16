@@ -6,8 +6,9 @@
  * Class names per spec §7.3 (EXACT): tree-row, tree-row--root, tr-toggle,
  * tr-icon, tr-label, tr-name, tr-city, tr-meta, tr-count, tr-action,
  * tree-children.
- * Drag-and-drop preserved from office-tree-client.tsx (draggable rows,
- * opacity/drop-target styles, onDragStart/onDragOver/onDrop/onDragEnd).
+ * Drag-and-drop is pointer-based (see office-tree-client.tsx): the row only
+ * reports pointer-down + carries a data-office-id; the parent decides
+ * drag-vs-click and resolves drop targets via elementFromPoint.
  */
 
 import type React from 'react';
@@ -18,25 +19,20 @@ import { StatusDot } from '@/components/offices/badges';
 import type { OfficeRow } from '@/lib/api/office';
 
 // ─── TreeDnd interface ────────────────────────────────────────────────────────
-// Mirrors the DnD props that office-tree-client.tsx threads to its inner
-// TreeNode: dragging/dropTarget state live in the parent; the row only
-// calls the four handlers below.  onDragOver receives the native event so the
-// handler can call e.preventDefault().
+// dragging/dropTarget state live in the parent; the row only reports the initial
+// pointer-down. The parent's global pointer listeners take over from there.
 
 export interface TreeDnd {
   /** ID of the node currently being dragged (null when idle). */
   draggingId: string | null;
   /** ID of the node currently highlighted as a drop target (null when idle). */
   dropTargetId: string | 'root' | null;
-  /** Called when the user starts dragging this node. */
-  onDragStart: (id: string) => void;
-  /** Called on dragover — receives the native event so the handler can call
-   *  e.preventDefault() to allow the drop. */
-  onDragOver: (e: React.DragEvent, id: string) => void;
-  /** Called when a node is dropped onto this node. */
-  onDrop: (targetId: string | null) => void;
-  /** Called when drag ends (on dragend or dragleave). */
-  onDragEnd: () => void;
+  /** ID of the node whose move mutation is in flight — shows an inline spinner. */
+  movingId: string | null;
+  /** Called on pointer-down on a row. The parent decides drag-vs-click from the
+   *  subsequent pointer movement — native HTML5 drag was unreliable and lost to
+   *  the row click that opens the preview. */
+  onPointerDown: (e: React.PointerEvent, id: string) => void;
 }
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -48,7 +44,8 @@ export interface TreeNodeProps {
   depth: number;
   expandedKeys: Record<string, boolean>;
   onToggle: (id: string) => void;
-  onPreview: (id: string) => void;
+  /** Expand/collapse this node's WHOLE branch (Alt/Shift-click the chevron). */
+  onToggleSubtree: (id: string, expand: boolean) => void;
   /** Opens the actions menu for this node — fired by the ⋮ button. */
   onMenu: (e: React.MouseEvent, office: OfficeRow) => void;
   dnd: TreeDnd;
@@ -62,7 +59,7 @@ export function TreeNode({
   depth,
   expandedKeys,
   onToggle,
-  onPreview,
+  onToggleSubtree,
   onMenu,
   dnd,
 }: TreeNodeProps) {
@@ -75,34 +72,46 @@ export function TreeNode({
 
   const isDragging = dnd.draggingId === office.id;
   const isDropTarget = dnd.dropTargetId === office.id;
+  const isMoving = dnd.movingId === office.id;
 
   return (
     <div>
       {/* ── Row ────────────────────────────────────────────────────────── */}
       <div
         className={`tree-row${depth === 0 ? ' tree-row--root' : ''}${isDropTarget ? ' tree-row--drop-target' : ''}`}
+        data-office-id={office.id}
         style={{
-          opacity: isDragging ? 0.4 : 1,
+          // Dragged row: a translucent primary fill + inset ring so it's
+          // unmistakably "the one being moved".
+          ...(isDragging
+            ? {
+                background: 'color-mix(in srgb, var(--color-primary, #3b82f6) 22%, transparent)',
+                boxShadow: 'inset 0 0 0 1.5px var(--color-primary, #3b82f6)',
+              }
+            : {}),
           ...(isDropTarget
             ? { background: '#eff6ff', outline: '2px dashed var(--color-primary, #3b82f6)', outlineOffset: -2 }
             : {}),
+          // While its move is being saved: dim + block re-interaction.
+          ...(isMoving ? { opacity: 0.6, pointerEvents: 'none' } : {}),
         }}
-        draggable
-        onClick={() => onPreview(office.id)}
         title={office.address ?? office.name ?? office.code}
-        onDragStart={(e) => { e.stopPropagation(); dnd.onDragStart(office.id); }}
-        onDragEnd={(e) => { e.stopPropagation(); dnd.onDragEnd(); }}
-        onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); dnd.onDragOver(e, office.id); }}
-        onDragLeave={(e) => { e.stopPropagation(); dnd.onDragEnd(); }}
-        onDrop={(e) => { e.preventDefault(); e.stopPropagation(); dnd.onDrop(office.id); }}
+        onPointerDown={(e) => dnd.onPointerDown(e, office.id)}
       >
         {/* Toggle */}
         <button
           type="button"
           className="tr-toggle"
           style={{ visibility: hasChildren ? 'visible' : 'hidden' }}
-          onClick={(e) => { e.stopPropagation(); onToggle(office.id); }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            // Alt/Shift-click toggles the WHOLE branch, plain click one node.
+            if (e.altKey || e.shiftKey) onToggleSubtree(office.id, !isExpanded);
+            else onToggle(office.id);
+          }}
           aria-label={isExpanded ? t('collapse') : t('expand')}
+          title={t('level.altClickHint')}
         >
           <i
             className={`pi ${isExpanded ? 'pi-chevron-down' : 'pi-chevron-right'}`}
@@ -134,11 +143,23 @@ export function TreeNode({
 
         {/* Meta badges */}
         <span className="tr-meta">
+          {isMoving && (
+            <i
+              className="pi pi-spin pi-spinner"
+              style={{ fontSize: 12, color: 'var(--color-primary, #3b82f6)' }}
+              role="img"
+              aria-label={t('moving')}
+              title={t('moving')}
+            />
+          )}
           {office.typeId && <TypeBadge typeId={office.typeId} small />}
           <CodeBadge code={office.code} />
           <StatusDot status={office.status} />
           {hasChildren && (
-            <span className="tr-count">{children.length}</span>
+            <span className="tr-count" title={t('childCount', { count: children.length })}>
+              <i className="pi pi-sitemap" style={{ fontSize: 9, marginRight: 3 }} aria-hidden="true" />
+              {children.length}
+            </span>
           )}
         </span>
 
@@ -146,6 +167,7 @@ export function TreeNode({
         <button
           type="button"
           className="tr-action"
+          onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); onMenu(e, office); }}
           title="Actions"
           aria-label="Actions"
@@ -165,7 +187,7 @@ export function TreeNode({
               depth={depth + 1}
               expandedKeys={expandedKeys}
               onToggle={onToggle}
-              onPreview={onPreview}
+              onToggleSubtree={onToggleSubtree}
               onMenu={onMenu}
               dnd={dnd}
             />

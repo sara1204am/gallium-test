@@ -110,10 +110,6 @@ export default function () {
     check(r, { 'roles 200': (res) => res.status === 200 });
     errorRate.add(r.status !== 200);
 
-    r = http.get(`${base}/api/admin/ai-budget`, { headers, tags: { endpoint: 'ai_budget' } });
-    check(r, { 'ai-budget 200': (res) => res.status === 200 });
-    errorRate.add(r.status !== 200);
-
     r = http.get(`${base}/api/ai/capabilities`, { headers, tags: { endpoint: 'ai_capabilities' } });
     check(r, { 'ai-capabilities 200': (res) => res.status === 200 });
     errorRate.add(r.status !== 200);

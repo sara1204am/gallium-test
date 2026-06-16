@@ -25,5 +25,26 @@ export const GET = withAuth<{ id: string }>(async ({ req, ctx, claims, params })
 
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
-  return json({ rows: page, nextCursor: hasMore ? (page.at(-1)?.id ?? null) : null });
+
+  // Resolve actor ids → a human display name so the timeline shows "Jane Doe"
+  // instead of a truncated uuid.
+  const userIds = [...new Set(page.map((r) => r.userId).filter((x): x is string => Boolean(x)))];
+  const users = userIds.length
+    ? await ctx.prisma.user.findMany({
+        where: { id: { in: userIds } },
+        select: { id: true, firstName: true, lastName: true, username: true, email: true },
+      })
+    : [];
+  const nameById = new Map(
+    users.map((u) => {
+      const full = [u.firstName, u.lastName].filter(Boolean).join(' ').trim();
+      return [u.id, full || u.username || u.email || null] as const;
+    }),
+  );
+  const rowsOut = page.map((r) => ({
+    ...r,
+    userName: r.userId ? (nameById.get(r.userId) ?? null) : null,
+  }));
+
+  return json({ rows: rowsOut, nextCursor: hasMore ? (page.at(-1)?.id ?? null) : null });
 });

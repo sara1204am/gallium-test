@@ -10,8 +10,14 @@ export interface TreeSearchProps {
   filter: string;
   onFilter: (v: string) => void;
   count: number;           // active office count
-  onExpandAll: () => void;
-  onCollapseAll: () => void;
+  /** Deepest node depth (roots = 0). 0 hides the level control (flat tree). */
+  maxDepth: number;
+  /** Current uniform depth (0 = collapsed, maxDepth = all). */
+  level: number;
+  /** Whether the tree matches `level` exactly (false ⇒ shows "—"). */
+  levelExact: boolean;
+  /** Set the tree to show exactly `lvl` levels (0 = collapse, maxDepth = all). */
+  onLevel: (lvl: number) => void;
   searchRef: React.RefObject<HTMLInputElement | null>;
 }
 
@@ -23,11 +29,15 @@ export function TreeSearch({
   filter,
   onFilter,
   count,
-  onExpandAll,
-  onCollapseAll,
+  maxDepth,
+  level,
+  levelExact,
+  onLevel,
   searchRef,
 }: TreeSearchProps) {
   const t = useTranslations('dashboardPages.offices.tree');
+
+  const shownLevel = Math.min(level, maxDepth);
 
   return (
     <div className="tree-toolbar">
@@ -62,23 +72,57 @@ export function TreeSearch({
           <i className="pi pi-sitemap" style={{ fontSize: 11 }} />
           {count} {t('officesCount')}
         </span>
-        <div className="tree-toolbar-sep" />
-        <button
-          className="tree-ctrl-btn"
-          onClick={onCollapseAll}
-          title={t('collapseAll')}
-          type="button"
-        >
-          <i className="pi pi-minus" style={{ fontSize: 11 }} /> {t('collapseAll')}
-        </button>
-        <button
-          className="tree-ctrl-btn"
-          onClick={onExpandAll}
-          title={t('expandAll')}
-          type="button"
-        >
-          <i className="pi pi-plus" style={{ fontSize: 11 }} /> {t('expandAll')}
-        </button>
+        {maxDepth > 0 && (
+          <>
+            <div className="tree-toolbar-sep" />
+            <span className="tree-level-label">{t('level.label')}</span>
+            <fieldset className="tree-level-seg" aria-label={t('level.label')}>
+              <button
+                type="button"
+                className="tree-level-btn"
+                title={t('level.collapseAll')}
+                aria-label={t('level.collapseAll')}
+                onClick={() => onLevel(0)}
+                disabled={levelExact && shownLevel === 0}
+              >
+                <i className="pi pi-angle-double-up" style={{ fontSize: 11 }} />
+              </button>
+              <button
+                type="button"
+                className="tree-level-btn"
+                title={t('level.collapseOne')}
+                aria-label={t('level.collapseOne')}
+                onClick={() => onLevel(shownLevel - 1)}
+                disabled={shownLevel <= 0}
+              >
+                <i className="pi pi-minus" style={{ fontSize: 10 }} />
+              </button>
+              <span className="tree-level-value" title={t('level.currentHint')}>
+                {levelExact ? shownLevel : '—'}
+              </span>
+              <button
+                type="button"
+                className="tree-level-btn"
+                title={t('level.expandOne')}
+                aria-label={t('level.expandOne')}
+                onClick={() => onLevel(shownLevel + 1)}
+                disabled={shownLevel >= maxDepth}
+              >
+                <i className="pi pi-plus" style={{ fontSize: 10 }} />
+              </button>
+              <button
+                type="button"
+                className="tree-level-btn"
+                title={t('level.expandAll')}
+                aria-label={t('level.expandAll')}
+                onClick={() => onLevel(maxDepth)}
+                disabled={levelExact && shownLevel === maxDepth}
+              >
+                <i className="pi pi-angle-double-down" style={{ fontSize: 11 }} />
+              </button>
+            </fieldset>
+          </>
+        )}
       </div>
     </div>
   );
