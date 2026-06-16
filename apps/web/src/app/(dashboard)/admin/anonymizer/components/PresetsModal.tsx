@@ -11,7 +11,7 @@
 // and "Customize and save as new" (preloads the editor with the rule).
 // Custom rows also have edit + delete.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppDialog } from '@/components/ui/AppDialog';
@@ -136,11 +136,11 @@ export function PresetsModal({ visible, onHide, onUse }: Props): React.JSX.Eleme
     }
   };
 
-  const useSystem = (p: AnonymizerSystemPreset) => {
+  const applySystem = (p: AnonymizerSystemPreset) => {
     onUse({ kind: 'system', presetId: p.id, name: t(`presets.system.${systemPresetI18nId(p.id)}.name`) });
     onHide();
   };
-  const useCustom = (p: AnonymizerPreset) => {
+  const applyCustom = (p: AnonymizerPreset) => {
     onUse({ kind: 'custom', presetId: p.id, name: p.name });
     onHide();
   };
@@ -167,7 +167,7 @@ export function PresetsModal({ visible, onHide, onUse }: Props): React.JSX.Eleme
                 preset={p}
                 name={t(`presets.system.${systemPresetI18nId(p.id)}.name`)}
                 description={t(`presets.system.${systemPresetI18nId(p.id)}.description`)}
-                onUse={() => useSystem(p)}
+                onUse={() => applySystem(p)}
                 onCustomize={() => openCreate(p.rule)}
               />
             ))}
@@ -210,7 +210,7 @@ export function PresetsModal({ visible, onHide, onUse }: Props): React.JSX.Eleme
               <PresetCustomRow
                 key={preset.id}
                 preset={preset}
-                onUse={() => useCustom(preset)}
+                onUse={() => applyCustom(preset)}
                 onEdit={() => openEdit(preset)}
                 onDelete={() => {
                   if (window.confirm(t('presets.confirmDelete', { name: preset.name }))) {
@@ -274,7 +274,7 @@ function PresetSystemRow({
         <div className="preset-row__desc">{description}</div>
       </div>
       <div className="preset-row__preview" data-testid={`preset-system-preview-${preset.id}`}>
-        {loading ? <i className="pi pi-spinner pi-spin" /> : preview ? <code>{preview}</code> : previewError ? <i className="pi pi-exclamation-triangle" title={t('presets.previewError')} aria-label={t('presets.previewError')} /> : '—'}
+        {loading ? <i className="pi pi-spinner pi-spin" /> : preview ? <code>{preview}</code> : previewError ? <i className="pi pi-exclamation-triangle" role="img" title={t('presets.previewError')} aria-label={t('presets.previewError')} /> : '—'}
       </div>
       <div className="preset-row__actions">
         <button type="button" className="btn btn--ghost btn--sm" data-testid={`preset-customize-${preset.id}`} onClick={onCustomize} title={t('presets.customize')}>
@@ -324,7 +324,7 @@ function PresetCustomRow({
         <div className="preset-row__desc">{preset.description ?? t('presets.noDescription')}</div>
       </div>
       <div className="preset-row__preview" data-testid={`preset-custom-preview-${preset.id}`}>
-        {loading ? <i className="pi pi-spinner pi-spin" /> : preview ? <code>{preview}</code> : previewError ? <i className="pi pi-exclamation-triangle" title={t('presets.previewError')} aria-label={t('presets.previewError')} /> : '—'}
+        {loading ? <i className="pi pi-spinner pi-spin" /> : preview ? <code>{preview}</code> : previewError ? <i className="pi pi-exclamation-triangle" role="img" title={t('presets.previewError')} aria-label={t('presets.previewError')} /> : '—'}
       </div>
       <div className="preset-row__actions">
         <button type="button" className="btn btn--ghost btn--sm" data-testid={`preset-edit-${preset.id}`} onClick={onEdit} title={t('presets.edit')} aria-label={t('presets.edit')}>
@@ -361,6 +361,12 @@ function EditorPanel({
   const [preview, setPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [previewError, setPreviewError] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  // Focus the name field when the editor opens (replaces autoFocus).
+  useEffect(() => {
+    nameInputRef.current?.focus();
+  }, []);
 
   // Live preview of the current draft rule.
   useEffect(() => {
@@ -377,13 +383,13 @@ function EditorPanel({
         <div className="field">
           <label className="field__label">{t('presets.editor.name')}</label>
           <input
+            ref={nameInputRef}
             type="text"
             className="input"
             data-testid="preset-name-input"
             value={draft.name}
             onChange={(e) => setDraft({ ...draft, name: e.target.value })}
             maxLength={100}
-            autoFocus
           />
         </div>
 
@@ -417,7 +423,7 @@ function EditorPanel({
           <label className="field__label">{t('presets.editor.rule')}</label>
           <RulePicker value={draft.rule} onChange={(rule) => { setDraft({ ...draft, rule }); refreshPreview(rule, setPreview, setLoading, setPreviewError); }} />
           <div className="muted" style={{ fontSize: 12, marginTop: 6 }} data-testid="preset-editor-preview">
-            {loading ? <i className="pi pi-spinner pi-spin" /> : preview ? <code>{t('presets.editor.livePreview', { value: preview })}</code> : previewError ? <i className="pi pi-exclamation-triangle" title={t('presets.previewError')} aria-label={t('presets.previewError')} /> : '—'}
+            {loading ? <i className="pi pi-spinner pi-spin" /> : preview ? <code>{t('presets.editor.livePreview', { value: preview })}</code> : previewError ? <i className="pi pi-exclamation-triangle" role="img" title={t('presets.previewError')} aria-label={t('presets.previewError')} /> : '—'}
           </div>
         </div>
       </div>

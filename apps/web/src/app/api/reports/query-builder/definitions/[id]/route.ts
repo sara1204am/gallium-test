@@ -4,7 +4,7 @@ import { ForbiddenError, NotFoundError, ValidationError } from '@/server/http/er
 import { enforce } from '@/server/auth/acl';
 import { env } from '@/server/env';
 import { prisma } from '@/server/prisma';
-import { customQueryDefinitionSchema, CustomQueryDefinition } from '@ga10/shared';
+import { customQueryDefinitionSchema, type CustomQueryDefinition } from '@ga10/shared';
 import { DynamicQueryBuilderService } from '@/server/reports/queries/dynamic-query-builder';
 
 export const runtime = 'nodejs';

@@ -101,7 +101,9 @@ export function LibraryAssetPreview({ item }: { item: LibraryItem }) {
           onPause={(e) => saveProgress(e.currentTarget)}
           onSeeked={(e) => saveProgress(e.currentTarget)}
           onEnded={(e) => saveProgress(e.currentTarget)}
-        />
+        >
+          <track kind="captions" />
+        </video>
       </div>
     );
   }
@@ -128,7 +130,9 @@ export function LibraryAssetPreview({ item }: { item: LibraryItem }) {
           onPause={(e) => saveProgress(e.currentTarget)}
           onSeeked={(e) => saveProgress(e.currentTarget)}
           onEnded={(e) => saveProgress(e.currentTarget)}
-        />
+        >
+          <track kind="captions" />
+        </audio>
       </div>
     );
   }

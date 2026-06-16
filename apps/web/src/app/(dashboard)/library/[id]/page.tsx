@@ -11,7 +11,7 @@ export default async function LibraryItemPage(props: { params: Promise<{ id: str
   const params = await props.params;
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_NAMES.access)?.value ?? '';
-  let claims;
+  let claims: Awaited<ReturnType<typeof verifyAccessToken>> | undefined;
   try {
     claims = await verifyAccessToken(token);
   } catch {

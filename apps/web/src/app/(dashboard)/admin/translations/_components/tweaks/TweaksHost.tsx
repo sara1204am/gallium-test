@@ -99,6 +99,7 @@ function TweakRadio({
           }}
         />
         {options.map((o) => (
+          // biome-ignore lint/a11y/useSemanticElements: segmented radio control with animated thumb; native <input type="radio"> cannot render this styling/content
           <button
             key={o}
             type="button"
@@ -179,6 +180,7 @@ function TweakColor({
           const on = key(o) === cur;
           const light = __twkIsLight(o);
           return (
+            // biome-ignore lint/a11y/useSemanticElements: color-swatch radio with a check overlay child; native <input type="radio"> cannot render this content
             <button
               key={o}
               type="button"
@@ -193,7 +195,7 @@ function TweakColor({
               {on && (
                 <svg
                   viewBox="0 0 14 14"
-                  aria-hidden
+                  aria-hidden="true"
                   style={{
                     position: 'absolute',
                     top: 6,
@@ -296,6 +298,7 @@ export function TweaksHost({ open, onClose }: TweaksHostProps) {
       <div className="tm-tweaks-panel__hd" onPointerDown={onDragStart}>
         <b>Tweaks</b>
         <button
+          type="button"
           className="tm-tweaks-panel__x"
           aria-label="Close tweaks"
           onPointerDown={(e) => e.stopPropagation()}
