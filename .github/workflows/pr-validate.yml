@@ -70,7 +70,7 @@ jobs:
         env:
           DATABASE_URL: 'postgresql://x:x@localhost:5432/x'
           REDIS_URL: 'redis://localhost:6379'
-          JWT_SECRET: 'ci-build-only-secret'
+          JWT_SECRET: 'ci-build-only-secret-padded-to-32-plus-chars'
           NEXT_TELEMETRY_DISABLED: '1'
           # tsc's type-check during `next build` OOMs Node's default ~2 GB heap
           # on this codebase; ubuntu-latest has ~16 GB, so give generous headroom.

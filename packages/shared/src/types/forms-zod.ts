@@ -35,7 +35,7 @@ function compilePatternValidator(value: string, rawFlags: unknown): RegExp | nul
     // The pattern is authored by a privileged form designer, length-bounded
     // above, and compiled defensively (flags validated, errors swallowed). It is
     // never derived from untrusted end-user input.
-    return new RegExp(value, flags);
+    return new RegExp(value, flags); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   } catch {
     return null;
   }

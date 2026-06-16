@@ -43,7 +43,7 @@ function renameExprRefs(expr: string | undefined, oldName: string, newName: stri
   // Safe: `oldName` is escaped (every regex metacharacter replaced with `\$&`) so
   // it is matched literally. The fixed `\{\s*…\s*\}` wrapper is linear with no
   // nested quantifiers — not vulnerable to ReDoS or pattern injection.
-  const re = new RegExp(`\\{\\s*${oldName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\}`, 'g');
+  const re = new RegExp(`\\{\\s*${oldName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\}`, 'g'); // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   if (!re.test(expr)) return expr;
   return expr.replace(re, () => {
     c.count++;

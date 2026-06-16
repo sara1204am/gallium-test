@@ -80,7 +80,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ga10
           REDIS_URL: redis://localhost:6379
-          JWT_SECRET: lhci-jwt-secret-for-testing
+          JWT_SECRET: lhci-jwt-secret-for-testing-padded-32chars
           COOKIE_SECURE: 'false'
         run: |
           pnpm start &
