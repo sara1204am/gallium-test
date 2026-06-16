@@ -7108,7 +7108,9 @@
       "error": "Impossible de charger les archives.",
       "empty": "Aucune suppression n’a encore été archivée.",
       "count": "{count} enregistrements",
-      "download": "Télécharger"
+      "download": "Télécharger",
+      "subtitleFor": "Archives générées pour {section}.",
+      "emptyFor": "Aucune suppression n’a encore été archivée pour {section}."
     }
   },
   "bugReporter": {

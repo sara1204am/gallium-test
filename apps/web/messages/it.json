@@ -7108,7 +7108,9 @@
       "error": "Impossibile caricare gli archivi.",
       "empty": "Nessuna eliminazione è stata ancora archiviata.",
       "count": "{count} record",
-      "download": "Scarica"
+      "download": "Scarica",
+      "subtitleFor": "Archivi generati per {section}.",
+      "emptyFor": "Nessuna eliminazione è stata ancora archiviata per {section}."
     }
   },
   "bugReporter": {

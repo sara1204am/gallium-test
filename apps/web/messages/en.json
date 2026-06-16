@@ -3461,7 +3461,9 @@
       "error": "Could not load the archives.",
       "empty": "No deletions have been archived yet.",
       "count": "{count} records",
-      "download": "Download"
+      "download": "Download",
+      "subtitleFor": "Archives generated for {section}.",
+      "emptyFor": "No deletions have been archived for {section} yet."
     }
   },
   "adminPages": {

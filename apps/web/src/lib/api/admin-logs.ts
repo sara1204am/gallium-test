@@ -270,10 +270,11 @@ export interface DeletionArchive {
   downloadUrl: string;
 }
 
-export function useDeletionArchives(enabled: boolean) {
+export function useDeletionArchives(enabled: boolean, model?: string) {
   return useQuery<{ items: DeletionArchive[] }>({
-    queryKey: ['admin-logs', 'archives'],
-    queryFn: () => call('/api/admin/logs/archives'),
+    queryKey: ['admin-logs', 'archives', model ?? 'all'],
+    queryFn: () =>
+      call(`/api/admin/logs/archives${model ? `?model=${encodeURIComponent(model)}` : ''}`),
     enabled,
     staleTime: 0,
   });

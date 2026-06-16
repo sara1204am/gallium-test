@@ -163,3 +163,8 @@ export const logPurgeBodySchema = z.object({
 });
 
 export type LogPurgeBody = z.infer<typeof logPurgeBodySchema>;
+
+// List the deletion-archive registry, optionally scoped to one source model.
+export const logArchivesQuerySchema = z.object({
+  model: z.enum(LOG_PURGE_MODELS).optional(),
+});

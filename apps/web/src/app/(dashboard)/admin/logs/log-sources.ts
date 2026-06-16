@@ -24,12 +24,6 @@ export const LOG_SOURCES: Record<string, LogSource> = {
   retention: { model: 'retention_audit_log', moduleId: 'retention-logs', endpoint: 'retention' },
 };
 
-// Reverse lookup model → tab key, so the archive list can show the friendly tab
-// label (via `adminLogs.tabs.<key>`) for a stored `model` name.
-export const MODEL_TO_TAB: Record<string, string> = Object.fromEntries(
-  Object.entries(LOG_SOURCES).map(([tab, s]) => [s.model, tab]),
-);
-
 function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);
 }

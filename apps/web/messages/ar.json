@@ -7108,7 +7108,9 @@
       "error": "تعذّر تحميل الأرشيفات.",
       "empty": "لم تتم أرشفة أي عملية حذف بعد.",
       "count": "{count} سجلات",
-      "download": "تنزيل"
+      "download": "تنزيل",
+      "subtitleFor": "الأرشيفات المُنشأة لـ {section}.",
+      "emptyFor": "لم تتم أرشفة أي عملية حذف لـ {section} بعد."
     }
   },
   "bugReporter": {

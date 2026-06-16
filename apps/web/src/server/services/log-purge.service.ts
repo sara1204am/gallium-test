@@ -193,11 +193,12 @@ export interface DeletionArchiveItem {
 // and the acting user resolved to name + email. Super-admin only.
 export async function listDeletionArchivesService(
   ctx: RequestContext,
-  opts?: { limit?: number },
+  opts?: { limit?: number; model?: string },
 ): Promise<{ items: DeletionArchiveItem[] }> {
   if (!ctx.user?.roles?.includes(ROLES.SUPER_ADMIN)) throw new ForbiddenError();
 
   const rows = await ctx.prisma.log_deletion_archive.findMany({
+    where: opts?.model ? { model: opts.model } : undefined,
     orderBy: { createdAt: 'desc' },
     take: Math.min(Math.max(opts?.limit ?? 100, 1), 200),
   });

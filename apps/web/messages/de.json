@@ -7108,7 +7108,9 @@
       "error": "Archive konnten nicht geladen werden.",
       "empty": "Es wurden noch keine Löschungen archiviert.",
       "count": "{count} Datensätze",
-      "download": "Herunterladen"
+      "download": "Herunterladen",
+      "subtitleFor": "Archive für {section}.",
+      "emptyFor": "Für {section} wurden noch keine Löschungen archiviert."
     }
   },
   "bugReporter": {

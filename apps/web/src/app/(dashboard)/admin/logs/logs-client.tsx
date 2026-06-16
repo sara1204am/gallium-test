@@ -133,7 +133,9 @@ export function LogsClient() {
       {archiveOpen ? (
         <ArchiveDeleteModal tab={tab} sourceLabel={TAB_LABELS[tab]} onClose={() => setArchiveOpen(false)} />
       ) : null}
-      {archivesListOpen ? <ArchiveListModal onClose={() => setArchivesListOpen(false)} /> : null}
+      {archivesListOpen ? (
+        <ArchiveListModal tab={tab} sourceLabel={TAB_LABELS[tab]} onClose={() => setArchivesListOpen(false)} />
+      ) : null}
     </div>
   );
 }
