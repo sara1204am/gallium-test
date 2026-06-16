@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { NotificationEvent } from '@ga10/shared';
+import { jwtAgeSec, readAccessTokenCookie } from '@/lib/auth/access-token';
 
 export type NotificationSocketStatus =
   | 'idle'
@@ -50,6 +51,17 @@ export function useNotificationSocket(
 
     const connect = () => {
       if (dead) return;
+      // If the cached access token is already past its TTL, skip the connect
+      // entirely — the worker would reject it (logged as debug) and we'd just
+      // burn the 3-retry budget hammering it. The HTTP silent refresh will
+      // re-mint the token on the next API call; until then the bell stays
+      // in 'fallback' (polling), which is the expected degraded UX.
+      const cookie = readAccessTokenCookie();
+      const ageSec = cookie ? jwtAgeSec(cookie) : null;
+      if (ageSec !== null && ageSec > 900) {
+        updateStatus('fallback');
+        return;
+      }
       updateStatus('connecting');
       try {
         ws = new WebSocket(wsUrl);

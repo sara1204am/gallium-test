@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useWsStore } from '@/store/wsStore';
+import { jwtAgeSec, readAccessTokenCookie } from '@/lib/auth/access-token';
 
 export type WsStatus = 'idle' | 'connecting' | 'connected' | 'disconnected';
 
@@ -49,6 +50,14 @@ export function useWebSocket(options?: UseWebSocketOptions): UseWebSocketReturn 
     function connect() {
       if (dead) return;
       updateStatus('connecting');
+      // Proactive silent refresh if the cached access token is older than 10 min
+      // (TTL is 15 min). Avoids the WS reconnecting with an expired token when
+      // the HTTP silent refresh hasn't fired yet on this tab.
+      const cookie = readAccessTokenCookie();
+      const ageSec = cookie ? jwtAgeSec(cookie) : null;
+      if (ageSec !== null && ageSec > 600) {
+        void fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' });
+      }
       try {
         ws = new WebSocket(wsUrl as string);
 
