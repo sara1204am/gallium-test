@@ -43,6 +43,7 @@ export function Step1Entity({ entityType, onEntityType, entity, onEntity, useAI,
 
       <div>
         <label className="row" style={{ gap: 10, cursor: 'pointer', alignItems: 'flex-start' }}>
+          {/* biome-ignore lint/a11y/useSemanticElements: styled checkbox renders an icon child; an <input type="checkbox"> cannot host the <i> indicator or the custom styling, so the button+role=checkbox ARIA pattern is used. */}
           <button
             type="button"
             role="checkbox"

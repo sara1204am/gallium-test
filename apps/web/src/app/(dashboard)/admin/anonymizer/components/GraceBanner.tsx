@@ -27,12 +27,12 @@ export function GraceBanner({ secs, paused, onCancel, onResume }: Props): React.
         <div style={{ fontSize: 12.5, marginTop: 2 }}>{paused ? t('grace.pausedBody') : t('grace.runningHint')}</div>
       </div>
       {paused ? (
-        <button className="btn btn--outline" data-testid="grace-resume-btn" onClick={onResume}>
+        <button type="button" className="btn btn--outline" data-testid="grace-resume-btn" onClick={onResume}>
           <i className="pi pi-play" />
           {t('grace.resume')}
         </button>
       ) : (
-        <button className="btn btn--danger" data-testid="grace-cancel-btn" onClick={onCancel}>
+        <button type="button" className="btn btn--danger" data-testid="grace-cancel-btn" onClick={onCancel}>
           <i className="pi pi-times" />
           {t('grace.cancelNow')}
         </button>

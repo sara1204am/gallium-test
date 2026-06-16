@@ -20,7 +20,14 @@ export function useTranslationsToast() {
       else toast.info(msg.summary ?? '', msg.detail);
     },
   });
-  ref.current.show = ref.current.show;
+  // Keep the closure bound to the latest `toast` from the current render.
+  ref.current.show = (msg) => {
+    const sev = msg.severity as 'success' | 'error' | 'info' | 'warn' | undefined;
+    if (sev === 'success') toast.success(msg.summary ?? '', msg.detail);
+    else if (sev === 'error') toast.error(msg.summary ?? '', msg.detail);
+    else if (sev === 'warn') toast.warn(msg.summary ?? '', msg.detail);
+    else toast.info(msg.summary ?? '', msg.detail);
+  };
 
   return ref;
 }

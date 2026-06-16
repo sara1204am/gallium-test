@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CustomQueryDefinition } from '@ga10/shared';
+import type { CustomQueryDefinition } from '@ga10/shared';
 
 // Variable de entorno simulada con prefijo 'mock' para cumplir con las reglas de izado (hoisting) de Vitest
 const mockEnv = {

@@ -7,7 +7,7 @@ import * as beneficiaryList from './queries/beneficiary-list';
 import * as officeList from './queries/office-list';
 import { env } from '../env';
 import { DynamicQueryBuilderService } from './queries/dynamic-query-builder';
-import { customQueryDefinitionSchema, CustomQueryDefinition } from '@ga10/shared';
+import { customQueryDefinitionSchema, type CustomQueryDefinition } from '@ga10/shared';
 
 
 type RunFn = (prisma: PrismaClient, params: Record<string, unknown>) => Promise<unknown>;
