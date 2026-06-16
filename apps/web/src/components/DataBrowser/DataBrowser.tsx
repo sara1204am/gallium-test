@@ -1145,6 +1145,7 @@ export function DataBrowser<R extends Row>({
           rowsPerPage={pageSize}
           totalRecords={total ?? loadedPagesCount * pageSize + (dataQuery.hasNextPage ? pageSize : 0)}
           totalKnown={total !== undefined}
+          currentPageReportTemplate={`{first}–{last} ${t('footer.of')} {totalRecords}`}
           onPageChange={goToPage}
           rowsPerPageOptions={pageSizes}
           onRowsPerPageChange={(rows) => setPageSize(rows)}
@@ -1210,7 +1211,10 @@ export function DataBrowser<R extends Row>({
 
       {/* ── Footer ── */}
       <div className={cl.footer}>
-        {total !== undefined && (
+        {/* The total is shown inside the PrimeReact paginator's CurrentPageReport
+            ("1–25 of N") when paginated, so the loose footer count is only shown
+            for non-paginated views to avoid duplicating it. */}
+        {total !== undefined && !(scrollMode === 'paginate' && effectiveViewMode !== 'kanban' && usePrimeDataTable) && (
           <span className={cl.footerCount}>{t('footer.total', { count: formatCount(total) })}</span>
         )}
         {filterGroups.length > 0 && (

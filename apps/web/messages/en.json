@@ -1306,7 +1306,8 @@
       "total": "{count} total",
       "afterFilters": "{shown} / {total} after filters",
       "prevPage": "Previous page",
-      "nextPage": "Next page"
+      "nextPage": "Next page",
+      "of": "of"
     },
     "toast": {
       "notificationsAriaLabel": "Notifications",

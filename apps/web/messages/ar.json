@@ -252,7 +252,8 @@
       "total": "{count} إجمالاً",
       "afterFilters": "{shown} / {total} بعد الفلاتر",
       "prevPage": "الصفحة السابقة",
-      "nextPage": "الصفحة التالية"
+      "nextPage": "الصفحة التالية",
+      "of": "من"
     },
     "toast": {
       "notificationsAriaLabel": "الإشعارات",

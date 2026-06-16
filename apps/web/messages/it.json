@@ -252,7 +252,8 @@
       "total": "{count} in totale",
       "afterFilters": "{shown} / {total} dopo i filtri",
       "prevPage": "Pagina precedente",
-      "nextPage": "Pagina successiva"
+      "nextPage": "Pagina successiva",
+      "of": "di"
     },
     "toast": {
       "notificationsAriaLabel": "Notifiche",
