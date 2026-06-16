@@ -7096,6 +7096,16 @@
         "http_error": "Algo salió mal."
       },
       "deleting": "Eliminando…"
+    },
+    "archives": {
+      "button": "Archivos de eliminación",
+      "title": "Archivos de eliminación",
+      "subtitle": "Archivos generados por las operaciones de archivar y eliminar.",
+      "loading": "Cargando…",
+      "error": "No se pudieron cargar los archivos.",
+      "empty": "Aún no se ha archivado ninguna eliminación.",
+      "count": "{count} registros",
+      "download": "Descargar"
     }
   },
   "bugReporter": {

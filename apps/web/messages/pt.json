@@ -7099,6 +7099,16 @@
         "http_error": "Algo deu errado."
       },
       "deleting": "Excluindo…"
+    },
+    "archives": {
+      "button": "Arquivos de exclusão",
+      "title": "Arquivos de exclusão",
+      "subtitle": "Arquivos gerados pelas operações de arquivar e excluir.",
+      "loading": "Carregando…",
+      "error": "Não foi possível carregar os arquivos.",
+      "empty": "Nenhuma exclusão foi arquivada ainda.",
+      "count": "{count} registros",
+      "download": "Baixar"
     }
   },
   "bugReporter": {

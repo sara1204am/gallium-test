@@ -7099,6 +7099,16 @@
         "http_error": "Etwas ist schiefgelaufen."
       },
       "deleting": "Wird gelöscht…"
+    },
+    "archives": {
+      "button": "Löscharchive",
+      "title": "Löscharchive",
+      "subtitle": "Dateien aus Archivieren-und-Löschen-Vorgängen.",
+      "loading": "Wird geladen…",
+      "error": "Archive konnten nicht geladen werden.",
+      "empty": "Es wurden noch keine Löschungen archiviert.",
+      "count": "{count} Datensätze",
+      "download": "Herunterladen"
     }
   },
   "bugReporter": {

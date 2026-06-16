@@ -7099,6 +7099,16 @@
         "http_error": "Une erreur s'est produite."
       },
       "deleting": "Suppression…"
+    },
+    "archives": {
+      "button": "Archives de suppression",
+      "title": "Archives de suppression",
+      "subtitle": "Fichiers générés par les opérations d’archivage et suppression.",
+      "loading": "Chargement…",
+      "error": "Impossible de charger les archives.",
+      "empty": "Aucune suppression n’a encore été archivée.",
+      "count": "{count} enregistrements",
+      "download": "Télécharger"
     }
   },
   "bugReporter": {

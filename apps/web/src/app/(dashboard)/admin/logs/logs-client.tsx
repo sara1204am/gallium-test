@@ -27,6 +27,8 @@ import {
 import { AiInsightsButton } from './AiInsightsWidget';
 import { ArchiveDeleteButton } from './ArchiveDeleteButton';
 import { ArchiveDeleteModal } from './ArchiveDeleteModal';
+import { ArchiveListButton } from './ArchiveListButton';
+import { ArchiveListModal } from './ArchiveListModal';
 import { SessionsBrowser } from './SessionsBrowser';
 import { LogBrowser } from './LogBrowser';
 import { ChangeDetailsModal } from '../../beneficiaries/[id]/tabs/ChangeDetailsModal';
@@ -61,6 +63,7 @@ export function LogsClient() {
   const t = useTranslations('adminLogs');
   const [tab, setTab] = useState<LogTab>('system');
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [archivesListOpen, setArchivesListOpen] = useState(false);
 
   const TAB_LABELS: Record<LogTab, string> = {
     system: t('tabs.system'),
@@ -108,6 +111,7 @@ export function LogsClient() {
           </div>
           <div style={styles.actions}>
             <AiInsightsButton />
+            <ArchiveListButton onOpen={() => setArchivesListOpen(true)} />
             <ArchiveDeleteButton onOpen={() => setArchiveOpen(true)} />
           </div>
         </div>
@@ -129,6 +133,7 @@ export function LogsClient() {
       {archiveOpen ? (
         <ArchiveDeleteModal tab={tab} sourceLabel={TAB_LABELS[tab]} onClose={() => setArchiveOpen(false)} />
       ) : null}
+      {archivesListOpen ? <ArchiveListModal onClose={() => setArchivesListOpen(false)} /> : null}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import type { RequestContext } from '../http/context';
 import { BadRequestError, ForbiddenError } from '../http/errors';
 import { storage } from '../storage';
 import { writeAppLog } from '../repositories/system-log.repository';
+import { resolveLogActors, type LogActor } from './_actors';
 import type { LogPurgeBody } from '../http/schemas/logs';
 
 // Hard cap on a single archive-and-delete operation. The whole result set is
@@ -171,4 +172,52 @@ export async function purgeLogsService(ctx: RequestContext, input: LogPurgeBody)
 
   const downloadUrl = await storage.presign(archiveKey, 'get', 3600);
   return { deletedCount: delRes.count, archiveKey, fileName, downloadUrl };
+}
+
+export interface DeletionArchiveItem {
+  id: string;
+  model: string;
+  fromDate: string;
+  toDate: string;
+  deletedCount: number;
+  fileName: string;
+  reason: string;
+  createdAt: string;
+  actor: LogActor | null;
+  downloadUrl: string;
+}
+
+// List past archive-and-delete operations from the `log_deletion_archive`
+// registry (so we ONLY surface deletion archives — never other objects that may
+// live in the same storage prefix). Each row gets a fresh presigned download URL
+// and the acting user resolved to name + email. Super-admin only.
+export async function listDeletionArchivesService(
+  ctx: RequestContext,
+  opts?: { limit?: number },
+): Promise<{ items: DeletionArchiveItem[] }> {
+  if (!ctx.user?.roles?.includes(ROLES.SUPER_ADMIN)) throw new ForbiddenError();
+
+  const rows = await ctx.prisma.log_deletion_archive.findMany({
+    orderBy: { createdAt: 'desc' },
+    take: Math.min(Math.max(opts?.limit ?? 100, 1), 200),
+  });
+
+  const actors = await resolveLogActors(ctx.prisma, rows.map((r) => r.deletedById));
+
+  const items = await Promise.all(
+    rows.map(async (r): Promise<DeletionArchiveItem> => ({
+      id: r.id,
+      model: r.model,
+      fromDate: r.fromDate.toISOString(),
+      toDate: r.toDate.toISOString(),
+      deletedCount: r.deletedCount,
+      fileName: r.fileName,
+      reason: r.reason,
+      createdAt: r.createdAt.toISOString(),
+      actor: r.deletedById ? actors.get(r.deletedById) ?? null : null,
+      downloadUrl: await storage.presign(r.archiveKey, 'get', 3600),
+    })),
+  );
+
+  return { items };
 }

@@ -7099,6 +7099,16 @@
         "http_error": "Qualcosa è andato storto."
       },
       "deleting": "Eliminazione…"
+    },
+    "archives": {
+      "button": "Archivi di eliminazione",
+      "title": "Archivi di eliminazione",
+      "subtitle": "File generati dalle operazioni di archiviazione ed eliminazione.",
+      "loading": "Caricamento…",
+      "error": "Impossibile caricare gli archivi.",
+      "empty": "Nessuna eliminazione è stata ancora archiviata.",
+      "count": "{count} record",
+      "download": "Scarica"
     }
   },
   "bugReporter": {

@@ -250,7 +250,32 @@ export function useArchiveDeleteLogs() {
     },
     onSuccess: (_d, vars) => {
       void qc.invalidateQueries({ queryKey: [vars.moduleId, 'list'] });
+      void qc.invalidateQueries({ queryKey: ['admin-logs', 'archives'] });
     },
+  });
+}
+
+// ─── Deletion archives (audit trail of past archive-and-delete purges) ──────────
+
+export interface DeletionArchive {
+  id: string;
+  model: string;
+  fromDate: string;
+  toDate: string;
+  deletedCount: number;
+  fileName: string;
+  reason: string;
+  createdAt: string;
+  actor: { id: string; name: string; email: string | null } | null;
+  downloadUrl: string;
+}
+
+export function useDeletionArchives(enabled: boolean) {
+  return useQuery<{ items: DeletionArchive[] }>({
+    queryKey: ['admin-logs', 'archives'],
+    queryFn: () => call('/api/admin/logs/archives'),
+    enabled,
+    staleTime: 0,
   });
 }
 
