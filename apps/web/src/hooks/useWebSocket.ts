@@ -2,7 +2,18 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useWsStore } from '@/store/wsStore';
+import { useConnectivityStore } from '@/store/connectivityStore';
 import { jwtAgeSec, readAccessTokenCookie } from '@/lib/auth/access-token';
+import { refreshOnce } from '@/lib/auth/refresh-client';
+import { notifySessionExpired } from '@/lib/auth/session-expired';
+
+/** Worker close code for an auth failure (missing/expired/invalid token). */
+const CLOSE_AUTH_FAILED = 4401;
+/** Backoff before re-attempting a dropped connection. */
+const RECONNECT_MS = 5_000;
+/** Access-token TTL is 15 min; refresh proactively past 10 min, skip-connect past 15. */
+const PROACTIVE_REFRESH_AGE_SEC = 600;
+const EXPIRED_AGE_SEC = 900;
 
 export type WsStatus = 'idle' | 'connecting' | 'connected' | 'disconnected';
 
@@ -46,18 +57,55 @@ export function useWebSocket(options?: UseWebSocketOptions): UseWebSocketReturn 
 
     let ws: WebSocket | null = null;
     let dead = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const scheduleReconnect = (ms: number) => {
+      if (dead) return;
+      reconnectTimer = setTimeout(() => { if (!dead) connect(); }, ms);
+    };
+
+    // Drive a single coalesced silent refresh and act on the outcome: a fresh
+    // token reconnects now, a genuine rejection evicts (the session_expired
+    // guard then stops the loop), a network failure backs off and retries.
+    const refreshOrEvict = () => {
+      void (async () => {
+        const result = await refreshOnce();
+        if (dead) return;
+        if (result === 'rotated') connect();
+        else if (result === 'rejected') notifySessionExpired();
+        else scheduleReconnect(RECONNECT_MS);
+      })();
+    };
 
     function connect() {
       if (dead) return;
-      updateStatus('connecting');
-      // Proactive silent refresh if the cached access token is older than 10 min
-      // (TTL is 15 min). Avoids the WS reconnecting with an expired token when
-      // the HTTP silent refresh hasn't fired yet on this tab.
+      // Session already known dead: the HTTP layer owns the eviction + redirect.
+      // Reconnecting would only spam the worker with 4401s, so stop here. The
+      // effect re-runs (fresh mount) after the next login.
+      if (useConnectivityStore.getState().status === 'session_expired') {
+        updateStatus('disconnected');
+        return;
+      }
+
       const cookie = readAccessTokenCookie();
       const ageSec = cookie ? jwtAgeSec(cookie) : null;
-      if (ageSec !== null && ageSec > 600) {
+
+      // Token already past its TTL: opening a socket now just earns a 4401.
+      // Refresh-or-evict instead of hammering the worker (mirrors the bell
+      // socket's skip-connect guard).
+      if (ageSec !== null && ageSec > EXPIRED_AGE_SEC) {
+        updateStatus('disconnected');
+        refreshOrEvict();
+        return;
+      }
+
+      // Token still valid but aging: top it up in the background (fire-and-forget)
+      // so the next reconnect never falls into the expired branch above.
+      if (ageSec !== null && ageSec > PROACTIVE_REFRESH_AGE_SEC) {
         void fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' });
       }
+
+      updateStatus('connecting');
       try {
         ws = new WebSocket(wsUrl as string);
 
@@ -65,11 +113,14 @@ export function useWebSocket(options?: UseWebSocketOptions): UseWebSocketReturn 
           if (!dead) updateStatus('connected');
         };
 
-        ws.onclose = () => {
+        ws.onclose = (e) => {
           if (dead) return;
           updateStatus('disconnected');
-          // Reconnect after 5 s
-          setTimeout(() => { if (!dead) connect(); }, 5_000);
+          // 4401 = auth failure: don't fast-reconnect into another rejection —
+          // refresh-or-evict so a re-minted token reconnects and a dead session
+          // evicts. Any other close (network drop) just backs off and retries.
+          if (e.code === CLOSE_AUTH_FAILED) refreshOrEvict();
+          else scheduleReconnect(RECONNECT_MS);
         };
 
         ws.onerror = () => {
@@ -89,6 +140,7 @@ export function useWebSocket(options?: UseWebSocketOptions): UseWebSocketReturn 
         };
       } catch {
         if (!dead) updateStatus('disconnected');
+        scheduleReconnect(RECONNECT_MS);
       }
     }
 
@@ -96,6 +148,7 @@ export function useWebSocket(options?: UseWebSocketOptions): UseWebSocketReturn 
 
     return () => {
       dead = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
       ws?.close();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

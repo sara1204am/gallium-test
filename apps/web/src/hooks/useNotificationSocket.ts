@@ -42,9 +42,11 @@ export function useNotificationSocket(
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     let retryCount = 0;
     let dead = false;
+    let current: NotificationSocketStatus = 'idle';
 
     const updateStatus = (s: NotificationSocketStatus) => {
       if (dead) return;
+      current = s;
       setStatus(s);
       onStatusRef.current?.(s);
     };
@@ -115,11 +117,33 @@ export function useNotificationSocket(
       }
     };
 
+    // Re-arm after the socket has given up. Once we hit `fallback` (3 retries
+    // exhausted, ~7s) or skip-connect on an expired token, the retry budget is
+    // spent and nothing would reconnect for the life of this mount — a brief
+    // network blip would downgrade the bell to polling permanently. Coming back
+    // `online` (or returning to a hidden tab) is a strong signal to try again:
+    // reset the budget and reconnect, respecting the token-age guard inside
+    // connect().
+    const reArm = () => {
+      if (dead) return;
+      if (current !== 'fallback' && current !== 'disconnected') return;
+      if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+      retryCount = 0;
+      connect();
+    };
+    const onVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') reArm();
+    };
+    window.addEventListener('online', reArm);
+    document.addEventListener('visibilitychange', onVisible);
+
     connect();
 
     return () => {
       dead = true;
       if (retryTimer) clearTimeout(retryTimer);
+      window.removeEventListener('online', reArm);
+      document.removeEventListener('visibilitychange', onVisible);
       ws?.close();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
