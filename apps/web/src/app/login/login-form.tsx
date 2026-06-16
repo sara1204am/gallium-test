@@ -9,6 +9,8 @@ import { useTranslations } from 'next-intl';
 import { loginSchema, type LoginFormValues } from '@ga10/shared';
 import { ApiError, login, logout, me, type AuthUser } from '@/lib/api/auth';
 import { useConnectivityStore } from '@/store/connectivityStore';
+import { clearSessionExpired } from '@/lib/auth/session-expired';
+import { postSessionStarted } from '@/lib/auth/session-channel';
 import { loginWithPasskey } from '@/lib/api/passkey';
 import { useToast } from '@/context/ToastContext';
 import {
@@ -37,14 +39,22 @@ export function LoginForm() {
   const router = useRouter();
   const search = useSearchParams();
   const next = sanitizeNext(search.get('next'));
-  // Persistent banner: when the user lands on /login with `?reason=session_expired`
-  // (set by `redirectOnUnauthorized` after a silent-refresh failure, or by the
-  // <SessionExpiredModal/> "Sign in again" button), explain why they're here
-  // so they don't think it's a bug. Lives until they sign in successfully
-  // (the URL is replaced on navigation) or until they refresh (the URL
-  // changes and the search param is gone). We intentionally do NOT clear
-  // the param on form interaction — the message should stay visible.
-  const sessionExpired = search.get('reason') === 'session_expired';
+  // Persistent banner explaining WHY the user landed on /login, keyed off
+  // `?reason=` (set by `redirectOnUnauthorized`, the idle-timeout, the force
+  // -logout handler, or the <SessionExpiredModal/> "Sign in again" button).
+  // Each cause gets its own copy so the user understands the eviction instead
+  // of thinking it's a bug. Lives until they sign in successfully (the URL is
+  // replaced on navigation) or refresh (the param is gone). We intentionally do
+  // NOT clear the param on form interaction — the message should stay visible.
+  const reason = search.get('reason');
+  const reasonBanner =
+    reason === 'idle'
+      ? { kind: 'warning' as const, title: tSession('idleTitle'), body: tSession('idleMessage') }
+      : reason === 'force_logout'
+        ? { kind: 'error' as const, title: tSession('forceLogoutTitle'), body: tSession('forceLogoutMessage') }
+        : reason === 'session_expired'
+          ? { kind: 'warning' as const, title: tSession('expiredTitle'), body: tSession('expiredMessage') }
+          : null;
   const { showPasskey, showForgot, showRemember, showBeneficiary } = useLoginConfig();
 
   const [remember, setRemember] = useState(false);
@@ -109,11 +119,20 @@ export function LoginForm() {
     setTimeout(() => setShake(false), 260);
   }
 
+  // A fresh sign-in clears any stale `session_expired` connectivity state (the
+  // reconciler preserves it and would otherwise keep blocking online/offline
+  // transitions) and tells sibling tabs (AUTH-008) to drop their expired modal.
+  function onLoginSuccess() {
+    clearSessionExpired();
+    postSessionStarted();
+  }
+
   async function onSubmit(data: LoginFormValues) {
     setServer(null);
     setPasskeyMsg(null);
     try {
       await login(data);
+      onLoginSuccess();
       setSignedIn(true);
     } catch (e) {
       if (e instanceof ApiError) {
@@ -144,6 +163,7 @@ export function LoginForm() {
     setPkBusy(true);
     try {
       await loginWithPasskey(getValues('email'));
+      onLoginSuccess();
       setSignedIn(true);
     } catch (e) {
       if (e instanceof DOMException && e.name === 'NotAllowedError') {
@@ -181,9 +201,9 @@ export function LoginForm() {
     <>
       <ProgressBar active={isSubmitting} label={t('login.loading')} />
 
-      {sessionExpired && (
-        <Banner kind="warning" title={tSession('expiredTitle')}>
-          {tSession('expiredMessage')}
+      {reasonBanner && (
+        <Banner kind={reasonBanner.kind} title={reasonBanner.title}>
+          {reasonBanner.body}
         </Banner>
       )}
 

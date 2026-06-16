@@ -3954,6 +3954,10 @@
     "session": {
       "expiredTitle": "Sitzung abgelaufen",
       "expiredMessage": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an, um fortzufahren. Nicht synchronisierte Änderungen bleiben bis dahin erhalten.",
+      "idleTitle": "Wegen Inaktivität abgemeldet",
+      "idleMessage": "Wir haben Sie nach einer Phase der Inaktivität abgemeldet, um Ihr Konto zu schützen. Nicht synchronisierte Änderungen bleiben erhalten, bis Sie sich erneut anmelden.",
+      "forceLogoutTitle": "Sitzung beendet",
+      "forceLogoutMessage": "Ihre Sitzung wurde aus Sicherheitsgründen beendet – das Konto wurde geändert oder von einem anderen Gerät abgemeldet. Bitte melden Sie sich erneut an.",
       "loginAgain": "Erneut anmelden"
     },
     "idle": {
