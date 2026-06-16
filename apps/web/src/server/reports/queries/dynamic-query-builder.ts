@@ -319,10 +319,10 @@ export class DynamicQueryBuilderService {
 
         if (value !== null && value !== undefined) {
           if (operator === 'in' || operator === 'notIn') {
-            value = (value as any[]).map((v) => {
+            value = (value as unknown[]).map((v) => {
               if (fieldMeta.dataType === 'number') return Number(v);
               if (fieldMeta.dataType === 'boolean') return String(v) === 'true';
-              if (fieldMeta.dataType === 'datetime') return new Date(v);
+              if (fieldMeta.dataType === 'datetime') return new Date(v as string | number);
               return v;
             });
           } else {
@@ -431,7 +431,11 @@ export class DynamicQueryBuilderService {
     const { select, where } = DynamicQueryBuilderService.buildPrismaQuery(def);
 
     // 2. Ejecutar la consulta dinámicamente sobre el delegado correcto de Prisma
-    const delegate = (prisma as any)[primaryModel];
+    // Dynamic delegate lookup by model name — Prisma's client is keyed by model,
+    // but the key is only known at runtime, so we narrow to a minimal findMany shape.
+    const delegate = (prisma as unknown as Record<string, { findMany?: (args: unknown) => Promise<unknown[]> }>)[
+      primaryModel
+    ];
     if (!delegate || typeof delegate.findMany !== 'function') {
       throw new QueryValidationError(`Delegado de Prisma no encontrado para el modelo "${primaryModel}".`);
     }

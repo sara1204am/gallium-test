@@ -12,7 +12,7 @@ export class ApiError extends Error {
   }
 }
 
-function formatError(e: unknown, t: (key: string, options?: any) => string): string {
+function formatError(e: unknown, t: (key: string, options?: Record<string, unknown>) => string): string {
   const code = e instanceof ApiError ? e.code : 'unknown';
   const knownCodes = ['invalid_credentials', 'account_disabled', 'rate_limited', 'invalid', 'credential_unknown', 'challenge_expired', 'network_error'] as const;
   if (knownCodes.includes(code as typeof knownCodes[number])) {

@@ -1,5 +1,6 @@
 import IORedis from 'ioredis';
 import { env } from './env';
+import { logger } from './logger';
 
 const globalForRedis = globalThis as unknown as { redis?: IORedis };
 
@@ -20,7 +21,7 @@ function createRedis(): IORedis {
   // noise during build/prerender.
   client.on('error', (err) => {
     if (env.NODE_ENV !== 'production') {
-      console.warn('[redis] connection error:', (err as Error)?.message ?? err);
+      logger.warn({ err: (err as Error)?.message ?? err }, '[redis] connection error');
     }
   });
   return client;

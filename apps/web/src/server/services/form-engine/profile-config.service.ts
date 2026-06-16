@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import type { RequestContext } from '../../http/context';
 import { ForbiddenError, NotFoundError } from '../../http/errors';
 import { enforce } from '../../auth/acl';
@@ -51,7 +52,8 @@ export async function upsertProfileConfig(
 
   const priority = input.priority ?? SCOPE_PRIORITIES[input.scopeType] ?? 0;
 
-  // AI: any allowed because Prisma JSON type constraints for fieldOverrides/sectionOverrides
+  // fieldOverrides/sectionOverrides are JSON columns; cast the typed override maps
+  // to Prisma's InputJsonValue (structurally JSON-compatible).
   const config = await ctx.prisma.form_profile_config.upsert({
     where: {
       formDefinitionId_scopeType_scopeId: {
@@ -62,8 +64,8 @@ export async function upsertProfileConfig(
     },
     update: {
       priority,
-      fieldOverrides: (input.fieldOverrides ?? {}) as any,
-      sectionOverrides: (input.sectionOverrides ?? {}) as any,
+      fieldOverrides: (input.fieldOverrides ?? {}) as unknown as Prisma.InputJsonValue,
+      sectionOverrides: (input.sectionOverrides ?? {}) as unknown as Prisma.InputJsonValue,
       updatedAt: Date.now(),
     },
     create: {
@@ -71,8 +73,8 @@ export async function upsertProfileConfig(
       scopeType: input.scopeType,
       scopeId: input.scopeId,
       priority,
-      fieldOverrides: (input.fieldOverrides ?? {}) as any,
-      sectionOverrides: (input.sectionOverrides ?? {}) as any,
+      fieldOverrides: (input.fieldOverrides ?? {}) as unknown as Prisma.InputJsonValue,
+      sectionOverrides: (input.sectionOverrides ?? {}) as unknown as Prisma.InputJsonValue,
     },
   });
 

@@ -4,7 +4,7 @@ import { ForbiddenError, NotFoundError } from '@/server/http/errors';
 import { enforce } from '@/server/auth/acl';
 import { env } from '@/server/env';
 import { prisma } from '@/server/prisma';
-import type { CustomQueryDefinition } from '@ga10/shared';
+import type { CustomQueryDefinition, QueryFilter } from '@ga10/shared';
 import { DynamicQueryBuilderService } from '@/server/reports/queries/dynamic-query-builder';
 
 export const runtime = 'nodejs';
@@ -37,7 +37,7 @@ export const GET = withAuth<RouteParams>(async ({ claims, params }) => {
     models: (customQuery.models as string[]) || [],
     relations: (customQuery.relations as string[][]) || [],
     columns: (customQuery.columns as string[]) || [],
-    filters: (customQuery.filters as any[]) || [],
+    filters: (customQuery.filters as unknown as QueryFilter[]) || [],
   };
 
   // Validar y calcular las columnas resultantes
