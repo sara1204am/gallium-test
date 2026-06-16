@@ -13,6 +13,48 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { jwtVerify } from 'jose';
 
+// CRIT-4 — per-request CSP nonce. A 128-bit random value (UUIDv4) is
+// base64-encoded and stamped on every response. The same nonce is injected
+// into the request headers as `x-nonce` so server components (root layout,
+// Next.js <Script>) can read it via `headers().get('x-nonce')` and stamp
+// it on inline <script> elements. `script-src` uses `'strict-dynamic'` so
+// the nonce is the trust anchor — nonced scripts may load any further
+// script regardless of origin, and the `'self'`/https fallbacks in
+// `script-src` are ignored when `'strict-dynamic'` is present (per CSP3).
+//
+// `style-src` includes `'unsafe-inline'` deliberately: PrimeReact and
+// Tailwind v4 both inject <style> elements and inline style attributes at
+// runtime, and locking those down with nonces would require rewriting
+// every emitting site. XSS-via-CSS is a limited attack surface (no script
+// execution, no cookie theft from same-origin CSS rules since we have no
+// `style-src 'unsafe-inline'` cookies); the planned Tier-2 mitigation is
+// Trusted Types + per-component style hashes.
+function buildCsp(nonce: string): string {
+  return [
+    `default-src 'self'`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+    `style-src 'self' 'nonce-${nonce}' 'unsafe-inline'`,
+    `img-src 'self' data: blob: https:`,
+    `font-src 'self' data:`,
+    `connect-src 'self' wss: https:`,
+    `object-src 'none'`,
+    `base-uri 'self'`,
+    `form-action 'self'`,
+    `frame-ancestors 'self'`,
+    `upgrade-insecure-requests`,
+  ].join('; ');
+}
+
+function applySecurityHeaders(response: NextResponse, nonce: string): NextResponse {
+  response.headers.set('Content-Security-Policy', buildCsp(nonce));
+  // Echo the nonce in a response header too — this lets the browser (and
+  // test harnesses) verify what nonce the request was issued, and gives
+  // client-side code a single source of truth if it ever needs to mint a
+  // matching inline <style>/<script> tag.
+  response.headers.set('x-nonce', nonce);
+  return response;
+}
+
 const PUBLIC_PATHS = [
   '/login',
   '/signup',
@@ -71,6 +113,9 @@ const PORTAL_COOKIE = 'ga10_portal_token';
 // JWT_SECRET is statically inlined at build time by Next.js, so this binding
 // is captured at module init and the edge worker doesn't need to re-read
 // process.env on every request.
+// TODO(IMP-3, Tier 2): split into JWT_SECRET_STAFF and JWT_SECRET_PORTAL
+// here too, so the edge gate verifies with the same secret the Node runtime
+// used to sign. For Tier 1 the legacy JWT_SECRET is shared (dev only).
 const secret = new TextEncoder().encode(process.env.JWT_SECRET ?? '');
 
 function isPublic(pathname: string): boolean {
@@ -120,6 +165,15 @@ function loginRedirect(req: NextRequest, target: '/login' | '/portal/login'): Ne
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  // CRIT-4 — generate the per-request CSP nonce first thing, then derive
+  // the request-header bag we'll forward to downstream handlers. Every
+  // NextResponse.next() in this function uses the same `reqHeaders` so
+  // server components and Next.js internals can read the nonce via
+  // `headers().get('x-nonce')` and stamp it on inline <script>/<style>.
+  const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
+  const reqHeaders = new Headers(req.headers);
+  reqHeaders.set('x-nonce', nonce);
+
   // Portal surface — distinct token, distinct login redirect, distinct
   // cross-token guard. Public portal paths fall through.
   if (isPortalRoute(pathname)) {
@@ -129,33 +183,51 @@ export async function middleware(req: NextRequest) {
       // NextResponse response headers go to the browser, while
       // NextResponse.next({ request: { headers } }) injects into the server
       // component request context readable by headers().
-      const reqHeaders = new Headers(req.headers);
       reqHeaders.set('x-portal-public', '1');
-      return NextResponse.next({ request: { headers: reqHeaders } });
+      return applySecurityHeaders(
+        NextResponse.next({ request: { headers: reqHeaders } }),
+        nonce,
+      );
     }
     const portalToken = req.cookies.get(PORTAL_COOKIE)?.value;
     const ok = portalToken ? await verifyToken(portalToken, 'portal') : false;
     if (ok) {
       // Inject pathname into the request so server component layouts can
       // detect the active segment without a client-side router read.
-      const reqHeaders = new Headers(req.headers);
       reqHeaders.set('x-pathname', pathname);
-      return NextResponse.next({ request: { headers: reqHeaders } });
+      return applySecurityHeaders(
+        NextResponse.next({ request: { headers: reqHeaders } }),
+        nonce,
+      );
     }
-    if (pathname.startsWith('/api/')) return apiUnauthorized();
-    return loginRedirect(req, '/portal/login');
+    if (pathname.startsWith('/api/')) {
+      return applySecurityHeaders(apiUnauthorized(), nonce);
+    }
+    return applySecurityHeaders(loginRedirect(req, '/portal/login'), nonce);
   }
 
   // Staff surface. Public paths pass; everything else requires a staff
   // token (aud=staff). A portal cookie alone does NOT pass here — it would
   // verify as portal audience and so we explicitly never check it.
-  if (isPublic(pathname)) return NextResponse.next();
+  if (isPublic(pathname)) {
+    return applySecurityHeaders(
+      NextResponse.next({ request: { headers: reqHeaders } }),
+      nonce,
+    );
+  }
 
   const staffToken = req.cookies.get(STAFF_COOKIE)?.value;
   const ok = staffToken ? await verifyToken(staffToken, 'staff') : false;
-  if (ok) return NextResponse.next();
-  if (pathname.startsWith('/api/')) return apiUnauthorized();
-  return loginRedirect(req, '/login');
+  if (ok) {
+    return applySecurityHeaders(
+      NextResponse.next({ request: { headers: reqHeaders } }),
+      nonce,
+    );
+  }
+  if (pathname.startsWith('/api/')) {
+    return applySecurityHeaders(apiUnauthorized(), nonce);
+  }
+  return applySecurityHeaders(loginRedirect(req, '/login'), nonce);
 }
 
 // Skip Next.js internals + static assets.

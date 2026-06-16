@@ -59,4 +59,27 @@ describe('consumeRateLimit', () => {
     mockConsume.mockRejectedValue(new Error('Redis connection lost'));
     await expect(consumeRateLimit(fakeRedis, opts, 'user-1')).resolves.toBeUndefined();
   });
+
+  it('fails closed (throws) when authCritical is set and the limiter store errors', async () => {
+    // Auth-critical routes (login, signup, password reset, …) must NOT silently
+    // skip the limiter when Redis is down — that would let a Redis outage
+    // remove the brute-force / credential-stuffing guard. Re-raise the
+    // underlying error so the route returns 5xx and the limiter outage is
+    // surfaced to monitoring.
+    mockConsume.mockRejectedValue(new Error('Redis connection lost'));
+    await expect(
+      consumeRateLimit(fakeRedis, opts, 'user-1', { authCritical: true }),
+    ).rejects.toThrow(/Redis connection lost/);
+  });
+
+  it('fails closed (throws) when authCritical is set even on RateLimiterRes-shaped errors', async () => {
+    // RateLimiterRes is still a 429; the auth-critical flag must not change
+    // that — auth routes want a hard 5xx on a store outage, but a real 429
+    // (window genuinely exhausted) must still come through as 429.
+    mockConsume.mockRejectedValue(new RateLimiterRes());
+    const err = await consumeRateLimit(fakeRedis, opts, 'user-1', { authCritical: true }).catch(
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(TooManyRequestsError);
+  });
 });
