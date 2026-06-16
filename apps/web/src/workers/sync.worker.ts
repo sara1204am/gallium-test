@@ -103,6 +103,10 @@ const api: SyncApi = {
     const engine = await getEngine();
     return engine.pullAll();
   },
+  resync: async () => {
+    const engine = await getEngine();
+    return engine.resync();
+  },
   wipeLocalData: async () => {
     await wipeAll();
   },

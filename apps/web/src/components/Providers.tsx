@@ -10,6 +10,7 @@ import { CommandPalette } from './CommandPalette';
 import { PwaInstallPrompt } from './PwaInstallPrompt';
 import { PwaModeBanner } from './PwaModeBanner';
 import { QueryProvider } from './QueryProvider';
+import { StaleSyncGuard } from './StaleSyncGuard';
 import { UpdateRequiredModal } from './UpdateRequiredModal';
 import { UpdateToast } from './UpdateToast';
 
@@ -32,6 +33,9 @@ export function Providers({ children, locale, messages, timeZone, enableSw = tru
           <AICapabilityProvider>
             {children}
             <CommandPalette />
+            {/* Forces a full re-sync when the server flags the cached data as
+                too old; blocks on unsaved changes. Independent of the SW. */}
+            <StaleSyncGuard />
             {/* UpdateToast/UpdateRequiredModal call useSerwist() — only mount them
                 when the SerwistProvider is present (enableSw). */}
             {enableSw && <UpdateToast />}
