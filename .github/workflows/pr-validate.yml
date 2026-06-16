@@ -72,6 +72,12 @@ jobs:
           REDIS_URL: 'redis://localhost:6379'
           JWT_SECRET: 'ci-build-only-secret-padded-to-32-plus-chars'
           NEXT_TELEMETRY_DISABLED: '1'
+          # MinIO/S3 storage config — dummy values; the reports module touches the
+          # storage env at build time. No real S3 calls happen during `next build`.
+          MINIO_ENDPOINT: 'http://localhost:9000'
+          MINIO_ACCESS_KEY: 'ci-build-access-key'
+          MINIO_SECRET_KEY: 'ci-build-secret-key'
+          MINIO_BUCKET: 'ci-build-bucket'
           # tsc's type-check during `next build` OOMs Node's default ~2 GB heap
           # on this codebase; ubuntu-latest has ~16 GB, so give generous headroom.
           NODE_OPTIONS: '--max-old-space-size=6144'
