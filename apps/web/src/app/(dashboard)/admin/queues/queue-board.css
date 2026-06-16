@@ -23,11 +23,25 @@
   --queue-completed: #059669;
   --queue-failed: #dc2626;
   --queue-success-soft: #059669;
+  /* Attention amber for a *paused queue* badge (distinct from the slate
+     --queue-paused used for the paused-job count). */
+  --queue-paused-accent: #b45309;
+  /* Low-alpha red wash behind cells with failed > 0 (theme-aware). */
+  --queue-failed-wash: rgba(220, 38, 38, 0.09);
+  /* "auto-refreshing" caption pill. */
+  --queue-pill-bg: #5bafc9;
+  --queue-pill-fg: #ffffff;
+  /* Error-banner surface (light); dark overrides below). */
+  --color-bg-error: #fef2f2;
+  --color-border-error: #fecaca;
+  --color-text-error: #b91c1c;
 }
 
 .qb-board {
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-height: 0;
   gap: 16px;
   font-size: 14px;
   color: var(--color-fg);
@@ -133,10 +147,23 @@
   display: inline-block;
 }
 
+/* Fill-height card: caption row stays fixed, the body scrolls inside
+   .qb-table-scroll with a sticky <thead>. Requires the bounded-height flex
+   chain from page.tsx + .qb-board (see queues AGENTS.md "Layout"). */
 .qb-table-wrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
   border: 1px solid var(--color-border);
   border-radius: 10px;
-  overflow-x: auto;
+  overflow: hidden;
+}
+
+.qb-table-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
 }
 
 .qb-table {
@@ -146,15 +173,10 @@
   background: var(--color-bg);
 }
 
-.qb-table-wrap {
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  overflow-x: auto;
-}
-
 .qb-caption-row {
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
   gap: 10px;
   padding: 8px 12px;
   background: var(--color-surface-2);
@@ -186,8 +208,8 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #ffffff;
-  background: #5bafc9;
+  color: var(--queue-pill-fg);
+  background: var(--queue-pill-bg);
   border-radius: 999px;
 }
 
@@ -196,7 +218,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--queue-pill-fg);
   animation: qb-pulse 1.5s ease-in-out infinite;
 }
 
@@ -213,13 +235,6 @@
   border-bottom: 1px solid var(--color-border);
 }
 
-.qb-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-  background: var(--color-bg);
-}
-
 .qb-table thead th {
   text-align: right;
   padding: 7px 12px;
@@ -227,30 +242,49 @@
   font-size: 12px;
   font-weight: 600;
   background: var(--color-surface-2);
-  color: var(--color-fg);
+  color: var(--color-muted);
   position: sticky;
   top: 0;
+  z-index: 2;
+  /* Soft drop so the body reads as scrolling beneath the sticky header. */
+  box-shadow: 0 4px 8px -6px rgba(0, 0, 0, 0.18);
 }
 
 .qb-th-queue {
   text-align: left;
-  color: var(--color-muted) !important;
+  color: var(--color-muted);
 }
 
-.qb-th-active { color: var(--queue-active) !important; }
-.qb-th-waiting { color: var(--queue-waiting) !important; }
-.qb-th-delayed { color: var(--queue-delayed) !important; }
-.qb-th-paused { color: var(--queue-paused) !important; }
-.qb-th-completed { color: var(--queue-completed) !important; }
-.qb-th-failed { color: var(--queue-failed) !important; }
+/* De-rainbowed headers: neutral label + a small status-colour dot accent
+   (kept as the legend) instead of six coloured header texts. */
+.qb-th-status {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
 
+.qb-th-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.qb-dot-active { background: var(--queue-active); }
+.qb-dot-waiting { background: var(--queue-waiting); }
+.qb-dot-delayed { background: var(--queue-delayed); }
+.qb-dot-paused { background: var(--queue-paused); }
+.qb-dot-completed { background: var(--queue-completed); }
+.qb-dot-failed { background: var(--queue-failed); }
+
+/* Borderless rows with subtle zebra striping for scan-ability. */
 .qb-table tbody tr {
-  border-bottom: 1px solid var(--color-border);
   transition: background-color 0.12s ease;
 }
 
-.qb-table tbody tr:last-child {
-  border-bottom: none;
+.qb-table tbody tr:nth-child(even) {
+  background: var(--color-surface-2);
 }
 
 .qb-table tbody tr:hover {
@@ -262,6 +296,44 @@
   font-variant-numeric: tabular-nums;
   font-weight: 500;
   text-align: right;
+}
+
+/* Failed cells with value > 0: faint red wash + a small warning glyph so
+   failures pop across many rows. Glyph sits left of the right-aligned number. */
+.qb-td-failed {
+  background: var(--queue-failed-wash);
+}
+
+.qb-failed-icon {
+  font-size: 10px;
+  margin-right: 5px;
+  color: var(--queue-failed);
+  vertical-align: baseline;
+}
+
+/* Paused / idle badges next to the queue name (table + cards). */
+.qb-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.qb-badge-paused {
+  color: var(--queue-paused-accent);
+  background: var(--color-surface-2);
+  border: 1px solid var(--queue-paused-accent);
+}
+
+.qb-badge-idle {
+  color: var(--color-muted);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
 }
 
 .qb-td-queue {
@@ -300,6 +372,11 @@
   border: 1px solid var(--color-border);
   border-radius: 5px;
   padding: 2px 7px;
+}
+
+/* Idle queue (no jobs in any state): dim the name as a stalled-worker hint. */
+.qb-row-idle .qb-queue-code {
+  opacity: 0.55;
 }
 
 .qb-active-dot {
@@ -370,10 +447,10 @@
   align-items: flex-start;
   gap: 12px;
   padding: 12px 14px;
-  background: var(--color-bg-error, #fef2f2);
-  border: 1px solid var(--color-border-error, #fecaca);
+  background: var(--color-bg-error);
+  border: 1px solid var(--color-border-error);
   border-radius: var(--radius);
-  color: var(--color-text-error, #b91c1c);
+  color: var(--color-text-error);
   font-size: 13px;
 }
 
@@ -392,22 +469,22 @@
 
 .qb-error-title {
   font-weight: 600;
-  color: var(--color-text-error, #b91c1c);
+  color: var(--color-text-error);
 }
 
 .qb-error-text {
   font-weight: 400;
-  color: var(--color-text-error, #b91c1c);
+  color: var(--color-text-error);
 }
 
 .qb-retry {
   background: var(--color-bg);
-  border: 1px solid var(--color-border-error, #fecaca);
+  border: 1px solid var(--color-border-error);
   border-radius: 4px;
   padding: 4px 10px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-text-error, #b91c1c);
+  color: var(--color-text-error);
   cursor: pointer;
   font-family: inherit;
   white-space: nowrap;
@@ -501,6 +578,12 @@
 }
 
 @media (max-width: 767px) {
+  /* Cards view flows naturally and the page scrolls via the AppShell <main>;
+     opt out of the desktop fill-height chain so cards aren't clipped. */
+  .qb-board {
+    flex: 0 1 auto;
+  }
+
   .qb-summary {
     width: 100%;
     justify-content: flex-start;
@@ -561,6 +644,8 @@
   --queue-completed: #34d399;
   --queue-failed: #f87171;
   --queue-success-soft: #34d399;
+  --queue-paused-accent: #fbbf24;
+  --queue-failed-wash: rgba(248, 113, 113, 0.14);
   --color-bg-error: #2a1416;
   --color-border-error: #5b2326;
   --color-text-error: #f4a5a5;
