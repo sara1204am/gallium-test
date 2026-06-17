@@ -139,6 +139,7 @@ model office {
   parent          office?                @relation("offices", fields: [officeDependencyId], references: [id])
   beneficiaries   beneficiary[]
   importTemplates data_import_template[]
+  centers         office_center[]
 
   @@unique([code])
   @@index([typeId], map: "office_type_id")
@@ -3350,4 +3351,124 @@ model ReportApiKey {
 
   @@index([ownerId])
   @@map("report_api_key")
+}
+
+// ── Modelo organizacional (migración legacy Casper) ───────────────────────────
+model center {
+  id                      String    @id @default(uuid()) @db.VarChar(50)
+  createdAt               DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt               Float     @default(10) @map("updated_at")
+  softDelete              Boolean   @default(false) @map("soft_delete")
+  status                  Boolean   @default(true)
+  code                    String    @unique @db.VarChar(16)
+  name                    String    @db.VarChar(200)
+  nameTranslations        Json?     @map("name_translations")
+  description             String?   @db.Text
+  descriptionTranslations Json?     @map("description_translations")
+  icon                    String?   @db.VarChar(100)
+  color                   String?   @db.VarChar(9)
+
+  services center_service[]
+  offices  office_center[]
+
+  @@index([code])
+  @@map("center")
+}
+
+model service {
+  id                      String    @id @default(uuid()) @db.VarChar(50)
+  createdAt               DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt               Float     @default(10) @map("updated_at")
+  softDelete              Boolean   @default(false) @map("soft_delete")
+  status                  Boolean   @default(true)
+  code                    String    @unique @db.VarChar(16)
+  name                    String    @db.VarChar(200)
+  nameTranslations        Json?     @map("name_translations")
+  description             String?   @db.Text
+  descriptionTranslations Json?     @map("description_translations")
+  icon                    String?   @db.VarChar(100)
+  color                   String?   @db.VarChar(9)
+
+  centers    center_service[]
+  activities service_activity[]
+
+  @@index([code])
+  @@map("service")
+}
+
+model activity {
+  id                      String    @id @default(uuid()) @db.VarChar(50)
+  createdAt               DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt               Float     @default(10) @map("updated_at")
+  softDelete              Boolean   @default(false) @map("soft_delete")
+  status                  Boolean   @default(true)
+  code                    String    @unique @db.VarChar(16)
+  name                    String    @db.VarChar(200)
+  nameTranslations        Json?     @map("name_translations")
+  description             String?   @db.Text
+  descriptionTranslations Json?     @map("description_translations")
+  icon                    String?   @db.VarChar(100)
+  color                   String?   @db.VarChar(9)
+
+  services service_activity[]
+
+  @@index([code])
+  @@map("activity")
+}
+
+model center_service {
+  id         String    @id @default(uuid()) @db.VarChar(50)
+  createdAt  DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt  Float     @default(10) @map("updated_at")
+  softDelete Boolean   @default(false) @map("soft_delete")
+  status     Boolean   @default(true)
+  centerId   String    @map("center_id") @db.VarChar(50)
+  serviceId  String    @map("service_id") @db.VarChar(50)
+  sortOrder  Int       @default(0) @map("sort_order")
+
+  center  center  @relation(fields: [centerId], references: [id], onDelete: Cascade)
+  service service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([centerId, serviceId])
+  @@index([centerId])
+  @@index([serviceId])
+  @@map("center_service")
+}
+
+model service_activity {
+  id         String    @id @default(uuid()) @db.VarChar(50)
+  createdAt  DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt  Float     @default(10) @map("updated_at")
+  softDelete Boolean   @default(false) @map("soft_delete")
+  status     Boolean   @default(true)
+  serviceId  String    @map("service_id") @db.VarChar(50)
+  activityId String    @map("activity_id") @db.VarChar(50)
+  sortOrder  Int       @default(0) @map("sort_order")
+
+  service  service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  activity activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, activityId])
+  @@index([serviceId])
+  @@index([activityId])
+  @@map("service_activity")
+}
+
+model office_center {
+  id         String    @id @default(uuid()) @db.VarChar(50)
+  createdAt  DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt  Float     @default(10) @map("updated_at")
+  softDelete Boolean   @default(false) @map("soft_delete")
+  status     Boolean   @default(true)
+  centerId   String    @map("center_id") @db.VarChar(50)
+  officeId   String    @map("office_id") @db.VarChar(50)
+  sortOrder  Int       @default(0) @map("sort_order")
+
+  center center @relation(fields: [centerId], references: [id], onDelete: Cascade)
+  office office @relation(fields: [officeId], references: [id], onDelete: Restrict)
+
+  @@unique([centerId, officeId])
+  @@index([centerId])
+  @@index([officeId])
+  @@map("office_center")
 }
