@@ -24,7 +24,7 @@ const setupProject: Project = {
 // CI smoke subset: the full chromium suite (~481 tests, workers:1) can't finish
 // in the self-hosted runner budget. In CI run only this fast, stable core
 // (page-load, auth, error pages, theme, a11y). Locally every spec still runs.
-const CI_SMOKE = /(navigation-smoke|auth|error-pages|theme|form-engine-a11y|system-settings-a11y)\.spec\.ts$/;
+const CI_SMOKE = /e2e\/(navigation-smoke|auth|error-pages|theme|form-engine-a11y)\.spec\.ts$/;
 
 const chromiumProject: Project = {
   // Primary desktop Chromium project (kept as `e2e` so existing CI invocations
