@@ -49,6 +49,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Resolve docker host gateway
+        # This self-hosted runner executes the job INSIDE the runner container, so
+        # service/MinIO ports published to the host are NOT reachable via localhost
+        # — only via the docker bridge gateway. Resolve it once for the DB/Redis/
+        # MinIO connections below. (The app dev/start server stays on localhost:3650
+        # — it runs in this same container as Playwright.)
+        run: |
+          GW=$(getent hosts host.docker.internal 2>/dev/null | awk '{print $1; exit}')
+          [ -z "$GW" ] && GW=$(ip -4 route show default 2>/dev/null | awk '{print $3; exit}')
+          [ -z "$GW" ] && GW=10.10.0.1
+          echo "HOST_GW=$GW" >> "$GITHUB_ENV"
+          echo "Service host gateway: $GW"
+
       # MinIO can't run as a GitHub `services:` container: the official
       # `minio/minio` image needs the `server /data` command (services don't
       # allow a custom command) and `bitnami/minio` was removed from Docker Hub
@@ -67,7 +80,7 @@ jobs:
             minio/minio:latest server /data
           echo "Waiting for MinIO health endpoint..."
           for i in $(seq 1 60); do
-            if curl -sf http://localhost:9100/minio/health/live; then
+            if curl -sf http://$HOST_GW:9100/minio/health/live; then
               echo "MinIO is live."
               break
             fi
@@ -90,15 +103,15 @@ jobs:
       - name: Generate Prisma client
         working-directory: apps/web
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ga10
+          DATABASE_URL: postgresql://postgres:postgres@${{ env.HOST_GW }}:5432/ga10
         run: pnpm exec prisma generate
 
       - name: Migrate + seed
         working-directory: apps/web
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ga10
-          REDIS_URL: redis://localhost:6379
-          MINIO_ENDPOINT: http://localhost:9100
+          DATABASE_URL: postgresql://postgres:postgres@${{ env.HOST_GW }}:5432/ga10
+          REDIS_URL: redis://${{ env.HOST_GW }}:6379
+          MINIO_ENDPOINT: http://${{ env.HOST_GW }}:9100
           MINIO_ACCESS_KEY: minioadmin
           MINIO_SECRET_KEY: minioadmin
           MINIO_BUCKET: ga10
@@ -110,11 +123,11 @@ jobs:
       - name: Build
         working-directory: apps/web
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ga10
-          REDIS_URL: redis://localhost:6379
+          DATABASE_URL: postgresql://postgres:postgres@${{ env.HOST_GW }}:5432/ga10
+          REDIS_URL: redis://${{ env.HOST_GW }}:6379
           JWT_SECRET: lhci-build-only-secret-padded-32chars
           NEXT_TELEMETRY_DISABLED: '1'
-          MINIO_ENDPOINT: http://localhost:9100
+          MINIO_ENDPOINT: http://${{ env.HOST_GW }}:9100
           MINIO_ACCESS_KEY: minioadmin
           MINIO_SECRET_KEY: minioadmin
           MINIO_BUCKET: ga10
@@ -135,15 +148,15 @@ jobs:
       - name: Run Lighthouse CI
         working-directory: apps/web
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ga10
-          REDIS_URL: redis://localhost:6379
+          DATABASE_URL: postgresql://postgres:postgres@${{ env.HOST_GW }}:5432/ga10
+          REDIS_URL: redis://${{ env.HOST_GW }}:6379
           JWT_SECRET: lhci-jwt-secret-for-testing-padded-32chars
           # next start => NODE_ENV=production, so env.ts enforces these invariants
           # (else every SSR page 500s): SMTP_HOST set, COOKIE_SECURE/TRUST_PROXY true.
           SMTP_HOST: localhost
           COOKIE_SECURE: 'true'
           TRUST_PROXY: 'true'
-          MINIO_ENDPOINT: http://localhost:9100
+          MINIO_ENDPOINT: http://${{ env.HOST_GW }}:9100
           MINIO_ACCESS_KEY: minioadmin
           MINIO_SECRET_KEY: minioadmin
           MINIO_BUCKET: ga10
