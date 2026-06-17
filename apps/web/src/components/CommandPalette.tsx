@@ -74,7 +74,25 @@ interface RenderSection {
   icon: string;
   color: string;
   entries: RenderEntry[];
+  /** When set, render a "see all results" link to the entity's full list page. */
+  seeAllHref?: string;
 }
+
+// Mirrors PER_TYPE_LIMIT in app/api/search/route.ts: when a group returns this
+// many rows there are probably more, so we offer a "see all" link.
+const RESULT_CAP = 3;
+
+// List pages per entity. The DataBrowser on these reads `?_search=` from the URL
+// (when syncUrl is on), so the link pre-fills the search; otherwise it just opens
+// the list. Offices/forms may not pre-fill but still navigate.
+const LIST_PATH: Record<string, string> = {
+  beneficiaries: '/beneficiaries',
+  documents: '/dms',
+  forms: '/admin/form-engine/workbench',
+  reports: '/reports/templates',
+  offices: '/admin/offices',
+  users: '/admin/users',
+};
 
 /** Read the (non-httpOnly) CSRF cookie for the semantic POST. */
 function readCsrfToken(): string {
@@ -360,7 +378,12 @@ export function CommandPalette() {
   const sections: RenderSection[] = useMemo(() => {
     const result: RenderSection[] = [];
     let idx = 0;
-    const push = (key: string, label: string, rows: Omit<RenderEntry, 'idx' | 'domId'>[]) => {
+    const push = (
+      key: string,
+      label: string,
+      rows: Omit<RenderEntry, 'idx' | 'domId'>[],
+      seeAllHref?: string,
+    ) => {
       if (rows.length === 0) return;
       const meta = SECTION_META[key] ?? DEFAULT_META;
       result.push({
@@ -369,6 +392,7 @@ export function CommandPalette() {
         icon: meta.icon,
         color: meta.color,
         entries: rows.map((r) => ({ ...r, idx: idx++, domId: `cp-item-${key}-${r.href}` })),
+        seeAllHref,
       });
     };
 
@@ -411,8 +435,15 @@ export function CommandPalette() {
       ['offices', t('groupOffices'), records.offices],
       ['users', t('groupUsers'), records.users],
     ];
+    const listTerm = parsed.term.trim();
     for (const [type, label, items] of recordGroups) {
       if (!showFor(type)) continue;
+      // Offer "see all" when the group is at the cap (there are likely more) and
+      // we have a list page for it.
+      const seeAllHref =
+        items.length >= RESULT_CAP && LIST_PATH[type]
+          ? `${LIST_PATH[type]}?_search=${encodeURIComponent(listTerm)}`
+          : undefined;
       push(
         type,
         label,
@@ -422,6 +453,7 @@ export function CommandPalette() {
           sublabel: it.sublabel,
           module: type,
         })),
+        seeAllHref,
       );
     }
 
@@ -438,6 +470,15 @@ export function CommandPalette() {
     (entry: RenderEntry) => {
       trackRecentItem({ href: entry.href, label: entry.name, module: entry.module });
       router.push(entry.href);
+      setOpen(false);
+    },
+    [router],
+  );
+
+  // Plain navigation (no recent tracking) — used by the "see all" links.
+  const goTo = useCallback(
+    (href: string) => {
+      router.push(href);
       setOpen(false);
     },
     [router],
@@ -609,6 +650,15 @@ export function CommandPalette() {
                 <ul style={styles.group} role="listbox" aria-label={section.label}>
                   {section.entries.map((entry) => renderRow(entry, section.color, section.icon, section.key === 'recents'))}
                 </ul>
+                {section.seeAllHref && (
+                  <button
+                    type="button"
+                    style={styles.seeAll}
+                    onClick={() => section.seeAllHref && goTo(section.seeAllHref)}
+                  >
+                    {t('seeAll')} <span aria-hidden="true">→</span>
+                  </button>
+                )}
               </section>
             ))}
         </div>
@@ -635,6 +685,7 @@ const styles: Record<string, React.CSSProperties> = {
   list: { padding: '8px 0', maxHeight: 400, overflowY: 'auto' },
   group: { listStyle: 'none', margin: 0, padding: '0 8px' },
   groupHeader: { fontSize: 12, fontWeight: 500, color: 'var(--color-muted)', padding: '12px 8px 4px 8px', margin: 0 },
+  seeAll: { display: 'inline-flex', alignItems: 'center', gap: 6, background: 'transparent', border: 'none', color: 'var(--color-primary)', fontSize: 12, fontWeight: 500, cursor: 'pointer', padding: '4px 16px 6px 16px' },
   item: { padding: '2px 0' },
   itemBtn: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', background: 'transparent', border: 'none', borderRadius: '8px', padding: '8px 10px', cursor: 'pointer', textAlign: 'left' },
   itemBtnActive: { background: 'color-mix(in srgb, var(--color-fg) 6%, transparent)' },

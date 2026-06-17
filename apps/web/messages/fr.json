@@ -35,7 +35,8 @@
     "hintSemantic": "[TODO] ⌘⇧K semantic",
     "groupOffices": "[TODO] Offices",
     "groupUsers": "[TODO] Users",
-    "error": "[TODO] Something went wrong. Please try again."
+    "error": "[TODO] Something went wrong. Please try again.",
+    "seeAll": "[TODO] See all results"
   },
   "aiAgentChat": {
     "conversationLabel": "Conversation avec l'agent",
