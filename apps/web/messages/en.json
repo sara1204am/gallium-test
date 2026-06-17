@@ -881,6 +881,7 @@
     "groupDocuments": "Documents",
     "groupForms": "Forms",
     "groupReports": "Reports",
+    "groupOffices": "Offices",
     "semanticLabel": "Semantic",
     "semanticToggle": "Toggle semantic search",
     "semanticResults": "Semantic results",

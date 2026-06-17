@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchFilter, prefixThenContains } from './types';
+import { matchFilter, prefixThenContains, tokenize } from './types';
 import { parseTypesParam, selectProviders, SEARCH_PROVIDERS } from './registry';
 import { termHash } from './telemetry';
 
@@ -9,6 +9,15 @@ describe('matchFilter', () => {
   });
   it('builds a case-insensitive substring filter', () => {
     expect(matchFilter('substring', 'ab')).toEqual({ contains: 'ab', mode: 'insensitive' });
+  });
+});
+
+describe('tokenize', () => {
+  it('splits on whitespace and drops empties', () => {
+    expect(tokenize('Miguel Sanchez')).toEqual(['Miguel', 'Sanchez']);
+    expect(tokenize('  lucia   garcia ')).toEqual(['lucia', 'garcia']);
+    expect(tokenize('solo')).toEqual(['solo']);
+    expect(tokenize('   ')).toEqual([]);
   });
 });
 
@@ -70,6 +79,9 @@ describe('selectProviders', () => {
   });
   it('registers a reports provider (Phase 6)', () => {
     expect(SEARCH_PROVIDERS.some((p) => p.type === 'reports')).toBe(true);
+  });
+  it('registers an offices provider', () => {
+    expect(SEARCH_PROVIDERS.some((p) => p.type === 'offices')).toBe(true);
   });
 });
 

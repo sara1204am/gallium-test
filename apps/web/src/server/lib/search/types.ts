@@ -6,7 +6,12 @@
 
 import type { PrismaClient } from '@prisma/client';
 
-export type SearchEntityType = 'beneficiaries' | 'documents' | 'forms' | 'reports';
+export type SearchEntityType =
+  | 'beneficiaries'
+  | 'documents'
+  | 'forms'
+  | 'reports'
+  | 'offices';
 
 export interface SearchResultItem {
   id: string;
@@ -71,4 +76,15 @@ export function matchFilter(mode: 'prefix' | 'substring', term: string) {
   return mode === 'prefix'
     ? { startsWith: term, mode: 'insensitive' as const }
     : { contains: term, mode: 'insensitive' as const };
+}
+
+/**
+ * Split a query into whitespace-separated tokens. Multi-token queries like
+ * "Miguel Sanchez" must match across columns (firstName + lastName), so callers
+ * AND the per-token matches (each token matching ANY field) rather than testing
+ * each field against the whole string (which never matches a name that spans two
+ * columns).
+ */
+export function tokenize(term: string): string[] {
+  return term.trim().split(/\s+/).filter(Boolean);
 }

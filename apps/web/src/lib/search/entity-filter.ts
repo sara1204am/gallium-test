@@ -6,13 +6,19 @@
 // are passed to the GET as `?types=...` (the backend honours it from Phase 3;
 // until then the client also filters the displayed groups).
 
-export type SearchEntityType = 'beneficiaries' | 'documents' | 'forms' | 'reports';
+export type SearchEntityType =
+  | 'beneficiaries'
+  | 'documents'
+  | 'forms'
+  | 'reports'
+  | 'offices';
 
 const PREFIX_MAP: Record<string, SearchEntityType> = {
   b: 'beneficiaries',
   d: 'documents',
   f: 'forms',
   r: 'reports',
+  o: 'offices',
 };
 
 export interface ParsedQuery {

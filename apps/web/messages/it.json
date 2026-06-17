@@ -32,7 +32,8 @@
     "semanticToggle": "[TODO] Toggle semantic search",
     "semanticResults": "[TODO] Semantic results",
     "semanticDenied": "[TODO] Semantic search isn't available for your account.",
-    "hintSemantic": "[TODO] ⌘⇧K semantic"
+    "hintSemantic": "[TODO] ⌘⇧K semantic",
+    "groupOffices": "[TODO] Offices"
   },
   "aiAgentChat": {
     "conversationLabel": "Conversazione con l'agente",
