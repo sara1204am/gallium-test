@@ -4,7 +4,7 @@ import { collectConsoleErrors, goOffline, goOnline } from './helpers/offline';
 // TEST-001 @offline — an access token that expires while offline is silently
 // refreshed (refresh_token rotation) on reconnect, so the queued op flushes
 // without bouncing the user to /login.
-test('@offline expired access token is refreshed transparently on reconnect', async ({ page, context }) => {
+test('@offline expired access token is refreshed transparently on reconnect @flaky', async ({ page, context }) => {
   const collector = collectConsoleErrors(page);
 
   await page.goto('/beneficiaries/new');

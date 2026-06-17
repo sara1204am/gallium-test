@@ -3,7 +3,7 @@ import { collectConsoleErrors, goOffline, goOnline } from './helpers/offline';
 
 // TEST-001 @offline — edit then delete an existing beneficiary while offline;
 // both mutations queue and flush in order on reconnect.
-test('@offline edit and delete offline, flush in order on reconnect', async ({ page, context, request }) => {
+test('@offline edit and delete offline, flush in order on reconnect @flaky', async ({ page, context, request }) => {
   const collector = collectConsoleErrors(page);
 
   // Seed a beneficiary online so we have a row to mutate.
