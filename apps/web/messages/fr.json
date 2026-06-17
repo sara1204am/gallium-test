@@ -4685,7 +4685,8 @@
       "activities": "[TODO] Activities",
       "pathways": "[TODO] Pathways",
       "docTypes": "[TODO] Document types",
-      "donationItems": "[TODO] Donation items"
+      "donationItems": "[TODO] Donation items",
+      "aiUsage": "[TODO] AI usage"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -10735,5 +10736,15 @@
       "itemIdPlaceholder": "[TODO] Donation item id",
       "notesPlaceholder": "[TODO] Notes (optional)"
     }
+  },
+  "aiUsage": {
+    "title": "[TODO] AI usage",
+    "description": "[TODO] Calls and token consumption across AI features.",
+    "calls": "[TODO] Calls",
+    "inputTokens": "[TODO] Input tokens",
+    "outputTokens": "[TODO] Output tokens",
+    "byFeature": "[TODO] By feature",
+    "feature": "[TODO] Feature",
+    "empty": "[TODO] No AI usage recorded yet."
   }
 }

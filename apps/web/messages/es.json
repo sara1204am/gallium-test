@@ -4393,7 +4393,8 @@
       "activities": "Actividades",
       "pathways": "Rutas",
       "docTypes": "Tipos de documento",
-      "donationItems": "Artículos donables"
+      "donationItems": "Artículos donables",
+      "aiUsage": "Uso de IA"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -10731,5 +10732,15 @@
       "itemIdPlaceholder": "Id del artículo",
       "notesPlaceholder": "Notas (opcional)"
     }
+  },
+  "aiUsage": {
+    "title": "Uso de IA",
+    "description": "Llamadas y consumo de tokens por funcionalidad de IA.",
+    "calls": "Llamadas",
+    "inputTokens": "Tokens de entrada",
+    "outputTokens": "Tokens de salida",
+    "byFeature": "Por funcionalidad",
+    "feature": "Funcionalidad",
+    "empty": "Sin uso de IA registrado todavía."
   }
 }

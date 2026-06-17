@@ -103,6 +103,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
       // System
       link('/admin/queues', 'pi pi-server', 'items.queues'),
       link('/admin/logs', 'pi pi-list', 'items.logs'),
+      link('/admin/ai-usage', 'pi pi-chart-line', 'items.aiUsage'),
       link('/admin/bug-reports', 'pi pi-megaphone', 'items.bugReports'),
       link('/admin/translations', 'pi pi-language', 'items.translations'),
       link('/admin/system-settings', 'pi pi-sliders-h', 'items.systemSettings', { superadminOnly: true }),

@@ -6032,6 +6032,7 @@
       "pathways": "Pathways",
       "docTypes": "Document types",
       "donationItems": "Donation items",
+      "aiUsage": "AI usage",
       "catalogs": "Catalogs",
       "documents": "Documents",
       "forms": "Forms",
@@ -6170,6 +6171,16 @@
   "docTypes": {
     "title": "Document types",
     "description": "Catalog of document types that centers and services can require."
+  },
+  "aiUsage": {
+    "title": "AI usage",
+    "description": "Calls and token consumption across AI features.",
+    "calls": "Calls",
+    "inputTokens": "Input tokens",
+    "outputTokens": "Output tokens",
+    "byFeature": "By feature",
+    "feature": "Feature",
+    "empty": "No AI usage recorded yet."
   },
   "donations": {
     "items": {
