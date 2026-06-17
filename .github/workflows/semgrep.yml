@@ -4,7 +4,7 @@ on:
   # Security scanning runs nightly + post-merge, not on every PR (rarely changes
   # per-PR and is slow). On-demand via workflow_dispatch.
   push:
-    branches: [dev, master]
+    branches: [dev]
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
