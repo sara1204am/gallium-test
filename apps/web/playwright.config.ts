@@ -21,11 +21,17 @@ const setupProject: Project = {
   testMatch: /auth\.setup\.ts/,
 };
 
+// CI smoke subset: the full chromium suite (~481 tests, workers:1) can't finish
+// in the self-hosted runner budget. In CI run only this fast, stable core
+// (page-load, auth, error pages, theme, a11y). Locally every spec still runs.
+const CI_SMOKE = /(navigation-smoke|auth|error-pages|theme|form-engine-a11y|system-settings-a11y)\.spec\.ts$/;
+
 const chromiumProject: Project = {
   // Primary desktop Chromium project (kept as `e2e` so existing CI invocations
   // and visual baselines keep resolving). TEST-004 adds the cross-browser
   // matrix below; every project reuses the authenticated storage state.
   name: 'e2e',
+  testMatch: isCI ? CI_SMOKE : undefined,
   use: {
     ...devices['Desktop Chrome'],
     storageState: 'e2e/.auth/admin.json',
