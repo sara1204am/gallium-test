@@ -7,7 +7,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
   push:
-    branches: [main]
+    branches: [dev, master]
 
 jobs:
   doctor:
@@ -21,3 +21,23 @@ jobs:
           node-version: '22'
       - name: Run doctor
         run: node scripts/ga10-doctor/index.mjs
+      # Consolidated here (was a separate pr-validate job): grep for JSX text that
+      # looks like hardcoded English, bypassing useTranslations().
+      - name: Detect hardcoded UI strings
+        run: |
+          set +e
+          HITS=$(grep -rn \
+            --include="*.tsx" \
+            --exclude-path="*/stories/*" \
+            --exclude-path="*/seed.*" \
+            --exclude="*.test.tsx" \
+            -P '(?<=>)[A-Z][a-z]{2,}(?=[^a-z<]*</)' \
+            apps/web/src/app apps/web/src/components \
+            | grep -v '// i18n-ok' \
+            | grep -v 'biome-ignore' \
+          )
+          if [ -n "$HITS" ]; then
+            echo "::error::Possible hardcoded UI strings found (use useTranslations() or add // i18n-ok):"
+            echo "$HITS"
+            exit 1
+          fi
