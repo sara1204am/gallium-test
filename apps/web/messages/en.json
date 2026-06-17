@@ -880,9 +880,15 @@
     "groupBeneficiaries": "Beneficiaries",
     "groupDocuments": "Documents",
     "groupForms": "Forms",
+    "groupReports": "Reports",
+    "semanticLabel": "Semantic",
+    "semanticToggle": "Toggle semantic search",
+    "semanticResults": "Semantic results",
+    "semanticDenied": "Semantic search isn't available for your account.",
     "hintNavigate": "↑↓ navigate",
     "hintOpen": "↵ open",
-    "hintClose": "Esc close"
+    "hintClose": "Esc close",
+    "hintSemantic": "⌘⇧K semantic"
   },
   "aiAgentChat": {
     "conversationLabel": "Agent conversation",

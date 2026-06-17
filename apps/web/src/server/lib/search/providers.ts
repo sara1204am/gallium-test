@@ -102,8 +102,37 @@ const formProvider: SearchProvider = {
   },
 };
 
+const reportProvider: SearchProvider = {
+  type: 'reports',
+  permission: 'report:*',
+  scopeResource: null, // report templates are owner-scoped, not office-scoped
+  async search({ prisma, term, limit, userId }) {
+    const run = (mode: 'prefix' | 'substring') =>
+      prisma.reportTemplate.findMany({
+        where: {
+          softDelete: false,
+          ownerId: userId, // you search the templates you own (Brief §15.2)
+          OR: [{ name: matchFilter(mode, term) }, { slug: matchFilter(mode, term) }],
+        },
+        select: { id: true, name: true, category: true },
+        orderBy: { name: 'asc' },
+        take: limit,
+      });
+    const rows = await prefixThenContains({ limit, run, keyOf: (r) => r.id });
+    return rows.map(
+      (r): SearchResultItem => ({
+        id: r.id,
+        label: r.name,
+        sublabel: r.category ?? undefined,
+        href: `/reports/designer/${r.id}`,
+      }),
+    );
+  },
+};
+
 export const SEARCH_PROVIDERS: SearchProvider[] = [
   beneficiaryProvider,
   documentProvider,
   formProvider,
+  reportProvider,
 ];

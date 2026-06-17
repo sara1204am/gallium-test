@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { matchFilter, prefixThenContains } from './types';
 import { parseTypesParam, selectProviders, SEARCH_PROVIDERS } from './registry';
+import { termHash } from './telemetry';
 
 describe('matchFilter', () => {
   it('builds a case-insensitive prefix filter', () => {
@@ -66,5 +67,18 @@ describe('selectProviders', () => {
   it('filters to the requested types', () => {
     const picked = selectProviders(['forms']);
     expect(picked.map((p) => p.type)).toEqual(['forms']);
+  });
+  it('registers a reports provider (Phase 6)', () => {
+    expect(SEARCH_PROVIDERS.some((p) => p.type === 'reports')).toBe(true);
+  });
+});
+
+describe('termHash', () => {
+  it('is stable and case/space-insensitive', () => {
+    expect(termHash('Ana')).toBe(termHash('  ana '));
+  });
+  it('differs for different terms and never returns the raw term', () => {
+    expect(termHash('ana')).not.toBe(termHash('bob'));
+    expect(termHash('ana')).not.toContain('ana');
   });
 });

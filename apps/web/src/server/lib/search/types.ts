@@ -24,6 +24,8 @@ export interface ProviderQueryArgs {
    * `[]` = nothing in scope (fails closed). Ignored by non-scoped providers.
    */
   scope: string[] | undefined;
+  /** Current user id, for owner-scoped entities (e.g. report templates). */
+  userId: string;
 }
 
 export interface SearchProvider {

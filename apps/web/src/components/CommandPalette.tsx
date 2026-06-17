@@ -31,6 +31,14 @@ interface RecordResults {
   beneficiaries: RecordItem[];
   documents: RecordItem[];
   forms: RecordItem[];
+  reports: RecordItem[];
+}
+
+interface SemanticHit {
+  entityType: string;
+  entityId: string;
+  score: number;
+  excerpt: string;
 }
 
 interface RenderEntry {
@@ -42,6 +50,8 @@ interface RenderEntry {
   module: string;
 }
 
+type RenderRow = Omit<RenderEntry, 'idx' | 'domId'>;
+
 interface RenderSection {
   key: string;
   label: string;
@@ -50,13 +60,25 @@ interface RenderSection {
   entries: RenderEntry[];
 }
 
-const EMPTY_RECORDS: RecordResults = { beneficiaries: [], documents: [], forms: [] };
+/** Read the (non-httpOnly) CSRF cookie for the semantic POST. */
+function readCsrfToken(): string {
+  const match = document.cookie.split('; ').find((c) => c.startsWith('ga10_csrf='));
+  return match ? decodeURIComponent(match.slice('ga10_csrf='.length)) : '';
+}
+
+const EMPTY_RECORDS: RecordResults = {
+  beneficiaries: [],
+  documents: [],
+  forms: [],
+  reports: [],
+};
 const MIN_QUERY_LEN = 2;
 
-// Per-tab LRU memo of GET responses (Phase 1). Lives at module scope so it
-// survives palette open/close within the same tab; cleared on close so scoped
-// results never linger.
+// Per-tab LRU memos (Phase 1). Live at module scope so they survive palette
+// open/close within the same tab; cleared on close so scoped results never
+// linger. Separate caches for the fast GET and the semantic POST.
 const searchCache = new ClientSearchCache<RecordResults>(20, 30_000);
+const semanticCache = new ClientSearchCache<RenderRow[]>(20, 30_000);
 
 const DEFAULT_META = { icon: 'pi pi-compass', color: 'var(--color-primary)' };
 
@@ -66,7 +88,28 @@ const SECTION_META: Record<string, { icon: string; color: string }> = {
   beneficiaries: { icon: 'pi pi-users', color: '#2563eb' },
   documents: { icon: 'pi pi-file', color: '#7c3aed' },
   forms: { icon: 'pi pi-list', color: '#059669' },
+  reports: { icon: 'pi pi-chart-bar', color: '#d97706' },
+  semantic: { icon: 'pi pi-sparkles', color: 'var(--color-primary)' },
 };
+
+// Map a semantic index hit to a navigable href. Only entity types with a stable
+// id-based route are linkable; others are dropped (the index may hold types the
+// palette can't route to).
+function semanticHref(entityType: string, entityId: string): string | null {
+  switch (entityType) {
+    case 'beneficiary':
+      return `/beneficiaries/${entityId}`;
+    case 'dms':
+      return `/dms/${entityId}`;
+    case 'reportTemplate':
+    case 'report':
+      return `/reports/designer/${entityId}`;
+    case 'office':
+      return '/admin/offices';
+    default:
+      return null;
+  }
+}
 
 // Highlight every occurrence of `term` inside `text`. The term is regex-escaped
 // so user input can never break the matcher (or inject markup — React escapes).
@@ -98,6 +141,9 @@ export function CommandPalette() {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [records, setRecords] = useState<RecordResults>(EMPTY_RECORDS);
+  const [semantic, setSemantic] = useState(false);
+  const [semanticRows, setSemanticRows] = useState<RenderRow[]>([]);
+  const [semanticDenied, setSemanticDenied] = useState(false);
   const [loading, setLoading] = useState(false);
   const debouncedQuery = useDebouncedValue(query, 200);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -112,9 +158,15 @@ export function CommandPalette() {
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setOpen((prev) => !prev);
+        if (e.shiftKey) {
+          // ⌘⇧K toggles semantic mode (and opens the palette if closed).
+          setSemantic((s) => !s);
+          setOpen(true);
+        } else {
+          setOpen((prev) => !prev);
+        }
       }
       if (e.key === 'Escape') setOpen(false);
     }
@@ -131,14 +183,20 @@ export function CommandPalette() {
 
   useEffect(() => {
     if (open) {
+      // NOTE: `semantic` is intentionally NOT reset here so ⌘⇧K can open the
+      // palette directly into semantic mode. It is reset on close instead.
       setQuery('');
       setSelectedIndex(0);
       setRecords(EMPTY_RECORDS);
+      setSemanticRows([]);
+      setSemanticDenied(false);
       setLoading(false);
       setTimeout(() => inputRef.current?.focus(), 10);
     } else {
-      // Drop cached scoped results when the palette closes.
+      // Drop cached scoped results + semantic mode when the palette closes.
       searchCache.clear();
+      semanticCache.clear();
+      setSemantic(false);
     }
   }, [open]);
 
@@ -146,15 +204,73 @@ export function CommandPalette() {
     setSelectedIndex(0);
   }, [debouncedQuery]);
 
-  // Fetch record matches when the (de-prefixed) term ≥ 2 chars. Serves from the
-  // client cache first; otherwise fetches with an AbortController so a stale
+  // Fetch matches when the (de-prefixed) term ≥ 2 chars. Two modes:
+  //  - quick (default): GET /api/search, grouped exact/prefix records.
+  //  - semantic (opt-in): POST /api/search, embeddings-backed discovery.
+  // Both serve from a client cache first and use an AbortController so a stale
   // response is never applied while the user keeps typing.
   useEffect(() => {
     const term = parsed.term.trim();
     if (term.length < MIN_QUERY_LEN) {
       setRecords(EMPTY_RECORDS);
+      setSemanticRows([]);
       setLoading(false);
       return;
+    }
+
+    const controller = new AbortController();
+
+    if (semantic) {
+      const cacheKey = term.toLowerCase();
+      const cached = semanticCache.get(cacheKey);
+      if (cached) {
+        setSemanticRows(cached);
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      fetch('/api/search', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': readCsrfToken() },
+        body: JSON.stringify({ q: term }),
+        signal: controller.signal,
+      })
+        .then(async (r) => {
+          if (r.status === 403) {
+            setSemanticDenied(true);
+            setSemantic(false);
+            return null;
+          }
+          return r.ok ? ((await r.json()) as { results: SemanticHit[] }) : null;
+        })
+        .then((data) => {
+          if (controller.signal.aborted || !data) {
+            if (!controller.signal.aborted) setLoading(false);
+            return;
+          }
+          const rows: RenderRow[] = data.results.flatMap((h) => {
+            const href = semanticHref(h.entityType, h.entityId);
+            if (!href) return [];
+            return [
+              {
+                href,
+                name: h.excerpt.trim() || h.entityId,
+                sublabel: h.entityType,
+                module: h.entityType,
+              },
+            ];
+          });
+          semanticCache.set(cacheKey, rows);
+          setSemanticRows(rows);
+          setLoading(false);
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setSemanticRows([]);
+          setLoading(false);
+        });
+      return () => controller.abort();
     }
 
     const typesKey = parsed.types ? parsed.types.join(',') : 'all';
@@ -166,7 +282,6 @@ export function CommandPalette() {
       return;
     }
 
-    const controller = new AbortController();
     setLoading(true);
     const params = new URLSearchParams({ q: term });
     if (parsed.types) params.set('types', parsed.types.join(','));
@@ -187,7 +302,7 @@ export function CommandPalette() {
         setLoading(false);
       });
     return () => controller.abort();
-  }, [parsed]);
+  }, [parsed, semantic]);
 
   const recentsSet = useMemo(() => new Set(recents.map((r) => r.href)), [recents]);
   const rankCtx: RankContext = useMemo(
@@ -220,6 +335,13 @@ export function CommandPalette() {
       });
     };
 
+    // Semantic mode replaces the grouped record view with a single ranked list
+    // of embeddings hits (already routed/de-duplicated by the fetch effect).
+    if (semantic) {
+      push('semantic', t('semanticResults'), semanticRows);
+      return result;
+    }
+
     // Recents + quick-access only make sense with no term and no entity filter.
     if (!entityFilterActive && termEmpty) {
       push(
@@ -247,6 +369,7 @@ export function CommandPalette() {
       ['beneficiaries', t('groupBeneficiaries'), records.beneficiaries],
       ['documents', t('groupDocuments'), records.documents],
       ['forms', t('groupForms'), records.forms],
+      ['reports', t('groupReports'), records.reports],
     ];
     for (const [type, label, items] of recordGroups) {
       if (!showFor(type)) continue;
@@ -263,7 +386,7 @@ export function CommandPalette() {
     }
 
     return result;
-  }, [entityFilterActive, termEmpty, recents, records, rankCtx, showFor, t]);
+  }, [semantic, semanticRows, entityFilterActive, termEmpty, recents, records, rankCtx, showFor, t]);
 
   const flat: RenderEntry[] = useMemo(() => sections.flatMap((s) => s.entries), [sections]);
 
@@ -377,11 +500,30 @@ export function CommandPalette() {
             aria-expanded={open}
             aria-controls="cp-list"
           />
+          <button
+            type="button"
+            style={{ ...styles.semBtn, ...(semantic ? styles.semBtnOn : {}) }}
+            onClick={() => {
+              setSemanticDenied(false);
+              setSemantic((s) => !s);
+              inputRef.current?.focus();
+            }}
+            aria-pressed={semantic}
+            aria-label={t('semanticToggle')}
+            title={`${t('semanticToggle')} (⌘⇧K)`}
+          >
+            <i className="pi pi-sparkles" aria-hidden="true" /> {t('semanticLabel')}
+          </button>
         </div>
         <div id="cp-list" ref={listRef} style={styles.list}>
           {showLoader && (
             <p style={styles.empty} role="status" aria-live="polite">
               {t('loading')}
+            </p>
+          )}
+          {semanticDenied && (
+            <p style={styles.empty} role="status" aria-live="polite">
+              {t('semanticDenied')}
             </p>
           )}
           {showFilterHint && <p style={styles.empty}>{t('filterHint')}</p>}
@@ -404,6 +546,7 @@ export function CommandPalette() {
           <span style={styles.hint}>{t('hintNavigate')}</span>
           <span style={styles.hint}>{t('hintOpen')}</span>
           <span style={styles.hint}>{t('hintClose')}</span>
+          <span style={styles.hint}>{t('hintSemantic')}</span>
         </div>
       </div>
     </div>
@@ -417,6 +560,8 @@ const styles: Record<string, React.CSSProperties> = {
   chip: { display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0, fontSize: 13, fontWeight: 600, textTransform: 'uppercase', color: 'var(--color-primary)', background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--color-primary) 30%, transparent)', borderRadius: 'var(--radius)', padding: '2px 8px', cursor: 'pointer' },
   chipX: { fontSize: 14, lineHeight: 1 },
   input: { flex: 1, padding: '14px 4px', fontSize: 16, border: 'none', outline: 'none', background: 'var(--color-bg)', color: 'var(--color-fg)', boxSizing: 'border-box' },
+  semBtn: { display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0, fontSize: 12, fontWeight: 600, color: 'var(--color-muted)', background: 'transparent', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '4px 8px', cursor: 'pointer' },
+  semBtnOn: { color: 'var(--color-primary)', background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--color-primary) 30%, transparent)' },
   list: { padding: '6px 0', maxHeight: 420, overflowY: 'auto' },
   group: { listStyle: 'none', margin: 0, padding: 0 },
   groupHeader: { fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5, color: 'var(--color-muted)', padding: '8px 16px 4px 16px', margin: 0 },

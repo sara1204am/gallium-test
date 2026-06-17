@@ -10,6 +10,7 @@ import { resolveOfficeScope } from '@/server/auth/office-scope';
 import { parseTypesParam, selectProviders } from '@/server/lib/search/registry';
 import type { SearchResultItem } from '@/server/lib/search/types';
 import { readSearchCache, writeSearchCache, searchCacheKey } from '@/server/lib/search-cache';
+import { logSearchQuery, logSemanticUsed } from '@/server/lib/search/telemetry';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,7 +22,13 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
   const input = semanticSearchSchema.parse(raw);
 
   try {
+    const startedAt = Date.now();
     const result = await globalSemanticSearch(ctx, claims.roles, input);
+    logSemanticUsed(ctx.logger, {
+      term: input.q,
+      hits: result.results.length,
+      durationMs: Date.now() - startedAt,
+    });
     return json(result);
   } catch (e) {
     const message = e instanceof Error ? e.message : 'internal';
@@ -48,10 +55,11 @@ export interface QuickSearchResponse {
   beneficiaries: SearchResultItem[];
   documents: SearchResultItem[];
   forms: SearchResultItem[];
+  reports: SearchResultItem[];
 }
 
 function emptyResponse(): QuickSearchResponse {
-  return { beneficiaries: [], documents: [], forms: [] };
+  return { beneficiaries: [], documents: [], forms: [], reports: [] };
 }
 
 export const GET = withAuth(async ({ req, ctx, claims }) => {
@@ -71,8 +79,17 @@ export const GET = withAuth(async ({ req, ctx, claims }) => {
     types: types ?? ['all'],
     term: q,
   });
+  const startedAt = Date.now();
   const cached = await readSearchCache<QuickSearchResponse>(cacheKey);
-  if (cached) return json(cached);
+  if (cached) {
+    const total =
+      cached.beneficiaries.length +
+      cached.documents.length +
+      cached.forms.length +
+      cached.reports.length;
+    logSearchQuery(ctx.logger, { term: q, total, types, cached: true, durationMs: Date.now() - startedAt });
+    return json(cached);
+  }
 
   // Gate each provider by ACL (parallel), keep only the permitted ones.
   const gated = await Promise.all(
@@ -94,18 +111,27 @@ export const GET = withAuth(async ({ req, ctx, claims }) => {
         term: q,
         limit: PER_TYPE_LIMIT,
         scope,
+        userId: claims.sub,
       });
       return [provider.type, items] as const;
     }),
   );
 
   const response = emptyResponse();
+  let total = 0;
   for (const [type, items] of results) {
-    if (type === 'beneficiaries' || type === 'documents' || type === 'forms') {
+    if (
+      type === 'beneficiaries' ||
+      type === 'documents' ||
+      type === 'forms' ||
+      type === 'reports'
+    ) {
       response[type] = items;
+      total += items.length;
     }
   }
 
   await writeSearchCache(cacheKey, response);
+  logSearchQuery(ctx.logger, { term: q, total, types, cached: false, durationMs: Date.now() - startedAt });
   return json(response);
 });

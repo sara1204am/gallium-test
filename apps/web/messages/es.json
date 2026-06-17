@@ -26,7 +26,13 @@
     "records": "[TODO] Records",
     "groupBeneficiaries": "[TODO] Beneficiaries",
     "groupDocuments": "[TODO] Documents",
-    "groupForms": "[TODO] Forms"
+    "groupForms": "[TODO] Forms",
+    "groupReports": "[TODO] Reports",
+    "semanticLabel": "[TODO] Semantic",
+    "semanticToggle": "[TODO] Toggle semantic search",
+    "semanticResults": "[TODO] Semantic results",
+    "semanticDenied": "[TODO] Semantic search isn't available for your account.",
+    "hintSemantic": "[TODO] ⌘⇧K semantic"
   },
   "aiAgentChat": {
     "conversationLabel": "Conversación con el agente",
