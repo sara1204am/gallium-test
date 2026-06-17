@@ -34,7 +34,8 @@
     "semanticDenied": "[TODO] Semantic search isn't available for your account.",
     "hintSemantic": "[TODO] ⌘⇧K semantic",
     "groupOffices": "[TODO] Offices",
-    "groupUsers": "[TODO] Users"
+    "groupUsers": "[TODO] Users",
+    "error": "[TODO] Something went wrong. Please try again."
   },
   "aiAgentChat": {
     "conversationLabel": "Conversation avec l'agent",

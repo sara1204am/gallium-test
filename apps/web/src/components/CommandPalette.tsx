@@ -172,6 +172,7 @@ export function CommandPalette() {
   const [semantic, setSemantic] = useState(false);
   const [semanticRows, setSemanticRows] = useState<RenderRow[]>([]);
   const [semanticDenied, setSemanticDenied] = useState(false);
+  const [searchError, setSearchError] = useState(false);
   const [loading, setLoading] = useState(false);
   const debouncedQuery = useDebouncedValue(query, 200);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -218,6 +219,7 @@ export function CommandPalette() {
       setRecords(EMPTY_RECORDS);
       setSemanticRows([]);
       setSemanticDenied(false);
+      setSearchError(false);
       setLoading(false);
       setTimeout(() => inputRef.current?.focus(), 10);
     } else {
@@ -238,6 +240,7 @@ export function CommandPalette() {
   // Both serve from a client cache first and use an AbortController so a stale
   // response is never applied while the user keeps typing.
   useEffect(() => {
+    setSearchError(false);
     const term = parsed.term.trim();
     if (term.length < MIN_QUERY_LEN) {
       setRecords(EMPTY_RECORDS);
@@ -270,7 +273,8 @@ export function CommandPalette() {
             setSemantic(false);
             return null;
           }
-          return r.ok ? ((await r.json()) as { results: SemanticHit[] }) : null;
+          if (!r.ok) throw new Error(`semantic search failed: ${r.status}`);
+          return (await r.json()) as { results: SemanticHit[] };
         })
         .then((data) => {
           if (controller.signal.aborted || !data) {
@@ -296,6 +300,7 @@ export function CommandPalette() {
         .catch(() => {
           if (controller.signal.aborted) return;
           setSemanticRows([]);
+          setSearchError(true);
           setLoading(false);
         });
       return () => controller.abort();
@@ -317,7 +322,10 @@ export function CommandPalette() {
       credentials: 'include',
       signal: controller.signal,
     })
-      .then((r) => (r.ok ? (r.json() as Promise<RecordResults>) : EMPTY_RECORDS))
+      .then((r) => {
+        if (!r.ok) throw new Error(`search failed: ${r.status}`);
+        return r.json() as Promise<RecordResults>;
+      })
       .then((data) => {
         if (controller.signal.aborted) return;
         searchCache.set(cacheKey, data);
@@ -327,6 +335,7 @@ export function CommandPalette() {
       .catch(() => {
         if (controller.signal.aborted) return;
         setRecords(EMPTY_RECORDS);
+        setSearchError(true);
         setLoading(false);
       });
     return () => controller.abort();
@@ -474,7 +483,9 @@ export function CommandPalette() {
   // Loader covers both the debounce gap and the in-flight fetch.
   const debouncePending = liveTerm.length >= MIN_QUERY_LEN && query !== debouncedQuery;
   const showLoader = loading || debouncePending;
-  const showNoMatches = !showLoader && flat.length === 0 && parsed.term.trim().length >= MIN_QUERY_LEN;
+  const showError = !showLoader && searchError;
+  const showNoMatches =
+    !showLoader && !showError && flat.length === 0 && parsed.term.trim().length >= MIN_QUERY_LEN;
   const showFilterHint = !showLoader && entityFilterActive && parsed.term.trim().length < MIN_QUERY_LEN;
 
   function renderRow(entry: RenderEntry, color: string, icon: string, isRecent: boolean = false) {
@@ -578,6 +589,11 @@ export function CommandPalette() {
           {semanticDenied && (
             <p style={styles.empty} role="status" aria-live="polite">
               {t('semanticDenied')}
+            </p>
+          )}
+          {showError && (
+            <p style={{ ...styles.empty, color: '#dc2626' }} role="alert" aria-live="assertive">
+              {t('error')}
             </p>
           )}
           {showFilterHint && <p style={styles.empty}>{t('filterHint')}</p>}

@@ -867,9 +867,10 @@
   },
   "commandPalette": {
     "label": "Command palette",
-    "placeholder": "Go to… (type a page name, or b: d: f: to filter)",
+    "placeholder": "Search… (or b: d: f: o: u: r: to filter by type)",
     "searchLabel": "Command palette search",
     "noMatches": "No matches",
+    "error": "Something went wrong. Please try again.",
     "loading": "Searching…",
     "filterHint": "Keep typing to search…",
     "clearFilter": "Clear filter",
