@@ -1,8 +1,14 @@
 name: Lighthouse CI
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
+  # Heavy job (production build + app start + Lighthouse). NOT on every PR —
+  # belongs on self-hosted runners. Runs post-merge on dev/master, nightly, and
+  # on demand. PRs are gated by the fast checks instead.
+  push:
+    branches: [dev, master]
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
 
 concurrency:
   group: lhci-${{ github.ref }}
@@ -11,7 +17,7 @@ concurrency:
 jobs:
   lhci:
     name: Lighthouse CI
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 20
 
     services:
