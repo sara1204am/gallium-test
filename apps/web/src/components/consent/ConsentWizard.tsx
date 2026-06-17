@@ -85,7 +85,7 @@ export function ConsentWizard({ initialAudience = 'subject' }: { initialAudience
   function validateStep1() {
     const e: Record<string, string> = {};
     if (!versionId.trim()) e.versionId = t('wizard.errVersionRequired');
-    else if (!/^[\w.\-]+$/.test(versionId)) e.versionId = t('wizard.errVersionPattern');
+    else if (!/^[\w.-]+$/.test(versionId)) e.versionId = t('wizard.errVersionPattern');
     if (hasExpiry && !expiresAt) e.expiresAt = t('wizard.errExpiryRequired');
     setErrors(e);
     return Object.keys(e).length === 0;

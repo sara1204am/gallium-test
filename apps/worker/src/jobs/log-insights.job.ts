@@ -9,10 +9,9 @@
 // a queue only because the scheduler trigger and the work happen in different
 // processes there. Here scheduler and worker are the same process.
 //
-// Budget note: `checkAiBudget` requires an office context (per-office monthly
-// cap). The nightly run is system-wide and has no office, so we skip the call
-// and rely on env-level controls (OPENAI_API_KEY presence) plus a small
-// `max_completion_tokens` to bound cost. Documented in code.
+// Cost note: this nightly run is system-wide (no office context). Cost is
+// bounded by env-level controls (OPENAI_API_KEY presence) plus a small
+// `max_completion_tokens`. Documented in code.
 import { prisma } from '../prisma';
 import { logger } from '../logger';
 import { env } from '../env';

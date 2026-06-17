@@ -1436,7 +1436,7 @@
       "actions": {
         "edit": "تعديل",
         "delete": "حذف",
-        "cancel": "[TODO] Cancel"
+        "cancel": "إلغاء"
       },
       "errors": {
         "forbidden": "ليس لديك صلاحية تنفيذ هذا الإجراء.",
@@ -1444,7 +1444,8 @@
         "parentNotFound": "مكتب الأب المستهدف لم يعد موجوداً.",
         "notFound": "المكتب غير موجود.",
         "generic": "حدث خطأ.",
-        "unknown": "خطأ غير معروف."
+        "unknown": "خطأ غير معروف.",
+        "officeHasDependents": "لا يمكن التعطيل أو الحذف: لا يزال لهذا المكتب مستخدمون أو مستفيدون أو مكاتب فرعية نشطة."
       },
       "detail": {
         "loading": "جارٍ التحميل…",
@@ -1469,24 +1470,24 @@
         "historyLoading": "جارٍ التحميل…",
         "historyLoad": "تحميل السجل",
         "historyRefresh": "تحديث",
-        "generalInfo": "[TODO] General Information",
-        "statisticsTitle": "[TODO] Statistics",
-        "operatingHours": "[TODO] Operating Hours",
-        "subOffices": "[TODO] Sub-offices",
-        "subOfficesMore": "[TODO] +{count} more",
-        "parent": "[TODO] Parent",
-        "fieldType": "[TODO] Type",
-        "restore": "[TODO] Restore",
-        "restoring": "[TODO] Restoring…",
-        "restored": "[TODO] Office restored successfully.",
-        "restoredTitle": "[TODO] Restored",
-        "deleted": "[TODO] Deleted",
-        "backBtn": "[TODO] Back",
-        "historyEmpty": "[TODO] Click \"Load history\" to see audit entries.",
-        "historyNone": "[TODO] No history entries.",
-        "hoursDays": "[TODO] Days",
-        "hoursOpen": "[TODO] Open",
-        "hoursClose": "[TODO] Close"
+        "generalInfo": "معلومات عامة",
+        "statisticsTitle": "إحصائيات",
+        "operatingHours": "ساعات العمل",
+        "subOffices": "المكاتب الفرعية",
+        "subOfficesMore": "+{count} المزيد",
+        "parent": "المكتب الأصل",
+        "fieldType": "النوع",
+        "restore": "استعادة",
+        "restoring": "جارٍ الاستعادة…",
+        "restored": "تمت استعادة المكتب بنجاح.",
+        "restoredTitle": "تمت الاستعادة",
+        "deleted": "محذوف",
+        "backBtn": "رجوع",
+        "historyEmpty": "انقر على «تحميل السجل» لعرض إدخالات التدقيق.",
+        "historyNone": "لا توجد إدخالات في السجل.",
+        "hoursDays": "الأيام",
+        "hoursOpen": "الفتح",
+        "hoursClose": "الإغلاق"
       },
       "tree": {
         "loading": "جارٍ تحميل المكاتب…",
@@ -1494,83 +1495,116 @@
         "emptyLink": "أضف الأول.",
         "hint": "اسحب وأفلت المكاتب لإعادة تنظيم الهيكل الهرمي.",
         "dropToTopLevel": "أفلت هنا للانتقال إلى المستوى الأعلى",
+        "moveConfirmHeader": "نقل المكتب؟",
+        "moveConfirm": "يحتوي \"{name}\" على {beneficiaries, plural, =0 {لا مستفيدين} one {مستفيد واحد} other {# مستفيدين}} و{users, plural, =0 {لا مستخدمين نشطين} one {مستخدم نشط واحد} other {# مستخدمين نشطين}}. هل تريد النقل على أي حال؟",
+        "moveConfirmAccept": "نقل",
         "deleteConfirm": "حذف المكتب \"{name}\"؟ لا يمكن التراجع عن هذا الإجراء.",
         "collapse": "طي",
         "expand": "توسيع",
         "actionsLabel": "الإجراءات",
         "addChild": "إضافة فرع",
-        "searchPlaceholder": "[TODO] Search offices… (press / to focus)",
-        "officesCount": "[TODO] offices",
-        "collapseAll": "[TODO] Collapse",
-        "expandAll": "[TODO] Expand",
-        "quickAdd": "[TODO] Quick-add",
-        "viewDetail": "[TODO] View detail",
-        "deleteHeader": "[TODO] Delete office",
-        "noResults": "[TODO] No results for \"{query}\"",
-        "clearSearch": "[TODO] Clear search",
-        "resultCount": "[TODO] {count} result(s) for \"{query}\"",
-        "createSuccess": "[TODO] \"{name}\" created.",
-        "deleteSuccess": "[TODO] \"{name}\" moved to trash."
+        "searchPlaceholder": "البحث عن المكاتب… (اضغط / للتركيز)",
+        "officesCount": "مكاتب",
+        "collapseAll": "طي",
+        "expandAll": "توسيع",
+        "quickAdd": "إضافة سريعة",
+        "viewDetail": "عرض التفاصيل",
+        "deleteHeader": "حذف المكتب",
+        "noResults": "لا نتائج لـ «{query}»",
+        "clearSearch": "مسح البحث",
+        "resultCount": "{count} نتيجة لـ «{query}»",
+        "createSuccess": "تم إنشاء «{name}».",
+        "deleteSuccess": "تم نقل «{name}» إلى سلة المهملات.",
+        "moveSuccess": "تم نقل «{name}».",
+        "moving": "جارٍ النقل…",
+        "childCount": "{count, plural, one {مكتب فرعي واحد} other {# مكاتب فرعية}}",
+        "level": {
+          "label": "المستويات",
+          "collapseAll": "طي الكل",
+          "collapseOne": "طي مستوى واحد",
+          "expandOne": "توسيع مستوى واحد",
+          "expandAll": "توسيع الكل",
+          "currentHint": "العمق الحالي",
+          "altClickHint": "Alt + نقر: الفرع بأكمله"
+        }
       },
-      "statusDeleted": "[TODO] Deleted",
-      "viewMap": "[TODO] Map",
+      "statusDeleted": "محذوف",
+      "viewMap": "خريطة",
       "map": {
-        "searchPlaceholder": "[TODO] Search…",
-        "withGps": "[TODO] {count} offices with GPS",
-        "viewDetails": "[TODO] View details →",
-        "noGps": "[TODO] No offices with GPS coordinates. Add coordinates in the office form."
+        "searchPlaceholder": "بحث…",
+        "withGps": "{count} مكاتب بها GPS",
+        "viewDetails": "عرض التفاصيل →",
+        "noGps": "لا توجد مكاتب بإحداثيات GPS. أضف الإحداثيات في نموذج المكتب."
       },
       "stats": {
-        "beneficiaries": "[TODO] Beneficiaries",
-        "documents": "[TODO] Documents",
-        "aiBudget": "[TODO] AI Budget"
+        "beneficiaries": "المستفيدون",
+        "documents": "المستندات",
+        "aiBudget": "ميزانية الذكاء الاصطناعي",
+        "contacts": "جهات الاتصال",
+        "viewAll": "عرض الكل",
+        "users": "المستخدمون",
+        "empty": "لا توجد سجلات ذات صلة بعد."
       },
       "preview": {
-        "parent": "[TODO] Parent",
-        "fullDetails": "[TODO] Full details",
-        "close": "[TODO] Close"
+        "parent": "المكتب الأصل",
+        "fullDetails": "التفاصيل الكاملة",
+        "close": "إغلاق"
       },
       "quickAddDialog": {
-        "titleUnder": "[TODO] Quick-add under {parentName}",
-        "title": "[TODO] Quick-add",
-        "codeLabel": "[TODO] Code",
-        "nameLabel": "[TODO] Name",
-        "typeLabel": "[TODO] Type",
-        "codePlaceholder": "[TODO] e.g. CLINIC-NYC-04",
-        "namePlaceholder": "[TODO] Display name (optional)",
-        "typePlaceholder": "[TODO] — Select type",
-        "add": "[TODO] Add office",
-        "adding": "[TODO] Adding…",
-        "errRequired": "[TODO] Code is required",
-        "errFormat": "[TODO] Letters, numbers, - and _ only",
-        "errTaken": "[TODO] Code already in use"
+        "titleUnder": "إضافة سريعة ضمن {parentName}",
+        "title": "إضافة سريعة",
+        "codeLabel": "الرمز",
+        "nameLabel": "الاسم",
+        "typeLabel": "النوع",
+        "codePlaceholder": "مثال: CLINIC-NYC-04",
+        "namePlaceholder": "اسم العرض (اختياري)",
+        "typePlaceholder": "— اختر النوع",
+        "add": "إضافة مكتب",
+        "adding": "جارٍ الإضافة…",
+        "errRequired": "الرمز مطلوب",
+        "errFormat": "أحرف وأرقام و- و_ فقط",
+        "errTaken": "الرمز مستخدم بالفعل"
       },
       "hours": {
-        "none": "[TODO] No hours configured.",
-        "add": "[TODO] + Add hours",
-        "days": "[TODO] Days",
-        "open": "[TODO] Open",
-        "close": "[TODO] Close",
-        "to": "[TODO] to",
-        "remove": "[TODO] Remove"
+        "none": "لم يتم تكوين أي ساعات.",
+        "add": "+ إضافة ساعات",
+        "days": "الأيام",
+        "open": "الفتح",
+        "close": "الإغلاق",
+        "to": "إلى",
+        "remove": "إزالة"
       },
       "iconPicker": {
-        "pick": "[TODO] Pick an icon",
-        "change": "[TODO] Click to change",
-        "clear": "[TODO] Clear icon"
+        "pick": "اختر أيقونة",
+        "change": "انقر للتغيير",
+        "clear": "إزالة الأيقونة"
       },
       "trash": {
-        "title": "[TODO] Trash",
-        "back": "[TODO] Back to offices",
-        "emptyTitle": "[TODO] Trash is empty",
-        "emptyHint": "[TODO] Deleted offices appear here and can be restored at any time.",
-        "colName": "[TODO] Name",
-        "colCode": "[TODO] Code",
-        "colType": "[TODO] Type",
-        "colDeleted": "[TODO] Deleted",
-        "restore": "[TODO] Restore",
-        "restoring": "[TODO] Restoring…",
-        "restored": "[TODO] \"{name}\" restored."
+        "title": "سلة المهملات",
+        "back": "العودة إلى المكاتب",
+        "emptyTitle": "سلة المهملات فارغة",
+        "emptyHint": "تظهر المكاتب المحذوفة هنا ويمكن استعادتها في أي وقت.",
+        "colName": "الاسم",
+        "colCode": "الرمز",
+        "colType": "النوع",
+        "colDeleted": "محذوف",
+        "restore": "استعادة",
+        "restoring": "جارٍ الاستعادة…",
+        "restored": "تمت استعادة «{name}»."
+      },
+      "relations": {
+        "title": "علاقات المكتب",
+        "empty": "لا توجد سجلات ذات صلة.",
+        "loadMore": "تحميل المزيد",
+        "loading": "جارٍ التحميل…",
+        "denied": "ليس لديك إذن لعرض هذه السجلات.",
+        "colName": "الاسم",
+        "colEmail": "البريد الإلكتروني",
+        "colRole": "الدور",
+        "colOrganization": "المنظمة",
+        "colCategory": "الفئة",
+        "colDate": "التاريخ",
+        "colStatus": "الحالة"
       }
     },
     "reports": {
@@ -6455,10 +6489,10 @@
   "modal": {
     "close": "[TODO] Close",
     "discard": {
-      "title": "[TODO] Discard changes?",
-      "message": "[TODO] You have unsaved changes. If you close now they will be lost.",
-      "confirm": "[TODO] Discard changes",
-      "cancel": "[TODO] Keep editing"
+      "title": "تجاهل التغييرات؟",
+      "message": "لديك تغييرات غير محفوظة. إذا أغلقت الآن ستفقد.",
+      "confirm": "تجاهل التغييرات",
+      "cancel": "متابعة التحرير"
     }
   },
   "beneficiaries": {
@@ -6843,57 +6877,103 @@
     }
   },
   "offices": {
-    "breadcrumbRoot": "[TODO] Gallium",
-    "breadcrumbList": "[TODO] Offices",
+    "breadcrumbRoot": "Gallium",
+    "breadcrumbList": "المكاتب",
     "modal": {
-      "createTitle": "[TODO] Add office",
-      "editTitle": "[TODO] Edit office"
+      "createTitle": "إضافة مكتب",
+      "editTitle": "تعديل المكتب"
     },
     "form": {
-      "createTitle": "[TODO] Add office",
-      "editTitle": "[TODO] Edit office",
-      "identityGroup": "[TODO] Identity",
-      "locationGroup": "[TODO] Location",
-      "contactGroup": "[TODO] Contact",
+      "createTitle": "إضافة مكتب",
+      "editTitle": "تعديل المكتب",
+      "identityGroup": "الهوية",
+      "locationGroup": "الموقع",
+      "contactGroup": "جهة الاتصال",
       "fields": {
-        "code": "[TODO] Code",
-        "codeHint": "[TODO] Unique, alphanumeric.",
-        "name": "[TODO] Display name",
-        "parentId": "[TODO] Parent office ID",
-        "parentIdPlaceholder": "[TODO] Leave blank for a top-level office",
-        "typeId": "[TODO] Type ID",
-        "icon": "[TODO] Icon",
-        "iconPlaceholder": "[TODO] e.g. 🏢",
-        "status": "[TODO] Status",
-        "country": "[TODO] Country",
-        "region": "[TODO] Region",
-        "city": "[TODO] City",
-        "gps": "[TODO] GPS coordinates",
-        "gpsPlaceholder": "[TODO] lat,lng",
-        "address": "[TODO] Address",
-        "phone": "[TODO] Phone",
-        "hours": "[TODO] Hours",
-        "hoursPlaceholder": "[TODO] Mon-Fri 9-18",
-        "notes": "[TODO] Notes"
+        "code": "الرمز",
+        "codeHint": "فريد، أبجدي رقمي.",
+        "name": "اسم العرض",
+        "parentId": "المكتب الأصل",
+        "parentIdPlaceholder": "اتركه فارغًا لمكتب من المستوى الأعلى",
+        "typeId": "النوع",
+        "icon": "أيقونة",
+        "iconPlaceholder": "مثال: 🏢",
+        "status": "الحالة",
+        "country": "الدولة",
+        "region": "المنطقة",
+        "city": "المدينة",
+        "gps": "إحداثيات GPS",
+        "gpsPlaceholder": "lat,lng",
+        "address": "العنوان",
+        "phone": "الهاتف",
+        "hours": "ساعات العمل",
+        "hoursPlaceholder": "الاثنين-الجمعة 9-18",
+        "notes": "ملاحظات",
+        "codePlaceholder": "مثال: HQ-01",
+        "namePlaceholder": "مثال: المقر الرئيسي",
+        "iconHint": "اختر رمزًا تعبيريًا لتمثيل هذا المكتب.",
+        "addressPlaceholder": "الشارع، الرقم، المدينة، الدولة",
+        "addressStreet": "الشارع",
+        "addressPostalCode": "الرمز البريدي",
+        "addressCity": "المدينة",
+        "addressCountry": "الدولة",
+        "phonePlaceholder": "مثال: ‎+1 555 0100",
+        "notesPlaceholder": "ملاحظات داخلية حول هذا المكتب"
       },
       "status": {
-        "active": "[TODO] Active",
-        "inactive": "[TODO] Inactive"
+        "active": "نشط",
+        "inactive": "غير نشط"
       },
       "actions": {
-        "create": "[TODO] Create office",
-        "creating": "[TODO] Creating...",
-        "save": "[TODO] Save changes",
-        "saving": "[TODO] Saving..."
+        "create": "إنشاء مكتب",
+        "creating": "جارٍ الإنشاء...",
+        "save": "حفظ التغييرات",
+        "saving": "جارٍ الحفظ..."
       },
       "errors": {
-        "required": "[TODO] This field is required.",
-        "code": "[TODO] Use letters, numbers, hyphens and underscores only.",
-        "codeTaken": "[TODO] This office code is already in use.",
-        "parentNotFound": "[TODO] Parent office not found. Check the ID and try again.",
-        "forbidden": "[TODO] You do not have permission to manage offices.",
-        "invalid": "[TODO] Some fields are invalid. Check the form and try again.",
-        "generic": "[TODO] Something went wrong. Try again."
+        "required": "هذا الحقل مطلوب.",
+        "code": "استخدم الأحرف والأرقام والشرطات والشرطات السفلية فقط.",
+        "codeTaken": "رمز المكتب هذا مستخدم بالفعل.",
+        "parentNotFound": "المكتب الأصل غير موجود. تحقق من المعرّف وحاول مرة أخرى.",
+        "forbidden": "ليس لديك إذن لإدارة المكاتب.",
+        "invalid": "بعض الحقول غير صالحة. تحقق من النموذج وحاول مرة أخرى.",
+        "generic": "حدث خطأ ما. حاول مرة أخرى.",
+        "hours": "يحتاج كل صف ساعات إلى يوم وأوقات فتح/إغلاق صالحة (HH:MM).",
+        "officeHasDependents": "لا يمكن التعطيل: لا يزال لهذا المكتب مستخدمون أو مستفيدون أو مكاتب فرعية نشطة. أعد تعيينهم أو عطّلهم أولاً.",
+        "cycleDetected": "لا يمكن تعيين ذلك المكتب الأصل — سيؤدي إلى حلقة في شجرة المكاتب."
+      },
+      "parentNone": "— بدون أصل (المستوى الأعلى)",
+      "parentSearch": "البحث عن المكاتب…",
+      "typeNone": "— اختر النوع",
+      "tabs": {
+        "identity": "الهوية",
+        "location": "الموقع",
+        "contact": "جهة الاتصال"
+      },
+      "ai": {
+        "fillGps": "تعبئة GPS",
+        "loading": "جارٍ تحديد الموقع…",
+        "standardize": "توحيد",
+        "standardizing": "جارٍ التوحيد…",
+        "standardizeHint": "استخدم الذكاء الاصطناعي لتقسيم العنوان إلى حقول منظمة.",
+        "aiBadge": "ذكاء اصطناعي",
+        "structuredAddress": "عنوان منظم"
+      },
+      "toasts": {
+        "created": "تم إنشاء المكتب.",
+        "saved": "تم حفظ التغييرات.",
+        "gpsFilled": "تم تعبئة إحداثيات GPS.",
+        "gpsMissing": "أضف عنوانًا أو مدينة أو دولة أولاً.",
+        "aiError": "فشل طلب الذكاء الاصطناعي. حاول مرة أخرى.",
+        "addressStandardized": "تم توحيد العنوان.",
+        "addressEmpty": "أدخل عنوانًا أولاً."
+      },
+      "disableBlocked": {
+        "title": "لا يمكن تعطيل المكتب. لديه:",
+        "users": "{count, plural, one {مستخدم نشط واحد} other {# مستخدمين نشطين}}",
+        "beneficiaries": "{count, plural, one {مستفيد واحد} other {# مستفيدين}}",
+        "children": "{count, plural, one {مكتب فرعي نشط واحد} other {# مكاتب فرعية نشطة}}",
+        "hint": "أعد تعيينهم أو عطّلهم أولاً."
       }
     }
   },

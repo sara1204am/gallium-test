@@ -62,7 +62,6 @@ export interface OfficeRow {
   officeDependencyId: string | null;
   softDelete: boolean;
   status: boolean;
-  aiMonthlyLimitUsd: number;
   createdAt: string | null;
 }
 
@@ -158,12 +157,40 @@ export async function restoreOffice(id: string): Promise<OfficeRow> {
 export interface OfficeStats {
   beneficiaryCount: number;
   documentCount: number;
-  aiUsageCurrentMonthUsd: number;
-  aiMonthlyLimitUsd: number;
+  contactCount: number;
+  userCount: number;
+  childCount: number;
 }
 
 export async function getOfficeStats(id: string): Promise<OfficeStats> {
   return call(`/api/admin/offices/${encodeURIComponent(id)}/stats`, { method: 'GET' });
+}
+
+// ─── Office relations (related records by officeId) ─────────────────────────────
+
+export type OfficeRelationEntity = 'users' | 'contacts' | 'documents' | 'beneficiaries';
+
+export interface OfficeRelationRow {
+  id: string;
+  primary: string;
+  secondary: string | null;
+  tertiary: string | null;
+}
+
+export interface OfficeRelationsResult {
+  rows: OfficeRelationRow[];
+  nextCursor: string | null;
+}
+
+export async function getOfficeRelations(
+  id: string,
+  entity: OfficeRelationEntity,
+  opts: { cursor?: string; limit?: number } = {},
+): Promise<OfficeRelationsResult> {
+  const params = new URLSearchParams({ entity });
+  if (opts.cursor) params.set('cursor', opts.cursor);
+  if (opts.limit !== undefined) params.set('limit', String(opts.limit));
+  return call(`/api/admin/offices/${encodeURIComponent(id)}/relations?${params.toString()}`, { method: 'GET' });
 }
 
 // ─── AI: Fill GPS + Standardize Address ────────────────────────────────────────

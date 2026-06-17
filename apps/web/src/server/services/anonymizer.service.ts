@@ -2,7 +2,6 @@ import type { RequestContext } from '../http/context';
 import { BadRequestError, ConflictError, ForbiddenError } from '../http/errors';
 import { enforce } from '../auth/acl';
 import { llm } from '../ai/client';
-import { checkAiBudget } from './ai-budget.service';
 import { checkAiUserRate } from '../auth/rate-limit';
 import { anonymizerQueue } from '../queues/anonymizer.queue';
 import {
@@ -167,7 +166,6 @@ export async function detectAiService(
   requireExecute(ctx);
   if (!(await enforce(ctx.user!.roles, 'ai:*', 'read'))) throw new ForbiddenError();
   await checkAiUserRate(ctx.user!.id);
-  await checkAiBudget(ctx);
 
   const valid = intersectFields(entityType, fieldNames);
   const fallback = staticPiiFieldsFor(entityType).filter((f) => valid.includes(f));

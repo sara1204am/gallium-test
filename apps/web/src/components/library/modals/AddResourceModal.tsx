@@ -480,6 +480,7 @@ export function AddResourceModal({ onCreated }: AddResourceModalProps) {
 
             {/* File drop zone / picked file */}
             {resType === 'file' && !pickedFile ? (
+              // biome-ignore lint/a11y/useSemanticElements: dropzone wraps a hidden <input type=file>; a div with button semantics + key handlers is the standard accessible drag-drop pattern
               <div
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -500,7 +501,6 @@ export function AddResourceModal({ onCreated }: AddResourceModalProps) {
                     fileRef.current?.click();
                   }
                 }}
-                // biome-ignore lint/a11y/useSemanticElements: dropzone wraps a hidden <input type=file>; a div with button semantics + key handlers is the standard accessible drag-drop pattern
                 role="button"
                 tabIndex={0}
                 style={{

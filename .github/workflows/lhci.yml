@@ -16,7 +16,8 @@ jobs:
 
     services:
       postgres:
-        image: postgres:16
+        # pgvector image (not stock postgres:16) — migrations run CREATE EXTENSION vector
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -43,8 +44,6 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - uses: actions/setup-node@v4
         with:
@@ -81,7 +80,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ga10
           REDIS_URL: redis://localhost:6379
-          JWT_SECRET: lhci-jwt-secret-for-testing
+          JWT_SECRET: lhci-jwt-secret-for-testing-padded-32chars
           COOKIE_SECURE: 'false'
         run: |
           pnpm start &

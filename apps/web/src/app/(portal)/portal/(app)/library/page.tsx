@@ -179,6 +179,7 @@ export default function PortalLibraryPage() {
         {tabs.map((tab) => (
           <button
             key={tab.key}
+            type="button"
             onClick={() => setActiveTab(tab.key)}
             style={{
               padding: '8px 16px',
@@ -292,6 +293,7 @@ function LibraryCard({
       >
         <Badge variant={typeBadgeVariant(item.type)}>{typeLabel}</Badge>
         <button
+          type="button"
           onClick={onToggleFavorite}
           aria-label={favoriteLabel}
           style={{

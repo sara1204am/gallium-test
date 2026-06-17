@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { type AnonymizerEntityType, type AnonymizerFieldRule, type AnonymizerPreset } from '@ga10/shared/types/anonymizer';
+import type { AnonymizerEntityType, AnonymizerFieldRule, AnonymizerPreset } from '@ga10/shared/types/anonymizer';
 import type { AnonymizerFieldPreview, EntitySearchResult } from '@/lib/api/anonymizer';
 import { FieldRuleSelector } from './FieldRuleSelector';
 
@@ -48,6 +48,7 @@ export function Step2Fields({
           const rule = fieldRules.get(f.name) ?? { field: f.name, kind: 'none' as const };
           return (
             <label key={f.name} className={`field-row${on ? ' field-row--on' : ''}`} data-testid={`field-row-${f.name}`}>
+              {/* biome-ignore lint/a11y/useSemanticElements: styled checkbox renders an icon child; an <input type="checkbox"> cannot host the <i> indicator or the custom styling, so the button+role=checkbox ARIA pattern is used. */}
               <button
                 type="button"
                 role="checkbox"

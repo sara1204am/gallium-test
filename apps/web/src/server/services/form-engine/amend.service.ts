@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { buildResponseSchema, type FormField } from '@ga10/shared';
-import { Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { enforce } from '../../auth/acl';
 import type { RequestContext } from '../../http/context';

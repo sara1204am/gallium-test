@@ -54,7 +54,6 @@ import { consentExpiryJob } from './scheduler/consent-expiry';
 import { libraryOrphanSweepJob } from './scheduler/library-orphan-sweep';
 import { retentionJob } from './scheduler/retention';
 import { refreshViewsJob } from './scheduler/refresh-views';
-import { aiSpendRefreshJob } from './scheduler/ai-spend-refresh';
 import { aiSpikeDetectJob } from './scheduler/ai-spike-detect';
 import { aiEvalNightlyJob } from './scheduler/ai-eval-nightly';
 import { logInsightsNightlyJob } from './scheduler/log-insights-nightly';
@@ -99,7 +98,6 @@ if (env.SCHEDULER_CONSENT_EXPIRY_ENABLED)         scheduler.addSimpleIntervalJob
 if (env.SCHEDULER_LIBRARY_ORPHAN_SWEEP_ENABLED)   scheduler.addSimpleIntervalJob(libraryOrphanSweepJob);
 if (env.SCHEDULER_RETENTION_ENABLED)              scheduler.addSimpleIntervalJob(retentionJob);
 if (env.SCHEDULER_REFRESH_VIEWS_ENABLED)          scheduler.addSimpleIntervalJob(refreshViewsJob);
-if (env.SCHEDULER_AI_SPEND_REFRESH_ENABLED)       scheduler.addSimpleIntervalJob(aiSpendRefreshJob);
 if (env.SCHEDULER_AI_SPIKE_DETECT_ENABLED)        scheduler.addSimpleIntervalJob(aiSpikeDetectJob);
 if (env.SCHEDULER_AI_EVAL_NIGHTLY_ENABLED)        scheduler.addSimpleIntervalJob(aiEvalNightlyJob);
 if (env.SCHEDULER_LOG_INSIGHTS_NIGHTLY_ENABLED)   scheduler.addCronJob(logInsightsNightlyJob);

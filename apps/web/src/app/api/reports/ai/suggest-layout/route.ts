@@ -7,7 +7,6 @@
  * Security:
  *  - withAuth (JWT required; CSRF for mutation).
  *  - Per-user AI rate limit (checkAiUserRate).
- *  - Per-office monthly budget cap (checkAiBudget, G01–G05).
  *
  * AI output is Zod-validated against reportCanvasSchema before returning.
  * On invalid output a blank-canvas fallback is returned with `fallback: true`.
@@ -22,7 +21,6 @@ import { json } from '@/server/http/response';
 import { ValidationError } from '@/server/http/errors';
 import { withAuth } from '@/server/http/with-auth';
 import { checkAiUserRate } from '@/server/auth/rate-limit';
-import { checkAiBudget } from '@/server/services/ai-budget.service';
 import { hasProviderKey, createProviderClient } from '@/server/ai/client';
 import { aiEnv } from '@/server/ai/env';
 import type { LlmClient } from '@/server/ai/client';
@@ -137,7 +135,6 @@ function logAiCall(
 
 export const POST = withAuth(async ({ req, ctx, claims }) => {
   await checkAiUserRate(claims.sub);
-  await checkAiBudget(ctx);
 
   const raw = await req.json().catch(() => {
     throw new ValidationError('invalid_json');
