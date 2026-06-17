@@ -22,8 +22,8 @@ jobs:
     # `services:` and detached containers are reachable on localhost (the job runs
     # directly on the VM, not inside a runner container), so no host-gateway hack.
     runs-on: ubuntu-latest
-    # CI runs the ultra-minimal chromium smoke (navigation + auth) at workers:1;
-    # 35m gives headroom over the cold-compile first hit.
+    # CI runs the ultra-minimal chromium smoke (navigation + auth) at workers:1
+    # against a prebuilt production server; 35m covers the build + run.
     timeout-minutes: 35
 
     services:
@@ -114,19 +114,41 @@ jobs:
           pnpm exec prisma migrate deploy
           pnpm exec tsx prisma/seed.ts
 
+      # Build a production server so Playwright runs against precompiled routes
+      # (no `pnpm dev` cold-turbopack first-hit lag, which flaked /forms and
+      # crashed /ai with ERR_CONNECTION_REFUSED). ENABLE_SW=0 is build-time
+      # (read in next.config.ts): it excludes the serwist service worker, which
+      # would otherwise precache chunks and break React hydration in headless —
+      # the login form never hydrates and the auth fixture stalls.
+      - name: Build (production)
+        working-directory: apps/web
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ga10
+          REDIS_URL: redis://localhost:6379
+          JWT_SECRET: e2e-jwt-secret-for-testing-padded-32chars
+          NEXT_TELEMETRY_DISABLED: '1'
+          ENABLE_SW: '0'
+          MINIO_ENDPOINT: http://localhost:9000
+          MINIO_ACCESS_KEY: minioadmin
+          MINIO_SECRET_KEY: minioadmin
+          MINIO_BUCKET: ga10
+          MINIO_REGION: us-east-1
+          # next build's type-check OOMs Node's default ~2 GB heap on this codebase.
+          NODE_OPTIONS: '--max-old-space-size=6144'
+        run: pnpm build
+
       - name: Run E2E tests
         working-directory: apps/web
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ga10
           REDIS_URL: redis://localhost:6379
           JWT_SECRET: e2e-jwt-secret-for-testing-padded-32chars
+          # The webServer runs `pnpm start` (next start). NODE_ENV=test keeps the
+          # prod build but routes env.ts to its test branch, so COOKIE_SECURE=false
+          # only warns (doesn't throw) — auth cookies must be non-Secure to survive
+          # Playwright's plain-http http://localhost:3650 session.
           COOKIE_SECURE: 'false'
           NODE_ENV: test
-          # Disable the serwist service worker in E2E: it precaches build chunks
-          # and, taking control mid-load, can serve a stale/hash-mismatched chunk
-          # ("Invalid or unexpected token") that breaks React hydration — the login
-          # form never hydrates and the whole suite stalls on the auth fixture.
-          ENABLE_SW: '0'
           # The dev/start scripts bind -p 3650; point Playwright's webServer +
           # baseURL at that port (they default to 3000 otherwise → start timeout).
           E2E_BASE_URL: http://localhost:3650

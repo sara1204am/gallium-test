@@ -118,7 +118,13 @@ export default defineConfig({
   },
   projects,
   webServer: {
-    command: 'pnpm dev',
+    // In CI, serve a prebuilt production server (`next start`): every route is
+    // precompiled, so the cold-turbopack first-hit lag of `pnpm dev` (which
+    // flaked /forms and crashed /ai with ERR_CONNECTION_REFUSED) is gone. The
+    // CI job builds with ENABLE_SW=0 beforehand and runs `pnpm start` here under
+    // NODE_ENV=test + COOKIE_SECURE=false so auth cookies survive plain http.
+    // Locally we keep `pnpm dev` for fast iteration.
+    command: isCI ? 'pnpm start' : 'pnpm dev',
     // Use a static asset URL for the availability check — Next.js always
     // serves public/ files with 200, even when dynamic routes error out.
     // The dynamic root "/" can return 500 (unauthenticated server error)
