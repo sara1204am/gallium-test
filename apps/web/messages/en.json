@@ -6021,6 +6021,9 @@
       "dashboard": "Dashboard",
       "beneficiaries": "Beneficiaries",
       "offices": "Offices",
+      "centers": "Centers",
+      "services": "Services",
+      "activities": "Activities",
       "catalogs": "Catalogs",
       "documents": "Documents",
       "forms": "Forms",
@@ -6072,6 +6075,76 @@
     "unpin": "Unpin",
     "notifications": "Notifications",
     "aiAssistant": "AI Assistant"
+  },
+  "organization": {
+    "centers": {
+      "title": "Centers",
+      "description": "Sites that deliver services, operated by offices.",
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "description": "Description",
+        "icon": "Icon",
+        "color": "Color",
+        "status": "Active"
+      },
+      "actions": {
+        "create": "New center",
+        "edit": "Edit",
+        "delete": "Delete",
+        "attachService": "Add service",
+        "attachOffice": "Add office"
+      },
+      "tabs": {
+        "summary": "Summary",
+        "services": "Services",
+        "offices": "Offices"
+      },
+      "messages": {
+        "codeTaken": "A center with this code already exists.",
+        "created": "Center created."
+      }
+    },
+    "services": {
+      "title": "Services",
+      "description": "National catalog of program services.",
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "description": "Description",
+        "icon": "Icon",
+        "color": "Color",
+        "status": "Active"
+      },
+      "actions": {
+        "create": "New service",
+        "edit": "Edit",
+        "delete": "Delete",
+        "attachActivity": "Add activity"
+      },
+      "tabs": {
+        "summary": "Summary",
+        "activities": "Activities",
+        "centers": "Centers"
+      }
+    },
+    "activities": {
+      "title": "Activities",
+      "description": "Concrete actions that belong to services.",
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "description": "Description",
+        "icon": "Icon",
+        "color": "Color",
+        "status": "Active"
+      },
+      "actions": {
+        "create": "New activity",
+        "edit": "Edit",
+        "delete": "Delete"
+      }
+    }
   },
   "home": {
     "welcome": "Welcome, {name}",

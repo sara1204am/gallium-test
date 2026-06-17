@@ -4679,7 +4679,10 @@
       "formEngine": "Form Engine",
       "bugReports": "[TODO] Bug reports",
       "translations": "Traduções",
-      "systemSettings": "[TODO] System settings"
+      "systemSettings": "[TODO] System settings",
+      "centers": "[TODO] Centers",
+      "services": "[TODO] Services",
+      "activities": "[TODO] Activities"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -10566,6 +10569,76 @@
       "reviewChanges": "[TODO] Review my changes",
       "refreshingTitle": "[TODO] Refreshing your data",
       "refreshingMessage": "[TODO] Your data was out of date. Please wait while we sync the latest changes…"
+    }
+  },
+  "organization": {
+    "centers": {
+      "title": "[TODO] Centers",
+      "description": "[TODO] Sites that deliver services, operated by offices.",
+      "fields": {
+        "code": "[TODO] Code",
+        "name": "[TODO] Name",
+        "description": "[TODO] Description",
+        "icon": "[TODO] Icon",
+        "color": "[TODO] Color",
+        "status": "[TODO] Active"
+      },
+      "actions": {
+        "create": "[TODO] New center",
+        "edit": "[TODO] Edit",
+        "delete": "[TODO] Delete",
+        "attachService": "[TODO] Add service",
+        "attachOffice": "[TODO] Add office"
+      },
+      "tabs": {
+        "summary": "[TODO] Summary",
+        "services": "[TODO] Services",
+        "offices": "[TODO] Offices"
+      },
+      "messages": {
+        "codeTaken": "[TODO] A center with this code already exists.",
+        "created": "[TODO] Center created."
+      }
+    },
+    "services": {
+      "title": "[TODO] Services",
+      "description": "[TODO] National catalog of program services.",
+      "fields": {
+        "code": "[TODO] Code",
+        "name": "[TODO] Name",
+        "description": "[TODO] Description",
+        "icon": "[TODO] Icon",
+        "color": "[TODO] Color",
+        "status": "[TODO] Active"
+      },
+      "actions": {
+        "create": "[TODO] New service",
+        "edit": "[TODO] Edit",
+        "delete": "[TODO] Delete",
+        "attachActivity": "[TODO] Add activity"
+      },
+      "tabs": {
+        "summary": "[TODO] Summary",
+        "activities": "[TODO] Activities",
+        "centers": "[TODO] Centers"
+      }
+    },
+    "activities": {
+      "title": "[TODO] Activities",
+      "description": "[TODO] Concrete actions that belong to services.",
+      "fields": {
+        "code": "[TODO] Code",
+        "name": "[TODO] Name",
+        "description": "[TODO] Description",
+        "icon": "[TODO] Icon",
+        "color": "[TODO] Color",
+        "status": "[TODO] Active"
+      },
+      "actions": {
+        "create": "[TODO] New activity",
+        "edit": "[TODO] Edit",
+        "delete": "[TODO] Delete"
+      }
     }
   }
 }

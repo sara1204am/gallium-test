@@ -4387,7 +4387,10 @@
       "notifications": "Notificaciones",
       "settings": "Configuración",
       "reportDesigner": "Report Designer",
-      "formEngine": "Form Engine"
+      "formEngine": "Form Engine",
+      "centers": "Centros",
+      "services": "Servicios",
+      "activities": "Actividades"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -9917,7 +9920,7 @@
     },
     "signature": {
       "preparing": "Preparando la firma…",
-      "clear":"[TODO] Clear",
+      "clear": "[TODO] Clear",
       "typedPlaceholder": "[TODO] Your name",
       "title": "[TODO] Sign report",
       "tabDraw": "[TODO] Draw",
@@ -10562,6 +10565,76 @@
       "reviewChanges": "[TODO] Review my changes",
       "refreshingTitle": "[TODO] Refreshing your data",
       "refreshingMessage": "[TODO] Your data was out of date. Please wait while we sync the latest changes…"
+    }
+  },
+  "organization": {
+    "centers": {
+      "title": "Centros",
+      "description": "Sedes que prestan servicios, operadas por oficinas.",
+      "fields": {
+        "code": "Código",
+        "name": "Nombre",
+        "description": "Descripción",
+        "icon": "Icono",
+        "color": "Color",
+        "status": "Activo"
+      },
+      "actions": {
+        "create": "Nuevo centro",
+        "edit": "Editar",
+        "delete": "Eliminar",
+        "attachService": "Agregar servicio",
+        "attachOffice": "Agregar oficina"
+      },
+      "tabs": {
+        "summary": "Resumen",
+        "services": "Servicios",
+        "offices": "Oficinas"
+      },
+      "messages": {
+        "codeTaken": "Ya existe un centro con este código.",
+        "created": "Centro creado."
+      }
+    },
+    "services": {
+      "title": "Servicios",
+      "description": "Catálogo nacional de servicios del programa.",
+      "fields": {
+        "code": "Código",
+        "name": "Nombre",
+        "description": "Descripción",
+        "icon": "Icono",
+        "color": "Color",
+        "status": "Activo"
+      },
+      "actions": {
+        "create": "Nuevo servicio",
+        "edit": "Editar",
+        "delete": "Eliminar",
+        "attachActivity": "Agregar actividad"
+      },
+      "tabs": {
+        "summary": "Resumen",
+        "activities": "Actividades",
+        "centers": "Centros"
+      }
+    },
+    "activities": {
+      "title": "Actividades",
+      "description": "Acciones concretas que pertenecen a servicios.",
+      "fields": {
+        "code": "Código",
+        "name": "Nombre",
+        "description": "Descripción",
+        "icon": "Icono",
+        "color": "Color",
+        "status": "Activo"
+      },
+      "actions": {
+        "create": "Nueva actividad",
+        "edit": "Editar",
+        "delete": "Eliminar"
+      }
     }
   }
 }
