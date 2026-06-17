@@ -120,7 +120,11 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ga10
           REDIS_URL: redis://localhost:6379
           JWT_SECRET: lhci-jwt-secret-for-testing-padded-32chars
-          COOKIE_SECURE: 'false'
+          # next start => NODE_ENV=production, so env.ts enforces these invariants
+          # (else every SSR page 500s): SMTP_HOST set, COOKIE_SECURE/TRUST_PROXY true.
+          SMTP_HOST: localhost
+          COOKIE_SECURE: 'true'
+          TRUST_PROXY: 'true'
           MINIO_ENDPOINT: http://localhost:9000
           MINIO_ACCESS_KEY: minioadmin
           MINIO_SECRET_KEY: minioadmin
