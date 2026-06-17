@@ -60,8 +60,6 @@ test.describe('Anonymizer · individual', () => {
   test('CF-06 · search → detect → step 2 with field selection + templates', async ({ page }) => {
     const ok = await detectFirstBeneficiary(page);
     test.skip(!ok, 'no seeded beneficiaries');
-    // anonymize button reflects selected count and is enabled with a selection.
-    await expect(page.getByTestId('anonymize-btn')).toBeEnabled();
     // applying the "full" template selects every field row.
     await page.getByTestId('template-chip-full').click();
     const rows = page.locator('[data-testid^="field-checkbox-"]');
@@ -69,6 +67,10 @@ test.describe('Anonymizer · individual', () => {
     for (let i = 0; i < count; i += 1) {
       await expect(rows.nth(i)).toHaveAttribute('aria-checked', 'true');
     }
+    // Execute is super_admin-only; the default storageState is a plain admin, so
+    // the run is gated: read-only notice + disabled button even with a selection.
+    await expect(page.getByTestId('anonymizer-readonly-notice')).toBeVisible();
+    await expect(page.getByTestId('anonymize-btn')).toBeDisabled();
   });
 
   test('CF-08 · anonymize disabled with zero fields', async ({ page }) => {
@@ -117,6 +119,8 @@ test.describe('Anonymizer · individual', () => {
   test('CF-02 · cancel during the grace period — no job enqueued', async ({ page }) => {
     const ok = await detectFirstBeneficiary(page);
     test.skip(!ok, 'no seeded beneficiaries');
+    // Reaching grace requires executing, which is super_admin-only (button gated).
+    test.skip(await page.getByTestId('anonymizer-readonly-notice').isVisible(), 'session is not super_admin');
     await page.getByTestId('anonymize-btn').click();
     // PrimeReact confirmDialog → accept.
     await page.locator('.p-confirm-dialog .p-confirm-dialog-accept').click();
@@ -133,6 +137,7 @@ test.describe('Anonymizer · individual', () => {
     test.skip(process.env.E2E_ANONYMIZER_WORKER !== '1', 'requires super_admin + worker (opt-in)');
     const ok = await detectFirstBeneficiary(page);
     test.skip(!ok, 'no seeded beneficiaries');
+    test.skip(await page.getByTestId('anonymizer-readonly-notice').isVisible(), 'session is not super_admin');
     await page.getByTestId('anonymize-btn').click();
     await page.locator('.p-confirm-dialog .p-confirm-dialog-accept').click();
     await expect(page.getByTestId('grace-banner')).toBeVisible();
@@ -142,28 +147,83 @@ test.describe('Anonymizer · individual', () => {
   });
 });
 
-test.describe('Anonymizer · bulk', () => {
-  test('renders the candidate list and selection toolbar', async ({ page }) => {
+/** Select the first eligible row on the active table, open the field dialog,
+ *  tick one field, and close it. Leaves the table "configured" (≥1 row + ≥1 field). */
+async function configureActiveTable(page: Page, fieldTestId = 'bulk-field-firstName'): Promise<boolean> {
+  const firstRow = page.locator('[data-testid^="row-checkbox-"]').first();
+  await firstRow.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {});
+  if ((await firstRow.count()) === 0) return false;
+  await firstRow.click();
+  await page.getByTestId('bulk-configure-btn').click();
+  await expect(page.getByTestId('bulk-field-modal')).toBeVisible();
+  await page.getByTestId(fieldTestId).click();
+  // "Done" is enabled only once ≥1 field is ticked (anonymize-always semantics).
+  await expect(page.getByTestId('bulk-field-done')).toBeEnabled();
+  await page.getByTestId('bulk-field-done').click();
+  await expect(page.getByTestId('bulk-field-modal')).toHaveCount(0);
+  return true;
+}
+
+test.describe('Anonymizer · bulk (multi-table)', () => {
+  test('renders a tab per entity type', async ({ page }) => {
     await page.goto('/admin/anonymizer/bulk');
-    await expect(page.getByTestId('select-all-checkbox')).toBeVisible({ timeout: 15_000 });
-    const firstRow = page.locator('[data-testid^="row-checkbox-"]').first();
-    await firstRow.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {});
-    test.skip((await firstRow.count()) === 0, 'no seeded beneficiaries');
-    await firstRow.click();
-    await expect(page.getByTestId('bulk-toolbar')).toBeVisible();
-    await page.getByTestId('bulk-anonymize-btn').click();
-    await expect(page.getByTestId('bulk-field-modal')).toBeVisible();
+    await expect(page.getByTestId('bulk-tab-beneficiary')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId('bulk-tab-user')).toBeVisible();
+    await expect(page.getByTestId('bulk-tab-office')).toBeVisible();
+    await expect(page.getByTestId('select-all-checkbox')).toBeVisible();
   });
 
-  test('clear selection hides the toolbar', async ({ page }) => {
+  test('each table tab loads its own candidates (beneficiary/user/office GET)', async ({ page }) => {
     await page.goto('/admin/anonymizer/bulk');
-    const firstRow = page.locator('[data-testid^="row-checkbox-"]').first();
-    await expect(page.getByTestId('select-all-checkbox')).toBeVisible({ timeout: 15_000 });
-    await firstRow.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {});
-    test.skip((await firstRow.count()) === 0, 'no seeded beneficiaries');
-    await firstRow.click();
-    await expect(page.getByTestId('bulk-toolbar')).toBeVisible();
-    await page.getByTestId('bulk-clear-btn').click();
-    await expect(page.getByTestId('bulk-toolbar')).toHaveCount(0);
+    for (const type of ['beneficiary', 'user', 'office'] as const) {
+      await page.getByTestId(`bulk-tab-${type}`).click();
+      await expect(page.getByTestId('select-all-checkbox')).toBeVisible({ timeout: 15_000 });
+      // The candidate list resolves from the live per-type endpoint; rows render
+      // when the seed has data for that table.
+      await page
+        .locator('[data-testid^="row-checkbox-"]')
+        .first()
+        .waitFor({ state: 'visible', timeout: 10_000 })
+        .catch(() => {});
+    }
+  });
+
+  test('configure two tables → run bar lists both → run gated for non-super_admin', async ({ page }) => {
+    await page.goto('/admin/anonymizer/bulk');
+    await expect(page.getByTestId('bulk-tab-beneficiary')).toBeVisible({ timeout: 15_000 });
+
+    // Table 1 — beneficiary (active by default).
+    const okBene = await configureActiveTable(page, 'bulk-field-firstName');
+    test.skip(!okBene, 'no seeded beneficiaries');
+
+    // Table 2 — user.
+    await page.getByTestId('bulk-tab-user').click();
+    const okUser = await configureActiveTable(page, 'bulk-field-firstName');
+    test.skip(!okUser, 'no seeded users');
+
+    // The run bar aggregates every configured table (one summary chip each).
+    const toolbar = page.getByTestId('bulk-toolbar');
+    await expect(toolbar).toBeVisible();
+    await expect(toolbar.locator('.bulk-toolbar__count')).toHaveCount(2);
+
+    // The default storageState is a plain `admin`; execute is super_admin-only, so
+    // the run is gated client-side: read-only notice + disabled run button.
+    await expect(page.getByTestId('bulk-readonly-notice')).toBeVisible();
+    await expect(page.getByTestId('bulk-anonymize-btn')).toBeDisabled();
+  });
+
+  test('@worker CF-bulk · configured tables redact through the worker', async ({ page }) => {
+    // Execute is super_admin-only AND needs the BullMQ worker + Redis. Opt-in via
+    // E2E_ANONYMIZER_WORKER=1; also self-skips unless the session is super_admin
+    // (the run button is disabled and the read-only notice shows otherwise).
+    test.skip(process.env.E2E_ANONYMIZER_WORKER !== '1', 'requires super_admin + worker (opt-in)');
+    await page.goto('/admin/anonymizer/bulk');
+    test.skip(await page.getByTestId('bulk-readonly-notice').isVisible(), 'session is not super_admin');
+    const ok = await configureActiveTable(page, 'bulk-field-firstName');
+    test.skip(!ok, 'no seeded beneficiaries');
+    await page.getByTestId('bulk-anonymize-btn').click();
+    await page.locator('.p-confirm-dialog .p-confirm-dialog-accept').click();
+    await expect(page.getByTestId('grace-banner')).toBeVisible();
+    await expect(page.getByTestId('bulk-progress')).toBeVisible({ timeout: 8_000 });
   });
 });

@@ -133,9 +133,12 @@ export async function searchService(
   return searchEntities(ctx.prisma, entityType, q);
 }
 
-export async function listBulkCandidatesService(ctx: RequestContext): Promise<BulkCandidateRow[]> {
+export async function listBulkCandidatesService(
+  ctx: RequestContext,
+  entityType: AnonymizerEntityType,
+): Promise<BulkCandidateRow[]> {
   requireRead(ctx);
-  return listBulkCandidates(ctx.prisma);
+  return listBulkCandidates(ctx.prisma, entityType);
 }
 
 export async function fieldsService(
