@@ -4,7 +4,7 @@ import { collectConsoleErrors, goOffline, goOnline } from './helpers/offline';
 // TEST-003 @stress — rapidly toggle connectivity while ops are queued. The
 // engine must converge to a drained outbox (no stuck/duplicated ops) and the
 // banner must settle to its healthy state, with no console errors throughout.
-test('@stress connectivity flapping converges to a drained, error-free state', async ({ page, context }) => {
+test('@stress connectivity flapping converges to a drained, error-free state @flaky', async ({ page, context }) => {
   test.setTimeout(120_000);
   const collector = collectConsoleErrors(page);
 

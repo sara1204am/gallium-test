@@ -4,7 +4,7 @@ import { goOffline, goOnline } from './helpers/offline';
 // TEST-001 @offline — when BOTH access and refresh tokens are gone, reconnecting
 // must surface the "Session expired" connectivity state (not silently drop the
 // queued op), prompting the user to re-authenticate while preserving the outbox.
-test('@offline fully expired session surfaces a session_expired banner', async ({ page, context }) => {
+test('@offline fully expired session surfaces a session_expired banner @flaky', async ({ page, context }) => {
   await page.goto('/beneficiaries/new');
   await page.getByLabel(/first.?name|nombre/i).first().fill('Session');
   await page.getByLabel(/last.?name|apellido/i).first().fill('Expired');
