@@ -125,7 +125,12 @@ function semanticHref(entityType: string, entityId: string): string | null {
     case 'report':
       return `/reports/designer/${entityId}`;
     case 'office':
-      return '/admin/offices';
+      return `/admin/offices/${entityId}`;
+    case 'user':
+      return `/admin/users/${entityId}`;
+    case 'form_definition':
+      // entityId is the slug for forms (see indexer.ts).
+      return `/admin/form-engine/editor/${entityId}`;
     default:
       return null;
   }
