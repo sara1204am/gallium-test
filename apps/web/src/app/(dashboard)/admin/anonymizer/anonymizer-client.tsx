@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import type { AnonymizerEntityType, AnonymizerFieldRule } from '@ga10/shared/types/anonymizer';
 import { useToast } from '@/context/ToastContext';
+import { useSession } from '@/hooks/useSession';
 import {
   getAnonymizerLogs,
   getAnonymizerStats,
@@ -36,6 +37,10 @@ export function AnonymizerClient(): React.JSX.Element {
   const t = useTranslations('adminPages.anonymizer');
   const toast = useToast();
   const qc = useQueryClient();
+  const { user } = useSession();
+  // Execute is super_admin-only (server enforces it). Gate the run client-side so
+  // an admin isn't led through the wizard into a 403 (mirrors the bulk flow).
+  const canExecute = !!user?.roles?.includes('super_admin');
 
   const [entityType, setEntityType] = useState<AnonymizerEntityType>('beneficiary');
   const [entity, setEntity] = useState<EntitySearchResult | null>(null);
@@ -163,9 +168,11 @@ export function AnonymizerClient(): React.JSX.Element {
 
   const runJob = () => {
     if (!entity) return;
-    const rules: AnonymizerFieldRule[] = Array.from(selected)
-      .map((f) => fieldRules.get(f) ?? { field: f, kind: 'none' as const })
-      .filter((r) => r.kind !== 'none');
+    // Every selected field is redacted: with its preset value when assigned,
+    // otherwise the worker applies the per-type default redaction (`kind: 'none'`).
+    const rules: AnonymizerFieldRule[] = Array.from(selected).map(
+      (f) => fieldRules.get(f) ?? { field: f, kind: 'none' as const },
+    );
     enqueueAnonymizerJob({ entityType, entityId: entity.id, fieldRules: rules })
       .then(({ jobId }) => {
         job.start({
@@ -195,7 +202,7 @@ export function AnonymizerClient(): React.JSX.Element {
   };
 
   const anonymize = () => {
-    if (!entity) return;
+    if (!entity || !canExecute) return;
     confirmDialog({
       group: ANON_CONFIRM_GROUP,
       header: t('confirm.title'),
@@ -246,6 +253,13 @@ export function AnonymizerClient(): React.JSX.Element {
           {t('bulk.title')}
         </Link>
       </div>
+
+      {user && !canExecute && (
+        <div className="banner banner--amber" style={{ marginBottom: 18 }} data-testid="anonymizer-readonly-notice">
+          <i className="pi pi-lock" />
+          <div>{t('bulk.requiresSuperAdmin')}</div>
+        </div>
+      )}
 
       <div className="section-gap">
         <StatsDashboard
@@ -318,7 +332,8 @@ export function AnonymizerClient(): React.JSX.Element {
                         type="button"
                         className="btn btn--danger"
                         data-testid="anonymize-btn"
-                        disabled={selected.size === 0 || grace.active}
+                        disabled={selected.size === 0 || grace.active || !canExecute}
+                        title={canExecute ? undefined : t('bulk.requiresSuperAdmin')}
                         onClick={anonymize}
                       >
                         <i className="pi pi-lock" />

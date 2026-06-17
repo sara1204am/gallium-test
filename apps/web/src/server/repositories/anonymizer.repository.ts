@@ -178,34 +178,82 @@ export interface BulkCandidateRow {
   pending: boolean;
 }
 
-/** Beneficiaries available for bulk anonymization, flagged if a job is in flight. */
-export async function listBulkCandidates(prisma: PrismaClient, take = 50): Promise<BulkCandidateRow[]> {
-  const rows = await prisma.beneficiary.findMany({
+/** Build the per-entity candidate rows (without the pending flag). One query per
+ *  entity type, mirroring `searchEntities`/`getEntityRecord`. Capped at `take`
+ *  so the GET listing never exceeds the POST's `entityIds` max (50) — keeps the
+ *  two endpoints aligned without client-side slicing. */
+async function fetchCandidateRows(
+  prisma: PrismaClient,
+  entityType: AnonymizerEntityType,
+  take: number,
+): Promise<Omit<BulkCandidateRow, 'pending'>[]> {
+  if (entityType === 'beneficiary') {
+    const rows = await prisma.beneficiary.findMany({
+      where: { softDelete: false },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        status: true,
+        office: { select: { code: true, name: true } },
+      },
+      take,
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      name: [r.firstName, r.lastName].filter(Boolean).join(' ') || r.id,
+      email: r.email ?? '',
+      office: r.office?.code ?? r.office?.name ?? '',
+      status: r.status ?? 'active',
+    }));
+  }
+  if (entityType === 'user') {
+    const rows = await prisma.user.findMany({
+      where: { softDelete: false },
+      select: { id: true, firstName: true, lastName: true, email: true, status: true },
+      take,
+      orderBy: { createdAt: 'desc' },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      name: [r.firstName, r.lastName].filter(Boolean).join(' ') || r.id,
+      email: r.email ?? '',
+      office: '',
+      status: r.status ?? 'active',
+    }));
+  }
+  // office — has no email field; `status` is a boolean → coerce to a display string.
+  const rows = await prisma.office.findMany({
     where: { softDelete: false },
-    select: {
-      id: true,
-      firstName: true,
-      lastName: true,
-      email: true,
-      status: true,
-      office: { select: { code: true, name: true } },
-    },
+    select: { id: true, name: true, code: true, status: true },
     take,
-    orderBy: { createdAt: 'desc' },
+    orderBy: { name: 'asc' },
   });
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name ?? r.code,
+    email: '',
+    office: '',
+    status: r.status ? 'active' : 'inactive',
+  }));
+}
+
+/** Records of `entityType` available for bulk anonymization, flagged if a job is
+ *  in flight. */
+export async function listBulkCandidates(
+  prisma: PrismaClient,
+  entityType: AnonymizerEntityType,
+  take = 50,
+): Promise<BulkCandidateRow[]> {
+  const rows = await fetchCandidateRows(prisma, entityType, take);
   const active = await prisma.anonymizer_log.findMany({
-    where: { entityType: 'beneficiary', entityId: { in: rows.map((r) => r.id) }, status: { in: ACTIVE_STATUSES } },
+    where: { entityType, entityId: { in: rows.map((r) => r.id) }, status: { in: ACTIVE_STATUSES } },
     select: { entityId: true },
   });
   const activeSet = new Set(active.map((a) => a.entityId));
-  return rows.map((r) => ({
-    id: r.id,
-    name: [r.firstName, r.lastName].filter(Boolean).join(' ') || r.id,
-    email: r.email ?? '',
-    office: r.office?.code ?? r.office?.name ?? '',
-    status: r.status ?? 'active',
-    pending: activeSet.has(r.id),
-  }));
+  return rows.map((r) => ({ ...r, pending: activeSet.has(r.id) }));
 }
 
 export async function getEntityRecord(

@@ -2833,7 +2833,16 @@
           "email": "[TODO] Email",
           "office": "[TODO] Office",
           "status": "[TODO] Status"
-        }
+        },
+        "tablesHint": "[TODO] Select a table, pick rows, and configure which fields to anonymize. Repeat for each table you need.",
+        "configureFields": "[TODO] Configure fields",
+        "configureFor": "[TODO] Configure fields — {type}",
+        "runConfigured": "[TODO] Anonymize configured tables",
+        "tableSummary": "[TODO] {rows, plural, one {# row} other {# rows}} · {fields, plural, one {# field} other {# fields}}",
+        "noFieldsHint": "[TODO] Assign a preset to at least one selected field — fields left on default redaction are not sent.",
+        "tableFailed": "[TODO] Could not queue some tables: {types}",
+        "done": "[TODO] Done",
+        "requiresSuperAdmin": "[TODO] Anonymizing requires the super_admin role — you can review the setup but not run it."
       }
     },
     "audit": {
