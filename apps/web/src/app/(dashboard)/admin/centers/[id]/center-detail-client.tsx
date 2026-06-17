@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { getOrg, type OrgRow } from '@/lib/api/organization';
 import { LinkManager } from '../../_org/LinkManager';
+import { RequiredDocsManager } from '../../_org/RequiredDocsManager';
 
 export function CenterDetailClient({ id }: { id: string }) {
   const [row, setRow] = useState<OrgRow | null>(null);
@@ -38,6 +39,7 @@ export function CenterDetailClient({ id }: { id: string }) {
         targetField="officeId"
         attachPlaceholder="Office id to attach"
       />
+      <RequiredDocsManager parent="centers" parentId={id} />
     </div>
   );
 }

@@ -4683,7 +4683,8 @@
       "centers": "[TODO] Centers",
       "services": "[TODO] Services",
       "activities": "[TODO] Activities",
-      "pathways": "[TODO] Pathways"
+      "pathways": "[TODO] Pathways",
+      "docTypes": "[TODO] Document types"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -8199,7 +8200,9 @@
       "reports": "Reports",
       "history": "History",
       "enrollments": "[TODO] Enrollments",
-      "pathways": "[TODO] Pathways"
+      "pathways": "[TODO] Pathways",
+      "requiredDocs": "[TODO] Required docs",
+      "hours": "[TODO] Hours"
     },
     "summary": {
       "firstName": "First name",
@@ -10696,6 +10699,25 @@
       "unarchive": "[TODO] Unarchive",
       "closeBlocked": "[TODO] Cannot close: {count} active enrollment(s) remain.",
       "reasonPlaceholder": "[TODO] Reason (optional)"
+    },
+    "docs": {
+      "title": "[TODO] Required documents",
+      "empty": "[TODO] No required documents for the current enrollments.",
+      "uploaded": "[TODO] Uploaded",
+      "missing": "[TODO] Missing"
+    },
+    "hours": {
+      "title": "[TODO] Logged hours",
+      "empty": "[TODO] No activity logged yet.",
+      "direct": "[TODO] Direct",
+      "indirect": "[TODO] Indirect",
+      "total": "[TODO] Total",
+      "log": "[TODO] Log",
+      "activityIdPlaceholder": "[TODO] Activity id"
     }
+  },
+  "docTypes": {
+    "title": "[TODO] Document types",
+    "description": "[TODO] Catalog of document types that centers and services can require."
   }
 }

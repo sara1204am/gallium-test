@@ -5247,7 +5247,9 @@
       "reports": "Reports",
       "history": "History",
       "enrollments": "Enrollments",
-      "pathways": "Pathways"
+      "pathways": "Pathways",
+      "requiredDocs": "Required docs",
+      "hours": "Hours"
     },
     "summary": {
       "firstName": "First name",
@@ -6027,6 +6029,7 @@
       "services": "Services",
       "activities": "Activities",
       "pathways": "Pathways",
+      "docTypes": "Document types",
       "catalogs": "Catalogs",
       "documents": "Documents",
       "forms": "Forms",
@@ -6162,6 +6165,10 @@
       "actions": { "create": "New pathway", "edit": "Edit", "delete": "Delete" }
     }
   },
+  "docTypes": {
+    "title": "Document types",
+    "description": "Catalog of document types that centers and services can require."
+  },
   "case": {
     "tabs": { "enrollments": "Enrollments", "pathways": "Pathways" },
     "enrollments": {
@@ -6194,6 +6201,21 @@
       "unarchive": "Unarchive",
       "closeBlocked": "Cannot close: {count} active enrollment(s) remain.",
       "reasonPlaceholder": "Reason (optional)"
+    },
+    "docs": {
+      "title": "Required documents",
+      "empty": "No required documents for the current enrollments.",
+      "uploaded": "Uploaded",
+      "missing": "Missing"
+    },
+    "hours": {
+      "title": "Logged hours",
+      "empty": "No activity logged yet.",
+      "direct": "Direct",
+      "indirect": "Indirect",
+      "total": "Total",
+      "log": "Log",
+      "activityIdPlaceholder": "Activity id"
     }
   },
   "home": {

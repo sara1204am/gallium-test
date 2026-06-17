@@ -4391,7 +4391,8 @@
       "centers": "Centros",
       "services": "Servicios",
       "activities": "Actividades",
-      "pathways": "Rutas"
+      "pathways": "Rutas",
+      "docTypes": "Tipos de documento"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -6192,7 +6193,9 @@
       "reports": "Reportes",
       "history": "Historial",
       "enrollments": "Inscripciones",
-      "pathways": "Rutas"
+      "pathways": "Rutas",
+      "requiredDocs": "Docs requeridos",
+      "hours": "Horas"
     },
     "summary": {
       "firstName": "Nombre",
@@ -10692,6 +10695,25 @@
       "unarchive": "Desarchivar",
       "closeBlocked": "No se puede cerrar: quedan {count} inscripción(es) activa(s).",
       "reasonPlaceholder": "Motivo (opcional)"
+    },
+    "docs": {
+      "title": "Documentos requeridos",
+      "empty": "No hay documentos requeridos para las inscripciones actuales.",
+      "uploaded": "Subido",
+      "missing": "Falta"
+    },
+    "hours": {
+      "title": "Horas registradas",
+      "empty": "Sin actividad registrada todavía.",
+      "direct": "Directas",
+      "indirect": "Indirectas",
+      "total": "Total",
+      "log": "Registrar",
+      "activityIdPlaceholder": "Id de actividad"
     }
+  },
+  "docTypes": {
+    "title": "Tipos de documento",
+    "description": "Catálogo de tipos de documento que los centros y servicios pueden requerir."
   }
 }
