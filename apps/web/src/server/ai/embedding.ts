@@ -5,15 +5,15 @@
 import OpenAI, { type ClientOptions } from 'openai';
 import { aiEnv } from './env';
 
-const DIMS = 1536;
-
 let client: OpenAI | null = null;
 
 function getClient(): OpenAI {
   if (!client) {
-    if (!aiEnv.AI_KEY) throw new Error('AI key not configured (set AI_KEY) — required for embeddings');
-    const opts: ClientOptions = { apiKey: aiEnv.AI_KEY };
-    if (aiEnv.AI_BASE_URL) opts.baseURL = aiEnv.AI_BASE_URL;
+    if (!aiEnv.AI_EMBEDDING_KEY) {
+      throw new Error('Embedding key not configured (set AI_EMBEDDING_KEY or AI_KEY)');
+    }
+    const opts: ClientOptions = { apiKey: aiEnv.AI_EMBEDDING_KEY };
+    if (aiEnv.AI_EMBEDDING_BASE_URL) opts.baseURL = aiEnv.AI_EMBEDDING_BASE_URL;
     client = new OpenAI(opts);
   }
   return client;
@@ -24,7 +24,7 @@ export async function embed(text: string): Promise<number[]> {
   const res = await getClient().embeddings.create({
     model: aiEnv.AI_EMBEDDING_MODEL,
     input: text.slice(0, 8000),
-    dimensions: DIMS,
+    dimensions: aiEnv.AI_EMBEDDING_DIMS,
   });
   return res.data[0]?.embedding ?? [];
 }
@@ -35,7 +35,7 @@ export async function embedBatch(texts: string[]): Promise<number[][]> {
   const res = await getClient().embeddings.create({
     model: aiEnv.AI_EMBEDDING_MODEL,
     input: texts.map((t) => t.slice(0, 8000)),
-    dimensions: DIMS,
+    dimensions: aiEnv.AI_EMBEDDING_DIMS,
   });
   return res.data.map((d) => d.embedding);
 }
