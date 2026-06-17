@@ -7,6 +7,9 @@ import { semanticSearchSchema } from '@/server/http/schemas/search';
 import { globalSemanticSearch } from '@/server/services/search.service';
 import { enforce } from '@/server/auth/acl';
 import { resolveOfficeScope } from '@/server/auth/office-scope';
+import { parseTypesParam, selectProviders } from '@/server/lib/search/registry';
+import type { SearchResultItem } from '@/server/lib/search/types';
+import { readSearchCache, writeSearchCache, searchCacheKey } from '@/server/lib/search-cache';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,20 +35,14 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
 });
 
 // ─── Cross-module quick search (command palette) ─────────────────────────────
-// Returns up to 5 matches per entity type for `?q=`. Office scope is enforced
-// per-entity via `resolveOfficeScope` — admins see everything, scoped users
-// only their tenant. Forms are not office-scoped (definitions are global),
-// matching the form list endpoint.
+// Returns up to PER_TYPE_LIMIT matches per entity type for `?q=` (optionally
+// scoped by `?types=`). Each searchable entity is a provider in the registry;
+// the handler gates each by ACL, resolves its office scope, runs them in
+// parallel and aggregates. Results are cached in Redis under a key that encodes
+// the caller's authorization (⚠️ CRITICAL 1 — see search-cache.ts).
 
-const PER_TYPE_LIMIT = 5;
+const PER_TYPE_LIMIT = 3;
 const MIN_QUERY_LEN = 2;
-
-export interface SearchResultItem {
-  id: string;
-  label: string;
-  sublabel?: string;
-  href: string;
-}
 
 export interface QuickSearchResponse {
   beneficiaries: SearchResultItem[];
@@ -53,102 +50,62 @@ export interface QuickSearchResponse {
   forms: SearchResultItem[];
 }
 
+function emptyResponse(): QuickSearchResponse {
+  return { beneficiaries: [], documents: [], forms: [] };
+}
+
 export const GET = withAuth(async ({ req, ctx, claims }) => {
   const q = (req.nextUrl.searchParams.get('q') ?? '').trim();
   if (q.length < MIN_QUERY_LEN) {
-    return json<QuickSearchResponse>({ beneficiaries: [], documents: [], forms: [] });
+    return json<QuickSearchResponse>(emptyResponse());
   }
 
-  const [canReadBeneficiary, canReadDms, canReadForm] = await Promise.all([
-    enforce(claims.roles, 'beneficiary:*', 'read').catch(() => false),
-    enforce(claims.roles, 'dms:*', 'read').catch(() => false),
-    enforce(claims.roles, 'form:*', 'read').catch(() => false),
-  ]);
+  const types = parseTypesParam(req.nextUrl.searchParams.get('types'));
+  const providers = selectProviders(types);
 
-  const beneficiaryScope = canReadBeneficiary
-    ? await resolveOfficeScope(ctx, 'beneficiary:*')
-    : null;
-  const dmsScope = canReadDms ? await resolveOfficeScope(ctx, 'dms:*') : null;
+  // ⚠️ CRITICAL 1: the cache key must encode the caller's authorization so a
+  // scoped user never receives an admin's cached rows.
+  const cacheKey = searchCacheKey({
+    roles: claims.roles,
+    officeIds: ctx.user?.officeIds ?? [],
+    types: types ?? ['all'],
+    term: q,
+  });
+  const cached = await readSearchCache<QuickSearchResponse>(cacheKey);
+  if (cached) return json(cached);
 
-  const [beneficiaries, documents, forms] = await Promise.all([
-    canReadBeneficiary
-      ? ctx.prisma.beneficiary.findMany({
-          where: {
-            softDelete: false,
-            ...(beneficiaryScope ? { officeId: { in: beneficiaryScope } } : {}),
-            OR: [
-              { firstName: { contains: q, mode: 'insensitive' } },
-              { lastName: { contains: q, mode: 'insensitive' } },
-              { email: { contains: q, mode: 'insensitive' } },
-              { username: { contains: q, mode: 'insensitive' } },
-            ],
-          },
-          select: { id: true, firstName: true, lastName: true, email: true },
-          orderBy: { createdAt: 'desc' },
-          take: PER_TYPE_LIMIT,
-        })
-      : Promise.resolve(
-          [] as Array<{
-            id: string;
-            firstName: string | null;
-            lastName: string | null;
-            email: string | null;
-          }>,
-        ),
-    canReadDms
-      ? ctx.prisma.dms.findMany({
-          where: {
-            softDelete: false,
-            scanStatus: { not: 'PENDING' },
-            ...(dmsScope ? { officeId: { in: dmsScope } } : {}),
-            name: { contains: q, mode: 'insensitive' },
-          },
-          select: { id: true, name: true, fileName: true },
-          orderBy: { createdAt: 'desc' },
-          take: PER_TYPE_LIMIT,
-        })
-      : Promise.resolve([] as Array<{ id: string; name: string; fileName: string }>),
-    canReadForm
-      ? ctx.prisma.form_definition.findMany({
-          where: {
-            softDelete: false,
-            status: 'active',
-            OR: [
-              { name: { contains: q, mode: 'insensitive' } },
-              { slug: { contains: q, mode: 'insensitive' } },
-            ],
-          },
-          select: { id: true, name: true, slug: true, description: true },
-          orderBy: { name: 'asc' },
-          take: PER_TYPE_LIMIT,
-        })
-      : Promise.resolve(
-          [] as Array<{ id: string; name: string; slug: string; description: string | null }>,
-        ),
-  ]);
-
-  const response: QuickSearchResponse = {
-    beneficiaries: beneficiaries.map((b) => ({
-      id: b.id,
-      label: [b.firstName, b.lastName].filter(Boolean).join(' ') || b.email || b.id,
-      sublabel: b.email ?? undefined,
-      href: `/beneficiaries/${b.id}`,
+  // Gate each provider by ACL (parallel), keep only the permitted ones.
+  const gated = await Promise.all(
+    providers.map(async (provider) => ({
+      provider,
+      ok: await enforce(claims.roles, provider.permission, 'read').catch(() => false),
     })),
-    documents: documents.map((d) => ({
-      id: d.id,
-      label: d.name,
-      sublabel: d.fileName,
-      href: `/dms/${d.id}`,
-    })),
-    forms: forms.map((f) => ({
-      id: f.id,
-      label: f.name,
-      sublabel: f.description ?? f.slug,
-      // `/forms` is gone — point staff at the Form Engine Workbench (the form's
-      // uid maps 1:1 to the published `form_definition.slug`).
-      href: `/admin/form-engine/editor/${f.slug}`,
-    })),
-  };
+  );
+  const allowed = gated.filter((g) => g.ok).map((g) => g.provider);
 
+  // Resolve scope + query per provider in parallel.
+  const results = await Promise.all(
+    allowed.map(async (provider) => {
+      const scope = provider.scopeResource
+        ? await resolveOfficeScope(ctx, provider.scopeResource)
+        : undefined;
+      const items = await provider.search({
+        prisma: ctx.prisma,
+        term: q,
+        limit: PER_TYPE_LIMIT,
+        scope,
+      });
+      return [provider.type, items] as const;
+    }),
+  );
+
+  const response = emptyResponse();
+  for (const [type, items] of results) {
+    if (type === 'beneficiaries' || type === 'documents' || type === 'forms') {
+      response[type] = items;
+    }
+  }
+
+  await writeSearchCache(cacheKey, response);
   return json(response);
 });
