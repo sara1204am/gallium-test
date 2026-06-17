@@ -1,9 +1,9 @@
 'use client';
 
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
-import { type CatalogItemRow, listCatalogs, listItems } from '@/lib/api/catalog';
+import type { CatalogItemRow } from '@/lib/api/catalog';
+import { useCatalogs } from '@/hooks/useCatalogs';
 
 // The catalogs that drive the beneficiary form's dropdown/radio fields.
 export const BENEFICIARY_CATALOG_CODES = [
@@ -37,25 +37,8 @@ export interface BeneficiaryCatalogs {
 export function useBeneficiaryCatalogs(): BeneficiaryCatalogs {
   const locale = useLocale();
 
-  const query = useQuery({
-    queryKey: ['beneficiary-catalogs'],
-    staleTime: 5 * 60 * 1000,
-    queryFn: async (): Promise<Record<string, CatalogItemRow[]>> => {
-      const catalogs = await listCatalogs();
-      const wanted = catalogs.filter((c) =>
-        (BENEFICIARY_CATALOG_CODES as readonly string[]).includes(c.code),
-      );
-      const byCode: Record<string, CatalogItemRow[]> = {};
-      await Promise.all(
-        wanted.map(async (c) => {
-          byCode[c.code] = await listItems(c.id, { activeOnly: true });
-        }),
-      );
-      return byCode;
-    },
-  });
-
-  const data = query.data;
+  // Per-code, persisted, WS-invalidated catalog cache (see useCatalogs).
+  const { byCode: data, isLoading } = useCatalogs(BENEFICIARY_CATALOG_CODES);
 
   const labelForItem = useMemo(
     () => (it: CatalogItemRow): string => it.labelTranslations?.[locale] ?? it.label ?? it.code,
@@ -80,5 +63,5 @@ export function useBeneficiaryCatalogs(): BeneficiaryCatalogs {
     [data, labelForItem],
   );
 
-  return { options, labelOf, isLoading: query.isLoading };
+  return { options, labelOf, isLoading };
 }

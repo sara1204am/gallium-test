@@ -2,12 +2,13 @@ name: Lighthouse CI
 
 on:
   # Heavy job (production build + app start + Lighthouse). NOT on every PR —
-  # belongs on self-hosted runners. Runs post-merge on dev/master, nightly, and
-  # on demand. PRs are gated by the fast checks instead.
-  push:
-    branches: [dev, master]
+  # it gates the release PR (dev → master), runs ~biweekly as a canary, and on
+  # demand. Day-to-day PRs are gated by the fast checks instead.
+  pull_request:
+    branches: [master]
   schedule:
-    - cron: '0 3 * * *'
+    # ~Biweekly (1st & 15th, 03:00 UTC) — the release PR already gates deploys.
+    - cron: '0 3 1,15 * *'
   workflow_dispatch:
 
 concurrency:
@@ -17,8 +18,10 @@ concurrency:
 jobs:
   lhci:
     name: Lighthouse CI
-    runs-on: self-hosted
-    timeout-minutes: 20
+    # GitHub-hosted: clean 2-CPU VM, services + detached containers on localhost
+    # (the job runs directly on the VM, not inside a runner container).
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
 
     services:
       postgres:
@@ -53,21 +56,18 @@ jobs:
       # `minio/minio` image needs the `server /data` command (services don't
       # allow a custom command) and `bitnami/minio` was removed from Docker Hub
       # (Bitnami catalog sunset, 2025). So we start it as a detached container
-      # here and create the bucket with `mc`. It publishes to localhost:9000,
-      # exactly like the postgres/redis service containers above.
+      # here and create the bucket with `mc`. On the hosted runner it publishes
+      # to localhost:9000, exactly like the postgres/redis service containers.
       - name: Start MinIO (object storage)
         run: |
-          # Host port 9100 (not 9000): on the shared self-hosted host 9000 is
-          # often taken. Idempotent cleanup in case a prior run left a container.
-          docker rm -f minio 2>/dev/null || true
           docker run -d --name minio \
-            -p 9100:9000 \
+            -p 9000:9000 \
             -e MINIO_ROOT_USER=minioadmin \
             -e MINIO_ROOT_PASSWORD=minioadmin \
             minio/minio:latest server /data
           echo "Waiting for MinIO health endpoint..."
           for i in $(seq 1 60); do
-            if curl -sf http://localhost:9100/minio/health/live; then
+            if curl -sf http://localhost:9000/minio/health/live; then
               echo "MinIO is live."
               break
             fi
@@ -75,7 +75,7 @@ jobs:
             sleep 2
           done
           docker run --rm --network host --entrypoint sh minio/mc:latest -c \
-            "mc alias set local http://localhost:9100 minioadmin minioadmin && mc mb --ignore-existing local/ga10"
+            "mc alias set local http://localhost:9000 minioadmin minioadmin && mc mb --ignore-existing local/ga10"
 
       - uses: pnpm/action-setup@v4
 
@@ -98,14 +98,14 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ga10
           REDIS_URL: redis://localhost:6379
-          MINIO_ENDPOINT: http://localhost:9100
+          MINIO_ENDPOINT: http://localhost:9000
           MINIO_ACCESS_KEY: minioadmin
           MINIO_SECRET_KEY: minioadmin
           MINIO_BUCKET: ga10
           MINIO_REGION: us-east-1
         run: |
           pnpm exec prisma migrate deploy
-          pnpm exec prisma db seed
+          pnpm exec tsx prisma/seed.ts
 
       - name: Build
         working-directory: apps/web
@@ -114,7 +114,7 @@ jobs:
           REDIS_URL: redis://localhost:6379
           JWT_SECRET: lhci-build-only-secret-padded-32chars
           NEXT_TELEMETRY_DISABLED: '1'
-          MINIO_ENDPOINT: http://localhost:9100
+          MINIO_ENDPOINT: http://localhost:9000
           MINIO_ACCESS_KEY: minioadmin
           MINIO_SECRET_KEY: minioadmin
           MINIO_BUCKET: ga10
@@ -143,7 +143,7 @@ jobs:
           SMTP_HOST: localhost
           COOKIE_SECURE: 'true'
           TRUST_PROXY: 'true'
-          MINIO_ENDPOINT: http://localhost:9100
+          MINIO_ENDPOINT: http://localhost:9000
           MINIO_ACCESS_KEY: minioadmin
           MINIO_SECRET_KEY: minioadmin
           MINIO_BUCKET: ga10

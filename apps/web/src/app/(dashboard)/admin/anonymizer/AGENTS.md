@@ -10,12 +10,19 @@ Refactored 2026-06-02 from the `tmp/anonymizer/` prototype. See
 ```
 page.tsx                RSC shell → <AnonymizerClient/>; imports anonymizer.css
 loading.tsx error.tsx   route-level skeleton + error boundary
-anonymizer-client.tsx   individual-flow orchestrator (state, queries, grace, job)
+anonymizer-client.tsx   individual-flow orchestrator (state, queries, grace, job).
+                        Run gated client-side on super_admin (useSession) like the bulk flow.
 bulk/page.tsx           RSC shell → <BulkClient/>
-bulk/bulk-client.tsx    bulk-flow orchestrator (selection, field dialog, batch)
+bulk/bulk-client.tsx    bulk-flow orchestrator — MULTI-TABLE: tab per entity type
+                        (beneficiary/user/office), per-table row selection + field dialog;
+                        run enqueues sequentially per configured table, tolerant to per-table failure.
+                        Run is gated client-side on super_admin (useSession): non-super_admin
+                        sees a read-only notice + disabled run button (server still enforces).
 anonymizer.css          all styles, scoped under `.az` (accent = global --color-primary)
 hooks/useGrace.ts       5s cancellable/pausable countdown (tab-hidden pauses)
 hooks/useAnonymizerJob.ts  job progress: WS job:progress/done/failed + local ticker + poll fallback
+hooks/useBulkTablesState.ts  per-table {selectedRows,fieldSel,fieldRules} for the bulk flow +
+                        derived selectors (eligibleIds/pendingCount/builtRules/isConfigured)
 components/             presentational units (one per file, `.az`-scoped classes):
   StatusBadge WizardHeader FieldRuleSelector PresetsModal StatsDashboard EntitySearch Step1Entity
   Step2Fields GraceBanner ProgressPanel AuditLog format.ts
@@ -23,7 +30,8 @@ components/             presentational units (one per file, `.az`-scoped classes
 
 ## Backend
 
-- API: `app/api/admin/anonymizer/{route(GET logs+POST job),stats,fields,detect,search,bulk(GET list+POST)}`.
+- API: `app/api/admin/anonymizer/{route(GET logs+POST job),stats,fields,detect,search,bulk(GET list by ?entityType+POST)}`.
+  Bulk GET lists candidates for the given `entityType` (beneficiary/user/office), capped at 50 to match the POST's `entityIds` max.
 - API: `app/api/admin/anonymizer/presets/{route(GET system+custom,POST create, ?preview=1&rule=…),[id](GET, PATCH, DELETE)}`.
 - Layering (Controller→Service→Repository): `server/http/schemas/anonymizer.ts` + `server/http/schemas/anonymizer-preset.ts`,
   `server/services/anonymizer.service.ts` + `server/services/anonymizer-preset.service.ts`,

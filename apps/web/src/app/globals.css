@@ -24,6 +24,10 @@
    chrome, drag cursor on header, resize handle affordance. Targets PrimeReact's
    `.p-dialog*` and `.p-confirm-dialog*` selectors only. */
 @import "../styles/modal-skin.css";
+/* ConfirmActionDialog skin: token-only enterprise confirm modal (header icon
+   chip, informational consequences callout, verification section, footer CTA).
+   Scoped via the `.g-cad` root class so it does not affect other dialogs. */
+@import "../styles/confirm-action-dialog.css";
 
 /*
  * Make Tailwind's dark: variant respond to [data-mode="dark"] on <html>.
