@@ -4,8 +4,10 @@ import * as enrollRepo from '../repositories/center-enrollment.repository';
 
 vi.mock('./beneficiary-access', () => ({ assertBeneficiaryAccess: vi.fn() }));
 vi.mock('../repositories/center-enrollment.repository', () => ({ countActive: vi.fn() }));
+vi.mock('./required-doc.service', () => ({ countMissingRequiredDocs: vi.fn() }));
 
 import { closePreconditionsService, closeCaseService, reopenCaseService } from './beneficiary-case.service';
+import { countMissingRequiredDocs } from './required-doc.service';
 import { ConflictError } from '../http/errors';
 
 function makeCtx() {
@@ -26,6 +28,7 @@ function makeCtx() {
 beforeEach(() => {
   vi.mocked(access.assertBeneficiaryAccess).mockReset().mockResolvedValue({ id: 'b1' } as never);
   vi.mocked(enrollRepo.countActive).mockReset();
+  vi.mocked(countMissingRequiredDocs).mockReset().mockResolvedValue(0);
 });
 
 describe('beneficiary-case', () => {

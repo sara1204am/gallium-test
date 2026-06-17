@@ -2,6 +2,7 @@ import type { RequestContext } from '../http/context';
 import { ConflictError } from '../http/errors';
 import { assertBeneficiaryAccess } from './beneficiary-access';
 import { countActive } from '../repositories/center-enrollment.repository';
+import { countMissingRequiredDocs } from './required-doc.service';
 
 const CASE_SELECT = {
   id: true,
@@ -15,9 +16,8 @@ const CASE_SELECT = {
 
 export interface ClosePreconditions {
   activeEnrollments: number;
-  // NOTE: el legacy también bloqueaba por formularios en borrador y documentos
-  // requeridos faltantes. `draftForms` y `missingRequiredDocs` quedan en 0 hasta
-  // el Bloque 3 (docs requeridos) y el mapeo de estado de form-assignment.
+  // NOTE: el legacy también bloqueaba por formularios en borrador. `draftForms`
+  // queda en 0 hasta mapear el estado de form-assignment (borrador vive en `note`).
   draftForms: number;
   missingRequiredDocs: number;
   canClose: boolean;
@@ -28,20 +28,26 @@ export async function closePreconditionsService(
   beneficiaryId: string,
 ): Promise<ClosePreconditions> {
   await assertBeneficiaryAccess(ctx, beneficiaryId, 'read');
-  const activeEnrollments = await countActive(ctx.prisma, beneficiaryId);
+  const [activeEnrollments, missingRequiredDocs] = await Promise.all([
+    countActive(ctx.prisma, beneficiaryId),
+    countMissingRequiredDocs(ctx, beneficiaryId),
+  ]);
   return {
     activeEnrollments,
     draftForms: 0,
-    missingRequiredDocs: 0,
-    canClose: activeEnrollments === 0,
+    missingRequiredDocs,
+    canClose: activeEnrollments === 0 && missingRequiredDocs === 0,
   };
 }
 
 export async function closeCaseService(ctx: RequestContext, beneficiaryId: string, reason?: string | null) {
   await assertBeneficiaryAccess(ctx, beneficiaryId, 'write');
-  const activeEnrollments = await countActive(ctx.prisma, beneficiaryId);
-  if (activeEnrollments > 0) {
-    throw new ConflictError('close_preconditions_unmet', { activeEnrollments });
+  const [activeEnrollments, missingRequiredDocs] = await Promise.all([
+    countActive(ctx.prisma, beneficiaryId),
+    countMissingRequiredDocs(ctx, beneficiaryId),
+  ]);
+  if (activeEnrollments > 0 || missingRequiredDocs > 0) {
+    throw new ConflictError('close_preconditions_unmet', { activeEnrollments, missingRequiredDocs });
   }
   return ctx.prisma.beneficiary.update({
     where: { id: beneficiaryId },
