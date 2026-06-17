@@ -6,6 +6,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { PrimeReactProvider } from 'primereact/api';
 import { AICapabilityProvider } from '@/context/AICapabilityContext';
 import { ToastProvider } from '@/context/ToastContext';
+import { CatalogCacheSync } from './CatalogCacheSync';
 import { CommandPalette } from './CommandPalette';
 import { PwaInstallPrompt } from './PwaInstallPrompt';
 import { PwaModeBanner } from './PwaModeBanner';
@@ -36,6 +37,9 @@ export function Providers({ children, locale, messages, timeZone, enableSw = tru
             {/* Forces a full re-sync when the server flags the cached data as
                 too old; blocks on unsaved changes. Independent of the SW. */}
             <StaleSyncGuard />
+            {/* Invalidates the persisted catalog cache on the `catalog:changed`
+                WS broadcast (and on reconnect). Headless. */}
+            <CatalogCacheSync />
             {/* UpdateToast/UpdateRequiredModal call useSerwist() — only mount them
                 when the SerwistProvider is present (enableSw). */}
             {enableSw && <UpdateToast />}

@@ -1,3 +1,4 @@
+import type { CatalogChangedEvent } from '@ga10/shared';
 import type { RequestContext } from '../http/context';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
 import { QC_TTL } from '../query-cache';
@@ -44,6 +45,22 @@ async function requireCatalogAdmin(ctx: RequestContext): Promise<void> {
   if (!ctx.user) throw new ForbiddenError();
   const can = await enforce(ctx.user.roles, 'catalog:*', 'admin');
   if (!can) throw new ForbiddenError('catalog_admin_denied');
+}
+
+// ─── Change broadcast ──────────────────────────────────────────────────────────
+
+/**
+ * Notify connected clients (via the worker's catalog-broadcast bridge) that
+ * catalog reference-data changed, so they invalidate their persisted cache.
+ * Fire-and-forget — a pub/sub hiccup must never fail or block the mutation.
+ * Channel `catalog:changed:<scope>`: 'global' fans out to everyone, an office
+ * id only to that office.
+ */
+export function publishCatalogChanged(ctx: RequestContext, payload: CatalogChangedEvent): void {
+  const scope = payload.scope && payload.scope.length > 0 ? payload.scope : 'global';
+  ctx.redis
+    .publish(`catalog:changed:${scope}`, JSON.stringify({ ...payload, scope }))
+    .catch((err: unknown) => ctx.logger.warn({ err }, 'catalog publish failed'));
 }
 
 // ─── Structural dependency mirroring ───────────────────────────────────────────
@@ -157,6 +174,7 @@ export async function createCatalogService(
   }
   ctx.logger.info({ id: row.id, code: row.code }, 'catalog.create');
   ctx.qc.invalidate('catalog').catch((err) => ctx.logger.warn({ err }, 'qc.invalidate failed'));
+  publishCatalogChanged(ctx, { catalogId: row.id, code: row.code, scope: row.officeId ?? 'global', reason: 'create' });
   return row;
 }
 
@@ -221,6 +239,7 @@ export async function updateCatalogService(
   }
   ctx.logger.info({ id, changes: Object.keys(input) }, 'catalog.update');
   ctx.qc.invalidate('catalog').catch((err) => ctx.logger.warn({ err }, 'qc.invalidate failed'));
+  publishCatalogChanged(ctx, { catalogId: row.id, code: row.code, scope: row.officeId ?? 'global', reason: 'update' });
   return row;
 }
 
@@ -233,6 +252,7 @@ export async function deleteCatalogService(
   if (!existing) throw new NotFoundError(`Catalog ${id} not found`);
   await softDeleteCatalog(ctx.prisma, id);
   ctx.qc.invalidate('catalog').catch((err) => ctx.logger.warn({ err }, 'qc.invalidate failed'));
+  publishCatalogChanged(ctx, { catalogId: id, code: existing.code, scope: existing.officeId ?? 'global', reason: 'delete' });
   ctx.logger.info({ id }, 'catalog.softDelete');
 }
 
@@ -303,6 +323,7 @@ export async function reorderCatalogTreeService(
 
   const updated = await reorderCatalogTree(ctx.prisma, nodes);
   ctx.qc.invalidate('catalog').catch((err) => ctx.logger.warn({ err }, 'qc.invalidate failed'));
+  publishCatalogChanged(ctx, { scope: 'global', reason: 'reorder' });
   ctx.logger.info({ count: updated }, 'catalog.reorderTree');
   return updated;
 }
@@ -378,6 +399,7 @@ export async function createItemService(
   const row = await createItem(ctx.prisma, { catalogId, ...dbInput });
   ctx.logger.info({ id: row.id, catalogId, code: row.code }, 'catalog.item.create');
   ctx.qc.invalidate('catalog').catch((err) => ctx.logger.warn({ err }, 'qc.invalidate failed'));
+  publishCatalogChanged(ctx, { catalogId, code: catalog.code, scope: catalog.officeId ?? 'global', reason: 'item' });
   return row;
 }
 
@@ -428,6 +450,7 @@ export async function updateItemService(
   const row = await updateItem(ctx.prisma, itemId, dbInput);
   ctx.logger.info({ id: itemId, catalogId, changes: Object.keys(input) }, 'catalog.item.update');
   ctx.qc.invalidate('catalog').catch((err) => ctx.logger.warn({ err }, 'qc.invalidate failed'));
+  publishCatalogChanged(ctx, { catalogId, scope: 'global', reason: 'item' });
   return row;
 }
 
@@ -441,6 +464,7 @@ export async function deleteItemService(
   if (!item || item.catalogId !== catalogId) throw new NotFoundError(`Item ${itemId} not found`);
   await softDeleteItem(ctx.prisma, itemId);
   ctx.qc.invalidate('catalog').catch((err) => ctx.logger.warn({ err }, 'qc.invalidate failed'));
+  publishCatalogChanged(ctx, { catalogId, scope: 'global', reason: 'item' });
   ctx.logger.info({ id: itemId, catalogId }, 'catalog.item.softDelete');
 }
 
@@ -516,6 +540,7 @@ export async function cloneCatalogService(
   const created = await findCatalogById(ctx.prisma, cloned.id);
   ctx.logger.info({ sourceId: input.catalogId, cloneId: cloned.id, code: input.newCode }, 'catalog.clone');
   ctx.qc.invalidate('catalog').catch((err: unknown) => ctx.logger.warn({ err }, 'qc.invalidate failed'));
+  publishCatalogChanged(ctx, { catalogId: cloned.id, code: input.newCode, scope: source.officeId ?? 'global', reason: 'clone' });
   return created;
 }
 
@@ -599,6 +624,7 @@ export async function bulkCatalogItemsService(
   }
 
   ctx.qc.invalidate('catalog').catch((err: unknown) => ctx.logger.warn({ err }, 'qc.invalidate failed'));
+  publishCatalogChanged(ctx, { catalogId: input.catalogId ?? null, scope: 'global', reason: 'bulk' });
   return results;
 }
 
