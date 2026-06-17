@@ -1,14 +1,15 @@
 import { withAuth } from '@/server/http/with-auth';
 import { json } from '@/server/http/response';
 import { ValidationError } from '@/server/http/errors';
-import { anonymizerBulkSchema } from '@/server/http/schemas/anonymizer';
+import { anonymizerBulkSchema, anonymizerBulkCandidatesQuerySchema } from '@/server/http/schemas/anonymizer';
 import { enqueueBulkService, listBulkCandidatesService } from '@/server/services/anonymizer.service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export const GET = withAuth(async ({ ctx }) => {
-  return json({ items: await listBulkCandidatesService(ctx) });
+export const GET = withAuth(async ({ req, ctx }) => {
+  const { entityType } = anonymizerBulkCandidatesQuerySchema.parse(Object.fromEntries(req.nextUrl.searchParams));
+  return json({ items: await listBulkCandidatesService(ctx, entityType) });
 });
 
 export const POST = withAuth(async ({ req, ctx }) => {

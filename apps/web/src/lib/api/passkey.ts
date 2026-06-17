@@ -91,6 +91,7 @@ export async function enrollPasskey(nickname?: string): Promise<{ credentialId: 
   const startRes = await call<{ options: PublicKeyCredentialCreationOptionsJSON }>(
     '/api/auth/passkey/register/start',
     { method: 'POST' },
+    { csrf: true },
   );
   // 2. Drive the WebAuthn UI in the browser. Throws on cancel.
   const response: RegistrationResponseJSON = await startRegistration({

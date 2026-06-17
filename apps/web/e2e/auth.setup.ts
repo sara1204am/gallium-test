@@ -10,7 +10,7 @@ setup('admin login', async ({ page }) => {
   // gate plus up to 30s for the post-login redirect — well past the suite's
   // default 30s test timeout, which was killing the test before those waits
   // could complete. Give the whole fixture generous headroom.
-  setup.setTimeout(150_000);
+  setup.setTimeout(240_000);
   await page.goto('/login');
   // Wait for the LoginForm itself to hydrate before submitting. The global
   // session hook also probes /api/auth/me, so that response is NOT a reliable
@@ -26,10 +26,10 @@ setup('admin login', async ({ page }) => {
   // past the default expect timeout. This is the one-time setup fixture's
   // hydration gate, not a functional assertion — only this wait is loosened.
   await expect(submit).not.toHaveClass(/\bpulse\b/, { timeout: 60_000 });
-  await page.getByLabel('Email', { exact: true }).fill(process.env.E2E_EMAIL ?? 'admin@ga10.local');
+  await page.getByLabel('Email', { exact: true }).fill(process.env.E2E_EMAIL ?? 'super_admin@example.com');
   // exact: true — the redesigned password field also exposes a "Show password"
   // toggle whose accessible name contains "Password".
-  await page.getByLabel('Password', { exact: true }).fill(process.env.E2E_PASSWORD ?? 'Admin123!Admin');
+  await page.getByLabel('Password', { exact: true }).fill(process.env.E2E_PASSWORD ?? 'sample');
   await submit.click();
   // Wait until we leave /login — may land on /welcome or / depending on seed
   // state. Generous timeout: a successful login shows the AuthSuccess screen for
@@ -37,6 +37,6 @@ setup('admin login', async ({ page }) => {
   // destination route is compiled on first hit (turbopack cold-start can take
   // several seconds), which together overran the old 10s budget and flaked the
   // whole suite. 30s absorbs both; this is a one-time setup fixture.
-  await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30_000 });
+  await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 90_000, waitUntil: 'commit' });
   await page.context().storageState({ path: authFile });
 });

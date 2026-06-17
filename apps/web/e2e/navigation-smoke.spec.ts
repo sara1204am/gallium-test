@@ -8,7 +8,7 @@ const ROUTES = [
   { path: '/admin/offices', label: 'Offices' },
   { path: '/admin/catalogs', label: 'Catalogs' },
   { path: '/dms', label: 'DMS' },
-  { path: '/forms', label: 'Forms' },
+  { path: '/admin/standalone-forms', label: 'Forms' },
   { path: '/reports', label: 'Reports' },
   { path: '/library', label: 'Library' },
   { path: '/address-book', label: 'Address Book' },

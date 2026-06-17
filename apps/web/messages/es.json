@@ -959,6 +959,12 @@
       "summary": {
         "total": "{count} mostrados",
         "active": "{count} activos"
+      },
+      "delete": {
+        "success": "Beneficiario eliminado",
+        "title": "Confirmar eliminación del beneficiario",
+        "description": "Este beneficiario se eliminará permanentemente del sistema.",
+        "cta": "Verificar y eliminar"
       }
     },
     "catalogs": {
@@ -2827,7 +2833,16 @@
           "email": "[TODO] Email",
           "office": "[TODO] Office",
           "status": "[TODO] Status"
-        }
+        },
+        "tablesHint": "[TODO] Select a table, pick rows, and configure which fields to anonymize. Repeat for each table you need.",
+        "configureFields": "[TODO] Configure fields",
+        "configureFor": "[TODO] Configure fields — {type}",
+        "runConfigured": "[TODO] Anonymize configured tables",
+        "tableSummary": "[TODO] {rows, plural, one {# row} other {# rows}} · {fields, plural, one {# field} other {# fields}}",
+        "noFieldsHint": "[TODO] Assign a preset to at least one selected field — fields left on default redaction are not sent.",
+        "tableFailed": "[TODO] Could not queue some tables: {types}",
+        "done": "[TODO] Done",
+        "requiresSuperAdmin": "[TODO] Anonymizing requires the super_admin role — you can review the setup but not run it."
       }
     },
     "audit": {
@@ -10761,5 +10776,64 @@
     "toPlaceholder": "Id del usuario destinatario",
     "subjectPlaceholder": "Asunto",
     "bodyPlaceholder": "Mensaje…"
+  },
+  "confirmModal": {
+    "title": {
+      "default": "Confirmar acción"
+    },
+    "description": {
+      "default": "Confirma que deseas continuar con esta acción."
+    },
+    "button": {
+      "confirm": "Confirmar",
+      "cancel": "Cancelar",
+      "retry": "Reintentar",
+      "verifyAndConfirm": "Verificar y continuar"
+    },
+    "cooldown": {
+      "waiting": "Espera {seconds}s",
+      "ready": "Confirmar"
+    },
+    "consequences": {
+      "title": "Qué implica esto",
+      "irreversible": "Esta acción es permanente y no se puede deshacer."
+    },
+    "offline": {
+      "banner": "Estás sin conexión. Escribe el nombre para confirmar: la reautenticación no está disponible sin conexión.",
+      "inputHint": "Escribe \"{name}\" para confirmar",
+      "mismatch": "El texto no coincide. Verifícalo e inténtalo de nuevo.",
+      "noTarget": "Esta acción no se puede confirmar sin conexión porque no tiene texto de confirmación."
+    },
+    "submitting": {
+      "hint": "Procesando… no cierres esta ventana."
+    },
+    "error": {
+      "reference": "Algo salió mal. Referencia: {ref}"
+    },
+    "lockedClose": "Espera a que termine la acción.",
+    "reauth": {
+      "hint": "Por tu seguridad, verifica tu identidad para continuar.",
+      "loading": "Cargando métodos de inicio de sesión…",
+      "verified": "Identidad verificada",
+      "noMethods": "No hay ningún método de reautenticación disponible en esta cuenta.",
+      "password": {
+        "label": "Contraseña",
+        "cta": "Verificar",
+        "placeholder": "Escribe tu contraseña"
+      },
+      "passkey": {
+        "cta": "Usar clave de acceso",
+        "hint": "Lo más rápido y seguro",
+        "label": "Clave de acceso"
+      },
+      "error": "No pudimos verificar tu identidad. Inténtalo de nuevo.",
+      "sectionTitle": "Vuelve a autenticarte para continuar",
+      "recommended": "Recomendado",
+      "or": "o",
+      "passkeyRecommended": "Recomendado: es más rápido y seguro. Presiona «Verificar» para continuar.",
+      "passkeyError": "No se pudo verificar con tu clave de acceso. Inténtalo de nuevo o usa tu contraseña.",
+      "usePassword": "Usar contraseña",
+      "usePasskey": "Usar clave de acceso"
+    }
   }
 }

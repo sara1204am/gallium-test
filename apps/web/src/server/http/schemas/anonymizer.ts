@@ -30,6 +30,12 @@ export const anonymizerFieldsQuerySchema = z
   })
   .strict();
 
+export const anonymizerBulkCandidatesQuerySchema = z
+  .object({
+    entityType,
+  })
+  .strict();
+
 // Detection only ever receives field NAMES — never values (privacy by default).
 export const anonymizerDetectSchema = z
   .object({
@@ -64,6 +70,7 @@ export const anonymizerBulkSchema = z
 
 export type AnonymizerLogsQuery = z.infer<typeof anonymizerLogsQuerySchema>;
 export type AnonymizerSearchQuery = z.infer<typeof anonymizerSearchQuerySchema>;
+export type AnonymizerBulkCandidatesQuery = z.infer<typeof anonymizerBulkCandidatesQuerySchema>;
 export type AnonymizerFieldsQuery = z.infer<typeof anonymizerFieldsQuerySchema>;
 export type AnonymizerDetectInput = z.infer<typeof anonymizerDetectSchema>;
 export type AnonymizerJobInput = z.infer<typeof anonymizerJobSchema>;
