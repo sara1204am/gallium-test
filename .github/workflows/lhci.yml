@@ -2,13 +2,13 @@ name: Lighthouse CI
 
 on:
   # Heavy job (production build + app start + Lighthouse). NOT on every PR —
-  # it gates the release PR (dev → master), runs weekly as a canary, and on
+  # it gates the release PR (dev → master), runs ~biweekly as a canary, and on
   # demand. Day-to-day PRs are gated by the fast checks instead.
   pull_request:
     branches: [master]
   schedule:
-    # Weekly (Mon 03:00 UTC), not nightly — the release PR already gates deploys.
-    - cron: '0 3 * * 1'
+    # ~Biweekly (1st & 15th, 03:00 UTC) — the release PR already gates deploys.
+    - cron: '0 3 1,15 * *'
   workflow_dispatch:
 
 concurrency:
