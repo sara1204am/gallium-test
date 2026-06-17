@@ -18,6 +18,7 @@ import { ReportsTableShell } from '@/components/reports/ReportsTableShell';
 import { EmptyState } from '@/components/portal/ui/EmptyState';
 import { LazyTemplateThumbnail } from '@/components/reports/LazyTemplateThumbnail';
 import { formatTemplateVersion } from '@/components/reports/format-version';
+import NewTemplateButton from './NewTemplateButton';
 
 const WizardModal = dynamic(() => import('@/components/reports/wizard/WizardModal'), { ssr: false });
 
@@ -452,7 +453,18 @@ export default function TemplatesTable({ templates }: Props) {
           title={t('emptyTitle')}
           desc={t('emptyDesc')}
           action={
-            <Button label={t('emptyWizard')} icon="pi pi-compass" onClick={() => setWizardOpen(true)} />
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {/* Primary CTA — create a template from scratch. */}
+              <NewTemplateButton />
+              {/* Secondary CTA — guided wizard. */}
+              <Button
+                label={t('emptyWizard')}
+                icon="pi pi-compass"
+                severity="secondary"
+                outlined
+                onClick={() => setWizardOpen(true)}
+              />
+            </div>
           }
         />
       ) : (

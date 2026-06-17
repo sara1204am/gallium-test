@@ -24,7 +24,11 @@ vi.mock('@/server/http/with-auth', () => {
   return { withAuth };
 });
 
-vi.mock('@/server/redis', () => ({ redis: {} }));
+// The route's import graph transitively loads the entity-audit BullMQ queue
+// (route → … → prisma-audit → entity-audit.queue), which reads
+// `bullmqConnection.connection` at module load. Mock both exports so the queue
+// constructs without a real Redis. Matches the pattern in push-fanout.test.ts.
+vi.mock('@/server/redis', () => ({ redis: {}, bullmqConnection: { connection: {} } }));
 vi.mock('@/server/http/rate-limit', () => ({ consumeRateLimit: vi.fn(async () => undefined) }));
 
 const complete = vi.hoisted(() => vi.fn());

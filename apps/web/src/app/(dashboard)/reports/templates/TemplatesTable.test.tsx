@@ -3,6 +3,7 @@ import { describe, expect, it, vi, afterEach } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 import enMessages from '../../../../../messages/en.json';
 import TemplatesTable from './TemplatesTable';
@@ -16,10 +17,13 @@ type Rows = ComponentProps<typeof TemplatesTable>['templates'];
 afterEach(() => cleanup());
 
 function renderTable(templates: Rows) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <NextIntlClientProvider locale="en" messages={enMessages}>
-      <TemplatesTable templates={templates} />
-    </NextIntlClientProvider>,
+    <QueryClientProvider client={queryClient}>
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <TemplatesTable templates={templates} />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
   );
 }
 

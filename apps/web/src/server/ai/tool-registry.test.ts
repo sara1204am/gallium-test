@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ToolRegistry } from './tool-registry';
+import { AGENT_TOOLS, type AgentTool } from './tools/agent-tools';
 
 describe('ToolRegistry — navigation search', () => {
   it('returns all tools when query is empty', () => {
@@ -23,22 +24,31 @@ describe('ToolRegistry — navigation search', () => {
 });
 
 describe('ToolRegistry — HITL (irreversible tool guard)', () => {
-  it('returns needsConfirmation for irreversible tool without confirmed flag', () => {
-    const registry = new ToolRegistry();
-    const result = registry.execute('delete_record');
+  // A test-only irreversible tool to exercise the guard branch. The shipped
+  // AGENT_TOOLS are all non-irreversible by design (see invariant test below),
+  // so the guard is verified here via an injected tool set.
+  const irreversibleTool: AgentTool = {
+    id: 'delete_record',
+    name: 'delete_record',
+    description: 'Permanently delete a record (test-only irreversible tool).',
+    parameters: {
+      entityType: { type: 'string', description: 'Entity type', required: true },
+      entityId: { type: 'string', description: 'Entity id', required: true },
+    },
+    irreversible: true,
+  };
+
+  it('returns needsConfirmation for an irreversible tool without confirmed flag', () => {
+    const registry = new ToolRegistry({ agentTools: [irreversibleTool] });
+    const result = registry.execute('delete_record', {
+      args: { entityType: 'beneficiary', entityId: 'abc-123' },
+    });
     expect(result.needsConfirmation).toBe(true);
     expect(result.result).toBeUndefined();
   });
 
-  it('returns needsConfirmation for create_beneficiary without confirmed flag', () => {
-    const registry = new ToolRegistry();
-    const result = registry.execute('create_beneficiary', { args: { name: 'Ana', nationalId: '12345' } });
-    expect(result.needsConfirmation).toBe(true);
-    expect(result.result).toBeUndefined();
-  });
-
-  it('executes irreversible tool when confirmed=true', () => {
-    const registry = new ToolRegistry();
+  it('executes an irreversible tool when confirmed=true', () => {
+    const registry = new ToolRegistry({ agentTools: [irreversibleTool] });
     const result = registry.execute('delete_record', {
       confirmed: true,
       args: { entityType: 'beneficiary', entityId: 'abc-123' },
@@ -48,11 +58,25 @@ describe('ToolRegistry — HITL (irreversible tool guard)', () => {
     expect(typeof result.result).toBe('string');
   });
 
-  it('executes non-irreversible tool without confirmation', () => {
+  it('executes a non-irreversible tool without confirmation', () => {
+    // search_records is a real, shipped, non-irreversible agent tool.
     const registry = new ToolRegistry();
-    const result = registry.execute('search_beneficiaries', { args: { query: 'Ana' } });
+    const result = registry.execute('search_records', { args: { query: 'Ana' } });
     expect(result.needsConfirmation).toBeUndefined();
     expect(result.result).toBeDefined();
+  });
+
+  it('never gates a prefill tool behind confirmation (assistant never writes directly)', () => {
+    const registry = new ToolRegistry();
+    const result = registry.execute('prefill_beneficiary', {
+      args: { firstName: 'Ana', lastName: 'Pérez' },
+    });
+    expect(result.needsConfirmation).toBeUndefined();
+    expect(result.result).toBeDefined();
+  });
+
+  it('ships no irreversible agent tools (locked design invariant)', () => {
+    expect(AGENT_TOOLS.every((t) => t.irreversible !== true)).toBe(true);
   });
 
   it('returns empty result for unknown tool', () => {

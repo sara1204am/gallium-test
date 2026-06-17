@@ -22,8 +22,17 @@ function score(tool: NavigationTool, query: string): number {
 }
 
 export class ToolRegistry {
-  private navTools: NavigationTool[] = [...NAVIGATION_TOOLS];
-  private agentTools: AgentTool[] = [...AGENT_TOOLS];
+  private navTools: NavigationTool[];
+  private agentTools: AgentTool[];
+
+  // Tool sets default to the shipped registry. They are injectable so the HITL
+  // guard branch (irreversible && !confirmed) can be exercised in isolation —
+  // the shipped AGENT_TOOLS are all non-irreversible by design (the assistant
+  // never creates/deletes records; write intents render prefill cards instead).
+  constructor(opts?: { navTools?: NavigationTool[]; agentTools?: AgentTool[] }) {
+    this.navTools = [...(opts?.navTools ?? NAVIGATION_TOOLS)];
+    this.agentTools = [...(opts?.agentTools ?? AGENT_TOOLS)];
+  }
 
   search(query: string): ToolMatch[] {
     if (!query.trim()) return this.navTools.map((t) => ({ tool: t, score: 1 }));
