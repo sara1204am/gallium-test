@@ -38,7 +38,7 @@ function setup() {
   return { invalidateSpy };
 }
 
-function predicateOf(spy: ReturnType<typeof vi.spyOn>) {
+function predicateOf(spy: { mock: { calls: unknown[][] } }) {
   const arg = spy.mock.calls.at(-1)?.[0] as { predicate: (q: { queryKey: unknown }) => boolean };
   return arg.predicate;
 }

@@ -58,9 +58,17 @@ async function requireCatalogAdmin(ctx: RequestContext): Promise<void> {
  */
 export function publishCatalogChanged(ctx: RequestContext, payload: CatalogChangedEvent): void {
   const scope = payload.scope && payload.scope.length > 0 ? payload.scope : 'global';
-  ctx.redis
-    .publish(`catalog:changed:${scope}`, JSON.stringify({ ...payload, scope }))
-    .catch((err: unknown) => ctx.logger.warn({ err }, 'catalog publish failed'));
+  // Fully fire-and-forget: a missing/unavailable Redis (e.g. a mocked ctx in unit
+  // tests) or a pub/sub hiccup must never throw or fail the mutation. The
+  // try/catch covers a synchronous failure (publish not a function); the .catch
+  // covers an async rejection.
+  try {
+    ctx.redis
+      .publish(`catalog:changed:${scope}`, JSON.stringify({ ...payload, scope }))
+      .catch((err: unknown) => ctx.logger.warn({ err }, 'catalog publish failed'));
+  } catch (err) {
+    ctx.logger.warn({ err }, 'catalog publish failed');
+  }
 }
 
 // ─── Structural dependency mirroring ───────────────────────────────────────────
