@@ -21,7 +21,6 @@ const DEFAULT_SELECT = {
   officeDependencyId: true,
   softDelete: true,
   status: true,
-  aiMonthlyLimitUsd: true,
   createdAt: true,
 } as const;
 
@@ -46,7 +45,6 @@ export type OfficeRow = {
   officeDependencyId: string | null;
   softDelete: boolean;
   status: boolean;
-  aiMonthlyLimitUsd: number;
   createdAt: Date | null;
 };
 
@@ -175,7 +173,6 @@ export async function createOffice(
     phone?: string;
     notes?: string;
     officeDependencyId?: string;
-    aiMonthlyLimitUsd?: number;
   },
 ): Promise<OfficeRow> {
   return prisma.office.create({
@@ -197,7 +194,6 @@ export async function createOffice(
       phone: data.phone,
       notes: data.notes,
       officeDependencyId: data.officeDependencyId,
-      ...(data.aiMonthlyLimitUsd !== undefined && { aiMonthlyLimitUsd: data.aiMonthlyLimitUsd }),
       status: true,
       updatedAt: Date.now(),
     },
@@ -227,7 +223,6 @@ export async function updateOffice(
     notes: string;
     officeDependencyId: string | null;
     status: boolean;
-    aiMonthlyLimitUsd: number;
   }>,
 ): Promise<OfficeRow> {
   return prisma.office.update({
@@ -251,7 +246,6 @@ export async function updateOffice(
       ...(data.notes !== undefined && { notes: data.notes }),
       ...('officeDependencyId' in data && { officeDependencyId: data.officeDependencyId }),
       ...(data.status !== undefined && { status: data.status }),
-      ...(data.aiMonthlyLimitUsd !== undefined && { aiMonthlyLimitUsd: data.aiMonthlyLimitUsd }),
       updatedAt: Date.now(),
     },
     select: DEFAULT_SELECT,

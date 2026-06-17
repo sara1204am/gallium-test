@@ -14,6 +14,7 @@ import { SignJWT, jwtVerify, errors as joseErrors } from 'jose';
 import { randomUUID } from 'node:crypto';
 import { env } from '../env';
 import { UnauthorizedError } from '../http/errors';
+import { logger } from '../logger';
 
 if (!env.JWT_SECRET_STAFF && !env.JWT_SECRET) {
   throw new Error('JWT_SECRET_STAFF or legacy JWT_SECRET required');
@@ -95,6 +96,17 @@ export async function verifyAccessToken(token: string): Promise<AccessClaims> {
       exp: typeof payload.exp === 'number' ? payload.exp : 0,
     };
   } catch (e: unknown) {
+    const code =
+      e instanceof joseErrors.JWTExpired
+        ? 'token_expired'
+        : e instanceof joseErrors.JWTClaimValidationFailed
+          ? e.claim === 'aud'
+            ? 'token_audience_mismatch'
+            : 'token_claim_invalid'
+          : e instanceof UnauthorizedError
+            ? e.code
+            : 'token_invalid';
+    logger.warn({ code }, 'verifyAccessToken: rejected');
     if (e instanceof joseErrors.JWTExpired) throw new UnauthorizedError('token_expired');
     if (e instanceof joseErrors.JWTClaimValidationFailed) {
       // `aud` mismatch — a portal token (or a future audience) hitting a staff route.

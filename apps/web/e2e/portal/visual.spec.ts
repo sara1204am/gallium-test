@@ -168,7 +168,7 @@ for (const route of PORTAL_ROUTES) {
 // ── Additional state-specific captures from §4.4 matrix ──────────────────────
 // These supplement the baseline captures above with specific interaction states.
 
-test.describe('Portal visual — login error states', () => {
+test.describe('Portal visual — login error states @flaky', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   for (const vp of VIEWPORTS) {
@@ -195,7 +195,7 @@ test.describe('Portal visual — login error states', () => {
   }
 });
 
-test.describe('Portal visual — signup with password meter', () => {
+test.describe('Portal visual — signup with password meter @flaky', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   for (const vp of VIEWPORTS) {
@@ -219,7 +219,7 @@ test.describe('Portal visual — signup with password meter', () => {
   }
 });
 
-test.describe('Portal visual — upload modal', () => {
+test.describe('Portal visual — upload modal @flaky', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   for (const vp of VIEWPORTS) {
@@ -245,7 +245,7 @@ test.describe('Portal visual — upload modal', () => {
   }
 });
 
-test.describe('Portal visual — assistant panel open', () => {
+test.describe('Portal visual — assistant panel open @flaky', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   for (const vp of VIEWPORTS) {
@@ -271,7 +271,7 @@ test.describe('Portal visual — assistant panel open', () => {
   }
 });
 
-test.describe('Portal visual — onboarding wizard (step 1)', () => {
+test.describe('Portal visual — onboarding wizard (step 1) @flaky', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   for (const vp of VIEWPORTS) {

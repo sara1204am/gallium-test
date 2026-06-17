@@ -157,14 +157,21 @@ function decodeEntities(value: string): string {
 }
 
 function matchMeta(html: string, attr: 'property' | 'name', key: string): string | null {
+  // `attr` is a literal union and `key` is always a hardcoded OpenGraph/meta name
+  // ('og:title', 'description', …) supplied by this module — never user input.
+  // Escape both anyway so they match literally (no metachars, no ReDoS).
+  const a0 = attr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const k0 = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // Tolerate attribute order: <meta property="og:title" content="..."> and the reverse.
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   const a = new RegExp(
-    `<meta[^>]+${attr}=["']${key}["'][^>]+content=["']([^"']*)["']`,
+    `<meta[^>]+${a0}=["']${k0}["'][^>]+content=["']([^"']*)["']`,
     'i',
   ).exec(html);
   if (a?.[1]) return decodeEntities(a[1]);
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp
   const b = new RegExp(
-    `<meta[^>]+content=["']([^"']*)["'][^>]+${attr}=["']${key}["']`,
+    `<meta[^>]+content=["']([^"']*)["'][^>]+${a0}=["']${k0}["']`,
     'i',
   ).exec(html);
   return b?.[1] ? decodeEntities(b[1]) : null;

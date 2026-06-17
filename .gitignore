@@ -41,14 +41,20 @@ graphify-out/
 .claude/worktrees/
 .superpowers/
 
-# Local scratch / analysis docs (not tracked)
+# Local-only working notes (never committed)
 BUILD-MODES.md
-OFFICES-ANALYSIS.md
 improve.md
 produ.json
+OFFICES-ANALYSIS.md
+
+# Local-only Claude Code / Superpowers working state (never committed)
+.claude/settings.local.json
 
 # Generated PDF worker assets
 apps/web/public/pdf-worker/
+
+# Local-only generated/working files (untracked, not for commit)
+docs/demo/
 
 # Superpowers plans (ignore all except the confirm-action-modal plan)
 docs/superpowers/plans/*

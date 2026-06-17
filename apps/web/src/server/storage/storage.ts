@@ -69,3 +69,12 @@ class MinioStorage implements Storage {
 }
 
 export const storage: Storage = new MinioStorage();
+
+/** Collect a Readable (e.g. the body returned by `storage.get`) into a Buffer. */
+export async function streamToBuffer(stream: Readable): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array));
+  }
+  return Buffer.concat(chunks);
+}

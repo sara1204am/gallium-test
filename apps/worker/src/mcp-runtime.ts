@@ -102,13 +102,13 @@ async function askLibrary(
   if (chunks.length === 0) {
     return { answer: 'no indexed content for this document', citations: [], model: 'none' };
   }
-  const context = chunks.map((c, i) => `[${i + 1}] ${c.content}`).join('\n\n');
+  const context = chunks.map((c: ChunkRow, i: number) => `[${i + 1}] ${c.content}`).join('\n\n');
   const system = `Answer using ONLY the passages below. Cite passage numbers like [1]. 2–4 sentences.`;
   const user = `Document: ${item.name}\n\nPassages:\n${context}\n\nQuestion: ${question}`;
   const answer = await complete({ system, user, maxTokens: 500 });
   return {
     answer,
-    citations: chunks.map((c) => ({
+    citations: chunks.map((c: ChunkRow) => ({
       chunkIndex: c.chunk_index,
       excerpt: c.content.slice(0, 200),
       score: c.score,

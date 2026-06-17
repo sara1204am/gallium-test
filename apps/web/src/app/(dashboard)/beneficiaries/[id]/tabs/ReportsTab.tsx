@@ -1,24 +1,34 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { EmptyState } from '@/components/EmptyState';
+import { ReportButton } from '@/components/reports/viewer/ReportButton';
 
-// Reports (D6/R4): design-only in v1 — the report engine ships with the
-// unmerged `feat/reports-development` branch. The tab shows the intended
-// surface + an info banner so the slot is visible but honest about its status.
-export function ReportsTab() {
+// Reports (D6/R4): now backed by the report engine merged in from
+// `feat/reports-development`. Renders the beneficiary report actions
+// (fact sheet + certificate) that previously lived in the page header.
+export function ReportsTab({ beneficiaryId }: { beneficiaryId: string }) {
   const t = useTranslations('beneficiaries.reports');
+  const tReports = useTranslations('reports.examples');
   return (
     <div>
       <div className="mb-4">
         <h2 className="m-0 text-[17px] font-bold">{t('title')}</h2>
         <p className="m-0 mt-1 text-[13.5px] text-[var(--color-muted)]">{t('desc')}</p>
       </div>
-      <div className="mb-4 flex items-center gap-3 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-[13.5px] text-sky-900">
-        <i className="pi pi-info-circle" aria-hidden />
-        <span>{t('banner')}</span>
+      <div className="flex flex-wrap items-center gap-3">
+        <ReportButton
+          reportSlug="ficha-beneficiario"
+          params={{ id: beneficiaryId }}
+          label={tReports('factSheet.action')}
+          output="pdf"
+        />
+        <ReportButton
+          reportSlug="constancia-beneficiario"
+          params={{ id: beneficiaryId }}
+          label={tReports('certificate.action')}
+          output="pdf"
+        />
       </div>
-      <EmptyState icon="pi pi-chart-bar" title={t('emptyTitle')} description={t('emptyBody')} />
     </div>
   );
 }

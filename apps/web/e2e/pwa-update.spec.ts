@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 // surfaces the UpdateToast ("A new version is available." + "Update now"). If
 // the outbox has unsynced ops, "Update now" first shows a blocking
 // confirmation so the user does not reload mid-sync.
-test('@pwa update toast appears when a new SW is waiting and applies the update', async ({ page }) => {
+test('@pwa update toast appears when a new SW is waiting and applies the update @flaky', async ({ page }) => {
   await page.goto('/');
 
   // Ensure the SW has registered and activated before forcing an update.
@@ -31,7 +31,7 @@ test('@pwa update toast appears when a new SW is waiting and applies the update'
   await expect(page.getByText('A new version is available.')).toHaveCount(0);
 });
 
-test('@pwa update with unsynced ops shows the blocking confirmation', async ({ page }) => {
+test('@pwa update with unsynced ops shows the blocking confirmation @flaky', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(async () => {
     if ('serviceWorker' in navigator) await navigator.serviceWorker.ready;

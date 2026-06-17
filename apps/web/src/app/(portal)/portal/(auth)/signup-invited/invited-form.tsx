@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { portalSignupInvitedSchema, type PortalSignupInvitedInput, passwordSchema } from '@ga10/shared';
-import { z } from 'zod';
+import type { z } from 'zod';
 import { portalApi, PortalApiError } from '@/lib/api/portal-client';
 import { SplitCardLayout, CenteredCardLayout } from '@/components/portal/PortalAuthLayout';
 import {

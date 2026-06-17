@@ -126,7 +126,13 @@ export function withAuth<Params = unknown>(
       return await handler({ req, ctx, claims, params });
     } catch (e) {
       if (e instanceof ZodError) return fromHttpError(new ValidationError(e.flatten()));
-      if (e instanceof HttpError) return fromHttpError(e);
+      if (e instanceof HttpError) {
+        logger.warn(
+          { code: e.code, status: e.status, requestId: ctx.requestId, path: req.nextUrl.pathname },
+          'withAuth: rejected',
+        );
+        return fromHttpError(e);
+      }
       logger.error({ err: e, requestId: ctx.requestId, path: req.nextUrl.pathname }, 'withAuth: unexpected error');
       return NextResponse.json({ error: { code: 'internal' } }, { status: 500 });
     }

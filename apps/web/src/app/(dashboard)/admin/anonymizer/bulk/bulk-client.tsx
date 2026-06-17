@@ -34,6 +34,7 @@ const DEFAULT_SEL = new Set(BENE_FIELDS.filter((f) => f.pii).map((f) => f.name))
 
 function Check({ on, danger, onToggle, testid }: { on: boolean; danger?: boolean; onToggle: () => void; testid?: string }) {
   return (
+    // biome-ignore lint/a11y/useSemanticElements: styled checkbox renders an icon child; an <input type="checkbox"> cannot host the <i> indicator or the custom styling, so the button+role=checkbox ARIA pattern is used.
     <button
       type="button"
       role="checkbox"
@@ -331,11 +332,12 @@ export function BulkClient(): React.JSX.Element {
           <div className="bulk-toolbar" data-testid="bulk-toolbar">
             <span className="bulk-toolbar__count">{t('bulk.selectedN', { count: selected.size })}</span>
             <div style={{ width: 1, height: 22, background: 'rgba(255,255,255,0.2)' }} />
-            <button className="btn btn--danger btn--sm" data-testid="bulk-anonymize-btn" onClick={openFields}>
+            <button type="button" className="btn btn--danger btn--sm" data-testid="bulk-anonymize-btn" onClick={openFields}>
               <i className="pi pi-lock" />
               {t('bulk.anonymizeSelected')}
             </button>
             <button
+              type="button"
               className="btn btn--ghost btn--sm"
               data-testid="bulk-clear-btn"
               style={{ color: 'rgba(255,255,255,0.8)' }}
@@ -402,10 +404,10 @@ export function BulkClient(): React.JSX.Element {
             <div>{t('bulk.redactCount', { fields: fieldSel.size, entities: eligible.length })}</div>
           </div>
           <div className="row row--between" style={{ marginTop: 18 }}>
-            <button className="btn btn--outline" onClick={() => setPhase('idle')}>
+            <button type="button" className="btn btn--outline" onClick={() => setPhase('idle')}>
               {t('confirm.cancel')}
             </button>
-            <button className="btn btn--danger" disabled={fieldSel.size === 0} onClick={toConfirm}>
+            <button type="button" className="btn btn--danger" disabled={fieldSel.size === 0} onClick={toConfirm}>
               <i className="pi pi-lock" />
               {t('confirm.confirmBulk', { count: eligible.length })}
             </button>

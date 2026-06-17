@@ -14,26 +14,45 @@ paths:
 ## Tokens
 
 - JWT signed with HS256. Library: `jose`.
-- Claims: `sub` (user id), `email`, `roles[]`, `officeIds[]`, `iat`, `exp`.
-- Access token: 1d. Refresh token: 7d (separate cookie `zn45_refresh`, rotated on use).
-- `JWT_SECRET` and `CSRF_SECRET` are validated at startup (≥32 chars).
+- Claims: `sub` (user id), `email`, `roles[]`, `officeIds[]`, `iat`, `exp`, `jti`, `aud`.
+- **Access token (staff)**: 15 min (`ACCESS_TOKEN_TTL_SEC`, default 900) — silently rotated by the opaque DB-backed refresh flow (`authedFetch` in `lib/auth/refresh-client.ts` + `call` in `lib/api/client.ts`). Coalesced by an in-flight `refreshing` promise.
+- **Access token (portal)**: 8 h (`JWT_EXPIRES_IN`, MIN-2 ADR-lite at `portal-jwt.ts:11-49`).
+- **Refresh token (staff)**: 30 d opaque, DB-backed, single-use rotation with family revocation on reuse detection. **Concurrent rotation does NOT cascade** — a "lost the race" attempt mints a sibling token in the same family (see `auth-refresh.service.ts:148-178`).
+- Secrets: prefer `JWT_SECRET_STAFF` / `JWT_SECRET_PORTAL` (IMP-3, Tier 1 deprecation in Q3 2026); `JWT_SECRET` is the legacy fallback. The middleware TODO at `apps/web/middleware.ts:118` still uses legacy only — follow up before removing the fallback.
+- `JWT_SECRET` validated at startup (≥32 chars).
 
 ## Cookies
 
-- `zn45_token` — httpOnly, Secure (prod), SameSite=Lax, Path=/, Domain=`COOKIE_DOMAIN`.
-- `zn45_refresh` — same as above, Path=/api/user.
-- `zn45_csrf` — NOT httpOnly (client must read), SameSite=Lax. Random per-session.
+- `ga10_token` — httpOnly, Secure (prod), SameSite=Lax, Path=/, Domain=`COOKIE_DOMAIN`. **Cleared on any 401 from `/api/auth/refresh`** so the browser doesn't keep presenting dead tokens (see `app/api/auth/refresh/route.ts:67-77`).
+- `ga10_refresh` — same as above, Path=/api/auth. Cleared on the same trigger.
+- `ga10_csrf` — NOT httpOnly (client must read), SameSite=Lax. Random per-session. Cleared on the same trigger.
+- `ga10_portal_token` / `ga10_portal_csrf` — portal counterpart.
 
 ## CSRF
 
-- Mutation requests (POST/PUT/PATCH/DELETE) MUST include `X-CSRF-Token` header equal to the `zn45_csrf` cookie value.
-- `withAuth(handler, { csrf: true })` enforces this. CSRF defaults to `true` for mutations, `false` for GET.
+- Mutation requests (POST/PUT/PATCH/DELETE) MUST include `X-CSRF-Token` header equal to the `ga10_csrf` cookie value.
+- `withAuth(handler, { csrf: true })` enforces this. CSRF defaults to `true` for mutations, `false` for GET. The `/api/auth/refresh` route deliberately does NOT require CSRF (no token to echo when the access JWT has just expired); it's protected by SameSite=Lax + the httpOnly cookie.
 
 ## Middleware
 
 - Runs at the edge (`middleware.ts`).
-- Checks presence of `zn45_token`. If absent on a protected route, redirect to `/login?next=<original>`.
-- Does NOT verify signature at the edge (kept fast). Verification happens in `withAuth`.
+- Verifies JWT signature (HS256) and audience; if absent/invalid on a protected route, returns 401 for `/api/*` or redirects to `/login?next=<original>` for pages.
+- Public paths: `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/invitation`, `/auth/recover`, the public staff auth API surface, the QuickLink library surface, and the equivalent portal pages + APIs.
+- Per-request CSP nonce (CRIT-4) is generated here and forwarded as `x-nonce` for Server Components.
+
+## Session-expiry UX (AUTH-006 + AUTH-007)
+
+- Centralized in `apps/web/src/lib/auth/session-expired.ts` (`notifySessionExpired`).
+  Both the data-layer `authedFetch` and the generic `call()` call it so the
+  `SessionExpiredModal` opens consistently + the connectivity store flips to
+  `session_expired`.
+- The login form (`app/login/login-form.tsx`) checks `useConnectivityStore` before
+  calling `me()`, so the "already signed in" banner is suppressed on
+  auto-logout (cookies were cleared server-side by the refresh route).
+- Idle logout (AUTH-006): `useIdleTimeout` in `AppShell` counts inactivity
+  (default 15 min, `IDLE_TIMEOUT_MIN`) → countdown modal (`IDLE_WARNING_SEC`,
+  default 60 s) → forced logout. Server-side enforcement is out of scope
+  for v1.
 
 ## ACL (Casbin)
 
@@ -41,22 +60,28 @@ paths:
 - Loaded into memory at boot (`acl.init()`).
 - Reload triggered by Redis pub/sub `acl:reload` channel.
 - Check via `acl.enforce(user, resource, action)`.
-- Resource patterns: `beneficiary`, `office:*`, `user:self`.
+- Resource patterns: `beneficiary`, `office:*`, `user:self`, `data_import:<entityType>`.
 
 ## Roles
 
-- `superadmin`, `admin`, `editor`, `viewer`, `beneficiary` (portal), `auditor`.
-- `withAuth(handler, { roles: ['admin'] })` quick-check; fine-grained via `acl.enforce` inside service.
+- `super_admin`, `admin`, `editor`, `viewer`, `auditor`, plus the implicit
+  `portal` role for beneficiary sessions.
+- `withAuth(handler, { roles: ['admin'] })` quick-check; `super_admin` is a
+  hard bypass (see `with-auth.ts:122`). Fine-grained via `acl.enforce` inside
+  the service.
 
 ## Offline Auth
 
-- On successful login, encrypt credentials with Web Crypto API (AES-GCM with key derived from a session secret).
-- Store in Dexie `offline_auth` table.
-- On startup with no network, allow login if password matches stored hash. Issue a temporary JWT signed offline (NOT trusted by server until next sync).
+- Sync engine outbox queues writes while offline (Dexie). The opaque refresh
+  token is NOT stored offline — on next online tick the engine triggers a
+  silent refresh; if the refresh token is also gone, the session is over.
 
 ## NEVER
 
 - Never store JWT in `localStorage` or `sessionStorage`.
-- Never expose refresh token to JS.
-- Never accept the same JWT twice if `jti` is being used (Phase 4 hardening).
+- Never expose the opaque refresh token to JS (it's httpOnly).
+- Never cascade-revoke a family on a benign concurrent rotation — see the
+  fix at `auth-refresh.service.ts:148-178` (mints a sibling instead).
 - Never bypass `withAuth` on a non-public route.
+- Never serve the "already signed in" banner after `session_expired` was
+  set (cookies are cleared, the form should show a fresh login).

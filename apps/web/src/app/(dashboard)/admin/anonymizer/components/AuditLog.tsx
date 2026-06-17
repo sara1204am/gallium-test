@@ -41,6 +41,7 @@ export function AuditLog({
         </div>
         {filter !== 'all' && (
           <button
+            type="button"
             className="badge st-failed"
             data-testid="audit-filter-failed"
             style={{ border: 'none', cursor: 'pointer' }}
@@ -51,7 +52,7 @@ export function AuditLog({
             <i className="pi pi-times" />
           </button>
         )}
-        <button className="btn btn--outline btn--sm" data-testid="audit-refresh-btn" onClick={onRefresh}>
+        <button type="button" className="btn btn--outline btn--sm" data-testid="audit-refresh-btn" onClick={onRefresh}>
           {refreshing ? <span className="spinner spinner--dark" /> : <i className="pi pi-refresh" />}
           {t('audit.refresh')}
         </button>
@@ -65,7 +66,7 @@ export function AuditLog({
               <div className="banner__title">{t('audit.errorTitle')}</div>
               <div style={{ fontSize: 12.5, marginTop: 2 }}>{t('audit.errorBody')}</div>
             </div>
-            <button className="btn btn--outline btn--sm" onClick={onRefresh}>
+            <button type="button" className="btn btn--outline btn--sm" onClick={onRefresh}>
               <i className="pi pi-refresh" />
               {t('audit.retry')}
             </button>
@@ -143,7 +144,7 @@ export function AuditLog({
           </div>
           {hasMore && filter === 'all' && (
             <div style={{ display: 'grid', placeItems: 'center', padding: 16 }}>
-              <button className="btn btn--outline btn--sm" data-testid="audit-loadmore-btn" onClick={onLoadMore}>
+              <button type="button" className="btn btn--outline btn--sm" data-testid="audit-loadmore-btn" onClick={onLoadMore}>
                 <i className="pi pi-chevron-down" />
                 {t('audit.loadMore')}
               </button>

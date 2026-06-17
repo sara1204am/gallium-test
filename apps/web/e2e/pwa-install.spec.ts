@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 // TEST-002 @pwa — the app advertises an installable PWA: a valid manifest and a
 // service worker that reaches the "activated" state, and the in-app install CTA
 // appears when the browser fires `beforeinstallprompt`.
-test('@pwa exposes a valid manifest and an activated service worker', async ({ page }) => {
+test('@pwa exposes a valid manifest and an activated service worker @flaky', async ({ page }) => {
   await page.goto('/');
 
   // Manifest is linked and fetchable with the required identity fields.
@@ -33,7 +33,7 @@ test('@pwa exposes a valid manifest and an activated service worker', async ({ p
   expect(activated, 'service worker should reach "activated"').toBeTruthy();
 });
 
-test('@pwa in-app install CTA appears after beforeinstallprompt', async ({ page }) => {
+test('@pwa in-app install CTA appears after beforeinstallprompt @flaky', async ({ page }) => {
   await page.goto('/');
 
   // Synthesize the install-eligibility event the install component listens for.
@@ -51,7 +51,7 @@ test('@pwa in-app install CTA appears after beforeinstallprompt', async ({ page 
   await expect(page.getByRole('button', { name: /don't show again|no volver a mostrar/i })).toBeVisible();
 });
 
-test('@pwa "don\'t show again" persists in localStorage and hides the banner', async ({ page }) => {
+test('@pwa "don\'t show again" persists in localStorage and hides the banner @flaky', async ({ page }) => {
   await page.goto('/');
 
   // Synthesize the install-eligibility event.

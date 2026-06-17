@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { InputText } from 'primereact/inputtext';
@@ -602,6 +602,11 @@ export function AddressBookClient() {
   // ── load tags once ──
   useEffect(() => { listTags().then(setAllTags).catch(() => {}); }, []);
 
+  // Office filter when deep-linked from an office profile (?officeId=…). Snapshot
+  // once on mount so a later URL change can't silently drop it.
+  const searchParams = useSearchParams();
+  const [officeIdParam] = useState<string | undefined>(() => searchParams.get('officeId') ?? undefined);
+
   const buildOpts = useCallback((): ListContactsOpts => ({
     search: search || undefined,
     tags: filters.tags.length ? filters.tags : undefined,
@@ -611,7 +616,9 @@ export function AddressBookClient() {
     consentGiven: filters.consentGiven !== '' ? filters.consentGiven === 'true' : undefined,
     hasEmail: filters.hasEmail !== '' ? filters.hasEmail === 'true' : undefined,
     hasPhone: filters.hasPhone !== '' ? filters.hasPhone === 'true' : undefined,
-  }), [search, filters]);
+    // Pre-filter by office when deep-linked from an office profile (?officeId=…).
+    officeId: officeIdParam,
+  }), [search, filters, officeIdParam]);
 
   const load = useCallback(async (cursor?: string, append = false) => {
     setLoading(true);

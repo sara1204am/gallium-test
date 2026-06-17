@@ -10,6 +10,7 @@ import { ApiError } from '@/lib/api/client';
 import { type UserAiSettingsDto, getAiSettings, putAiSettings } from '@/lib/api/ai-settings';
 import { type AssistantRole, type AssistantSettings, DEFAULT_SETTINGS, type LauncherCapability } from './types';
 import { useAssistantStore } from './store';
+import { useFabDockStore } from '@/store/fab-dock.store';
 import { useAssistant } from './useAssistant';
 import { useBackendEngine } from './useBackendEngine';
 import { AssistantFabs } from './AssistantFabs';
@@ -65,6 +66,7 @@ export function AssistantWidget() {
   const launcherCapability: LauncherCapability = effCap.enabled ? 'enabled' : effCap.visibility;
 
   const fabsVisible = useAssistantStore((s) => s.fabsVisible);
+  const dockCollapsed = useFabDockStore((s) => s.collapsed);
   const open = useAssistantStore((s) => s.open);
   const closing = useAssistantStore((s) => s.closing);
   const expanded = useAssistantStore((s) => s.expanded);
@@ -150,7 +152,7 @@ export function AssistantWidget() {
 
   return createPortal(
     <div className="ai-assistant-root">
-      {fabsVisible && (
+      {fabsVisible && !dockCollapsed && (
         <AssistantFabs
           capability={launcherCapability}
           open={open}

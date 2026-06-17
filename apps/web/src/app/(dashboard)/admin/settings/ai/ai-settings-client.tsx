@@ -15,29 +15,11 @@ interface AiSetting {
   globallyDisabled: boolean;
 }
 
-interface AiBudget {
-  officeId: string | null;
-  month: string;
-  spendUsd: number;
-  limitUsd: number;
-  pctUsed: number;
-  calls: number;
-  inputTokens: number;
-  outputTokens: number;
-}
-
 async function fetchSettings(officeId: string | null): Promise<AiSetting[]> {
   const qs = officeId ? `?officeId=${encodeURIComponent(officeId)}` : '?officeId=';
   const res = await fetch(`/api/admin/ai-settings${qs}`, { credentials: 'include' });
   if (!res.ok) throw new Error('Failed to load AI settings');
   return res.json() as Promise<AiSetting[]>;
-}
-
-async function fetchBudget(officeId: string | null): Promise<AiBudget> {
-  const qs = officeId ? `?officeId=${encodeURIComponent(officeId)}` : '';
-  const res = await fetch(`/api/admin/ai-budget${qs}`, { credentials: 'include' });
-  if (!res.ok) throw new Error('Failed to load AI budget');
-  return res.json() as Promise<AiBudget>;
 }
 
 function getCsrf(): string {
@@ -80,8 +62,6 @@ export function AiSettingsClient() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
-  const [budget, setBudget] = useState<AiBudget | null>(null);
-  const [budgetError, setBudgetError] = useState(false);
   // null = global view, a string = office-scoped view
   const [officeId] = useState<string | null>(null);
 
@@ -89,14 +69,9 @@ export function AiSettingsClient() {
     setLoading(true);
     setError(null);
     try {
-      const [s, b] = await Promise.allSettled([
-        fetchSettings(officeId),
-        fetchBudget(officeId),
-      ]);
+      const [s] = await Promise.allSettled([fetchSettings(officeId)]);
       if (s.status === 'fulfilled') setSettings(s.value);
       else setError(t('settings.ai.settingsLoadError'));
-      if (b.status === 'fulfilled') { setBudget(b.value); setBudgetError(false); }
-      else setBudgetError(true);
     } finally {
       setLoading(false);
     }
@@ -149,52 +124,8 @@ export function AiSettingsClient() {
   if (loading) return <p style={{ color: 'var(--color-muted)', fontSize: 14 }}>{t('settings.ai.loading')}</p>;
   if (error) return <p style={{ color: 'var(--color-danger)', fontSize: 14 }}>{error}</p>;
 
-  const pct = budget ? Math.round(budget.pctUsed * 100) : 0;
-  const barColor = pct >= 100 ? 'var(--color-danger)' : pct >= 80 ? '#f59e0b' : 'var(--color-primary)';
-
   return (
     <div>
-      <section style={S.budgetCard}>
-        <div style={S.budgetHeader}>
-          <span style={S.budgetTitle}>{t('settings.ai.monthlySpend')}</span>
-          {budget && (
-            <span style={{ fontSize: 12, color: 'var(--color-muted)' }}>{budget.month}</span>
-          )}
-          {pct >= 80 && pct < 100 && (
-            <span style={{ ...S.budgetBadge, background: '#fef3c7', color: '#92400e', borderColor: '#fde68a' }}>
-              {t('settings.ai.approachingLimit', { pct })}
-            </span>
-          )}
-          {pct >= 100 && (
-            <span style={{ ...S.budgetBadge, background: '#fef2f2', color: 'var(--color-danger)', borderColor: '#fecaca' }}>
-              {t('settings.ai.budgetExceeded')}
-            </span>
-          )}
-        </div>
-        {budgetError ? (
-          <p style={{ color: 'var(--color-muted)', fontSize: 13, margin: 0 }}>{t('settings.ai.spendLoadError')}</p>
-        ) : budget ? (
-          <>
-            <div style={S.barTrack}>
-              <div style={{ ...S.barFill, width: `${Math.min(pct, 100)}%`, background: barColor }} />
-            </div>
-            <div style={S.budgetStats}>
-              <span>
-                <strong style={{ color: barColor }}>${budget.spendUsd.toFixed(2)}</strong>
-                {' / '}
-                <span style={{ color: 'var(--color-muted)' }}>${budget.limitUsd.toFixed(2)}</span>
-              </span>
-              <span style={{ color: 'var(--color-muted)', fontSize: 12 }}>
-                {t('settings.ai.callsAndTokens', {
-                  calls: budget.calls.toLocaleString(),
-                  tokens: (budget.inputTokens + budget.outputTokens).toLocaleString(),
-                })}
-              </span>
-            </div>
-          </>
-        ) : null}
-      </section>
-
       {tiers.map((tier) => {
         const group = settings.filter((s) => s.tier === tier && s.visibility !== 'hidden');
         if (group.length === 0) return null;
@@ -270,13 +201,6 @@ export function AiSettingsClient() {
 }
 
 const S: Record<string, React.CSSProperties> = {
-  budgetCard: { background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 8, padding: '16px 20px', marginBottom: 28 },
-  budgetHeader: { display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12, flexWrap: 'wrap' },
-  budgetTitle: { fontWeight: 700, fontSize: 14, flex: 1 },
-  budgetBadge: { fontSize: 11, border: '1px solid', borderRadius: 4, padding: '2px 8px' },
-  barTrack: { height: 8, background: 'var(--color-border)', borderRadius: 4, overflow: 'hidden', marginBottom: 8 },
-  barFill: { height: '100%', borderRadius: 4, transition: 'width 0.3s ease' },
-  budgetStats: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 },
   section: { marginBottom: 36 },
   tierLabel: { fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 10 },
   table: { width: '100%', borderCollapse: 'collapse', fontSize: 14 },

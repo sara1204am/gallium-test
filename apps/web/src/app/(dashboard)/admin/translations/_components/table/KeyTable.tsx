@@ -384,6 +384,7 @@ function Checkbox({
   onChange: () => void;
 }) {
   return (
+    // biome-ignore lint/a11y/useSemanticElements: custom checkbox rendering an Icon child; native <input type="checkbox"> cannot contain child content or this styling
     <button
       type="button"
       className="tm-reset-btn tm-focusable"

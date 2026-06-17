@@ -8,7 +8,18 @@ import { deleteRecords } from './data-import-registry.service';
 import type { ImportFieldDef } from '@ga10/shared/schemas/import-registry';
 import type { RequestContext } from '../http/context';
 
-const prisma = new PrismaClient();
+// Integration suite: exercises the full parse → map → validate → execute →
+// rollback flow against a real Postgres test DB. Per `.claude/rules/testing.md`,
+// integration tests use a dedicated `DATABASE_URL_TEST` Postgres and are NOT
+// part of the fast unit run (which has no database). Skip when that DB is not
+// configured so `pnpm test` stays green without a DB; runs in full when
+// `DATABASE_URL_TEST` is present.
+const HAS_TEST_DB = Boolean(process.env.DATABASE_URL_TEST);
+const describeDb = describe.skipIf(!HAS_TEST_DB);
+
+const prisma = new PrismaClient(
+  HAS_TEST_DB ? { datasources: { db: { url: process.env.DATABASE_URL_TEST } } } : undefined,
+);
 let userId: string;
 let officeId: string;
 
@@ -19,6 +30,7 @@ const fields: ImportFieldDef[] = [
 ];
 
 beforeAll(async () => {
+  if (!HAS_TEST_DB) return; // no test DB → suite is skipped; do not touch a DB
   const office = await prisma.office.create({
     data: { code: `int-office-${Date.now()}`, name: 'Integration Office' },
   });
@@ -36,6 +48,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  if (!HAS_TEST_DB) return;
   await prisma.entity_version_log.deleteMany({ where: { importBatchId: { startsWith: 'batch-' } } });
   await prisma.entity_audit_log.deleteMany({ where: { userId } });
   await prisma.data_import_row.deleteMany({ where: { batch: { userId } } });
@@ -47,7 +60,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe('full import flow', () => {
+describeDb('full import flow', () => {
   it('parses CSV, maps columns, validates rows, executes, and rolls back', async () => {
     // 1. Parse (preview)
     const csv = 'first_name,last_name,email\nAlice,Smith,alice-int@t.com\nBob,Jones,bob-int@t.com';

@@ -16,7 +16,7 @@ export default function AnonymizerError({ reset }: { error: Error & { digest?: s
             </div>
             <div className="empty__title">{t('states.errorTitle')}</div>
             <div className="empty__msg mono">{t('states.errorBody')}</div>
-            <button className="btn btn--primary" data-testid="error-retry" onClick={reset}>
+            <button type="button" className="btn btn--primary" data-testid="error-retry" onClick={reset}>
               <i className="pi pi-refresh" />
               {t('states.retry')}
             </button>

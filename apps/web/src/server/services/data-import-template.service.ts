@@ -1,4 +1,4 @@
-import { Prisma, type PrismaClient } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
 import type { RequestContext } from '../http/context';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../http/errors';
 

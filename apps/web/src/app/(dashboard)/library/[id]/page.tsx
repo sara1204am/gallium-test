@@ -11,7 +11,7 @@ export default async function LibraryItemPage(props: { params: Promise<{ id: str
   const params = await props.params;
   const cookieStore = await cookies();
   const token = cookieStore.get(COOKIE_NAMES.access)?.value ?? '';
-  let claims;
+  let claims: Awaited<ReturnType<typeof verifyAccessToken>> | undefined;
   try {
     claims = await verifyAccessToken(token);
   } catch {
@@ -32,9 +32,12 @@ export default async function LibraryItemPage(props: { params: Promise<{ id: str
 
     // Pass the raw server DTO to the client. The client wrapper ensures we use TanStack Query
     // for subsequent updates (like replacing or editing the item).
+    // AI: any allowed because the server LibraryItemFullDto and the client LibraryItem
+    // are deliberately decoupled across the server/client boundary (server code must not
+    // import client types); the serialized DTO is structurally compatible at runtime.
     return <LibraryItemClient initialData={item as any} featureAIPanel={featureAIPanel} featureOfflineAccess={featureOfflineAccess} roles={claims.roles} />;
-  } catch (err: any) {
-    if (err.name === 'NotFoundError' || err.code === 'library_not_found') {
+  } catch (err) {
+    if (err instanceof Error && (err.name === 'NotFoundError' || (err as { code?: string }).code === 'library_not_found')) {
       notFound();
     }
     throw err; // Let the nearest error boundary handle it

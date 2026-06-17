@@ -108,6 +108,28 @@
   --lib-radius-lg: var(--g-radius-lg);
   --lib-radius-xl: var(--g-radius-lg);
   --lib-radius-2xl: var(--g-radius-lg);
+
+  /* ── Reports designer compatibility aliases ────────────────────────────────
+     The reports designer chrome was written against `--color-*` names that were
+     never defined (`--color-text-secondary`, `--color-surface-secondary`, …),
+     so those `var(name, #hex)` usages always fell back to the light hex and did
+     NOT track dark mode / theme presets. Define them here as ALIASES onto the
+     real tokens — since the targets are themselves overridden under
+     `[data-mode="dark"]`, these flip automatically with no per-call-site edits
+     and no separate dark block needed (except the rgb triplet, see dark). */
+  --color-text: var(--color-fg);
+  --color-text-primary: var(--color-fg);
+  --color-text-secondary: var(--color-muted);
+  --color-text-info: var(--color-info);
+  --color-surface-secondary: var(--color-surface-raised);
+  --color-surface-hover: var(--color-surface-raised);
+  --color-surface-overlay: var(--color-surface);
+  --color-border-tertiary: var(--color-border);
+  --color-border-primary: var(--color-primary);
+  --color-primary-bg: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
+  --color-warning-bg: color-mix(in srgb, var(--color-warning) 16%, var(--color-surface));
+  --color-warning-fg: var(--color-warning);
+  --color-primary-rgb: 37, 99, 235;
 }
 
 /* ── Theme presets — light variants (data-theme on <html>) ─────────────────── */
@@ -164,6 +186,9 @@
   --color-surface-2: #11172a;
   --color-faint: #64748b;
   --color-muted-bg: #1e293b;
+  /* Reports designer alias overrides: only the rgb triplet is a literal (the
+     other aliases flip automatically via their referenced tokens above). */
+  --color-primary-rgb: 129, 140, 248;
 
   /* Library dark overrides are no longer needed: the `--lib-*` tokens now alias
      the gallium `--g-*` tokens, which are themselves redefined for dark mode in

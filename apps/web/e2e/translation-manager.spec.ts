@@ -91,7 +91,10 @@ test.describe('Translation Manager — critical path', () => {
     await expect(page.getByText(E2E_KEY).first()).toBeVisible({ timeout: 8000 });
   });
 
-  test('publish a version and verify messages/<base>.json picks up the value', async ({ page }) => {
+  // @flaky: needs apps/worker (`E2E_WORKER_RUNNING=1`) for the post-publish JSON
+  // sync, which CI does not run. Already runtime-skipped via REQUIRES_WORKER; the
+  // tag makes the CI exclusion explicit under the @flaky policy.
+  test('publish a version and verify messages/<base>.json picks up the value @flaky', async ({ page }) => {
     test.skip(REQUIRES_WORKER, 'requires apps/worker to be running for post-publish sync');
     await page.goto('/admin/translations');
     await page.getByRole('button', { name: /publish/i }).first().click();

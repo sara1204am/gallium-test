@@ -6,7 +6,6 @@ import { ValidationError } from '@/server/http/errors';
 import { checkAiUserRate } from '@/server/auth/rate-limit';
 import { isCapabilityEnabled } from '@/server/ai/capabilities';
 import { processVoiceFill } from '@/server/services/ai-voice-fill.service';
-import { checkAiBudget } from '@/server/services/ai-budget.service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,7 +27,6 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
   }
 
   await checkAiUserRate(claims.sub);
-  await checkAiBudget(ctx);
 
   const contentType = req.headers.get('content-type') ?? '';
   if (!contentType.includes('multipart/form-data')) {
