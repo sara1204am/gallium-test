@@ -24,10 +24,12 @@ import { DocumentsTab } from './tabs/DocumentsTab';
 import { AlertsTab } from './tabs/AlertsTab';
 import { ReportsTab } from './tabs/ReportsTab';
 import { HistoryTab } from './tabs/HistoryTab';
+import { EnrollmentsTab } from './tabs/EnrollmentsTab';
+import { PathwaysTab } from './tabs/PathwaysTab';
 import type { NoteColor } from '@/lib/api/beneficiary-detail';
 import './beneficiary-detail.css';
 
-const TABS = ['summary', 'notes', 'forms', 'documents', 'alerts', 'reports', 'history'] as const;
+const TABS = ['summary', 'notes', 'forms', 'documents', 'alerts', 'reports', 'history', 'enrollments', 'pathways'] as const;
 type Tab = (typeof TABS)[number];
 
 const TAB_ICON: Record<Tab, string> = {
@@ -38,6 +40,8 @@ const TAB_ICON: Record<Tab, string> = {
   alerts: 'pi pi-bell',
   reports: 'pi pi-chart-bar',
   history: 'pi pi-history',
+  enrollments: 'pi pi-sign-in',
+  pathways: 'pi pi-directions',
 };
 
 export default function BeneficiaryDetailPage() {
@@ -193,6 +197,8 @@ export default function BeneficiaryDetailPage() {
           {tab === 'alerts' && <AlertsTab beneficiaryId={id} officeId={row.officeId} officeName={row.office?.name ?? null} />}
           {tab === 'reports' && <ReportsTab beneficiaryId={id} />}
           {tab === 'history' && <HistoryTab beneficiaryId={id} />}
+          {tab === 'enrollments' && <EnrollmentsTab beneficiaryId={id} canWrite={canWrite} />}
+          {tab === 'pathways' && <PathwaysTab beneficiaryId={id} canWrite={canWrite} />}
         </div>
       </div>
 

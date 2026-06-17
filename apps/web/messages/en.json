@@ -5245,7 +5245,9 @@
       "documents": "Documents",
       "alerts": "Alerts",
       "reports": "Reports",
-      "history": "History"
+      "history": "History",
+      "enrollments": "Enrollments",
+      "pathways": "Pathways"
     },
     "summary": {
       "firstName": "First name",
@@ -6024,6 +6026,7 @@
       "centers": "Centers",
       "services": "Services",
       "activities": "Activities",
+      "pathways": "Pathways",
       "catalogs": "Catalogs",
       "documents": "Documents",
       "forms": "Forms",
@@ -6144,6 +6147,53 @@
         "edit": "Edit",
         "delete": "Delete"
       }
+    },
+    "pathways": {
+      "title": "Pathways",
+      "description": "Accompaniment routes a beneficiary can be subscribed to.",
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "description": "Description",
+        "icon": "Icon",
+        "color": "Color",
+        "status": "Active"
+      },
+      "actions": { "create": "New pathway", "edit": "Edit", "delete": "Delete" }
+    }
+  },
+  "case": {
+    "tabs": { "enrollments": "Enrollments", "pathways": "Pathways" },
+    "enrollments": {
+      "title": "Center enrollments",
+      "empty": "No enrollments yet.",
+      "enroll": "Enroll in center",
+      "centerIdPlaceholder": "Center id",
+      "close": "Close",
+      "reenroll": "Re-enroll",
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "pathways": {
+      "title": "Pathways",
+      "empty": "No pathways yet.",
+      "subscribe": "Subscribe to pathway",
+      "pathwayIdPlaceholder": "Pathway id",
+      "close": "Close",
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "lifecycle": {
+      "status": "Case status",
+      "open": "Open",
+      "closed": "Closed",
+      "archived": "Archived",
+      "close": "Close case",
+      "reopen": "Reopen case",
+      "archive": "Archive",
+      "unarchive": "Unarchive",
+      "closeBlocked": "Cannot close: {count} active enrollment(s) remain.",
+      "reasonPlaceholder": "Reason (optional)"
     }
   },
   "home": {

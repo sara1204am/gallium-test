@@ -23,6 +23,10 @@ const POLICIES: Array<[string, string, string]> = [
   ['role:editor', 'center:*', 'read'],
   ['role:editor', 'service:*', 'read'],
   ['role:editor', 'activity:*', 'read'],
+  ['role:admin', 'pathway:*', 'admin'],
+  ['role:admin', 'pathway:*', 'write'],
+  ['role:admin', 'pathway:*', 'read'],
+  ['role:editor', 'pathway:*', 'read'],
 ];
 
 async function main() {

@@ -45,6 +45,10 @@ export const listActivities = createListFetcher<OrgRow, OrgListOpts>({
   endpoint: '/api/admin/activities',
   listKey: 'rows',
 });
+export const listPathways = createListFetcher<OrgRow, OrgListOpts>({
+  endpoint: '/api/admin/pathways',
+  listKey: 'rows',
+});
 
 function getCsrf(): string {
   for (const part of document.cookie.split(';')) {
@@ -74,7 +78,7 @@ async function api<T>(method: string, url: string, body?: unknown): Promise<T> {
   return (await res.json()) as T;
 }
 
-export type OrgEntity = 'centers' | 'services' | 'activities';
+export type OrgEntity = 'centers' | 'services' | 'activities' | 'pathways';
 
 export interface OrgCreateBody {
   code: string;

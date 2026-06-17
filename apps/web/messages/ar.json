@@ -4682,7 +4682,8 @@
       "systemSettings": "[TODO] System settings",
       "centers": "[TODO] Centers",
       "services": "[TODO] Services",
-      "activities": "[TODO] Activities"
+      "activities": "[TODO] Activities",
+      "pathways": "[TODO] Pathways"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -8196,7 +8197,9 @@
       "documents": "Documents",
       "alerts": "Alerts",
       "reports": "Reports",
-      "history": "History"
+      "history": "History",
+      "enrollments": "[TODO] Enrollments",
+      "pathways": "[TODO] Pathways"
     },
     "summary": {
       "firstName": "First name",
@@ -10639,6 +10642,60 @@
         "edit": "[TODO] Edit",
         "delete": "[TODO] Delete"
       }
+    },
+    "pathways": {
+      "title": "[TODO] Pathways",
+      "description": "[TODO] Accompaniment routes a beneficiary can be subscribed to.",
+      "fields": {
+        "code": "[TODO] Code",
+        "name": "[TODO] Name",
+        "description": "[TODO] Description",
+        "icon": "[TODO] Icon",
+        "color": "[TODO] Color",
+        "status": "[TODO] Active"
+      },
+      "actions": {
+        "create": "[TODO] New pathway",
+        "edit": "[TODO] Edit",
+        "delete": "[TODO] Delete"
+      }
+    }
+  },
+  "case": {
+    "tabs": {
+      "enrollments": "[TODO] Enrollments",
+      "pathways": "[TODO] Pathways"
+    },
+    "enrollments": {
+      "title": "[TODO] Center enrollments",
+      "empty": "[TODO] No enrollments yet.",
+      "enroll": "[TODO] Enroll in center",
+      "centerIdPlaceholder": "[TODO] Center id",
+      "close": "[TODO] Close",
+      "reenroll": "[TODO] Re-enroll",
+      "open": "[TODO] Open",
+      "closed": "[TODO] Closed"
+    },
+    "pathways": {
+      "title": "[TODO] Pathways",
+      "empty": "[TODO] No pathways yet.",
+      "subscribe": "[TODO] Subscribe to pathway",
+      "pathwayIdPlaceholder": "[TODO] Pathway id",
+      "close": "[TODO] Close",
+      "open": "[TODO] Open",
+      "closed": "[TODO] Closed"
+    },
+    "lifecycle": {
+      "status": "[TODO] Case status",
+      "open": "[TODO] Open",
+      "closed": "[TODO] Closed",
+      "archived": "[TODO] Archived",
+      "close": "[TODO] Close case",
+      "reopen": "[TODO] Reopen case",
+      "archive": "[TODO] Archive",
+      "unarchive": "[TODO] Unarchive",
+      "closeBlocked": "[TODO] Cannot close: {count} active enrollment(s) remain.",
+      "reasonPlaceholder": "[TODO] Reason (optional)"
     }
   }
 }

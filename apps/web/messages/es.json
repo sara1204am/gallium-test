@@ -4390,7 +4390,8 @@
       "formEngine": "Form Engine",
       "centers": "Centros",
       "services": "Servicios",
-      "activities": "Actividades"
+      "activities": "Actividades",
+      "pathways": "Rutas"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -6189,7 +6190,9 @@
       "documents": "Documentos",
       "alerts": "Alertas",
       "reports": "Reportes",
-      "history": "Historial"
+      "history": "Historial",
+      "enrollments": "Inscripciones",
+      "pathways": "Rutas"
     },
     "summary": {
       "firstName": "Nombre",
@@ -10635,6 +10638,60 @@
         "edit": "Editar",
         "delete": "Eliminar"
       }
+    },
+    "pathways": {
+      "title": "Rutas (pathways)",
+      "description": "Rutas de acompañamiento a las que se puede suscribir un beneficiario.",
+      "fields": {
+        "code": "Código",
+        "name": "Nombre",
+        "description": "Descripción",
+        "icon": "Icono",
+        "color": "Color",
+        "status": "Activo"
+      },
+      "actions": {
+        "create": "Nueva ruta",
+        "edit": "Editar",
+        "delete": "Eliminar"
+      }
+    }
+  },
+  "case": {
+    "tabs": {
+      "enrollments": "Inscripciones",
+      "pathways": "Rutas"
+    },
+    "enrollments": {
+      "title": "Inscripciones en centros",
+      "empty": "Sin inscripciones todavía.",
+      "enroll": "Inscribir en centro",
+      "centerIdPlaceholder": "Id del centro",
+      "close": "Cerrar",
+      "reenroll": "Reinscribir",
+      "open": "Abierta",
+      "closed": "Cerrada"
+    },
+    "pathways": {
+      "title": "Rutas",
+      "empty": "Sin rutas todavía.",
+      "subscribe": "Suscribir a ruta",
+      "pathwayIdPlaceholder": "Id de la ruta",
+      "close": "Cerrar",
+      "open": "Abierta",
+      "closed": "Cerrada"
+    },
+    "lifecycle": {
+      "status": "Estado del caso",
+      "open": "Abierto",
+      "closed": "Cerrado",
+      "archived": "Archivado",
+      "close": "Cerrar caso",
+      "reopen": "Reabrir caso",
+      "archive": "Archivar",
+      "unarchive": "Desarchivar",
+      "closeBlocked": "No se puede cerrar: quedan {count} inscripción(es) activa(s).",
+      "reasonPlaceholder": "Motivo (opcional)"
     }
   }
 }
