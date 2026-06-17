@@ -16,7 +16,17 @@
     "noMatches": "Sin coincidencias",
     "hintNavigate": "↑↓ navegar",
     "hintOpen": "↵ abrir",
-    "hintClose": "Esc cerrar"
+    "hintClose": "Esc cerrar",
+    "loading": "[TODO] Searching…",
+    "filterHint": "[TODO] Keep typing to search…",
+    "clearFilter": "[TODO] Clear filter",
+    "recents": "[TODO] Recent",
+    "quickAccess": "[TODO] Quick access",
+    "navigation": "[TODO] Navigation",
+    "records": "[TODO] Records",
+    "groupBeneficiaries": "[TODO] Beneficiaries",
+    "groupDocuments": "[TODO] Documents",
+    "groupForms": "[TODO] Forms"
   },
   "aiAgentChat": {
     "conversationLabel": "Conversación con el agente",
@@ -9917,7 +9927,7 @@
     },
     "signature": {
       "preparing": "Preparando la firma…",
-      "clear":"[TODO] Clear",
+      "clear": "[TODO] Clear",
       "typedPlaceholder": "[TODO] Your name",
       "title": "[TODO] Sign report",
       "tabDraw": "[TODO] Draw",

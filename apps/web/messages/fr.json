@@ -16,7 +16,17 @@
     "noMatches": "Aucun résultat",
     "hintNavigate": "↑↓ naviguer",
     "hintOpen": "↵ ouvrir",
-    "hintClose": "Esc fermer"
+    "hintClose": "Esc fermer",
+    "loading": "[TODO] Searching…",
+    "filterHint": "[TODO] Keep typing to search…",
+    "clearFilter": "[TODO] Clear filter",
+    "recents": "[TODO] Recent",
+    "quickAccess": "[TODO] Quick access",
+    "navigation": "[TODO] Navigation",
+    "records": "[TODO] Records",
+    "groupBeneficiaries": "[TODO] Beneficiaries",
+    "groupDocuments": "[TODO] Documents",
+    "groupForms": "[TODO] Forms"
   },
   "aiAgentChat": {
     "conversationLabel": "Conversation avec l'agent",
