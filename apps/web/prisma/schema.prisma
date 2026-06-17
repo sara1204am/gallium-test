@@ -357,6 +357,9 @@ model dms_def {
   name        String   @db.VarChar(100)
   description String?  @db.Text
   softDelete  Boolean? @default(false) @map("soft_delete")
+
+  centerRequired  center_required_doc[]
+  serviceRequired service_required_doc[]
 }
 
 model dms {
@@ -1005,6 +1008,7 @@ model beneficiary {
   notes           beneficiary_note[]
   enrollments     center_enrollment[]
   engagements     engagement[]
+  activityEvents  activity_event[]
 
   // ── Portal v2 relations ──
   emergencyContacts  portal_emergency_contact[]
@@ -3380,9 +3384,10 @@ model center {
   icon                    String?   @db.VarChar(100)
   color                   String?   @db.VarChar(9)
 
-  services    center_service[]
-  offices     office_center[]
-  enrollments center_enrollment[]
+  services     center_service[]
+  offices      office_center[]
+  enrollments  center_enrollment[]
+  requiredDocs center_required_doc[]
 
   @@index([code])
   @@map("center")
@@ -3402,8 +3407,9 @@ model service {
   icon                    String?   @db.VarChar(100)
   color                   String?   @db.VarChar(9)
 
-  centers    center_service[]
-  activities service_activity[]
+  centers      center_service[]
+  activities   service_activity[]
+  requiredDocs service_required_doc[]
 
   @@index([code])
   @@map("service")
@@ -3424,6 +3430,7 @@ model activity {
   color                   String?   @db.VarChar(9)
 
   services service_activity[]
+  events   activity_event[]
 
   @@index([code])
   @@map("activity")
@@ -3569,4 +3576,71 @@ model engagement {
   @@index([beneficiaryId])
   @@index([pathwayId])
   @@map("engagement")
+}
+
+// ── Documentos requeridos + registro de horas (Bloque 3) ──────────────────────
+model center_required_doc {
+  id         String    @id @default(uuid()) @db.VarChar(50)
+  createdAt  DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt  Float     @default(10) @map("updated_at")
+  softDelete Boolean   @default(false) @map("soft_delete")
+  status     Boolean   @default(true)
+  centerId   String    @map("center_id") @db.VarChar(50)
+  dmsDefId   String    @map("dms_def_id") @db.VarChar(50)
+  sortOrder  Int       @default(0) @map("sort_order")
+
+  center center  @relation(fields: [centerId], references: [id], onDelete: Cascade)
+  docDef dms_def @relation(fields: [dmsDefId], references: [id], onDelete: Cascade)
+
+  @@unique([centerId, dmsDefId])
+  @@index([centerId])
+  @@index([dmsDefId])
+  @@map("center_required_doc")
+}
+
+model service_required_doc {
+  id         String    @id @default(uuid()) @db.VarChar(50)
+  createdAt  DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt  Float     @default(10) @map("updated_at")
+  softDelete Boolean   @default(false) @map("soft_delete")
+  status     Boolean   @default(true)
+  serviceId  String    @map("service_id") @db.VarChar(50)
+  dmsDefId   String    @map("dms_def_id") @db.VarChar(50)
+  sortOrder  Int       @default(0) @map("sort_order")
+
+  service service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  docDef  dms_def @relation(fields: [dmsDefId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, dmsDefId])
+  @@index([serviceId])
+  @@index([dmsDefId])
+  @@map("service_required_doc")
+}
+
+model activity_event {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  createdAt     DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt     Float     @default(10) @map("updated_at")
+  softDelete    Boolean   @default(false) @map("soft_delete")
+  beneficiaryId String    @map("beneficiary_id") @db.VarChar(50)
+  activityId    String    @map("activity_id") @db.VarChar(50)
+  centerId      String?   @map("center_id") @db.VarChar(50)
+  serviceId     String?   @map("service_id") @db.VarChar(50)
+  sessionId     String?   @map("session_id") @db.VarChar(50)
+  specialistId  String?   @map("specialist_id") @db.VarChar(50)
+  hours         Decimal   @default(0) @db.Decimal(6, 2)
+  hoursKind     String    @default("direct") @map("hours_kind") @db.VarChar(20) // direct | indirect
+  eventDate     DateTime  @default(now()) @map("event_date") @db.Timestamp(0)
+  notes         String?   @db.Text
+  createdBy     String?   @map("created_by") @db.VarChar(50)
+
+  beneficiary beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+  activity    activity    @relation(fields: [activityId], references: [id], onDelete: Restrict)
+
+  @@index([beneficiaryId])
+  @@index([activityId])
+  @@index([centerId])
+  @@index([sessionId])
+  @@index([eventDate])
+  @@map("activity_event")
 }
