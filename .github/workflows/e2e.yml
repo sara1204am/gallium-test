@@ -124,7 +124,7 @@ jobs:
           MINIO_REGION: us-east-1
         run: |
           pnpm exec prisma migrate deploy
-          pnpm exec prisma db seed
+          pnpm exec tsx prisma/seed.ts
 
       - name: Run E2E tests
         working-directory: apps/web

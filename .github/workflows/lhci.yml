@@ -118,7 +118,7 @@ jobs:
           MINIO_REGION: us-east-1
         run: |
           pnpm exec prisma migrate deploy
-          pnpm exec prisma db seed
+          pnpm exec tsx prisma/seed.ts
 
       - name: Build
         working-directory: apps/web

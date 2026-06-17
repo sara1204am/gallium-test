@@ -26,10 +26,10 @@ setup('admin login', async ({ page }) => {
   // past the default expect timeout. This is the one-time setup fixture's
   // hydration gate, not a functional assertion — only this wait is loosened.
   await expect(submit).not.toHaveClass(/\bpulse\b/, { timeout: 60_000 });
-  await page.getByLabel('Email', { exact: true }).fill(process.env.E2E_EMAIL ?? 'admin@ga10.local');
+  await page.getByLabel('Email', { exact: true }).fill(process.env.E2E_EMAIL ?? 'super_admin@example.com');
   // exact: true — the redesigned password field also exposes a "Show password"
   // toggle whose accessible name contains "Password".
-  await page.getByLabel('Password', { exact: true }).fill(process.env.E2E_PASSWORD ?? 'Admin123!Admin');
+  await page.getByLabel('Password', { exact: true }).fill(process.env.E2E_PASSWORD ?? 'sample');
   await submit.click();
   // Wait until we leave /login — may land on /welcome or / depending on seed
   // state. Generous timeout: a successful login shows the AuthSuccess screen for
