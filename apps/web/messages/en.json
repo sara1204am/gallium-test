@@ -6033,6 +6033,7 @@
       "docTypes": "Document types",
       "donationItems": "Donation items",
       "aiUsage": "AI usage",
+      "inbox": "Inbox",
       "catalogs": "Catalogs",
       "documents": "Documents",
       "forms": "Forms",
@@ -6171,6 +6172,20 @@
   "docTypes": {
     "title": "Document types",
     "description": "Catalog of document types that centers and services can require."
+  },
+  "inbox": {
+    "title": "Inbox",
+    "description": "Internal messages between staff.",
+    "box": { "inbox": "Inbox", "sent": "Sent", "archived": "Archived" },
+    "compose": "Compose",
+    "send": "Send",
+    "empty": "No messages.",
+    "markRead": "Mark read",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "toPlaceholder": "Recipient user id",
+    "subjectPlaceholder": "Subject",
+    "bodyPlaceholder": "Message…"
   },
   "aiUsage": {
     "title": "AI usage",

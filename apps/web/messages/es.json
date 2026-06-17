@@ -4394,7 +4394,8 @@
       "pathways": "Rutas",
       "docTypes": "Tipos de documento",
       "donationItems": "Artículos donables",
-      "aiUsage": "Uso de IA"
+      "aiUsage": "Uso de IA",
+      "inbox": "Bandeja"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -10742,5 +10743,23 @@
     "byFeature": "Por funcionalidad",
     "feature": "Funcionalidad",
     "empty": "Sin uso de IA registrado todavía."
+  },
+  "inbox": {
+    "title": "Bandeja de entrada",
+    "description": "Mensajes internos entre el personal.",
+    "box": {
+      "inbox": "Recibidos",
+      "sent": "Enviados",
+      "archived": "Archivados"
+    },
+    "compose": "Redactar",
+    "send": "Enviar",
+    "empty": "Sin mensajes.",
+    "markRead": "Marcar leído",
+    "archive": "Archivar",
+    "unarchive": "Desarchivar",
+    "toPlaceholder": "Id del usuario destinatario",
+    "subjectPlaceholder": "Asunto",
+    "bodyPlaceholder": "Mensaje…"
   }
 }

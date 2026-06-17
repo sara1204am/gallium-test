@@ -89,6 +89,8 @@ model user {
   dashboards               dashboard[]                @relation("user_dashboards")
   beneficiaryNotes         beneficiary_note[]
   enrollmentNotes          enrollment_note[]
+  sentMessages             internal_message[]         @relation("MessageFrom")
+  receivedMessages         internal_message[]         @relation("MessageTo")
 
   @@unique([username, email], map: "username_email")
   @@unique([email], map: "email")
@@ -3698,4 +3700,25 @@ model donation_line {
   @@index([donationId])
   @@index([donationItemId])
   @@map("donation_line")
+}
+
+// ── Inbox interno (Bloque 4) ──────────────────────────────────────────────────
+model internal_message {
+  id         String    @id @default(uuid()) @db.VarChar(50)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+  fromUserId String    @map("from_user_id") @db.VarChar(50)
+  toUserId   String    @map("to_user_id") @db.VarChar(50)
+  subject    String    @db.VarChar(200)
+  body       String    @db.Text
+  readAt     DateTime? @map("read_at") @db.Timestamp(0)
+  favorite   Boolean   @default(false)
+  archived   Boolean   @default(false)
+  softDelete Boolean   @default(false) @map("soft_delete")
+
+  from user @relation("MessageFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  to   user @relation("MessageTo", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  @@index([toUserId, archived, readAt])
+  @@index([fromUserId])
+  @@map("internal_message")
 }
