@@ -112,6 +112,9 @@ jobs:
           JWT_SECRET: e2e-jwt-secret-for-testing-padded-32chars
           COOKIE_SECURE: 'false'
           NODE_ENV: test
+          # The dev/start scripts bind -p 3650; point Playwright's webServer +
+          # baseURL at that port (they default to 3000 otherwise → start timeout).
+          E2E_BASE_URL: http://localhost:3650
           MINIO_ENDPOINT: http://localhost:9000
           MINIO_ACCESS_KEY: minioadmin
           MINIO_SECRET_KEY: minioadmin

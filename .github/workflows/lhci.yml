@@ -108,6 +108,8 @@ jobs:
           MINIO_SECRET_KEY: minioadmin
           MINIO_BUCKET: ga10
           MINIO_REGION: us-east-1
+          # next build's type-check OOMs Node's default ~2 GB heap on this codebase.
+          NODE_OPTIONS: '--max-old-space-size=6144'
         run: pnpm build
 
       - name: Run Lighthouse CI
