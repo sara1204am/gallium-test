@@ -196,6 +196,31 @@ export interface TranslationsPublishedEvent {
   publishedAt: string;
 }
 
+// ─── Catalog channel ───────────────────────────────────────────────────────────
+// Broadcast after any catalog/reference-data mutation (create/update/delete/
+// reorder/item/clone/bulk/import) so connected clients invalidate their
+// persisted catalog cache near-instantly instead of waiting for TTL or reload.
+// Channel: 'broadcast' for global catalogs, 'office:<id>' for office-scoped.
+
+export interface CatalogChangedEvent {
+  /** Catalog id when a single catalog changed; omitted for bulk/import. */
+  catalogId?: string | null;
+  /** Catalog code when known (lets targeted consumers match by code). */
+  code?: string | null;
+  /** Scope of the change: 'global' or an office id. */
+  scope?: string;
+  /** What triggered the change. */
+  reason:
+    | 'create'
+    | 'update'
+    | 'delete'
+    | 'reorder'
+    | 'item'
+    | 'clone'
+    | 'bulk'
+    | 'import';
+}
+
 // ─── Event maps ───────────────────────────────────────────────────────────────
 
 export interface ServerToClientEvents {
@@ -222,6 +247,7 @@ export interface ServerToClientEvents {
   'form-engine:translate:done': (e: FormEngineTranslateDoneEvent) => void;
   'form-engine:translate:error': (e: FormEngineTranslateErrorEvent) => void;
   'translations:published': (e: TranslationsPublishedEvent) => void;
+  'catalog:changed': (e: CatalogChangedEvent) => void;
 }
 
 export interface ClientToServerEvents {
