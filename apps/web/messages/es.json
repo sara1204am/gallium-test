@@ -4392,7 +4392,8 @@
       "services": "Servicios",
       "activities": "Actividades",
       "pathways": "Rutas",
-      "docTypes": "Tipos de documento"
+      "docTypes": "Tipos de documento",
+      "donationItems": "Artículos donables"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -6195,7 +6196,8 @@
       "enrollments": "Inscripciones",
       "pathways": "Rutas",
       "requiredDocs": "Docs requeridos",
-      "hours": "Horas"
+      "hours": "Horas",
+      "donations": "Donaciones"
     },
     "summary": {
       "firstName": "Nombre",
@@ -10715,5 +10717,19 @@
   "docTypes": {
     "title": "Tipos de documento",
     "description": "Catálogo de tipos de documento que los centros y servicios pueden requerir."
+  },
+  "donations": {
+    "items": {
+      "title": "Artículos donables",
+      "description": "Catálogo de artículos que se pueden donar."
+    },
+    "tab": {
+      "title": "Donaciones",
+      "empty": "Sin donaciones registradas todavía.",
+      "record": "Registrar",
+      "delete": "Eliminar",
+      "itemIdPlaceholder": "Id del artículo",
+      "notesPlaceholder": "Notas (opcional)"
+    }
   }
 }

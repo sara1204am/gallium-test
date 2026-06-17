@@ -1009,6 +1009,7 @@ model beneficiary {
   enrollments     center_enrollment[]
   engagements     engagement[]
   activityEvents  activity_event[]
+  donations       donation[]
 
   // ── Portal v2 relations ──
   emergencyContacts  portal_emergency_contact[]
@@ -3643,4 +3644,58 @@ model activity_event {
   @@index([sessionId])
   @@index([eventDate])
   @@map("activity_event")
+}
+
+// ── Donaciones (Bloque 4) ─────────────────────────────────────────────────────
+model donation_item {
+  id                      String    @id @default(uuid()) @db.VarChar(50)
+  createdAt               DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt               Float     @default(10) @map("updated_at")
+  softDelete              Boolean   @default(false) @map("soft_delete")
+  status                  Boolean   @default(true)
+  code                    String    @unique @db.VarChar(16)
+  name                    String    @db.VarChar(200)
+  nameTranslations        Json?     @map("name_translations")
+  description             String?   @db.Text
+  descriptionTranslations Json?     @map("description_translations")
+  categoryCt              String?   @map("category_ct") @db.VarChar(50)
+  unitCt                  String?   @map("unit_ct") @db.VarChar(50)
+  icon                    String?   @db.VarChar(100)
+  color                   String?   @db.VarChar(9)
+
+  lines donation_line[]
+
+  @@index([code])
+  @@map("donation_item")
+}
+
+model donation {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  createdAt     DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt     Float     @default(10) @map("updated_at")
+  softDelete    Boolean   @default(false) @map("soft_delete")
+  beneficiaryId String    @map("beneficiary_id") @db.VarChar(50)
+  donatedAt     DateTime  @default(now()) @map("donated_at") @db.Timestamp(0)
+  notes         String?   @db.Text
+  createdBy     String?   @map("created_by") @db.VarChar(50)
+
+  beneficiary beneficiary     @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+  lines       donation_line[]
+
+  @@index([beneficiaryId])
+  @@map("donation")
+}
+
+model donation_line {
+  id             String  @id @default(uuid()) @db.VarChar(50)
+  donationId     String  @map("donation_id") @db.VarChar(50)
+  donationItemId String  @map("donation_item_id") @db.VarChar(50)
+  quantity       Decimal @default(1) @db.Decimal(10, 2)
+
+  donation donation      @relation(fields: [donationId], references: [id], onDelete: Cascade)
+  item     donation_item @relation(fields: [donationItemId], references: [id], onDelete: Restrict)
+
+  @@index([donationId])
+  @@index([donationItemId])
+  @@map("donation_line")
 }

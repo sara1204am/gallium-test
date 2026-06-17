@@ -5249,7 +5249,8 @@
       "enrollments": "Enrollments",
       "pathways": "Pathways",
       "requiredDocs": "Required docs",
-      "hours": "Hours"
+      "hours": "Hours",
+      "donations": "Donations"
     },
     "summary": {
       "firstName": "First name",
@@ -6030,6 +6031,7 @@
       "activities": "Activities",
       "pathways": "Pathways",
       "docTypes": "Document types",
+      "donationItems": "Donation items",
       "catalogs": "Catalogs",
       "documents": "Documents",
       "forms": "Forms",
@@ -6168,6 +6170,20 @@
   "docTypes": {
     "title": "Document types",
     "description": "Catalog of document types that centers and services can require."
+  },
+  "donations": {
+    "items": {
+      "title": "Donation items",
+      "description": "Catalog of donatable items."
+    },
+    "tab": {
+      "title": "Donations",
+      "empty": "No donations recorded yet.",
+      "record": "Record",
+      "delete": "Delete",
+      "itemIdPlaceholder": "Donation item id",
+      "notesPlaceholder": "Notes (optional)"
+    }
   },
   "case": {
     "tabs": { "enrollments": "Enrollments", "pathways": "Pathways" },

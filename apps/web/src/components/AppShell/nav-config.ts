@@ -91,6 +91,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
       link('/admin/activities', 'pi pi-bolt', 'items.activities'),
       link('/admin/pathways', 'pi pi-directions', 'items.pathways'),
       link('/admin/doc-types', 'pi pi-file-check', 'items.docTypes'),
+      link('/admin/donation-items', 'pi pi-gift', 'items.donationItems'),
       // Users & compliance
       link('/admin/users', 'pi pi-user', 'items.users'),
       link('/admin/alerts', 'pi pi-bell', 'items.alerts'),

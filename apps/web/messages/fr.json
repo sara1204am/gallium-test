@@ -4684,7 +4684,8 @@
       "services": "[TODO] Services",
       "activities": "[TODO] Activities",
       "pathways": "[TODO] Pathways",
-      "docTypes": "[TODO] Document types"
+      "docTypes": "[TODO] Document types",
+      "donationItems": "[TODO] Donation items"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -8202,7 +8203,8 @@
       "enrollments": "[TODO] Enrollments",
       "pathways": "[TODO] Pathways",
       "requiredDocs": "[TODO] Required docs",
-      "hours": "[TODO] Hours"
+      "hours": "[TODO] Hours",
+      "donations": "[TODO] Donations"
     },
     "summary": {
       "firstName": "First name",
@@ -10719,5 +10721,19 @@
   "docTypes": {
     "title": "[TODO] Document types",
     "description": "[TODO] Catalog of document types that centers and services can require."
+  },
+  "donations": {
+    "items": {
+      "title": "[TODO] Donation items",
+      "description": "[TODO] Catalog of donatable items."
+    },
+    "tab": {
+      "title": "[TODO] Donations",
+      "empty": "[TODO] No donations recorded yet.",
+      "record": "[TODO] Record",
+      "delete": "[TODO] Delete",
+      "itemIdPlaceholder": "[TODO] Donation item id",
+      "notesPlaceholder": "[TODO] Notes (optional)"
+    }
   }
 }
