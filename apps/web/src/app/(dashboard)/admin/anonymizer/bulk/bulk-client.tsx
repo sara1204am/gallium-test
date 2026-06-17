@@ -114,6 +114,8 @@ export function BulkClient(): React.JSX.Element {
   };
 
   const typeLabel = (type: AnonymizerEntityType) => t(`entityTypes.${type}`);
+  const metaIcon = (type: AnonymizerEntityType) =>
+    ANONYMIZER_ENTITY_TYPE_META.find((m) => m.value === type)?.icon ?? 'pi-table';
 
   const openFields = (type: AnonymizerEntityType) => {
     const omitted = st.pendingCount(type, rowsFor(type));
@@ -216,7 +218,7 @@ export function BulkClient(): React.JSX.Element {
     toast.info(t('grace.cancelledBulk'));
   };
 
-  const pct = progress && progress.total ? Math.round(((progress.done + progress.failed) / progress.total) * 100) : 0;
+  const pct = progress?.total ? Math.round(((progress.done + progress.failed) / progress.total) * 100) : 0;
   const pending = progress ? progress.total - progress.done - progress.failed - (progress.running ? 1 : 0) : 0;
 
   const fieldsForModal = fieldsType ? ANONYMIZER_FIELDS[fieldsType] : [];
@@ -285,7 +287,6 @@ export function BulkClient(): React.JSX.Element {
       {/* Table selector */}
       <div className="row" style={{ gap: 8, marginBottom: 6, flexWrap: 'wrap' }} data-testid="bulk-table-tabs">
         {TYPES.map((type) => {
-          const meta = ANONYMIZER_ENTITY_TYPE_META.find((m) => m.value === type)!;
           const count = rowsFor(type).filter((r) => st.byType[type].selectedRows.has(r.id)).length;
           const configured = st.isConfigured(type, rowsFor(type));
           return (
@@ -296,7 +297,7 @@ export function BulkClient(): React.JSX.Element {
               className={`btn btn--sm ${active === type ? '' : 'btn--outline'}`}
               onClick={() => selectTab(type)}
             >
-              <i className={`pi ${meta.icon}`} />
+              <i className={`pi ${metaIcon(type)}`} />
               {typeLabel(type)}
               {count > 0 && <span className="badge badge--outline" style={{ marginInlineStart: 6 }}>{count}</span>}
               {configured && <i className="pi pi-check-circle" style={{ color: 'var(--success)', marginInlineStart: 4 }} />}
@@ -308,7 +309,7 @@ export function BulkClient(): React.JSX.Element {
 
       <div className="card card--fill">
         <div className="card__head">
-          <i className={`pi ${ANONYMIZER_ENTITY_TYPE_META.find((m) => m.value === active)!.icon}`} style={{ color: 'var(--text-muted)', fontSize: 17 }} />
+          <i className={`pi ${metaIcon(active)}`} style={{ color: 'var(--text-muted)', fontSize: 17 }} />
           <div className="grow">
             <h3 className="card__title">{typeLabel(active)}</h3>
             <p className="card__subtitle">{t('bulk.listSubtitle', { count: activeRows.length })}</p>
