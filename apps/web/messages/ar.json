@@ -727,6 +727,12 @@
       "summary": {
         "total": "{count} معروض",
         "active": "{count} نشط"
+      },
+      "delete": {
+        "success": "تم حذف المستفيد",
+        "title": "تأكيد حذف المستفيد",
+        "description": "سيتم حذف هذا المستفيد نهائيًا من النظام.",
+        "cta": "التحقق والحذف"
       }
     },
     "catalogs": {
@@ -10566,6 +10572,65 @@
       "reviewChanges": "[TODO] Review my changes",
       "refreshingTitle": "[TODO] Refreshing your data",
       "refreshingMessage": "[TODO] Your data was out of date. Please wait while we sync the latest changes…"
+    }
+  },
+  "confirmModal": {
+    "title": {
+      "default": "تأكيد الإجراء"
+    },
+    "description": {
+      "default": "يرجى تأكيد رغبتك في متابعة هذا الإجراء."
+    },
+    "button": {
+      "confirm": "تأكيد",
+      "cancel": "إلغاء",
+      "retry": "إعادة المحاولة",
+      "verifyAndConfirm": "التحقق والمتابعة"
+    },
+    "cooldown": {
+      "waiting": "انتظر {seconds} ثانية",
+      "ready": "تأكيد"
+    },
+    "consequences": {
+      "title": "ما الذي يترتب على ذلك",
+      "irreversible": "هذا الإجراء دائم ولا يمكن التراجع عنه."
+    },
+    "offline": {
+      "banner": "أنت غير متصل بالإنترنت. اكتب الاسم للتأكيد — إعادة المصادقة غير متاحة دون اتصال.",
+      "inputHint": "اكتب \"{name}\" للتأكيد",
+      "mismatch": "النص غير مطابق. تحقق منه وحاول مرة أخرى.",
+      "noTarget": "لا يمكن تأكيد هذا الإجراء دون اتصال لعدم وجود نص تأكيد."
+    },
+    "submitting": {
+      "hint": "جارٍ المعالجة… لا تغلق هذه النافذة."
+    },
+    "error": {
+      "reference": "حدث خطأ ما. المرجع: {ref}"
+    },
+    "lockedClose": "يرجى الانتظار حتى انتهاء الإجراء.",
+    "reauth": {
+      "hint": "من أجل أمانك، يرجى التحقق من هويتك للمتابعة.",
+      "loading": "جارٍ تحميل طرق تسجيل الدخول…",
+      "verified": "تم التحقق من الهوية",
+      "noMethods": "لا تتوفر أي طريقة لإعادة المصادقة على هذا الحساب.",
+      "password": {
+        "label": "كلمة المرور",
+        "cta": "تحقّق",
+        "placeholder": "أدخل كلمة المرور"
+      },
+      "passkey": {
+        "cta": "استخدام مفتاح المرور",
+        "hint": "الأسرع والأكثر أمانًا",
+        "label": "مفتاح المرور"
+      },
+      "error": "تعذّر التحقق من هويتك. حاول مرة أخرى.",
+      "sectionTitle": "أعد المصادقة للمتابعة",
+      "recommended": "موصى به",
+      "or": "أو",
+      "passkeyRecommended": "موصى به — أسرع وأكثر أمانًا. اضغط «تحقّق» للمتابعة.",
+      "passkeyError": "تعذّر التحقق باستخدام مفتاح المرور. حاول مرة أخرى أو استخدم كلمة المرور.",
+      "usePassword": "استخدام كلمة المرور بدلاً من ذلك",
+      "usePasskey": "استخدام مفتاح المرور بدلاً من ذلك"
     }
   }
 }

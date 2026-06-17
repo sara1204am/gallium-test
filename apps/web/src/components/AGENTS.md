@@ -11,6 +11,11 @@ that route directory instead (per `.claude/rules/react-patterns.md`).
   - `DataBrowser/` (+ `databrowser-ui/`) — the generic list browser (table / card / kanban,
     filters, saved views, virtual rows). Reused by every list screen.
   - `ui/` — the canonical `AppDialog` primitive (all modals wrap it).
+  - `ConfirmActionDialog/` — shared, domain-agnostic modal for critical/destructive
+    actions: gating (step-up reauth / offline confirm-by-name), consequences alert,
+    state machine, anti double-submit, a11y. Imperative `useConfirmAction()` +
+    declarative/controlled modes. Distinct from `DeleteConfirmDialog` (simple) and
+    DataBrowser's bulk `ConfirmDialog` — see its `AGENTS.md` for which to use.
   - `forms/` — the Ga10Forms runtime renderer + `pdf/` export; `form-engine/` — the
     authoring workbench; `modal/` — the intercepting `@modal` route shells; `report-designer/`.
   - `ai/assistant/` — the app-wide Global AI Assistant widget (FAB, chat panel, engine seam).

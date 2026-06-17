@@ -2009,6 +2009,12 @@
         "confirm": "Delete",
         "cancel": "Cancel"
       },
+      "delete": {
+        "title": "Confirm beneficiary deletion",
+        "description": "This beneficiary will be permanently removed from the system.",
+        "cta": "Verify & delete",
+        "success": "Beneficiary deleted"
+      },
       "summary": {
         "total": "{count} shown",
         "active": "{count} active"
@@ -5103,6 +5109,65 @@
     "back": "Back",
     "discardChanges": "Discard changes?",
     "underReconstruction": "This section is being rebuilt and is temporarily unavailable."
+  },
+  "confirmModal": {
+    "title": {
+      "default": "Confirm action"
+    },
+    "description": {
+      "default": "Please confirm you want to proceed with this action."
+    },
+    "button": {
+      "confirm": "Confirm",
+      "cancel": "Cancel",
+      "retry": "Retry",
+      "verifyAndConfirm": "Verify & continue"
+    },
+    "cooldown": {
+      "waiting": "Wait {seconds}s",
+      "ready": "Confirm"
+    },
+    "consequences": {
+      "title": "What this implies",
+      "irreversible": "This action is permanent and cannot be undone."
+    },
+    "offline": {
+      "banner": "You are offline. Type the name to confirm — re-authentication isn't available offline.",
+      "inputHint": "Type \"{name}\" to confirm",
+      "mismatch": "The text doesn't match. Check it and try again.",
+      "noTarget": "This action can't be confirmed offline because it has no confirmation text."
+    },
+    "submitting": {
+      "hint": "Working… please don't close this window."
+    },
+    "error": {
+      "reference": "Something went wrong. Reference: {ref}"
+    },
+    "lockedClose": "Please wait until the action finishes.",
+    "reauth": {
+      "sectionTitle": "Re-authenticate to continue",
+      "hint": "For your security, please verify your identity to proceed.",
+      "loading": "Loading sign-in methods…",
+      "verified": "Identity verified",
+      "noMethods": "No re-authentication method is available on this account.",
+      "recommended": "Recommended",
+      "passkeyRecommended": "Recommended — it's faster and more secure. Press Verify to continue.",
+      "passkeyError": "Couldn't verify with your passkey. Try again or use your password.",
+      "usePassword": "Use password instead",
+      "usePasskey": "Use passkey instead",
+      "or": "or",
+      "password": {
+        "label": "Password",
+        "placeholder": "Enter your password",
+        "cta": "Verify"
+      },
+      "passkey": {
+        "label": "Passkey",
+        "cta": "Use passkey",
+        "hint": "Fastest and most secure"
+      },
+      "error": "Couldn't verify your identity. Try again."
+    }
   },
   "modal": {
     "close": "Close",

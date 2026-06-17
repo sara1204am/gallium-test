@@ -727,6 +727,12 @@
       "summary": {
         "total": "{count} exibidos",
         "active": "{count} ativos"
+      },
+      "delete": {
+        "success": "Beneficiário excluído",
+        "title": "Confirmar exclusão do beneficiário",
+        "description": "Este beneficiário será removido permanentemente do sistema.",
+        "cta": "Verificar e excluir"
       }
     },
     "catalogs": {
@@ -10566,6 +10572,65 @@
       "reviewChanges": "[TODO] Review my changes",
       "refreshingTitle": "[TODO] Refreshing your data",
       "refreshingMessage": "[TODO] Your data was out of date. Please wait while we sync the latest changes…"
+    }
+  },
+  "confirmModal": {
+    "title": {
+      "default": "Confirmar ação"
+    },
+    "description": {
+      "default": "Confirme que deseja prosseguir com esta ação."
+    },
+    "button": {
+      "confirm": "Confirmar",
+      "cancel": "Cancelar",
+      "retry": "Tentar novamente",
+      "verifyAndConfirm": "Verificar e continuar"
+    },
+    "cooldown": {
+      "waiting": "Aguarde {seconds}s",
+      "ready": "Confirmar"
+    },
+    "consequences": {
+      "title": "O que isto implica",
+      "irreversible": "Esta ação é permanente e não pode ser desfeita."
+    },
+    "offline": {
+      "banner": "Você está offline. Digite o nome para confirmar — a reautenticação não está disponível offline.",
+      "inputHint": "Digite \"{name}\" para confirmar",
+      "mismatch": "O texto não corresponde. Verifique e tente novamente.",
+      "noTarget": "Esta ação não pode ser confirmada offline porque não tem texto de confirmação."
+    },
+    "submitting": {
+      "hint": "Processando… não feche esta janela."
+    },
+    "error": {
+      "reference": "Algo deu errado. Referência: {ref}"
+    },
+    "lockedClose": "Aguarde a conclusão da ação.",
+    "reauth": {
+      "hint": "Para sua segurança, verifique sua identidade para continuar.",
+      "loading": "Carregando métodos de login…",
+      "verified": "Identidade verificada",
+      "noMethods": "Nenhum método de reautenticação está disponível nesta conta.",
+      "password": {
+        "label": "Senha",
+        "cta": "Verificar",
+        "placeholder": "Digite sua senha"
+      },
+      "passkey": {
+        "cta": "Usar chave de acesso",
+        "hint": "Mais rápido e mais seguro",
+        "label": "Chave de acesso"
+      },
+      "error": "Não foi possível verificar sua identidade. Tente novamente.",
+      "sectionTitle": "Autentique-se novamente para continuar",
+      "recommended": "Recomendado",
+      "or": "ou",
+      "passkeyRecommended": "Recomendado — é mais rápido e seguro. Pressione «Verificar» para continuar.",
+      "passkeyError": "Não foi possível verificar com sua chave de acesso. Tente novamente ou use sua senha.",
+      "usePassword": "Usar senha",
+      "usePasskey": "Usar chave de acesso"
     }
   }
 }
