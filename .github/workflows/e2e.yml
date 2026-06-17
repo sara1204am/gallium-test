@@ -3,12 +3,14 @@ name: E2E Tests (Playwright)
 on:
   # Heavy integration job (full app + DB + MinIO + browser). NOT on every PR —
   # it gates the release PR (dev → master) so a broken suite blocks the deploy,
-  # runs nightly to catch integration regressions early, and on demand. Day-to-day
-  # PRs are gated by the fast checks (lint/types/build/unit/security).
+  # runs weekly as a between-releases canary, and on demand. Day-to-day PRs are
+  # gated by the fast checks (lint/types/build/unit/security).
   pull_request:
     branches: [master]
   schedule:
-    - cron: '0 3 * * *'
+    # Weekly (Mon 03:00 UTC), not nightly: the release PR already gates every
+    # deploy, so this is just a periodic canary — ~80 min/month vs ~600.
+    - cron: '0 3 * * 1'
   workflow_dispatch:
 
 concurrency:
