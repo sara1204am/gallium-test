@@ -124,6 +124,46 @@ export async function resetLoginFailures(email: string, ip: string): Promise<voi
   await loginFailPerEmailGlobal.delete(email.toLowerCase());
 }
 
+// Step-up re-authentication (ConfirmActionDialog) — a SEPARATE bucket from
+// login. Reauth is invoked far more often than login (e.g. deleting several
+// rows in a row), and a failed reauth must NOT consume the login lockout
+// bucket — otherwise a user fat-fingering their password in a confirm modal
+// could lock themselves out of /login. Keyed on the authenticated userId
+// (the session already proves who they are). 10 failures/hour/user.
+export const reauthPerUser = new RateLimiterRedis({
+  storeClient: redis,
+  keyPrefix: 'rl:reauth:user',
+  points: 10,
+  duration: 60 * 60, // 1 hour
+  blockDuration: 60 * 60,
+});
+
+// Pre-check: throw 429 if the user is already locked out, WITHOUT consuming a
+// point (mirrors the login lockout-check shape). Call before verifying.
+export async function checkReauthRate(userId: string): Promise<void> {
+  const status = await reauthPerUser.get(userId);
+  if (status && status.remainingPoints <= 0) {
+    throw new RateLimitError(Math.ceil(status.msBeforeNext / 1000));
+  }
+}
+
+// Record one failed reauth attempt (consumes a point). Fail-open on a limiter
+// outage: a Redis blip must not block the user from confirming a legitimate
+// action — the action itself still re-checks ACL server-side.
+export async function recordReauthFailure(userId: string): Promise<void> {
+  try {
+    await reauthPerUser.consume(userId);
+  } catch (err) {
+    if (isLimiterRejection(err)) return; // expected rejection when over budget
+    logger.warn({ bucket: 'reauthPerUser', err }, 'reauth-failure-bucket: fail-open on limiter error');
+  }
+}
+
+// Clear the reauth lockout after a successful verification.
+export async function resetReauthFailures(userId: string): Promise<void> {
+  await reauthPerUser.delete(userId);
+}
+
 // Passkey recovery — per PASSKEY_RECOVERY_PROPOSAL.md §Security:
 //   - 5 recovery attempts per IP per hour
 //   - 1 magic-link per email per 24h (the link itself; per-user)

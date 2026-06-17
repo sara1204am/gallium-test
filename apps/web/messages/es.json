@@ -959,6 +959,12 @@
       "summary": {
         "total": "{count} mostrados",
         "active": "{count} activos"
+      },
+      "delete": {
+        "success": "Beneficiario eliminado",
+        "title": "Confirmar eliminación del beneficiario",
+        "description": "Este beneficiario se eliminará permanentemente del sistema.",
+        "cta": "Verificar y eliminar"
       }
     },
     "catalogs": {
@@ -2827,7 +2833,16 @@
           "email": "[TODO] Email",
           "office": "[TODO] Office",
           "status": "[TODO] Status"
-        }
+        },
+        "tablesHint": "[TODO] Select a table, pick rows, and configure which fields to anonymize. Repeat for each table you need.",
+        "configureFields": "[TODO] Configure fields",
+        "configureFor": "[TODO] Configure fields — {type}",
+        "runConfigured": "[TODO] Anonymize configured tables",
+        "tableSummary": "[TODO] {rows, plural, one {# row} other {# rows}} · {fields, plural, one {# field} other {# fields}}",
+        "noFieldsHint": "[TODO] Assign a preset to at least one selected field — fields left on default redaction are not sent.",
+        "tableFailed": "[TODO] Could not queue some tables: {types}",
+        "done": "[TODO] Done",
+        "requiresSuperAdmin": "[TODO] Anonymizing requires the super_admin role — you can review the setup but not run it."
       }
     },
     "audit": {
@@ -4387,7 +4402,15 @@
       "notifications": "Notificaciones",
       "settings": "Configuración",
       "reportDesigner": "Report Designer",
-      "formEngine": "Form Engine"
+      "formEngine": "Form Engine",
+      "centers": "Centros",
+      "services": "Servicios",
+      "activities": "Actividades",
+      "pathways": "Rutas",
+      "docTypes": "Tipos de documento",
+      "donationItems": "Artículos donables",
+      "aiUsage": "Uso de IA",
+      "inbox": "Bandeja"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -6186,7 +6209,12 @@
       "documents": "Documentos",
       "alerts": "Alertas",
       "reports": "Reportes",
-      "history": "Historial"
+      "history": "Historial",
+      "enrollments": "Inscripciones",
+      "pathways": "Rutas",
+      "requiredDocs": "Docs requeridos",
+      "hours": "Horas",
+      "donations": "Donaciones"
     },
     "summary": {
       "firstName": "Nombre",
@@ -9917,7 +9945,7 @@
     },
     "signature": {
       "preparing": "Preparando la firma…",
-      "clear":"[TODO] Clear",
+      "clear": "[TODO] Clear",
       "typedPlaceholder": "[TODO] Your name",
       "title": "[TODO] Sign report",
       "tabDraw": "[TODO] Draw",
@@ -10562,6 +10590,250 @@
       "reviewChanges": "[TODO] Review my changes",
       "refreshingTitle": "[TODO] Refreshing your data",
       "refreshingMessage": "[TODO] Your data was out of date. Please wait while we sync the latest changes…"
+    }
+  },
+  "organization": {
+    "centers": {
+      "title": "Centros",
+      "description": "Sedes que prestan servicios, operadas por oficinas.",
+      "fields": {
+        "code": "Código",
+        "name": "Nombre",
+        "description": "Descripción",
+        "icon": "Icono",
+        "color": "Color",
+        "status": "Activo"
+      },
+      "actions": {
+        "create": "Nuevo centro",
+        "edit": "Editar",
+        "delete": "Eliminar",
+        "attachService": "Agregar servicio",
+        "attachOffice": "Agregar oficina"
+      },
+      "tabs": {
+        "summary": "Resumen",
+        "services": "Servicios",
+        "offices": "Oficinas"
+      },
+      "messages": {
+        "codeTaken": "Ya existe un centro con este código.",
+        "created": "Centro creado."
+      }
+    },
+    "services": {
+      "title": "Servicios",
+      "description": "Catálogo nacional de servicios del programa.",
+      "fields": {
+        "code": "Código",
+        "name": "Nombre",
+        "description": "Descripción",
+        "icon": "Icono",
+        "color": "Color",
+        "status": "Activo"
+      },
+      "actions": {
+        "create": "Nuevo servicio",
+        "edit": "Editar",
+        "delete": "Eliminar",
+        "attachActivity": "Agregar actividad"
+      },
+      "tabs": {
+        "summary": "Resumen",
+        "activities": "Actividades",
+        "centers": "Centros"
+      }
+    },
+    "activities": {
+      "title": "Actividades",
+      "description": "Acciones concretas que pertenecen a servicios.",
+      "fields": {
+        "code": "Código",
+        "name": "Nombre",
+        "description": "Descripción",
+        "icon": "Icono",
+        "color": "Color",
+        "status": "Activo"
+      },
+      "actions": {
+        "create": "Nueva actividad",
+        "edit": "Editar",
+        "delete": "Eliminar"
+      }
+    },
+    "pathways": {
+      "title": "Rutas (pathways)",
+      "description": "Rutas de acompañamiento a las que se puede suscribir un beneficiario.",
+      "fields": {
+        "code": "Código",
+        "name": "Nombre",
+        "description": "Descripción",
+        "icon": "Icono",
+        "color": "Color",
+        "status": "Activo"
+      },
+      "actions": {
+        "create": "Nueva ruta",
+        "edit": "Editar",
+        "delete": "Eliminar"
+      }
+    }
+  },
+  "case": {
+    "tabs": {
+      "enrollments": "Inscripciones",
+      "pathways": "Rutas"
+    },
+    "enrollments": {
+      "title": "Inscripciones en centros",
+      "empty": "Sin inscripciones todavía.",
+      "enroll": "Inscribir en centro",
+      "centerIdPlaceholder": "Id del centro",
+      "close": "Cerrar",
+      "reenroll": "Reinscribir",
+      "open": "Abierta",
+      "closed": "Cerrada"
+    },
+    "pathways": {
+      "title": "Rutas",
+      "empty": "Sin rutas todavía.",
+      "subscribe": "Suscribir a ruta",
+      "pathwayIdPlaceholder": "Id de la ruta",
+      "close": "Cerrar",
+      "open": "Abierta",
+      "closed": "Cerrada"
+    },
+    "lifecycle": {
+      "status": "Estado del caso",
+      "open": "Abierto",
+      "closed": "Cerrado",
+      "archived": "Archivado",
+      "close": "Cerrar caso",
+      "reopen": "Reabrir caso",
+      "archive": "Archivar",
+      "unarchive": "Desarchivar",
+      "closeBlocked": "No se puede cerrar: quedan {count} inscripción(es) activa(s).",
+      "reasonPlaceholder": "Motivo (opcional)"
+    },
+    "docs": {
+      "title": "Documentos requeridos",
+      "empty": "No hay documentos requeridos para las inscripciones actuales.",
+      "uploaded": "Subido",
+      "missing": "Falta"
+    },
+    "hours": {
+      "title": "Horas registradas",
+      "empty": "Sin actividad registrada todavía.",
+      "direct": "Directas",
+      "indirect": "Indirectas",
+      "total": "Total",
+      "log": "Registrar",
+      "activityIdPlaceholder": "Id de actividad"
+    }
+  },
+  "docTypes": {
+    "title": "Tipos de documento",
+    "description": "Catálogo de tipos de documento que los centros y servicios pueden requerir."
+  },
+  "donations": {
+    "items": {
+      "title": "Artículos donables",
+      "description": "Catálogo de artículos que se pueden donar."
+    },
+    "tab": {
+      "title": "Donaciones",
+      "empty": "Sin donaciones registradas todavía.",
+      "record": "Registrar",
+      "delete": "Eliminar",
+      "itemIdPlaceholder": "Id del artículo",
+      "notesPlaceholder": "Notas (opcional)"
+    }
+  },
+  "aiUsage": {
+    "title": "Uso de IA",
+    "description": "Llamadas y consumo de tokens por funcionalidad de IA.",
+    "calls": "Llamadas",
+    "inputTokens": "Tokens de entrada",
+    "outputTokens": "Tokens de salida",
+    "byFeature": "Por funcionalidad",
+    "feature": "Funcionalidad",
+    "empty": "Sin uso de IA registrado todavía."
+  },
+  "inbox": {
+    "title": "Bandeja de entrada",
+    "description": "Mensajes internos entre el personal.",
+    "box": {
+      "inbox": "Recibidos",
+      "sent": "Enviados",
+      "archived": "Archivados"
+    },
+    "compose": "Redactar",
+    "send": "Enviar",
+    "empty": "Sin mensajes.",
+    "markRead": "Marcar leído",
+    "archive": "Archivar",
+    "unarchive": "Desarchivar",
+    "toPlaceholder": "Id del usuario destinatario",
+    "subjectPlaceholder": "Asunto",
+    "bodyPlaceholder": "Mensaje…"
+  },
+  "confirmModal": {
+    "title": {
+      "default": "Confirmar acción"
+    },
+    "description": {
+      "default": "Confirma que deseas continuar con esta acción."
+    },
+    "button": {
+      "confirm": "Confirmar",
+      "cancel": "Cancelar",
+      "retry": "Reintentar",
+      "verifyAndConfirm": "Verificar y continuar"
+    },
+    "cooldown": {
+      "waiting": "Espera {seconds}s",
+      "ready": "Confirmar"
+    },
+    "consequences": {
+      "title": "Qué implica esto",
+      "irreversible": "Esta acción es permanente y no se puede deshacer."
+    },
+    "offline": {
+      "banner": "Estás sin conexión. Escribe el nombre para confirmar: la reautenticación no está disponible sin conexión.",
+      "inputHint": "Escribe \"{name}\" para confirmar",
+      "mismatch": "El texto no coincide. Verifícalo e inténtalo de nuevo.",
+      "noTarget": "Esta acción no se puede confirmar sin conexión porque no tiene texto de confirmación."
+    },
+    "submitting": {
+      "hint": "Procesando… no cierres esta ventana."
+    },
+    "error": {
+      "reference": "Algo salió mal. Referencia: {ref}"
+    },
+    "lockedClose": "Espera a que termine la acción.",
+    "reauth": {
+      "hint": "Por tu seguridad, verifica tu identidad para continuar.",
+      "loading": "Cargando métodos de inicio de sesión…",
+      "verified": "Identidad verificada",
+      "noMethods": "No hay ningún método de reautenticación disponible en esta cuenta.",
+      "password": {
+        "label": "Contraseña",
+        "cta": "Verificar",
+        "placeholder": "Escribe tu contraseña"
+      },
+      "passkey": {
+        "cta": "Usar clave de acceso",
+        "hint": "Lo más rápido y seguro",
+        "label": "Clave de acceso"
+      },
+      "error": "No pudimos verificar tu identidad. Inténtalo de nuevo.",
+      "sectionTitle": "Vuelve a autenticarte para continuar",
+      "recommended": "Recomendado",
+      "or": "o",
+      "passkeyRecommended": "Recomendado: es más rápido y seguro. Presiona «Verificar» para continuar.",
+      "passkeyError": "No se pudo verificar con tu clave de acceso. Inténtalo de nuevo o usa tu contraseña.",
+      "usePassword": "Usar contraseña",
+      "usePasskey": "Usar clave de acceso"
     }
   }
 }

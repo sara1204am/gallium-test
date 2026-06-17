@@ -10,6 +10,14 @@ import vm from 'node:vm';
 const MIN_BYTES = 1024;
 const swPath = resolve(process.cwd(), 'public/sw.js');
 
+// ENABLE_SW=0 (the same flag next.config.ts checks) intentionally disables
+// serwist, so no public/sw.js is emitted — e.g. the E2E prod build, where the
+// SW breaks headless hydration. Nothing to verify in that case; succeed quietly.
+if (process.env.ENABLE_SW === '0') {
+  console.log('[verify-sw] skipped — ENABLE_SW=0 (service worker intentionally disabled)');
+  process.exit(0);
+}
+
 if (!existsSync(swPath)) {
   console.error(`[verify-sw] public/sw.js is missing (looked in ${swPath})`);
   process.exit(1);

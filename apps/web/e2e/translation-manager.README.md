@@ -9,8 +9,8 @@ individual scenarios self-skip when their environment prerequisites aren't met.
 1. A running Next.js dev server on `http://localhost:3000` (the Playwright
    `webServer` config in `apps/web/playwright.config.ts` boots `pnpm dev`).
 2. Postgres + Redis up (`docker compose up -d`).
-3. The DB seed has produced an admin user — defaults `admin@ga10.local` /
-   `Admin123!Admin`. Override via `E2E_EMAIL` / `E2E_PASSWORD`.
+3. The DB seed has produced an admin user — defaults `super_admin@example.com` /
+   `sample`. Override via `E2E_EMAIL` / `E2E_PASSWORD`.
 4. The Translation Manager bootstrap has completed at least once on the
    running DB. Trigger it by visiting `/admin/translations` manually with the
    admin user, or run:

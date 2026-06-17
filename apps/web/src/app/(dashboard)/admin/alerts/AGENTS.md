@@ -67,7 +67,7 @@ resolved to real role/office/user names via listRoles/listOffices/listAdminUsers
   `overflowY:auto` scrollers, with `.g-table thead th { position:sticky; top:0 }`; the IntersectionObserver root
   is that scroll container. This bounded-height chain is REQUIRED — without it the `flex:1 1 0` body collapses to
   0 height, so use `page.tsx`'s `height:100%` main, NOT the shared `fullWidthPage`.
-- **e2e:** `apps/web/e2e/alerts.spec.ts` (auth: admin@ga10.local). Dev server runs on port 3650.
+- **e2e:** `apps/web/e2e/alerts.spec.ts` (auth: super_admin@example.com). Dev server runs on port 3650.
 
 ## Deferred / known
 

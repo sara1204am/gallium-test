@@ -1,0 +1,299 @@
+/* ConfirmActionDialog — modern enterprise confirm-modal skin.
+   Token-only (gallium.css `--g-*`); light/dark flip automatically via
+   `[data-mode="dark"]`. Purely visual — no logic / a11y / contract changes.
+   Type scale + paddings mirror the existing `.g-modal*` / `.g-btn` system
+   (gallium.css has no font/spacing CSS-var tokens). */
+
+/* Dialog chrome — scoped padding/rhythm via the `g-cad` root class so it does
+   not affect other dialogs styled by modal-skin.css. */
+.g-cad .p-dialog-header {
+  padding: 20px 24px;
+}
+.g-cad .p-dialog-content {
+  padding: 20px 24px;
+}
+.g-cad .p-dialog-footer {
+  padding: 16px 24px;
+  background: var(--g-surface-2);
+}
+
+/* Header: round severity icon chip + title */
+.g-cad-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.g-cad-ico {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 18px;
+}
+.g-cad-ico.is-danger {
+  background: var(--g-danger-bg);
+  color: var(--g-danger);
+}
+.g-cad-ico.is-warning {
+  background: var(--g-type-warning-bg);
+  color: var(--g-warn);
+}
+.g-cad-ico.is-info {
+  background: var(--g-type-message-bg);
+  color: var(--g-type-message);
+}
+.g-cad-title {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--g-text);
+}
+
+/* Body rhythm */
+.g-cad-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.g-cad-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--g-text-2);
+}
+
+/* Consequences — severity-tinted informational callout. role="alert" preserved
+   on the element for ADD-08. Soft tint + faint same-hue border (color-mix of a
+   token, same pattern as gallium.css `.g-error-box`). */
+.g-cad-callout {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--g-border);
+  border-radius: var(--g-radius-lg);
+  background: var(--g-surface-2);
+}
+.g-cad-callout.is-danger {
+  background: var(--g-danger-bg);
+  border-color: color-mix(in srgb, var(--g-danger) 22%, transparent);
+}
+.g-cad-callout.is-warning {
+  background: var(--g-type-warning-bg);
+  border-color: color-mix(in srgb, var(--g-warn) 22%, transparent);
+}
+.g-cad-callout.is-info {
+  background: var(--g-type-message-bg);
+  border-color: color-mix(in srgb, var(--g-type-message) 22%, transparent);
+}
+.g-cad-callout-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--g-text);
+}
+.g-cad-callout-head .pi {
+  font-size: 14px;
+}
+.g-cad-callout.is-danger .g-cad-callout-head .pi {
+  color: var(--g-danger);
+}
+.g-cad-callout.is-warning .g-cad-callout-head .pi {
+  color: var(--g-warn);
+}
+.g-cad-callout.is-info .g-cad-callout-head .pi {
+  color: var(--g-type-message);
+}
+.g-cad-callout-text {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--g-text-2);
+}
+.g-cad-callout-list {
+  margin: 2px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.g-cad-callout-list li {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--g-text-2);
+}
+.g-cad-callout-list li::marker {
+  color: var(--g-subtle);
+}
+
+/* Verification section (reauth / type-name) — separated by a hairline divider */
+.g-cad-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--g-border-2);
+}
+.g-cad-section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.g-cad-section-ico {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: var(--g-radius-sm);
+  background: var(--g-primary-soft);
+  color: var(--g-primary);
+  font-size: 14px;
+}
+.g-cad-section-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--g-text);
+}
+.g-cad-hint {
+  margin: -4px 0 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--g-muted);
+}
+.g-cad-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.g-cad-field-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--g-text);
+}
+.g-cad-input-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+/* PrimeReact <Password> nests the input inside `.p-password > .p-icon-field`
+   (the eye toggle lives in the icon-field). Force the whole chain to fill the
+   row so the field spans full width. */
+.g-cad .p-password {
+  display: flex;
+  width: 100%;
+}
+.g-cad .p-password .p-icon-field {
+  display: block;
+  width: 100%;
+}
+.g-cad .p-password input {
+  width: 100%;
+}
+
+/* Status / reassurance lines (loading / verified / error / offline / no-signout) */
+.g-cad-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.g-cad-status .pi {
+  font-size: 14px;
+}
+.g-cad-status.is-success {
+  color: var(--g-success);
+}
+.g-cad-status.is-danger {
+  color: var(--g-danger);
+}
+.g-cad-status.is-muted {
+  color: var(--g-muted);
+}
+.g-cad-status.is-warn {
+  color: var(--g-warn);
+}
+
+/* Passkey "recommended" affordance */
+.g-cad-reco-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.g-cad-reco {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 1px 8px;
+  border-radius: 99px;
+  color: var(--g-success);
+  background: var(--g-success-bg);
+}
+.g-cad-passkey-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--g-text);
+}
+.g-cad-passkey-name .pi {
+  color: var(--g-primary);
+}
+
+/* Secondary text link (e.g. "Use password instead") */
+.g-cad-link {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--g-primary);
+}
+.g-cad-link:hover {
+  text-decoration: underline;
+}
+
+/* "or" divider between passkey and password */
+.g-cad-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--g-subtle);
+}
+.g-cad-or::before,
+.g-cad-or::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--g-border-2);
+}
+
+/* Footer: secondary actions left, cancel + CTA right */
+.g-cad-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  width: 100%;
+}
+.g-cad-foot-extra {
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
