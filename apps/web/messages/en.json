@@ -2029,6 +2029,12 @@
         "confirm": "Delete",
         "cancel": "Cancel"
       },
+      "delete": {
+        "title": "Confirm beneficiary deletion",
+        "description": "This beneficiary will be permanently removed from the system.",
+        "cta": "Verify & delete",
+        "success": "Beneficiary deleted"
+      },
       "summary": {
         "total": "{count} shown",
         "active": "{count} active"
@@ -4047,6 +4053,15 @@
         "processing": "Processing {current} of {total}…",
         "completed": "Batch completed · {done} succeeded, {failed} failed",
         "completedSummary": "Batch completed · {done} succeeded, {failed} failed · {done} entries added to the log.",
+        "tablesHint": "Select a table, pick rows, and configure which fields to anonymize. Repeat for each table you need.",
+        "configureFields": "Configure fields",
+        "configureFor": "Configure fields — {type}",
+        "runConfigured": "Anonymize configured tables",
+        "tableSummary": "{rows, plural, one {# row} other {# rows}} · {fields, plural, one {# field} other {# fields}}",
+        "noFieldsHint": "Assign a preset to at least one selected field — fields left on default redaction are not sent.",
+        "tableFailed": "Could not queue some tables: {types}",
+        "requiresSuperAdmin": "Anonymizing requires the super_admin role — you can review the setup but not run it.",
+        "done": "Done",
         "counters": {
           "done": "completed",
           "running": "in progress",
@@ -5124,6 +5139,65 @@
     "discardChanges": "Discard changes?",
     "underReconstruction": "This section is being rebuilt and is temporarily unavailable."
   },
+  "confirmModal": {
+    "title": {
+      "default": "Confirm action"
+    },
+    "description": {
+      "default": "Please confirm you want to proceed with this action."
+    },
+    "button": {
+      "confirm": "Confirm",
+      "cancel": "Cancel",
+      "retry": "Retry",
+      "verifyAndConfirm": "Verify & continue"
+    },
+    "cooldown": {
+      "waiting": "Wait {seconds}s",
+      "ready": "Confirm"
+    },
+    "consequences": {
+      "title": "What this implies",
+      "irreversible": "This action is permanent and cannot be undone."
+    },
+    "offline": {
+      "banner": "You are offline. Type the name to confirm — re-authentication isn't available offline.",
+      "inputHint": "Type \"{name}\" to confirm",
+      "mismatch": "The text doesn't match. Check it and try again.",
+      "noTarget": "This action can't be confirmed offline because it has no confirmation text."
+    },
+    "submitting": {
+      "hint": "Working… please don't close this window."
+    },
+    "error": {
+      "reference": "Something went wrong. Reference: {ref}"
+    },
+    "lockedClose": "Please wait until the action finishes.",
+    "reauth": {
+      "sectionTitle": "Re-authenticate to continue",
+      "hint": "For your security, please verify your identity to proceed.",
+      "loading": "Loading sign-in methods…",
+      "verified": "Identity verified",
+      "noMethods": "No re-authentication method is available on this account.",
+      "recommended": "Recommended",
+      "passkeyRecommended": "Recommended — it's faster and more secure. Press Verify to continue.",
+      "passkeyError": "Couldn't verify with your passkey. Try again or use your password.",
+      "usePassword": "Use password instead",
+      "usePasskey": "Use passkey instead",
+      "or": "or",
+      "password": {
+        "label": "Password",
+        "placeholder": "Enter your password",
+        "cta": "Verify"
+      },
+      "passkey": {
+        "label": "Passkey",
+        "cta": "Use passkey",
+        "hint": "Fastest and most secure"
+      },
+      "error": "Couldn't verify your identity. Try again."
+    }
+  },
   "modal": {
     "close": "Close",
     "discard": {
@@ -5265,7 +5339,12 @@
       "documents": "Documents",
       "alerts": "Alerts",
       "reports": "Reports",
-      "history": "History"
+      "history": "History",
+      "enrollments": "Enrollments",
+      "pathways": "Pathways",
+      "requiredDocs": "Required docs",
+      "hours": "Hours",
+      "donations": "Donations"
     },
     "summary": {
       "firstName": "First name",
@@ -6041,6 +6120,14 @@
       "dashboard": "Dashboard",
       "beneficiaries": "Beneficiaries",
       "offices": "Offices",
+      "centers": "Centers",
+      "services": "Services",
+      "activities": "Activities",
+      "pathways": "Pathways",
+      "docTypes": "Document types",
+      "donationItems": "Donation items",
+      "aiUsage": "AI usage",
+      "inbox": "Inbox",
       "catalogs": "Catalogs",
       "documents": "Documents",
       "forms": "Forms",
@@ -6092,6 +6179,180 @@
     "unpin": "Unpin",
     "notifications": "Notifications",
     "aiAssistant": "AI Assistant"
+  },
+  "organization": {
+    "centers": {
+      "title": "Centers",
+      "description": "Sites that deliver services, operated by offices.",
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "description": "Description",
+        "icon": "Icon",
+        "color": "Color",
+        "status": "Active"
+      },
+      "actions": {
+        "create": "New center",
+        "edit": "Edit",
+        "delete": "Delete",
+        "attachService": "Add service",
+        "attachOffice": "Add office"
+      },
+      "tabs": {
+        "summary": "Summary",
+        "services": "Services",
+        "offices": "Offices"
+      },
+      "messages": {
+        "codeTaken": "A center with this code already exists.",
+        "created": "Center created."
+      }
+    },
+    "services": {
+      "title": "Services",
+      "description": "National catalog of program services.",
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "description": "Description",
+        "icon": "Icon",
+        "color": "Color",
+        "status": "Active"
+      },
+      "actions": {
+        "create": "New service",
+        "edit": "Edit",
+        "delete": "Delete",
+        "attachActivity": "Add activity"
+      },
+      "tabs": {
+        "summary": "Summary",
+        "activities": "Activities",
+        "centers": "Centers"
+      }
+    },
+    "activities": {
+      "title": "Activities",
+      "description": "Concrete actions that belong to services.",
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "description": "Description",
+        "icon": "Icon",
+        "color": "Color",
+        "status": "Active"
+      },
+      "actions": {
+        "create": "New activity",
+        "edit": "Edit",
+        "delete": "Delete"
+      }
+    },
+    "pathways": {
+      "title": "Pathways",
+      "description": "Accompaniment routes a beneficiary can be subscribed to.",
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "description": "Description",
+        "icon": "Icon",
+        "color": "Color",
+        "status": "Active"
+      },
+      "actions": { "create": "New pathway", "edit": "Edit", "delete": "Delete" }
+    }
+  },
+  "docTypes": {
+    "title": "Document types",
+    "description": "Catalog of document types that centers and services can require."
+  },
+  "inbox": {
+    "title": "Inbox",
+    "description": "Internal messages between staff.",
+    "box": { "inbox": "Inbox", "sent": "Sent", "archived": "Archived" },
+    "compose": "Compose",
+    "send": "Send",
+    "empty": "No messages.",
+    "markRead": "Mark read",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "toPlaceholder": "Recipient user id",
+    "subjectPlaceholder": "Subject",
+    "bodyPlaceholder": "Message…"
+  },
+  "aiUsage": {
+    "title": "AI usage",
+    "description": "Calls and token consumption across AI features.",
+    "calls": "Calls",
+    "inputTokens": "Input tokens",
+    "outputTokens": "Output tokens",
+    "byFeature": "By feature",
+    "feature": "Feature",
+    "empty": "No AI usage recorded yet."
+  },
+  "donations": {
+    "items": {
+      "title": "Donation items",
+      "description": "Catalog of donatable items."
+    },
+    "tab": {
+      "title": "Donations",
+      "empty": "No donations recorded yet.",
+      "record": "Record",
+      "delete": "Delete",
+      "itemIdPlaceholder": "Donation item id",
+      "notesPlaceholder": "Notes (optional)"
+    }
+  },
+  "case": {
+    "tabs": { "enrollments": "Enrollments", "pathways": "Pathways" },
+    "enrollments": {
+      "title": "Center enrollments",
+      "empty": "No enrollments yet.",
+      "enroll": "Enroll in center",
+      "centerIdPlaceholder": "Center id",
+      "close": "Close",
+      "reenroll": "Re-enroll",
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "pathways": {
+      "title": "Pathways",
+      "empty": "No pathways yet.",
+      "subscribe": "Subscribe to pathway",
+      "pathwayIdPlaceholder": "Pathway id",
+      "close": "Close",
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "lifecycle": {
+      "status": "Case status",
+      "open": "Open",
+      "closed": "Closed",
+      "archived": "Archived",
+      "close": "Close case",
+      "reopen": "Reopen case",
+      "archive": "Archive",
+      "unarchive": "Unarchive",
+      "closeBlocked": "Cannot close: {count} active enrollment(s) remain.",
+      "reasonPlaceholder": "Reason (optional)"
+    },
+    "docs": {
+      "title": "Required documents",
+      "empty": "No required documents for the current enrollments.",
+      "uploaded": "Uploaded",
+      "missing": "Missing"
+    },
+    "hours": {
+      "title": "Logged hours",
+      "empty": "No activity logged yet.",
+      "direct": "Direct",
+      "indirect": "Indirect",
+      "total": "Total",
+      "log": "Log",
+      "activityIdPlaceholder": "Activity id"
+    }
   },
   "home": {
     "welcome": "Welcome, {name}",

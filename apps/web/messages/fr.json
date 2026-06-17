@@ -747,6 +747,12 @@
       "summary": {
         "total": "{count} affichés",
         "active": "{count} actifs"
+      },
+      "delete": {
+        "success": "Bénéficiaire supprimé",
+        "title": "Confirmer la suppression du bénéficiaire",
+        "description": "Ce bénéficiaire sera définitivement supprimé du système.",
+        "cta": "Vérifier et supprimer"
       }
     },
     "catalogs": {
@@ -2847,7 +2853,16 @@
           "email": "[TODO] Email",
           "office": "[TODO] Office",
           "status": "[TODO] Status"
-        }
+        },
+        "tablesHint": "[TODO] Select a table, pick rows, and configure which fields to anonymize. Repeat for each table you need.",
+        "configureFields": "[TODO] Configure fields",
+        "configureFor": "[TODO] Configure fields — {type}",
+        "runConfigured": "[TODO] Anonymize configured tables",
+        "tableSummary": "[TODO] {rows, plural, one {# row} other {# rows}} · {fields, plural, one {# field} other {# fields}}",
+        "noFieldsHint": "[TODO] Assign a preset to at least one selected field — fields left on default redaction are not sent.",
+        "tableFailed": "[TODO] Could not queue some tables: {types}",
+        "done": "[TODO] Done",
+        "requiresSuperAdmin": "[TODO] Anonymizing requires the super_admin role — you can review the setup but not run it."
       }
     },
     "audit": {
@@ -4699,7 +4714,15 @@
       "formEngine": "Form Engine",
       "bugReports": "[TODO] Bug reports",
       "translations": "Traductions",
-      "systemSettings": "[TODO] System settings"
+      "systemSettings": "[TODO] System settings",
+      "centers": "[TODO] Centers",
+      "services": "[TODO] Services",
+      "activities": "[TODO] Activities",
+      "pathways": "[TODO] Pathways",
+      "docTypes": "[TODO] Document types",
+      "donationItems": "[TODO] Donation items",
+      "aiUsage": "[TODO] AI usage",
+      "inbox": "[TODO] Inbox"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -8213,7 +8236,12 @@
       "documents": "Documents",
       "alerts": "Alerts",
       "reports": "Reports",
-      "history": "History"
+      "history": "History",
+      "enrollments": "[TODO] Enrollments",
+      "pathways": "[TODO] Pathways",
+      "requiredDocs": "[TODO] Required docs",
+      "hours": "[TODO] Hours",
+      "donations": "[TODO] Donations"
     },
     "summary": {
       "firstName": "First name",
@@ -10586,6 +10614,250 @@
       "reviewChanges": "[TODO] Review my changes",
       "refreshingTitle": "[TODO] Refreshing your data",
       "refreshingMessage": "[TODO] Your data was out of date. Please wait while we sync the latest changes…"
+    }
+  },
+  "organization": {
+    "centers": {
+      "title": "[TODO] Centers",
+      "description": "[TODO] Sites that deliver services, operated by offices.",
+      "fields": {
+        "code": "[TODO] Code",
+        "name": "[TODO] Name",
+        "description": "[TODO] Description",
+        "icon": "[TODO] Icon",
+        "color": "[TODO] Color",
+        "status": "[TODO] Active"
+      },
+      "actions": {
+        "create": "[TODO] New center",
+        "edit": "[TODO] Edit",
+        "delete": "[TODO] Delete",
+        "attachService": "[TODO] Add service",
+        "attachOffice": "[TODO] Add office"
+      },
+      "tabs": {
+        "summary": "[TODO] Summary",
+        "services": "[TODO] Services",
+        "offices": "[TODO] Offices"
+      },
+      "messages": {
+        "codeTaken": "[TODO] A center with this code already exists.",
+        "created": "[TODO] Center created."
+      }
+    },
+    "services": {
+      "title": "[TODO] Services",
+      "description": "[TODO] National catalog of program services.",
+      "fields": {
+        "code": "[TODO] Code",
+        "name": "[TODO] Name",
+        "description": "[TODO] Description",
+        "icon": "[TODO] Icon",
+        "color": "[TODO] Color",
+        "status": "[TODO] Active"
+      },
+      "actions": {
+        "create": "[TODO] New service",
+        "edit": "[TODO] Edit",
+        "delete": "[TODO] Delete",
+        "attachActivity": "[TODO] Add activity"
+      },
+      "tabs": {
+        "summary": "[TODO] Summary",
+        "activities": "[TODO] Activities",
+        "centers": "[TODO] Centers"
+      }
+    },
+    "activities": {
+      "title": "[TODO] Activities",
+      "description": "[TODO] Concrete actions that belong to services.",
+      "fields": {
+        "code": "[TODO] Code",
+        "name": "[TODO] Name",
+        "description": "[TODO] Description",
+        "icon": "[TODO] Icon",
+        "color": "[TODO] Color",
+        "status": "[TODO] Active"
+      },
+      "actions": {
+        "create": "[TODO] New activity",
+        "edit": "[TODO] Edit",
+        "delete": "[TODO] Delete"
+      }
+    },
+    "pathways": {
+      "title": "[TODO] Pathways",
+      "description": "[TODO] Accompaniment routes a beneficiary can be subscribed to.",
+      "fields": {
+        "code": "[TODO] Code",
+        "name": "[TODO] Name",
+        "description": "[TODO] Description",
+        "icon": "[TODO] Icon",
+        "color": "[TODO] Color",
+        "status": "[TODO] Active"
+      },
+      "actions": {
+        "create": "[TODO] New pathway",
+        "edit": "[TODO] Edit",
+        "delete": "[TODO] Delete"
+      }
+    }
+  },
+  "case": {
+    "tabs": {
+      "enrollments": "[TODO] Enrollments",
+      "pathways": "[TODO] Pathways"
+    },
+    "enrollments": {
+      "title": "[TODO] Center enrollments",
+      "empty": "[TODO] No enrollments yet.",
+      "enroll": "[TODO] Enroll in center",
+      "centerIdPlaceholder": "[TODO] Center id",
+      "close": "[TODO] Close",
+      "reenroll": "[TODO] Re-enroll",
+      "open": "[TODO] Open",
+      "closed": "[TODO] Closed"
+    },
+    "pathways": {
+      "title": "[TODO] Pathways",
+      "empty": "[TODO] No pathways yet.",
+      "subscribe": "[TODO] Subscribe to pathway",
+      "pathwayIdPlaceholder": "[TODO] Pathway id",
+      "close": "[TODO] Close",
+      "open": "[TODO] Open",
+      "closed": "[TODO] Closed"
+    },
+    "lifecycle": {
+      "status": "[TODO] Case status",
+      "open": "[TODO] Open",
+      "closed": "[TODO] Closed",
+      "archived": "[TODO] Archived",
+      "close": "[TODO] Close case",
+      "reopen": "[TODO] Reopen case",
+      "archive": "[TODO] Archive",
+      "unarchive": "[TODO] Unarchive",
+      "closeBlocked": "[TODO] Cannot close: {count} active enrollment(s) remain.",
+      "reasonPlaceholder": "[TODO] Reason (optional)"
+    },
+    "docs": {
+      "title": "[TODO] Required documents",
+      "empty": "[TODO] No required documents for the current enrollments.",
+      "uploaded": "[TODO] Uploaded",
+      "missing": "[TODO] Missing"
+    },
+    "hours": {
+      "title": "[TODO] Logged hours",
+      "empty": "[TODO] No activity logged yet.",
+      "direct": "[TODO] Direct",
+      "indirect": "[TODO] Indirect",
+      "total": "[TODO] Total",
+      "log": "[TODO] Log",
+      "activityIdPlaceholder": "[TODO] Activity id"
+    }
+  },
+  "docTypes": {
+    "title": "[TODO] Document types",
+    "description": "[TODO] Catalog of document types that centers and services can require."
+  },
+  "donations": {
+    "items": {
+      "title": "[TODO] Donation items",
+      "description": "[TODO] Catalog of donatable items."
+    },
+    "tab": {
+      "title": "[TODO] Donations",
+      "empty": "[TODO] No donations recorded yet.",
+      "record": "[TODO] Record",
+      "delete": "[TODO] Delete",
+      "itemIdPlaceholder": "[TODO] Donation item id",
+      "notesPlaceholder": "[TODO] Notes (optional)"
+    }
+  },
+  "aiUsage": {
+    "title": "[TODO] AI usage",
+    "description": "[TODO] Calls and token consumption across AI features.",
+    "calls": "[TODO] Calls",
+    "inputTokens": "[TODO] Input tokens",
+    "outputTokens": "[TODO] Output tokens",
+    "byFeature": "[TODO] By feature",
+    "feature": "[TODO] Feature",
+    "empty": "[TODO] No AI usage recorded yet."
+  },
+  "inbox": {
+    "title": "[TODO] Inbox",
+    "description": "[TODO] Internal messages between staff.",
+    "box": {
+      "inbox": "[TODO] Inbox",
+      "sent": "[TODO] Sent",
+      "archived": "[TODO] Archived"
+    },
+    "compose": "[TODO] Compose",
+    "send": "[TODO] Send",
+    "empty": "[TODO] No messages.",
+    "markRead": "[TODO] Mark read",
+    "archive": "[TODO] Archive",
+    "unarchive": "[TODO] Unarchive",
+    "toPlaceholder": "[TODO] Recipient user id",
+    "subjectPlaceholder": "[TODO] Subject",
+    "bodyPlaceholder": "[TODO] Message…"
+  },
+  "confirmModal": {
+    "title": {
+      "default": "Confirmer l'action"
+    },
+    "description": {
+      "default": "Veuillez confirmer que vous souhaitez poursuivre cette action."
+    },
+    "button": {
+      "confirm": "Confirmer",
+      "cancel": "Annuler",
+      "retry": "Réessayer",
+      "verifyAndConfirm": "Vérifier et continuer"
+    },
+    "cooldown": {
+      "waiting": "Attendez {seconds}s",
+      "ready": "Confirmer"
+    },
+    "consequences": {
+      "title": "Ce que cela implique",
+      "irreversible": "Cette action est permanente et irréversible."
+    },
+    "offline": {
+      "banner": "Vous êtes hors ligne. Saisissez le nom pour confirmer — la ré-authentification n'est pas disponible hors ligne.",
+      "inputHint": "Saisissez \"{name}\" pour confirmer",
+      "mismatch": "Le texte ne correspond pas. Vérifiez-le et réessayez.",
+      "noTarget": "Cette action ne peut pas être confirmée hors ligne car elle n'a pas de texte de confirmation."
+    },
+    "submitting": {
+      "hint": "Traitement… ne fermez pas cette fenêtre."
+    },
+    "error": {
+      "reference": "Une erreur s'est produite. Référence : {ref}"
+    },
+    "lockedClose": "Veuillez attendre la fin de l'action.",
+    "reauth": {
+      "hint": "Pour votre sécurité, veuillez vérifier votre identité pour continuer.",
+      "loading": "Chargement des méthodes de connexion…",
+      "verified": "Identité vérifiée",
+      "noMethods": "Aucune méthode de ré-authentification n'est disponible sur ce compte.",
+      "password": {
+        "label": "Mot de passe",
+        "cta": "Vérifier",
+        "placeholder": "Saisissez votre mot de passe"
+      },
+      "passkey": {
+        "cta": "Utiliser une clé d'accès",
+        "hint": "Le plus rapide et le plus sûr",
+        "label": "Clé d'accès"
+      },
+      "error": "Impossible de vérifier votre identité. Réessayez.",
+      "sectionTitle": "Ré-authentifiez-vous pour continuer",
+      "recommended": "Recommandé",
+      "or": "ou",
+      "passkeyRecommended": "Recommandé — plus rapide et plus sûr. Appuyez sur « Vérifier » pour continuer.",
+      "passkeyError": "Impossible de vérifier avec votre clé d'accès. Réessayez ou utilisez votre mot de passe.",
+      "usePassword": "Utiliser le mot de passe",
+      "usePasskey": "Utiliser une clé d'accès"
     }
   }
 }

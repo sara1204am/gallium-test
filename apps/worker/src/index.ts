@@ -65,6 +65,7 @@ import { alertScheduledJob } from './scheduler/alert-scheduled.scheduler';
 import { pivotSweepJob } from './scheduler/pivot-sweep';
 import { initThemeBroadcast } from './channels/theme-broadcast';
 import { initSignatureBroadcast } from './channels/signature-broadcast';
+import { initCatalogBroadcast } from './channels/catalog-broadcast';
 import { mountMcp } from './mcp-runtime';
 
 const app = express();
@@ -96,6 +97,7 @@ wss.on('connection', (socket, req) => {
 
 initThemeBroadcast();
 initSignatureBroadcast();
+initCatalogBroadcast();
 
 export const scheduler = new ToadScheduler();
 if (env.SCHEDULER_LIBRARY_EXPIRY_ENABLED)         scheduler.addSimpleIntervalJob(libraryExpiryJob);

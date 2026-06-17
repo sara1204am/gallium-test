@@ -75,6 +75,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
       link('/reports-builder', 'pi pi-palette', 'items.reportDesigner'),
       link('/library', 'pi pi-book', 'items.library'),
       link('/address-book', 'pi pi-id-card', 'items.directory'),
+      link('/inbox', 'pi pi-inbox', 'items.inbox'),
     ],
   },
   {
@@ -86,6 +87,12 @@ export const NAV_CATEGORIES: NavCategory[] = [
       link('/admin/form-engine', 'pi pi-pencil', 'items.formEngine'),
       link('/admin/catalogs', 'pi pi-tag', 'items.catalogs'),
       link('/admin/offices', 'pi pi-building', 'items.offices'),
+      link('/admin/centers', 'pi pi-building-columns', 'items.centers'),
+      link('/admin/services', 'pi pi-sitemap', 'items.services'),
+      link('/admin/activities', 'pi pi-bolt', 'items.activities'),
+      link('/admin/pathways', 'pi pi-directions', 'items.pathways'),
+      link('/admin/doc-types', 'pi pi-file-check', 'items.docTypes'),
+      link('/admin/donation-items', 'pi pi-gift', 'items.donationItems'),
       // Users & compliance
       link('/admin/users', 'pi pi-user', 'items.users'),
       link('/admin/alerts', 'pi pi-bell', 'items.alerts'),
@@ -97,6 +104,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
       // System
       link('/admin/queues', 'pi pi-server', 'items.queues'),
       link('/admin/logs', 'pi pi-list', 'items.logs'),
+      link('/admin/ai-usage', 'pi pi-chart-line', 'items.aiUsage'),
       link('/admin/bug-reports', 'pi pi-megaphone', 'items.bugReports'),
       link('/admin/translations', 'pi pi-language', 'items.translations'),
       link('/admin/system-settings', 'pi pi-sliders-h', 'items.systemSettings', { superadminOnly: true }),

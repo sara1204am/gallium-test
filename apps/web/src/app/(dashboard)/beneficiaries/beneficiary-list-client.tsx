@@ -3,7 +3,10 @@
 import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useQueryClient } from '@tanstack/react-query';
 import { DataBrowser } from '@/components/DataBrowser';
+import { useConfirmAction } from '@/components/ConfirmActionDialog';
+import { useToast } from '@/context/ToastContext';
 import { makeFetchData } from '@/components/DataBrowser/createFetchData';
 import {
   listBeneficiaries,
@@ -56,6 +59,9 @@ export function BeneficiaryListClient() {
   const t = useTranslations('dashboardPages');
   const tPortal = useTranslations('beneficiaries.portalAccount');
   const router = useRouter();
+  const confirm = useConfirmAction();
+  const toast = useToast();
+  const queryClient = useQueryClient();
 
   // Server-side list: sort, search, simple filters, and advanced FilterBuilder
   // groups (serialized to `filter`) are all resolved by the backend toolkit.
@@ -76,7 +82,32 @@ export function BeneficiaryListClient() {
   const rowActions: RowAction<BeneficiaryRow>[] = [
     // Soft-nav to `[id]/edit` opens the edit form as an intercepted modal.
     { label: t('beneficiaries.actions.edit'), onClick: (row) => router.push(`/beneficiaries/${row.id}/edit`) },
-    { label: t('beneficiaries.actions.delete'), danger: true, onClick: async (row) => { await deleteBeneficiary(row.id); } },
+    {
+      label: t('beneficiaries.actions.delete'),
+      danger: true,
+      onClick: async (row) => {
+        // Per-row delete now confirms (REQ-10) — `'auto'` reauths online and
+        // degrades to confirm-by-name offline. The modal owns loading/error;
+        // it resolves true only after the delete succeeds.
+        const ok = await confirm({
+          action: async () => {
+            await deleteBeneficiary(row.id);
+          },
+          entityName: [row.firstName, row.lastName].filter(Boolean).join(' '),
+          title: 'dashboardPages.beneficiaries.delete.title',
+          description: 'dashboardPages.beneficiaries.delete.description',
+          consequences: 'confirmModal.consequences.irreversible',
+          confirmLabel: 'dashboardPages.beneficiaries.delete.cta',
+          confirmButtonProps: { icon: 'pi pi-trash' },
+          confirmation: 'auto',
+          severity: 'danger',
+        });
+        if (ok) {
+          toast.success(t('beneficiaries.delete.success'));
+          queryClient.invalidateQueries({ queryKey: ['beneficiaries', 'list'] });
+        }
+      },
+    },
   ];
 
   // Selection bar: Edit (bulk-edit dialog, via `enableBulkEdit`) + Delete (with

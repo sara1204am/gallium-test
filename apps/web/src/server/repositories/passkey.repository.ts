@@ -146,7 +146,7 @@ export async function countForUser(prisma: PrismaClient, userId: string): Promis
 
 // ─── Challenges ───────────────────────────────────────────────────────────────
 
-export type ChallengeType = 'register' | 'authenticate';
+export type ChallengeType = 'register' | 'authenticate' | 'reauth';
 
 export async function storeChallenge(
   prisma: PrismaClient,

@@ -107,8 +107,9 @@ export function enqueueAnonymizerJob(input: {
   });
 }
 
-export function getBulkCandidates() {
-  return call<{ items: BulkCandidate[] }>(`${BASE}/bulk`);
+export function getBulkCandidates(entityType: AnonymizerEntityType) {
+  const sp = new URLSearchParams({ entityType });
+  return call<{ items: BulkCandidate[] }>(`${BASE}/bulk?${sp.toString()}`);
 }
 
 export function enqueueAnonymizerBulk(input: {

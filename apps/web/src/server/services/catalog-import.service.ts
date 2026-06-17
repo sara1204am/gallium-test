@@ -3,6 +3,7 @@ import { BadRequestError, ConflictError } from '../http/errors';
 import { parse } from 'csv-parse/sync';
 import { findAllCatalogs, findCatalogById, createItem, updateItem, checkItemCodeExists, type CatalogItemRow } from '../repositories/catalog.repository';
 import { catalogTranslateField } from './catalog-ai.service';
+import { publishCatalogChanged } from './catalog.service';
 
 const SUPPORTED_LOCALES = ['en', 'es', 'fr', 'pt', 'de', 'it', 'ar'];
 
@@ -246,6 +247,15 @@ export async function importCatalogItems(
 
   result.success = result.errors.length === 0;
   ctx.qc.invalidate('catalog').catch((err: unknown) => ctx.logger.warn({ err }, 'qc.invalidate failed'));
+  // A dry-run writes nothing, so don't make clients refetch.
+  if (!opts.dryRun) {
+    publishCatalogChanged(ctx, {
+      catalogId,
+      code: catalog.code,
+      scope: catalog.officeId ?? 'global',
+      reason: 'import',
+    });
+  }
   return result;
 }
 

@@ -36,6 +36,11 @@ graphify-out/
 .playwright-mcp/
 .png
 
+# Superpowers tooling / worktrees (local only)
+.claude/skills/superpowers/
+.claude/worktrees/
+.superpowers/
+
 # Local-only working notes (never committed)
 BUILD-MODES.md
 improve.md
@@ -44,10 +49,13 @@ OFFICES-ANALYSIS.md
 
 # Local-only Claude Code / Superpowers working state (never committed)
 .claude/settings.local.json
-.claude/skills/superpowers/
-.claude/worktrees/
-.superpowers/
+
+# Generated PDF worker assets
+apps/web/public/pdf-worker/
 
 # Local-only generated/working files (untracked, not for commit)
-apps/web/public/pdf-worker/
 docs/demo/
+
+# Superpowers plans (ignore all except the confirm-action-modal plan)
+docs/superpowers/plans/*
+!docs/superpowers/plans/2026-06-16-confirm-action-modal.md
