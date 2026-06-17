@@ -50,6 +50,12 @@ export function trackRecentItem(item: Omit<RecentItem, 'visitedAt'>): void {
   window.dispatchEvent(new Event('ga10:recent-updated'));
 }
 
+export function removeRecentItem(href: string): void {
+  const existing = readItems().filter((i) => i.href !== href);
+  writeItems(existing);
+  window.dispatchEvent(new Event('ga10:recent-updated'));
+}
+
 export function useRecentItems() {
   const [items, setItems] = useState<RecentItem[]>([]);
   const [freq, setFreq] = useState<Record<string, number>>({});
@@ -76,5 +82,9 @@ export function useRecentItems() {
     setFreq({});
   }, []);
 
-  return { items, freq, clear };
+  const remove = useCallback((href: string) => {
+    removeRecentItem(href);
+  }, []);
+
+  return { items, freq, clear, remove };
 }

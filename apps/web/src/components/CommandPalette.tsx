@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { NAV_ITEMS } from '@/lib/nav';
 import { useRecentItems, trackRecentItem } from '@/hooks/useRecentItems';
-import { rankResults, type RankContext } from '@/lib/search/rank';
+import { rankResults, scoreHit, type RankContext } from '@/lib/search/rank';
 import { ClientSearchCache } from '@/lib/search/client-cache';
 import { parseEntityFilter, type SearchEntityType } from '@/lib/search/entity-filter';
 
@@ -48,6 +48,20 @@ interface RenderEntry {
   name: string;
   sublabel?: string;
   module: string;
+  visitedAt?: number;
+  icon?: string;
+}
+
+function formatRelativeTime(ms: number): string {
+  const diff = Date.now() - ms;
+  const secs = Math.floor(diff / 1000);
+  if (secs < 60) return `${secs}s`;
+  const mins = Math.floor(secs / 60);
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d`;
 }
 
 type RenderRow = Omit<RenderEntry, 'idx' | 'domId'>;
@@ -129,11 +143,14 @@ function highlight(text: string, term: string): React.ReactNode {
   );
 }
 
+// Re-order server records by relevance WITHOUT dropping any. The server already
+// did the relevance filtering (it may have matched on email/username, not the
+// visible label), so the client must only rank — never hide a server result.
 function rankRecords(items: RecordItem[], ctx: RankContext): RecordItem[] {
-  return rankResults(
-    items.map((it) => ({ ...it, name: it.label })),
-    ctx,
-  );
+  return items
+    .map((it, i) => ({ it, i, score: scoreHit({ name: it.label, href: it.href }, ctx) }))
+    .sort((a, b) => b.score - a.score || a.i - b.i)
+    .map((x) => x.it);
 }
 
 export function CommandPalette() {
@@ -150,7 +167,7 @@ export function CommandPalette() {
   const listRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const t = useTranslations('commandPalette');
-  const { items: recents, freq } = useRecentItems();
+  const { items: recents, freq, remove: removeRecent } = useRecentItems();
 
   // Single source of truth for "what is being searched": entity scope + term.
   const parsed = useMemo(() => parseEntityFilter(debouncedQuery), [debouncedQuery]);
@@ -347,7 +364,7 @@ export function CommandPalette() {
       push(
         'recents',
         t('recents'),
-        recents.map((r) => ({ href: r.href, name: r.label, module: r.module })),
+        recents.map((r) => ({ href: r.href, name: r.label, module: r.module, visitedAt: r.visitedAt })),
       );
     }
 
@@ -361,6 +378,7 @@ export function CommandPalette() {
           name: n.name,
           sublabel: n.description,
           module: 'navigation',
+          icon: n.icon,
         })),
       );
     }
@@ -446,8 +464,9 @@ export function CommandPalette() {
   const showNoMatches = !showLoader && flat.length === 0 && parsed.term.trim().length >= MIN_QUERY_LEN;
   const showFilterHint = !showLoader && entityFilterActive && parsed.term.trim().length < MIN_QUERY_LEN;
 
-  function renderRow(entry: RenderEntry, color: string) {
+  function renderRow(entry: RenderEntry, color: string, icon: string, isRecent: boolean = false) {
     const active = entry.idx === selectedIndex;
+    const itemIcon = entry.icon || icon;
     return (
       <li
         key={entry.domId}
@@ -461,12 +480,34 @@ export function CommandPalette() {
           type="button"
           style={{ ...styles.itemBtn, ...(active ? styles.itemBtnActive : {}) }}
           onClick={() => navigate(entry)}
+          onMouseEnter={() => setSelectedIndex(entry.idx)}
           tabIndex={-1}
         >
-          <span style={{ ...styles.dot, background: color }} aria-hidden="true" />
-          <span style={styles.itemName}>{highlight(entry.name, parsed.term)}</span>
-          {entry.sublabel && <span style={styles.itemDesc}>{entry.sublabel}</span>}
-          <span style={styles.itemHref}>{entry.href}</span>
+          <div style={{ ...styles.itemIconWrap, color: color }}>
+            <i className={itemIcon} aria-hidden="true" />
+          </div>
+          <div style={styles.itemContent}>
+            <span style={styles.itemName}>{highlight(entry.name, parsed.term)}</span>
+            {entry.sublabel && <span style={styles.itemDesc}>{entry.sublabel}</span>}
+            {isRecent && entry.visitedAt && (
+              <span style={styles.itemTime}>{formatRelativeTime(entry.visitedAt)}</span>
+            )}
+          </div>
+          <div style={styles.itemActions}>
+            <span style={styles.enterHint} aria-hidden="true">↵</span>
+            {isRecent && (
+              <div
+                style={styles.removeBtn}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removeRecent(entry.href);
+                }}
+                title="Eliminar"
+              >
+                <i className="pi pi-times" aria-hidden="true" />
+              </div>
+            )}
+          </div>
         </button>
       </li>
     );
@@ -537,7 +578,7 @@ export function CommandPalette() {
                   {section.label}
                 </h3>
                 <ul style={styles.group} role="listbox" aria-label={section.label}>
-                  {section.entries.map((entry) => renderRow(entry, section.color))}
+                  {section.entries.map((entry) => renderRow(entry, section.color, section.icon, section.key === 'recents'))}
                 </ul>
               </section>
             ))}
@@ -555,25 +596,28 @@ export function CommandPalette() {
 
 const styles: Record<string, React.CSSProperties> = {
   backdrop: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)', zIndex: 1000, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: '15vh' },
-  dialog: { width: '100%', maxWidth: 560, background: 'var(--color-bg)', borderRadius: 'var(--radius)', boxShadow: '0 24px 64px rgba(0,0,0,0.35)', overflow: 'hidden', border: '1px solid var(--color-border)' },
-  inputRow: { display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px', borderBottom: '1px solid var(--color-border)' },
-  chip: { display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0, fontSize: 13, fontWeight: 600, textTransform: 'uppercase', color: 'var(--color-primary)', background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--color-primary) 30%, transparent)', borderRadius: 'var(--radius)', padding: '2px 8px', cursor: 'pointer' },
+  dialog: { width: '100%', maxWidth: 600, background: 'var(--color-bg)', borderRadius: '12px', boxShadow: '0 24px 64px rgba(0,0,0,0.35)', overflow: 'hidden', border: '1px solid var(--color-border)' },
+  inputRow: { display: 'flex', alignItems: 'center', gap: 6, padding: '4px 12px', borderBottom: '1px solid var(--color-border)' },
+  chip: { display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0, fontSize: 13, fontWeight: 500, textTransform: 'uppercase', color: 'var(--color-primary)', background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--color-primary) 30%, transparent)', borderRadius: '6px', padding: '2px 6px', cursor: 'pointer' },
   chipX: { fontSize: 14, lineHeight: 1 },
-  input: { flex: 1, padding: '14px 4px', fontSize: 16, border: 'none', outline: 'none', background: 'var(--color-bg)', color: 'var(--color-fg)', boxSizing: 'border-box' },
-  semBtn: { display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0, fontSize: 12, fontWeight: 600, color: 'var(--color-muted)', background: 'transparent', border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '4px 8px', cursor: 'pointer' },
+  input: { flex: 1, padding: '12px 4px', fontSize: 16, border: 'none', outline: 'none', background: 'var(--color-bg)', color: 'var(--color-fg)', boxSizing: 'border-box' },
+  semBtn: { display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0, fontSize: 12, fontWeight: 500, color: 'var(--color-muted)', background: 'transparent', border: '1px solid var(--color-border)', borderRadius: '6px', padding: '4px 8px', cursor: 'pointer', transition: 'all 0.1s ease' },
   semBtnOn: { color: 'var(--color-primary)', background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--color-primary) 30%, transparent)' },
-  list: { padding: '6px 0', maxHeight: 420, overflowY: 'auto' },
-  group: { listStyle: 'none', margin: 0, padding: 0 },
-  groupHeader: { fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5, color: 'var(--color-muted)', padding: '8px 16px 4px 16px', margin: 0 },
-  item: { padding: '0 6px' },
-  itemBtn: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', background: 'transparent', border: '1px solid transparent', borderRadius: 'var(--radius)', padding: '10px 10px', cursor: 'pointer', textAlign: 'left' },
-  itemBtnActive: { background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--color-primary) 30%, transparent)' },
-  dot: { width: 8, height: 8, borderRadius: '50%', flexShrink: 0 },
-  itemName: { fontWeight: 600, fontSize: 14, color: 'var(--color-fg)', minWidth: 80 },
-  itemDesc: { flex: 1, fontSize: 13, color: 'var(--color-muted)' },
-  itemHref: { fontSize: 12, color: 'var(--color-muted)', fontFamily: 'monospace' },
-  mark: { background: 'color-mix(in srgb, var(--color-primary) 28%, transparent)', color: 'inherit', borderRadius: 2, padding: '0 1px' },
-  empty: { padding: '12px 16px', color: 'var(--color-muted)', fontSize: 14, margin: 0 },
+  list: { padding: '8px 0', maxHeight: 400, overflowY: 'auto' },
+  group: { listStyle: 'none', margin: 0, padding: '0 8px' },
+  groupHeader: { fontSize: 12, fontWeight: 500, color: 'var(--color-muted)', padding: '12px 8px 4px 8px', margin: 0 },
+  item: { padding: '2px 0' },
+  itemBtn: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', background: 'transparent', border: 'none', borderRadius: '8px', padding: '8px 10px', cursor: 'pointer', textAlign: 'left' },
+  itemBtnActive: { background: 'color-mix(in srgb, var(--color-fg) 6%, transparent)' },
+  itemIconWrap: { width: 16, height: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 14 },
+  itemContent: { display: 'flex', alignItems: 'center', gap: 12, flex: 1, overflow: 'hidden' },
+  itemName: { fontWeight: 400, fontSize: 14, color: 'var(--color-fg)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+  itemDesc: { fontSize: 13, color: 'var(--color-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginLeft: 'auto' },
+  itemTime: { fontSize: 12, color: 'var(--color-muted)', whiteSpace: 'nowrap', opacity: 0.7, paddingLeft: 8, fontVariantNumeric: 'tabular-nums' },
+  itemActions: { display: 'flex', alignItems: 'center', gap: 4, marginLeft: 8 },
+  enterHint: { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 20, height: 20, fontSize: 16, color: 'var(--color-muted)', opacity: 0.6 },
+  removeBtn: { display: 'flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24, borderRadius: '4px', background: 'transparent', color: 'var(--color-muted)', fontSize: 12, cursor: 'pointer' },
+  empty: { padding: '16px', color: 'var(--color-muted)', fontSize: 13, margin: 0, textAlign: 'center' },
   footer: { display: 'flex', gap: 16, padding: '8px 16px', borderTop: '1px solid var(--color-border)', background: 'color-mix(in srgb, var(--color-bg) 80%, transparent)' },
-  hint: { fontSize: 12, color: 'var(--color-muted)' },
+  hint: { fontSize: 11, color: 'var(--color-muted)' },
 };

@@ -92,11 +92,19 @@ export const GET = withAuth(async ({ req, ctx, claims }) => {
   }
 
   // Gate each provider by ACL (parallel), keep only the permitted ones.
+  // Visibility in search = the user can read OR write the entity: a role that
+  // can edit/delete a beneficiary (e.g. `editor`, whose policies grant write but
+  // not an explicit read) must still find it here. `admin`/`*` policies already
+  // satisfy the read check via the matcher; the extra write check covers roles
+  // with write-but-not-read grants. The destination page re-enforces on open.
   const gated = await Promise.all(
-    providers.map(async (provider) => ({
-      provider,
-      ok: await enforce(claims.roles, provider.permission, 'read').catch(() => false),
-    })),
+    providers.map(async (provider) => {
+      const [canRead, canWrite] = await Promise.all([
+        enforce(claims.roles, provider.permission, 'read').catch(() => false),
+        enforce(claims.roles, provider.permission, 'write').catch(() => false),
+      ]);
+      return { provider, ok: canRead || canWrite };
+    }),
   );
   const allowed = gated.filter((g) => g.ok).map((g) => g.provider);
 

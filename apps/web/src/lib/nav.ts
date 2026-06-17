@@ -20,11 +20,11 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { id: 'nav.home', name: 'Home', description: 'Go to the home dashboard', keywords: ['home', 'dashboard', 'inicio', 'start'], href: '/' },
-  { id: 'nav.reports', name: 'Reports', description: 'Run and create reports', keywords: ['reports', 'reportes', 'informes', 'run'], href: '/reports' },
-  { id: 'nav.dms', name: 'Documents', description: 'Document management system', keywords: ['documents', 'dms', 'documentos', 'files', 'archivos'], href: '/dms' },
-  { id: 'nav.settings', name: 'Settings', description: 'Account and app settings', keywords: ['settings', 'ajustes', 'preferences', 'account'], href: '/settings' },
-  { id: 'nav.profile', name: 'Profile', description: 'Edit profile and preferences', keywords: ['profile', 'perfil', 'avatar', 'name'], href: '/settings/profile' },
-  { id: 'nav.security', name: 'Security', description: 'Passkeys, passwords, 2FA', keywords: ['security', 'seguridad', 'password', 'passkey'], href: '/settings/security' },
-  { id: 'nav.login', name: 'Sign in', description: 'Go to the login page', keywords: ['login', 'signin', 'sign in', 'entrar', 'acceder'], href: '/login' },
+  { id: 'nav.home', name: 'Home', description: 'Go to the home dashboard', keywords: ['home', 'dashboard', 'inicio', 'start'], href: '/', icon: 'pi pi-home' },
+  { id: 'nav.reports', name: 'Reports', description: 'Run and create reports', keywords: ['reports', 'reportes', 'informes', 'run'], href: '/reports', icon: 'pi pi-chart-bar' },
+  { id: 'nav.dms', name: 'Documents', description: 'Document management system', keywords: ['documents', 'dms', 'documentos', 'files', 'archivos'], href: '/dms', icon: 'pi pi-folder' },
+  { id: 'nav.settings', name: 'Settings', description: 'Account and app settings', keywords: ['settings', 'ajustes', 'preferences', 'account'], href: '/settings', icon: 'pi pi-cog' },
+  { id: 'nav.profile', name: 'Profile', description: 'Edit profile and preferences', keywords: ['profile', 'perfil', 'avatar', 'name'], href: '/settings/profile', icon: 'pi pi-user' },
+  { id: 'nav.security', name: 'Security', description: 'Passkeys, passwords, 2FA', keywords: ['security', 'seguridad', 'password', 'passkey'], href: '/settings/security', icon: 'pi pi-shield' },
+  { id: 'nav.login', name: 'Sign in', description: 'Go to the login page', keywords: ['login', 'signin', 'sign in', 'entrar', 'acceder'], href: '/login', icon: 'pi pi-sign-in' },
 ];
