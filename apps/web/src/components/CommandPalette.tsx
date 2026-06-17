@@ -33,6 +33,7 @@ interface RecordResults {
   forms: RecordItem[];
   reports: RecordItem[];
   offices: RecordItem[];
+  users: RecordItem[];
 }
 
 interface SemanticHit {
@@ -87,6 +88,7 @@ const EMPTY_RECORDS: RecordResults = {
   forms: [],
   reports: [],
   offices: [],
+  users: [],
 };
 const MIN_QUERY_LEN = 2;
 
@@ -106,6 +108,7 @@ const SECTION_META: Record<string, { icon: string; color: string }> = {
   forms: { icon: 'pi pi-list', color: '#059669' },
   reports: { icon: 'pi pi-chart-bar', color: '#d97706' },
   offices: { icon: 'pi pi-building', color: '#0891b2' },
+  users: { icon: 'pi pi-id-card', color: '#db2777' },
   semantic: { icon: 'pi pi-sparkles', color: 'var(--color-primary)' },
 };
 
@@ -392,6 +395,7 @@ export function CommandPalette() {
       ['forms', t('groupForms'), records.forms],
       ['reports', t('groupReports'), records.reports],
       ['offices', t('groupOffices'), records.offices],
+      ['users', t('groupUsers'), records.users],
     ];
     for (const [type, label, items] of recordGroups) {
       if (!showFor(type)) continue;

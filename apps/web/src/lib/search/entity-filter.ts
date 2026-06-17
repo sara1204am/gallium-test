@@ -11,7 +11,8 @@ export type SearchEntityType =
   | 'documents'
   | 'forms'
   | 'reports'
-  | 'offices';
+  | 'offices'
+  | 'users';
 
 const PREFIX_MAP: Record<string, SearchEntityType> = {
   b: 'beneficiaries',
@@ -19,6 +20,7 @@ const PREFIX_MAP: Record<string, SearchEntityType> = {
   f: 'forms',
   r: 'reports',
   o: 'offices',
+  u: 'users',
 };
 
 export interface ParsedQuery {

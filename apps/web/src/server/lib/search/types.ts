@@ -11,7 +11,8 @@ export type SearchEntityType =
   | 'documents'
   | 'forms'
   | 'reports'
-  | 'offices';
+  | 'offices'
+  | 'users';
 
 export interface SearchResultItem {
   id: string;

@@ -83,6 +83,9 @@ describe('selectProviders', () => {
   it('registers an offices provider', () => {
     expect(SEARCH_PROVIDERS.some((p) => p.type === 'offices')).toBe(true);
   });
+  it('registers a users provider', () => {
+    expect(SEARCH_PROVIDERS.some((p) => p.type === 'users')).toBe(true);
+  });
 });
 
 describe('termHash', () => {

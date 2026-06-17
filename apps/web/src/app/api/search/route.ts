@@ -57,10 +57,11 @@ export interface QuickSearchResponse {
   forms: SearchResultItem[];
   reports: SearchResultItem[];
   offices: SearchResultItem[];
+  users: SearchResultItem[];
 }
 
 function emptyResponse(): QuickSearchResponse {
-  return { beneficiaries: [], documents: [], forms: [], reports: [], offices: [] };
+  return { beneficiaries: [], documents: [], forms: [], reports: [], offices: [], users: [] };
 }
 
 export const GET = withAuth(async ({ req, ctx, claims }) => {
@@ -88,7 +89,8 @@ export const GET = withAuth(async ({ req, ctx, claims }) => {
       cached.documents.length +
       cached.forms.length +
       cached.reports.length +
-      cached.offices.length;
+      cached.offices.length +
+      cached.users.length;
     logSearchQuery(ctx.logger, { term: q, total, types, cached: true, durationMs: Date.now() - startedAt });
     return json(cached);
   }
@@ -135,7 +137,8 @@ export const GET = withAuth(async ({ req, ctx, claims }) => {
       type === 'documents' ||
       type === 'forms' ||
       type === 'reports' ||
-      type === 'offices'
+      type === 'offices' ||
+      type === 'users'
     ) {
       response[type] = items;
       total += items.length;

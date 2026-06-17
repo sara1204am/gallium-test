@@ -882,6 +882,7 @@
     "groupForms": "Forms",
     "groupReports": "Reports",
     "groupOffices": "Offices",
+    "groupUsers": "Users",
     "semanticLabel": "Semantic",
     "semanticToggle": "Toggle semantic search",
     "semanticResults": "Semantic results",

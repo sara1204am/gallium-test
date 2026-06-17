@@ -178,10 +178,47 @@ const officeProvider: SearchProvider = {
   },
 };
 
+const userProvider: SearchProvider = {
+  type: 'users',
+  permission: 'user:*',
+  scopeResource: null, // staff users are an admin-only module, not office-scoped
+  async search({ prisma, term, limit }) {
+    const tokens = tokenize(term);
+    const run = (mode: Mode) =>
+      prisma.user.findMany({
+        where: {
+          softDelete: false,
+          AND: tokens.map((tok) => ({
+            OR: [
+              { firstName: matchFilter(mode, tok) },
+              { lastName: matchFilter(mode, tok) },
+              { email: matchFilter(mode, tok) },
+              { username: matchFilter(mode, tok) },
+            ],
+          })),
+        },
+        select: { id: true, firstName: true, lastName: true, email: true, username: true },
+        orderBy: { createdAt: 'desc' },
+        take: limit,
+      });
+    const rows = await prefixThenContains({ limit, run, keyOf: (r) => r.id });
+    return rows.map(
+      (u): SearchResultItem => ({
+        id: u.id,
+        label:
+          [u.firstName, u.lastName].filter(Boolean).join(' ') || u.username || u.email || u.id,
+        sublabel: u.email ?? u.username ?? undefined,
+        href: `/admin/users/${u.id}`,
+      }),
+    );
+  },
+};
+
 export const SEARCH_PROVIDERS: SearchProvider[] = [
   beneficiaryProvider,
   documentProvider,
   formProvider,
   reportProvider,
   officeProvider,
+  userProvider,
 ];

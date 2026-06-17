@@ -9,6 +9,7 @@ const VALID_TYPES = new Set<SearchEntityType>([
   'forms',
   'reports',
   'offices',
+  'users',
 ]);
 
 /** Parse the `?types=` CSV into known entity types, or null when absent/empty. */
