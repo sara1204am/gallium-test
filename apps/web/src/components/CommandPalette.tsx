@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { NAVIGATION_ITEMS } from './CommandPalette/navigation-items';
+import { NAV_ITEMS } from '@/lib/nav';
 import { useRecentItems, trackRecentItem } from '@/hooks/useRecentItems';
 import { rankResults, type RankContext } from '@/lib/search/rank';
 import { ClientSearchCache } from '@/lib/search/client-cache';
@@ -230,7 +230,7 @@ export function CommandPalette() {
     }
 
     if (!entityFilterActive) {
-      const nav = rankResults(NAVIGATION_ITEMS, rankCtx);
+      const nav = rankResults(NAV_ITEMS, rankCtx);
       push(
         'navigation',
         termEmpty ? t('quickAccess') : t('navigation'),
