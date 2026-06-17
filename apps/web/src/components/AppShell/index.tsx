@@ -18,6 +18,7 @@ import { AssistantWidget } from '@/components/ai/assistant/AssistantWidget';
 import { PageTrackingMount } from '@/components/tracking/PageTrackingMount';
 import { ConsoleCaptureMount } from '@/components/tracking/ConsoleCaptureMount';
 import BugReporterMount from '@/components/bug-reporter/BugReporterMount';
+import { FabDockToggle } from '@/components/FabDockToggle';
 import { installForceLogoutHandler } from '@/lib/sync/force-logout';
 import { installSessionSyncHandler } from '@/lib/auth/session-sync';
 import { postSessionEnded } from '@/lib/auth/session-channel';
@@ -269,6 +270,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <ConsoleCaptureMount />
       <BugReporterMount />
       <AssistantWidget />
+      <FabDockToggle />
     </div>
   );
 }

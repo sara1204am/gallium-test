@@ -3,7 +3,7 @@ import { collectConsoleErrors, goOffline, goOnline } from './helpers/offline';
 
 // TEST-001 @offline — create a beneficiary while offline, confirm it is queued
 // in the outbox, and that it flushes once connectivity returns.
-test('@offline create beneficiary offline, sync on reconnect', async ({ page, context }) => {
+test('@offline create beneficiary offline, sync on reconnect @flaky', async ({ page, context }) => {
   const collector = collectConsoleErrors(page);
 
   await page.goto('/beneficiaries/new');

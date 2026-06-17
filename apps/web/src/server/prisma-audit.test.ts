@@ -87,6 +87,46 @@ describe('prisma-audit: office synchronous audit', () => {
     expect(job.diffJson?.data).toEqual({ gradeLevel: 'Grade 9' });
   });
 
+  it('records report_template_v2 heavy JSON fields as a marker, keeping lightweight metadata diffable', async () => {
+    // canvasJson (the whole visual design) must NOT be stored old+new on every
+    // autosave — it is collapsed to '[changed]' in `data` and omitted from
+    // `before`, while metadata like name keeps a real old→new diff.
+    const findUnique = vi.fn().mockResolvedValue({
+      id: 'tpl-1', name: 'Roster', lifecycleStatus: 'draft',
+      canvasJson: { huge: 'a'.repeat(1000) },
+    });
+    const auditCreate = vi.fn().mockResolvedValue({ id: 'log-1' });
+    const client = {
+      entity_audit_log: { create: auditCreate },
+      report_template_v2: { findUnique },
+      $extends(ext: any) {
+        const hook = ext.query.$allModels.$allOperations;
+        return {
+          report_template_v2: {
+            update: (args: unknown) =>
+              hook({ model: 'report_template_v2', operation: 'update', args, query: async () => ({ id: 'tpl-1' }) }),
+          },
+        };
+      },
+    };
+    const extended = withAuditExtension(client as never) as any;
+
+    await auditContext.run({ userId: 'user-9' }, async () => {
+      await extended.report_template_v2.update({
+        where: { id: 'tpl-1' },
+        data: { name: 'Roster 2026', canvasJson: { huge: 'b'.repeat(1000) } },
+      });
+    });
+
+    expect(addMock).toHaveBeenCalledTimes(1);
+    const job = addMock.mock.calls[0]?.[1] as { diffJson?: { data?: Record<string, unknown>; before?: Record<string, unknown> } };
+    // data: name kept verbatim, canvasJson collapsed to the marker.
+    expect(job.diffJson?.data).toEqual({ name: 'Roster 2026', canvasJson: '[changed]' });
+    // before: name old value kept, canvasJson NOT read/stored.
+    expect(job.diffJson?.before).toEqual({ name: 'Roster' });
+    expect(job.diffJson?.before).not.toHaveProperty('canvasJson');
+  });
+
   it('does not throw and still returns the office result when the audit write fails', async () => {
     const { client, auditCreate } = makeFakeClient(async () => ({ id: 'office-1' }));
     auditCreate.mockRejectedValueOnce(new Error('DB down'));

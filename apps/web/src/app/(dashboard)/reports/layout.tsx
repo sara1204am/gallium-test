@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
-export default async function ReportsLayout({ children }: { children: React.ReactNode }) {
+export default async function ReportsLayout({ children }: { children: ReactNode }) {
   const c = await cookies();
   if (!c.get('ga10_token')) redirect('/login?next=/reports');
   return <>{children}</>;

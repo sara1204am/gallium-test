@@ -3,11 +3,23 @@ import { PrismaClient } from '@prisma/client';
 import { executeBatch } from './data-import-executor.service';
 import type { RequestContext } from '../http/context';
 
-const prisma = new PrismaClient();
+// Integration suite: drives the real Service → Repository → Prisma chain
+// (record create/upsert, audit log, version snapshots) against a Postgres test
+// DB. Per `.claude/rules/testing.md`, integration tests use a dedicated
+// `DATABASE_URL_TEST` Postgres and are NOT part of the fast unit run, which has
+// no database. Skip when that DB is not configured so `pnpm test` stays green
+// without a DB; the suite runs in full when `DATABASE_URL_TEST` is present.
+const HAS_TEST_DB = Boolean(process.env.DATABASE_URL_TEST);
+const describeDb = describe.skipIf(!HAS_TEST_DB);
+
+const prisma = new PrismaClient(
+  HAS_TEST_DB ? { datasources: { db: { url: process.env.DATABASE_URL_TEST } } } : undefined,
+);
 let userId: string;
 let officeId: string;
 
 beforeAll(async () => {
+  if (!HAS_TEST_DB) return; // no test DB → suite is skipped; do not touch a DB
   const office = await prisma.office.create({
     data: { code: `test-exec-${Date.now()}`, name: 'Test Exec' },
   });
@@ -25,6 +37,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  if (!HAS_TEST_DB) return;
   await prisma.entity_version_log.deleteMany({ where: { importBatchId: { startsWith: 'batch-' } } });
   await prisma.entity_audit_log.deleteMany({ where: { userId } });
   await prisma.data_import_row.deleteMany({ where: { batch: { userId } } });
@@ -83,7 +96,7 @@ const mkCtx = () =>
     },
   }) as unknown as RequestContext;
 
-describe('CREATE path', () => {
+describeDb('CREATE path', () => {
   it('creates 3 beneficiary records and writes audit log', async () => {
     const emails = [`alice-cr-${Date.now()}@t.com`, `bob-cr-${Date.now()}@t.com`, `carol-cr-${Date.now()}@t.com`];
     const mapping = { firstName: 'first_name', lastName: 'last_name', email: 'email' };
@@ -115,7 +128,7 @@ describe('CREATE path', () => {
   });
 });
 
-describe('UPDATE path', () => {
+describeDb('UPDATE path', () => {
   it('creates entity_version_log snapshot when upserting a record', async () => {
     const officeCode = `update-office-${Date.now()}`;
     const existing = await prisma.office.create({

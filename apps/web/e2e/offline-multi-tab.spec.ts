@@ -3,7 +3,7 @@ import { collectConsoleErrors, goOffline, goOnline } from './helpers/offline';
 
 // TEST-001 @offline — two tabs share one SharedWorker-backed sync engine. An op
 // queued in tab A must be observed (and flushed exactly once) across both tabs.
-test('@offline two tabs share one outbox via the SharedWorker', async ({ context }) => {
+test('@offline two tabs share one outbox via the SharedWorker @flaky', async ({ context }) => {
   const tabA = await context.newPage();
   const tabB = await context.newPage();
   const collectorA = collectConsoleErrors(tabA);

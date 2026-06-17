@@ -6,6 +6,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const authFile = path.join(__dirname, '.auth/admin.json');
 
 setup('admin login', async ({ page }) => {
+  // This one-time fixture waits up to 60s for the cold-start /login hydration
+  // gate plus up to 30s for the post-login redirect — well past the suite's
+  // default 30s test timeout, which was killing the test before those waits
+  // could complete. Give the whole fixture generous headroom.
+  setup.setTimeout(150_000);
   await page.goto('/login');
   // Wait for the LoginForm itself to hydrate before submitting. The global
   // session hook also probes /api/auth/me, so that response is NOT a reliable
@@ -15,7 +20,12 @@ setup('admin login', async ({ page }) => {
   // a fast click races ahead of hydration into a native GET form submit
   // (?email=…&password=… in the URL) that never logs in.
   const submit = page.getByRole('button', { name: 'Sign in', exact: true });
-  await expect(submit).not.toHaveClass(/\bpulse\b/);
+  // 60s (vs the suite default 8s): even with CI scoped to the chromium smoke
+  // subset, the FIRST hit against a freshly-started `pnpm dev` server compiles
+  // /login under turbopack cold-start, so the one-shot "pulse" class can linger
+  // past the default expect timeout. This is the one-time setup fixture's
+  // hydration gate, not a functional assertion — only this wait is loosened.
+  await expect(submit).not.toHaveClass(/\bpulse\b/, { timeout: 60_000 });
   await page.getByLabel('Email', { exact: true }).fill(process.env.E2E_EMAIL ?? 'admin@ga10.local');
   // exact: true — the redesigned password field also exposes a "Show password"
   // toggle whose accessible name contains "Password".

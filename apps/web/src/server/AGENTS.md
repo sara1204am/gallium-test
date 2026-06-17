@@ -17,7 +17,7 @@
 - `storage/` — `Storage` adapter (S3 / Local).
 - `ai/` — LLM client (OpenAI/Anthropic), prompt builders.
 - `queues/` — BullMQ producers (consumers live in `apps/worker`).
-- `integrations/` — DocuSeal, etc.
+- `integrations/` — external service adapters (geocoding, helpdesk, etc.).
 - `templates/` — Email templates (Handlebars).
 
 ## Conventions

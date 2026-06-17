@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 import withSerwist from '@serwist/next';
 import { withSentryConfig } from '@sentry/nextjs';
@@ -7,7 +8,10 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  output: 'standalone',
+  // DEPLOY mode (BUILD-MODES.md): pin the workspace root for output file tracing
+  // and allow opting out of standalone on Windows (symlink EPERM) via env flag.
+  outputFileTracingRoot: path.join(process.cwd(), '..', '..'),
+  output: process.env.NEXT_DISABLE_STANDALONE === '1' ? undefined : 'standalone',
   // Moved out of `experimental.typedRoutes` per Next 15.4 deprecation notice.
   typedRoutes: true,
   // jsdom (pulled in by isomorphic-dompurify on the server) reads CSS via
@@ -15,7 +19,9 @@ const nextConfig: NextConfig = {
   // both packages so Node resolves them from the real node_modules at runtime.
   // @anthropic-ai/sdk is loaded lazily via dynamic import only when AI_PROVIDER=anthropic.
   // Mark it external so webpack does not attempt to bundle an uninstalled package.
-  serverExternalPackages: ['jsdom', 'isomorphic-dompurify', 'bullmq', '@anthropic-ai/sdk'],
+  // Union: keep reports' server externals (pdfjs-dist + @napi-rs/canvas for PDF
+  // rasterization) AND dev's barrel-import optimization.
+  serverExternalPackages: ['jsdom', 'isomorphic-dompurify', 'bullmq', '@anthropic-ai/sdk', 'pdfjs-dist', '@napi-rs/canvas'],
   // Trim the dev/build module graph for barrel-heavy UI libs. Works with both
   // webpack and Turbopack. primereact is already imported per-component, so the
   // gain there is modest, but @dnd-kit and the icon set benefit.

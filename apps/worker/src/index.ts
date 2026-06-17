@@ -10,7 +10,6 @@ import { notificationWorker } from './jobs/notification.job';
 import { emailWorker } from './jobs/email.job';
 import { dmsScanWorker } from './jobs/dms-scan.job';
 import { libraryScanWorker } from './jobs/library-scan.job';
-import { reportRenderWorker } from './jobs/report-render.job';
 import { embedBeneficiaryWorker } from './jobs/embed-beneficiary.job';
 import { embedDmsChunkWorker } from './jobs/embed-dms-chunk.job';
 import { embedLibraryWorker } from './jobs/embed-library.job';
@@ -21,13 +20,10 @@ import { parseDocWorker } from './jobs/parse-doc.job';
 import { anonymizerWorker } from './jobs/anonymizer.job';
 import { dataImportValidateWorker } from './jobs/data-import-validate.job';
 import { dataImportExecuteWorker } from './jobs/data-import-execute.job';
-import { reportPdfWorker } from './jobs/report-pdf.job';
-import { reportSummaryWorker } from './jobs/report-summary.job';
 import { aiEvalWorker } from './jobs/ai-eval.job';
 import { helpdeskWorker } from './jobs/helpdesk.job';
 import { agentWorker } from './jobs/agent.job';
 import { standaloneAlertWorker } from './jobs/standalone-alert.job';
-import { reportRenderDefinitionWorker } from './jobs/report-render-definition.job';
 import { formEngineAnalyzeWorker } from './jobs/form-engine-analyze.job';
 import { formEngineTranslateWorker } from './jobs/form-engine-translate.job';
 import { formEnginePivotRefreshWorker } from './jobs/form-engine-pivot-refresh.job';
@@ -38,6 +34,10 @@ import { contactSmartTagWorker } from './jobs/contact-smart-tag.job';
 import { contactEmbedWorker } from './jobs/contact-embed.job';
 import { contactEnrichWorker } from './jobs/contact-enrich.job';
 import { bugReportAiWorker } from './jobs/bug-report-ai.job';
+import { reportGenerateWorker } from './jobs/report-generate.job';
+import { reportSubscriptionWorker } from './jobs/report-subscription.job';
+import { reportBroadcastWorker } from './jobs/report-broadcast.job';
+import { reportDocxImportWorker } from './jobs/report-docx-import.job';
 import { bugReportPdfWorker } from './jobs/bug-report-pdf.job';
 import { bugReportAnalyticsWorker } from './jobs/bug-report-analytics.job';
 import { translationAiWorker } from './jobs/translation-ai.job';
@@ -48,6 +48,7 @@ import { portalAccountAnonymizerWorker, portalAnonymizerSchedulerJob } from './s
 import { portalFormDueNotifyJob } from './scheduler/portal-form-due-notify';
 import { redis } from './redis';
 import { prisma } from './prisma';
+import { closeBrowser } from './chromium';
 import { bullBoardRouter } from './bull-board';
 import { libraryExpiryJob } from './scheduler/library-expiry';
 import { consentExpiryJob } from './scheduler/consent-expiry';
@@ -57,10 +58,12 @@ import { refreshViewsJob } from './scheduler/refresh-views';
 import { aiSpikeDetectJob } from './scheduler/ai-spike-detect';
 import { aiEvalNightlyJob } from './scheduler/ai-eval-nightly';
 import { logInsightsNightlyJob } from './scheduler/log-insights-nightly';
+import { broadcastReaperJob } from './scheduler/broadcast-reaper';
 import { bugReportDigestJob } from './scheduler/bug-report-digest.scheduler';
 import { alertScheduledJob } from './scheduler/alert-scheduled.scheduler';
 import { pivotSweepJob } from './scheduler/pivot-sweep';
 import { initThemeBroadcast } from './channels/theme-broadcast';
+import { initSignatureBroadcast } from './channels/signature-broadcast';
 import { mountMcp } from './mcp-runtime';
 
 const app = express();
@@ -91,6 +94,7 @@ wss.on('connection', (socket, req) => {
 });
 
 initThemeBroadcast();
+initSignatureBroadcast();
 
 export const scheduler = new ToadScheduler();
 if (env.SCHEDULER_LIBRARY_EXPIRY_ENABLED)         scheduler.addSimpleIntervalJob(libraryExpiryJob);
@@ -101,6 +105,7 @@ if (env.SCHEDULER_REFRESH_VIEWS_ENABLED)          scheduler.addSimpleIntervalJob
 if (env.SCHEDULER_AI_SPIKE_DETECT_ENABLED)        scheduler.addSimpleIntervalJob(aiSpikeDetectJob);
 if (env.SCHEDULER_AI_EVAL_NIGHTLY_ENABLED)        scheduler.addSimpleIntervalJob(aiEvalNightlyJob);
 if (env.SCHEDULER_LOG_INSIGHTS_NIGHTLY_ENABLED)   scheduler.addCronJob(logInsightsNightlyJob);
+if (env.SCHEDULER_BROADCAST_REAPER_ENABLED)       scheduler.addSimpleIntervalJob(broadcastReaperJob);
 if (env.SCHEDULER_BUG_REPORT_DIGEST_ENABLED)      scheduler.addCronJob(bugReportDigestJob);
 if (env.SCHEDULER_ALERT_SCHEDULED_ENABLED)        scheduler.addSimpleIntervalJob(alertScheduledJob);
 if (env.SCHEDULER_PIVOT_SWEEP_ENABLED)            scheduler.addSimpleIntervalJob(pivotSweepJob);
@@ -119,7 +124,6 @@ const shutdown = async (signal: string) => {
     emailWorker.close(),
     dmsScanWorker.close(),
     libraryScanWorker.close(),
-    reportRenderWorker.close(),
     embedBeneficiaryWorker.close(),
     embedDmsChunkWorker.close(),
     embedLibraryWorker.close(),
@@ -130,13 +134,10 @@ const shutdown = async (signal: string) => {
     anonymizerWorker.close(),
     dataImportValidateWorker.close(),
     dataImportExecuteWorker.close(),
-    reportPdfWorker.close(),
-    reportSummaryWorker.close(),
     aiEvalWorker.close(),
     helpdeskWorker.close(),
     agentWorker.close(),
     standaloneAlertWorker.close(),
-    reportRenderDefinitionWorker.close(),
     formEngineAnalyzeWorker.close(),
     formEngineTranslateWorker.close(),
     formEnginePivotRefreshWorker.close(),
@@ -147,6 +148,10 @@ const shutdown = async (signal: string) => {
     contactEmbedWorker.close(),
     contactEnrichWorker.close(),
     bugReportAiWorker.close(),
+    reportGenerateWorker.close(),
+    reportSubscriptionWorker.close(),
+    reportBroadcastWorker.close(),
+    reportDocxImportWorker.close(),
     bugReportPdfWorker.close(),
     bugReportAnalyticsWorker.close(),
     translationAiWorker.close(),
@@ -155,6 +160,8 @@ const shutdown = async (signal: string) => {
     portalDataExportWorker.close(),
     portalAccountAnonymizerWorker.close(),
   ]);
+  // Workers are drained (no job mid-render) — now tear down the shared Chromium.
+  await closeBrowser();
   wss.close();
   httpServer.close();
   await redis.quit();
