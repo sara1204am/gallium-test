@@ -1,16 +1,12 @@
 import { withAuth } from '@/server/http/with-auth';
+import { withListHandler } from '@/server/http/list-handler';
 import { json, error } from '@/server/http/response';
 import { userListQuerySchema, directUserCreateSchema } from '@/server/http/schemas/admin-user';
 import { listUsersService, createUserDirectService } from '@/server/services/admin-user.service';
 
-export const GET = withAuth(async ({ req, ctx }) => {
-  const { searchParams } = new URL(req.url);
-  const query = userListQuerySchema.safeParse(Object.fromEntries(searchParams));
-  if (!query.success) return error(400, 'invalid', query.error.flatten());
-
-  const result = await listUsersService(ctx, query.data);
-  return json(result);
-}, { csrf: false });
+// List: shared toolkit wrapper parses the query (cursor/limit/sort/search/filter
+// + status); the service translates filter groups server-side.
+export const GET = withListHandler(userListQuerySchema, listUsersService);
 
 /** POST /api/admin/users — direct user creation (no invite email). */
 export const POST = withAuth(async ({ req, ctx }) => {

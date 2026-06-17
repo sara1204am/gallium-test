@@ -7,7 +7,7 @@
 // (alert-tone icon, body, footer) but renders inside `AppDialog` so it inherits
 // the drag/resize/skin behaviour.
 
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { Icon } from '@/components/alerts/Icon';
 

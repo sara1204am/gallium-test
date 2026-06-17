@@ -1,4 +1,5 @@
 import type { ColumnDef, Row } from './types';
+import { cellExportValue } from './exportValue';
 
 export async function exportToXlsx(filename: string, columns: ColumnDef[], rows: Row[]) {
   // Dynamic import to avoid SSR issues and keep bundle lean
@@ -20,7 +21,7 @@ export async function exportToXlsx(filename: string, columns: ColumnDef[], rows:
   for (const row of rows) {
     ws.addRow(
       visibleCols.map((c) => {
-        const val = row[c.key];
+        const val = cellExportValue(c, row);
         if (val === null || val === undefined) return '';
         if (val instanceof Date) return val;
         if (typeof val === 'number') return val;

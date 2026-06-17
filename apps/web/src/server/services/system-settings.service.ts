@@ -9,6 +9,7 @@ import type {
   BrandingUpdateInput,
   LanguageUpdateInput,
   LoginUpdateInput,
+  PortalUpdateInput,
   ThemesUpdateInput,
 } from '../http/schemas/system-settings';
 import {
@@ -18,12 +19,14 @@ import {
 import {
   DEFAULT_LOGIN_FLAGS,
   DEFAULT_PLATFORM_NAME,
+  DEFAULT_PORTAL_FLAGS,
   DEFAULT_THEME_CUSTOM,
   REDIS_CACHE_KEY,
   REDIS_CACHE_TTL_SECONDS,
   type LocaleCode,
   type LoginLayout,
   type BrandingPreset,
+  type PortalLoginLayout,
   type SystemSettingKey,
   type ThemeId,
   type ThemeMode,
@@ -59,11 +62,21 @@ export interface LoginDto {
   showRemember: boolean;
   showBeneficiary: boolean;
 }
+export interface PortalDto {
+  layout: PortalLoginLayout;
+  gradientFrom: string;
+  gradientTo: string;
+  imageKeys: string[];
+  imageUrls: string[];
+  overlayText: string;
+  showSignup: boolean;
+}
 export interface AllSettingsDto {
   themes: ThemesDto;
   language: LanguageDto;
   branding: BrandingDto;
   login: LoginDto;
+  portal: PortalDto;
 }
 
 // ─── Internal cache ──────────────────────────────────────────────────────────
@@ -150,7 +163,23 @@ export async function getAllSystemSettings(ctx: RequestContext): Promise<AllSett
     showBeneficiary: (s(raw, 'login_show_beneficiary') as boolean | null) ?? DEFAULT_LOGIN_FLAGS.showBeneficiary,
   };
 
-  return { themes, language, branding, login };
+  const imageKeysPortal: string[] = (s(raw, 'portal_brand_image') as string[]) ?? [];
+  const imageUrlsPortal: string[] = [];
+  for (const k of imageKeysPortal) {
+    const url = await resolveKey(k);
+    if (url) imageUrlsPortal.push(url);
+  }
+  const portal: PortalDto = {
+    layout: (s(raw, 'portal_layout') as PortalLoginLayout) ?? 'split-card',
+    gradientFrom: (s(raw, 'portal_brand_gradient_from') as string) ?? '#2563eb',
+    gradientTo: (s(raw, 'portal_brand_gradient_to') as string) ?? '#172554',
+    imageKeys: imageKeysPortal,
+    imageUrls: imageUrlsPortal,
+    overlayText: (s(raw, 'portal_brand_overlay_text') as string) ?? '',
+    showSignup: (s(raw, 'portal_show_signup') as boolean | null) ?? DEFAULT_PORTAL_FLAGS.showSignup,
+  };
+
+  return { themes, language, branding, login, portal };
 }
 
 export async function getSystemBranding(ctx: RequestContext): Promise<BrandingDto> {
@@ -159,6 +188,10 @@ export async function getSystemBranding(ctx: RequestContext): Promise<BrandingDt
 
 export async function getSystemLoginConfig(ctx: RequestContext): Promise<LoginDto> {
   return (await getAllSystemSettings(ctx)).login;
+}
+
+export async function getSystemPortalConfig(ctx: RequestContext): Promise<PortalDto> {
+  return (await getAllSystemSettings(ctx)).portal;
 }
 
 
@@ -257,6 +290,23 @@ export async function putLogin(
   await upsertSystemSetting(ctx.prisma, 'login_show_beneficiary', input.showBeneficiary, userId);
   await invalidateCache();
   return getSystemLoginConfig(ctx);
+}
+
+export async function putPortal(
+  ctx: RequestContext,
+  roles: string[],
+  userId: string,
+  input: PortalUpdateInput,
+): Promise<PortalDto> {
+  await requireSuperadmin(roles);
+  await upsertSystemSetting(ctx.prisma, 'portal_layout', input.layout, userId);
+  await upsertSystemSetting(ctx.prisma, 'portal_brand_gradient_from', input.gradientFrom, userId);
+  await upsertSystemSetting(ctx.prisma, 'portal_brand_gradient_to', input.gradientTo, userId);
+  await upsertSystemSetting(ctx.prisma, 'portal_brand_image', input.imageKeys, userId);
+  await upsertSystemSetting(ctx.prisma, 'portal_brand_overlay_text', input.overlayText, userId);
+  await upsertSystemSetting(ctx.prisma, 'portal_show_signup', input.showSignup, userId);
+  await invalidateCache();
+  return getSystemPortalConfig(ctx);
 }
 
 export async function setFaviconSizes(

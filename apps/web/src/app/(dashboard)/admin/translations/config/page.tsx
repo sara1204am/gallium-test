@@ -2,7 +2,6 @@ import { prisma } from '@/server/prisma';
 import { aiEnv } from '@/server/ai/env';
 import { buildContext } from '@/server/http/context';
 import { LanguagesService } from '@/server/services/translations/languages.service';
-import { TabsBar } from '../_components/TabsBar';
 import { ConfigTabs } from '../_components/config/ConfigTabs';
 
 export const metadata = { title: 'Configuration — Translation Manager' };
@@ -25,7 +24,6 @@ export default async function TranslationsConfigPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
-      <TabsBar />
       <ConfigTabs
         languages={{
           initialCoverage: coverage.map((c) => ({

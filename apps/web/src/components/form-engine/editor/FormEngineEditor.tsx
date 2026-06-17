@@ -26,8 +26,10 @@ import { useTranslations } from 'next-intl';
 import { Sidebar } from 'primereact/sidebar';
 import { Button } from 'primereact/button';
 import {
+  isAuthoringContainer,
   isLeafField,
   type FieldElement,
+  type FormElement,
   type LeafField,
 } from '@ga10/shared';
 import { ResizableSplitter } from '../ui/ResizableSplitter';
@@ -111,6 +113,8 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
     removeElement,
     moveElement,
     reorder,
+    wrapSelection,
+    unwrapSelection,
     addColumn,
     removeColumn,
     applyServerSchema,
@@ -350,7 +354,10 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
   const selection = useMemo(() => {
     if (!selectedCid) return null;
     const row = elements.find((e) => e.cid === selectedCid);
-    return row ? { cid: row.cid, element: row.element } : null;
+    // The Field Detail panel edits leaf fields / sections; layout containers have
+    // no editable field properties, so a container selection yields no detail.
+    if (!row || isAuthoringContainer(row.element)) return null;
+    return { cid: row.cid, element: row.element };
   }, [elements, selectedCid]);
 
   // ── Add field / section, then select the new element ─────────────────────────
@@ -503,6 +510,8 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
       onRemove={handleRemove}
       onMove={moveElement}
       onReorder={reorder}
+      onGroup={wrapSelection}
+      onUngroup={unwrapSelection}
       onAddColumn={addColumn}
       onRemoveColumn={removeColumn}
     />
@@ -797,9 +806,9 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
   );
 }
 
-/** Project the working `EditorElement[]` back to a raw `FieldElement[]`. */
+/** Project the working `EditorElement[]` back to a raw `FormElement[]`. */
 function currentSchema(
-  elements: ReadonlyArray<{ element: FieldElement }>,
-): FieldElement[] {
+  elements: ReadonlyArray<{ element: FormElement }>,
+): FormElement[] {
   return elements.map((e) => e.element);
 }

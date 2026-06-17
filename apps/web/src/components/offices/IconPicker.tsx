@@ -99,6 +99,7 @@ export function IconPicker({ value, onChange }: IconPickerProps) {
   return (
     <div ref={triggerRef} style={{ position: 'relative' }}>
       {/* Trigger */}
+      {/* biome-ignore lint/a11y/useSemanticElements: this combobox trigger contains a nested clear <button>, so it cannot itself be a <button> (invalid nesting); button semantics via role + key handlers is the accessible alternative */}
       <div
         role="button"
         tabIndex={0}

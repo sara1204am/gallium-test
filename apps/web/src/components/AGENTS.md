@@ -5,19 +5,22 @@ that route directory instead (per `.claude/rules/react-patterns.md`).
 
 ## Layout
 
-- Feature component groups: `address-book/`, `alerts/`, `beneficiaries/`, `bug-reporter/`,
-  `catalog/`, `catalogs/`, `consent/`, `dms/`, `library/`, `offices/`, `users/`,
-  `RecentItems/`, `NotificationBell/`, `LanguageSelector/`, `Ga10Upload/`, `UserAvatar/`,
-  `ForbiddenView/`.
-- `AppShell/` — the authenticated dashboard shell (sidebar, topbar).
-- `DataBrowser/` — the generic list browser (table / card / kanban views, filters,
-  saved views, virtual rows). Reused by every list screen.
-- Shared primitives at top level: `EmptyState`, `PageSkeleton`, `TableSkeleton`,
-  `DeleteConfirmDialog`, `Providers`, `QueryProvider`, `ThemeSelector`,
-  `AIGate`, `CommandPalette`, and others.
-- Sub-modules with their **own `AGENTS.md`** — read it before editing them:
-  `modal/`, `report-designer/`, `forms/` (the Ga10Forms runtime renderer + the
-  `pdf/` export components), `form-engine/` (the authoring workbench).
+- **Every subdirectory here now has its own `AGENTS.md` — read it before editing that
+  group.** Key ones:
+  - `AppShell/` — the authenticated dashboard shell (sidebar, topbar, global mounts).
+  - `DataBrowser/` (+ `databrowser-ui/`) — the generic list browser (table / card / kanban,
+    filters, saved views, virtual rows). Reused by every list screen.
+  - `ui/` — the canonical `AppDialog` primitive (all modals wrap it).
+  - `forms/` — the Ga10Forms runtime renderer + `pdf/` export; `form-engine/` — the
+    authoring workbench; `modal/` — the intercepting `@modal` route shells; `report-designer/`.
+  - `ai/assistant/` — the app-wide Global AI Assistant widget (FAB, chat panel, engine seam).
+  - Feature groups consumed by route pages: `address-book/`, `alerts/`, `beneficiaries/`,
+    `bug-reporter/`, `catalog/`, `consent/`, `dms/`, `library/`, `notifications/`, `offices/`,
+    `reports/`, `users/`, plus small widgets `NotificationBell/`, `LanguageSelector/`,
+    `Ga10Upload/`, `UserAvatar/`, `RecentItems/`, `ForbiddenView/`, `tracking/`, `CommandPalette/`.
+- Shared primitives at top level (no subdir): `EmptyState`, `PageSkeleton`, `TableSkeleton`,
+  `DeleteConfirmDialog`, `Providers`, `QueryProvider`, `ThemeSelector`, `AIGate`,
+  `CommandPalette.tsx`, and others.
 
 ## Conventions
 
@@ -40,6 +43,12 @@ that route directory instead (per `.claude/rules/react-patterns.md`).
   is mounted once in `Providers.tsx` (position `top-right`, AI Assistant skin
   via `apps/web/src/styles/toast-skin.css`). Lives contract: success/info
   3500 ms, warn 5000 ms, error 6000 ms.
+- **Flags** must render via the shared `<Flag code={code} height={n} />` from
+  `@/components/Flag` (serves SVGs from `/public/flags/4x3/`; language→country map in
+  `@/lib/format/language-flags.ts`). Pass the BCP-47 **language** code (`en`, `ar`…), not a
+  country code. NEVER use emoji flags (the `flag` DB field emoji or a derived 2-letter code):
+  flag emojis don't render on Windows — they fall back to the regional-indicator letters
+  (`🇬🇧`→"GB", `🇸🇦`→"SA").
 - The only sanctioned exceptions: `components/consent/{ui.tsx,AiDialog.tsx}`
   (bespoke `Dialog` wrapper, not PrimeReact) and `form-engine/editor/ProfilesTab.tsx`
   (inline `div[role="dialog"]` inside a drawer, not a true modal).

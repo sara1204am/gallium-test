@@ -138,74 +138,76 @@ export function VersionsClient({ initialVersions, pendingDrafts }: VersionsClien
   return (
     <div
       style={{
-        padding: 24,
-        maxWidth: 980,
-        margin: '0 auto',
         display: 'flex',
         flexDirection: 'column',
         gap: 16,
+        flex: 1,
+        minHeight: 0,
+        width: '100%',
       }}
     >
-      <div
-        className="tm-action-row"
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}
-      >
-        <div>
-          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--tm-text)' }}>
-            {t('title')}
-          </h3>
-          <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--tm-text-2)' }}>
-            {t('subtitle')}
-          </p>
-        </div>
-        <Btn
-          variant="publish"
-          icon="publish"
-          badge={pendingDrafts > 0 ? pendingDrafts : undefined}
-          onClick={() => setPublishOpen(true)}
-        >
-          {t('publish')}
-        </Btn>
-      </div>
-
-      {pendingDrafts > 0 && (
+      <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div
-          style={{
-            background: 'var(--tm-surface)',
-            border: '1px solid var(--tm-border)',
-            borderRadius: 14,
-            boxShadow: 'var(--tm-sh-sm)',
-            padding: '15px 18px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 14,
-          }}
+          className="tm-action-row"
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}
         >
+          <div>
+            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--tm-text)' }}>
+              {t('title')}
+            </h3>
+            <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--tm-text-2)' }}>
+              {t('subtitle')}
+            </p>
+          </div>
+          <Btn
+            variant="publish"
+            icon="publish"
+            badge={pendingDrafts > 0 ? pendingDrafts : undefined}
+            onClick={() => setPublishOpen(true)}
+          >
+            {t('publish')}
+          </Btn>
+        </div>
+
+        {pendingDrafts > 0 && (
           <div
             style={{
-              width: 40,
-              height: 40,
-              borderRadius: 11,
-              background: 'var(--tm-accent-tint)',
+              background: 'var(--tm-surface)',
+              border: '1px solid var(--tm-border)',
+              borderRadius: 14,
+              boxShadow: 'var(--tm-sh-sm)',
+              padding: '15px 18px',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-              color: 'var(--tm-accent)',
+              gap: 14,
             }}
           >
-            <Icon name="pencil" size={18} color="currentColor" />
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 600, color: 'var(--tm-text)', fontSize: 14 }}>
-              {t('currentDraft')}
+            <div
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 11,
+                background: 'var(--tm-accent-tint)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                color: 'var(--tm-accent)',
+              }}
+            >
+              <Icon name="pencil" size={18} color="currentColor" />
             </div>
-            <div style={{ fontSize: 12.5, color: 'var(--tm-text-3)', marginTop: 2 }}>
-              {t('pendingChanges', { count: pendingDrafts })}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 600, color: 'var(--tm-text)', fontSize: 14 }}>
+                {t('currentDraft')}
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--tm-text-3)', marginTop: 2 }}>
+                {t('pendingChanges', { count: pendingDrafts })}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {initialVersions.length === 0 ? (
         <EmptyState
@@ -228,107 +230,137 @@ export function VersionsClient({ initialVersions, pendingDrafts }: VersionsClien
             borderRadius: 14,
             boxShadow: 'var(--tm-sh-sm)',
             overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+            flex: 1,
+            minHeight: 0,
           }}
         >
-          {initialVersions.map((v, i) => {
-            const isCurrent = v.id === currentId;
-            return (
-              <div
-                key={v.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 16,
-                  padding: '15px 18px',
-                  borderBottom:
-                    i < initialVersions.length - 1 ? '1px solid var(--tm-border-light)' : 'none',
-                  background: isCurrent ? 'var(--tm-accent-tint)' : 'transparent',
-                  flexWrap: 'wrap',
-                }}
-              >
+          <div
+            className="tm-list-head"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '44px minmax(140px, 1fr) auto auto auto',
+              gap: 16,
+              padding: '11px 18px',
+              fontSize: 11,
+              fontWeight: 700,
+              letterSpacing: '0.04em',
+              textTransform: 'uppercase',
+              color: 'var(--tm-text-3)',
+            }}
+          >
+            <span>{t('col.number')}</span>
+            <span>{t('col.label')}</span>
+            <span>{t('col.summary')}</span>
+            <span>{t('col.sync')}</span>
+            <span>{t('col.actions')}</span>
+          </div>
+          <div className="tm-scroll" style={{ overflowY: 'auto', flex: 1, minHeight: 0 }}>
+            {initialVersions.map((v, i) => {
+              const isCurrent = v.id === currentId;
+              return (
                 <div
+                  key={v.id}
                   style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 11,
-                    background: isCurrent ? 'var(--tm-accent)' : 'var(--tm-surface-2)',
-                    border: isCurrent ? 'none' : '1px solid var(--tm-border)',
-                    display: 'flex',
+                    display: 'grid',
+                    gridTemplateColumns: '44px minmax(140px, 1fr) auto auto auto',
+                    gap: 16,
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    color: isCurrent ? '#fff' : 'var(--tm-text-2)',
-                    fontWeight: 700,
-                    fontSize: 13,
-                    fontFamily: 'var(--tm-mono)',
-                    flexShrink: 0,
+                    padding: '15px 18px',
+                    borderBottom:
+                      i < initialVersions.length - 1 ? '1px solid var(--tm-border-light)' : 'none',
+                    background: isCurrent ? 'var(--tm-accent-tint)' : 'transparent',
+                    flexWrap: 'wrap',
                   }}
                 >
-                  v{v.versionNumber}
-                </div>
-                <div style={{ flex: 1, minWidth: 140 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--tm-text)' }}>
-                      {v.label ?? (
+                  <div
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 11,
+                      background: isCurrent ? 'var(--tm-accent)' : 'var(--tm-surface-2)',
+                      border: isCurrent ? 'none' : '1px solid var(--tm-border)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: isCurrent ? '#fff' : 'var(--tm-text-2)',
+                      fontWeight: 700,
+                      fontSize: 13,
+                      fontFamily: 'var(--tm-mono)',
+                      flexShrink: 0,
+                    }}
+                  >
+                    v{v.versionNumber}
+                  </div>
+                  <div style={{ minWidth: 140 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 9, flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--tm-text)' }}>
+                        {v.label ?? (
+                          <span
+                            style={{
+                              fontStyle: 'italic',
+                              color: 'var(--tm-text-3)',
+                              fontWeight: 500,
+                            }}
+                          >
+                            {t('noLabel')}
+                          </span>
+                        )}
+                      </span>
+                      {isCurrent && (
                         <span
                           style={{
-                            fontStyle: 'italic',
-                            color: 'var(--tm-text-3)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            padding: '3px 9px',
+                            borderRadius: 7,
+                            fontSize: 12,
                             fontWeight: 500,
+                            color: 'var(--tm-accent)',
+                            background: 'var(--tm-accent-light)',
+                            whiteSpace: 'nowrap',
                           }}
                         >
-                          {t('noLabel')}
+                          {t('current')}
                         </span>
                       )}
-                    </span>
-                    {isCurrent && (
-                      <span
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          padding: '3px 9px',
-                          borderRadius: 7,
-                          fontSize: 12,
-                          fontWeight: 500,
-                          color: 'var(--tm-accent)',
-                          background: 'var(--tm-accent-light)',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {t('current')}
-                      </span>
+                    </div>
+                    <div style={{ fontSize: 12.5, color: 'var(--tm-text-3)', marginTop: 3 }}>
+                      {t('col.keys')}: {v.keyCount.toLocaleString()} · {v.publishedBy ?? '—'} ·{' '}
+                      {timeAgo(v.publishedAt)}
+                    </div>
+                    {v.syncError && (
+                      <div style={{ fontSize: 11.5, color: 'var(--tm-danger)', marginTop: 4 }}>
+                        {v.syncError}
+                      </div>
                     )}
                   </div>
-                  <div style={{ fontSize: 12.5, color: 'var(--tm-text-3)', marginTop: 3 }}>
-                    {t('col.keys')}: {v.keyCount.toLocaleString()} · {v.publishedBy ?? '—'} ·{' '}
-                    {timeAgo(v.publishedAt)}
+                  <span style={{ color: 'var(--tm-text-3)' }}>
+                    {v.keyCount.toLocaleString()} {t('col.keys')}
+                  </span>
+                  <SyncBadge status={v.syncStatus} label={syncLabel(v.syncStatus)} />
+                  <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                    {v.syncStatus === 'FAILED' && (
+                      <Btn variant="outline" size="sm" icon="refresh" onClick={() => void onRetry(v)}>
+                        {t('retrySync')}
+                      </Btn>
+                    )}
+                    {!isCurrent && (
+                      <Btn
+                        variant="ghost"
+                        size="sm"
+                        icon="rotate"
+                        onClick={() => setPendingRestore(v)}
+                      >
+                        {t('restore')}
+                      </Btn>
+                    )}
                   </div>
-                  {v.syncError && (
-                    <div style={{ fontSize: 11.5, color: 'var(--tm-danger)', marginTop: 4 }}>
-                      {v.syncError}
-                    </div>
-                  )}
                 </div>
-                <SyncBadge status={v.syncStatus} label={syncLabel(v.syncStatus)} />
-                <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                  {v.syncStatus === 'FAILED' && (
-                    <Btn variant="outline" size="sm" icon="refresh" onClick={() => void onRetry(v)}>
-                      {t('retrySync')}
-                    </Btn>
-                  )}
-                  {!isCurrent && (
-                    <Btn
-                      variant="ghost"
-                      size="sm"
-                      icon="rotate"
-                      onClick={() => setPendingRestore(v)}
-                    >
-                      {t('restore')}
-                    </Btn>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
 

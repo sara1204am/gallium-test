@@ -2,6 +2,7 @@
 // are attached automatically (`credentials: 'include'`). Mutations echo
 // the ga10_csrf cookie back in X-CSRF-Token.
 import { ApiError } from './auth';
+import { createListFetcher } from './create-list-fetcher';
 
 function readCookie(name: string): string | null {
   if (typeof document === 'undefined') return null;
@@ -75,24 +76,31 @@ export interface ListDocumentsOpts {
   model?: string;
   modelId?: string;
   limit?: number;
-  offset?: number;
   cursor?: string;
   search?: string;
   sort?: string; // "field:dir" — e.g. "name:asc"
+  /** Advanced FilterBuilder groups, base64(JSON) — translated server-side. */
+  filter?: string;
 }
 
+/**
+ * List documents via the shared list-fetcher (`/api/dms`). The DataBrowser uses
+ * this through `makeFetchData`; it returns the normalized `{ rows, nextCursor,
+ * total }` envelope. Advanced filter groups (`filter`) are translated server-side.
+ */
+export const listDms = createListFetcher<DmsListItem, ListDocumentsOpts>({
+  endpoint: '/api/dms',
+  listKey: 'rows',
+});
+
+/**
+ * Legacy `{ items }` envelope wrapper around `/api/dms`, kept for callers that
+ * pre-date the toolkit migration (upload/edit dialogs, beneficiary documents
+ * tab). Delegates to the shared fetcher and re-maps `rows → items`.
+ */
 export async function listDocuments(opts: ListDocumentsOpts = {}): Promise<DmsList> {
-  const params = new URLSearchParams();
-  if (opts.category) params.set('category', opts.category);
-  if (opts.model) params.set('model', opts.model);
-  if (opts.modelId) params.set('modelId', opts.modelId);
-  if (opts.limit !== undefined) params.set('limit', String(opts.limit));
-  if (opts.offset !== undefined) params.set('offset', String(opts.offset));
-  if (opts.cursor) params.set('cursor', opts.cursor);
-  if (opts.search) params.set('search', opts.search);
-  if (opts.sort) params.set('sort', opts.sort);
-  const qs = params.toString();
-  return call(`/api/dms${qs ? `?${qs}` : ''}`, { method: 'GET' });
+  const { rows, total, nextCursor } = await listDms(opts);
+  return { items: rows, total, nextCursor };
 }
 
 export interface BulkDeleteResult {

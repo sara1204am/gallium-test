@@ -45,6 +45,7 @@ import {
   useReorderDashboards,
 } from '../hooks/useDashboards';
 import { DashboardGrid } from './DashboardGrid';
+import { DashboardSkeleton } from './DashboardSkeleton';
 import { DashboardTabs, type TabMenuAction } from './DashboardTabs';
 import { PageHead, type DashboardMode } from './PageHead';
 import { AddWidgetModal } from './modals/AddWidgetModal';
@@ -308,14 +309,7 @@ export function DashboardClient(): React.JSX.Element {
 
   // ─── Loading / error ──────────────────────────────────────────────────────
   if (dashboardsQuery.isLoading) {
-    return (
-      <div className="dashb page" data-screen-label="Dashboard">
-        <div className="empty-dash" style={{ marginTop: 40 }}>
-          <i className="pi pi-spin pi-spinner" />
-          <p>{t('states.loading')}</p>
-        </div>
-      </div>
-    );
+    return <DashboardSkeleton mobile={mobile} />;
   }
 
   if (dashboardsQuery.isError) {

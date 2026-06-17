@@ -3,6 +3,7 @@ import {
   BRANDING_PRESETS,
   LOCALES,
   LOGIN_LAYOUTS,
+  PORTAL_LOGIN_LAYOUTS,
   THEME_IDS,
   THEME_MODES,
   UPLOAD_FIELDS,
@@ -59,6 +60,16 @@ export const loginUpdateSchema = z.object({
   showBeneficiary: z.boolean(),
 }).strict();
 export type LoginUpdateInput = z.infer<typeof loginUpdateSchema>;
+
+export const portalUpdateSchema = z.object({
+  layout: z.enum(PORTAL_LOGIN_LAYOUTS),
+  gradientFrom: hexColor,
+  gradientTo: hexColor,
+  imageKeys: z.array(storageKey).max(6),
+  overlayText: z.string().max(280),
+  showSignup: z.boolean(),
+}).strict();
+export type PortalUpdateInput = z.infer<typeof portalUpdateSchema>;
 
 
 export const uploadFieldSchema = z.enum(UPLOAD_FIELDS);

@@ -119,6 +119,11 @@
   box-sizing: border-box;
 }
 
+/* ---------------- Page gutter (match other sections) ---------------- */
+.dashb.page {
+  padding: 24px 20px 64px;
+}
+
 /* ---------------- Page header ---------------- */
 .dashb .crumbs {
   font-size: 13px;

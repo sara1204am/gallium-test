@@ -204,6 +204,86 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
+  # ------------------------------------------------------------------
+  # Worker — DISABLED (commented out) as of 2026-06-08.
+  #
+  # DECISION: the worker runs HOST-LOCAL only (native `tsx`), never as a
+  # container. Run it with `pnpm --filter @ga10/worker dev` alongside the web
+  # (`pnpm --filter @ga10/web dev`). The root .env already targets host infra
+  # (localhost:5433/6380/9200) and worker→web at localhost:3650, and Puppeteer
+  # uses its bundled Chromium — so report generation, email delivery, and
+  # digital signature (PAdES + DocuSeal) all work natively.
+  #
+  # TRADE-OFF: the worker image bundled LibreOffice for the reports DOCX
+  # document-import (F2b: DOCX→PDF via `soffice`). Without the container there is
+  # no LibreOffice on the Windows host, so DOCX import is NOT supported for now —
+  # template import works from IMAGE + PDF only (both run fully in the web).
+  # A LibreOffice-free DOCX path (docx-preview + Puppeteer) is the planned
+  # replacement; until then, keep this service commented out.
+  #
+  # To restore the container temporarily, uncomment the block below and run:
+  #   docker compose --profile worker up -d --build worker
+  # (and run the web on the host so the two workers don't collide on :4400).
+  # ------------------------------------------------------------------
+  # worker:
+  #   profiles: [worker]
+  #   build:
+  #     context: .
+  #     dockerfile: apps/worker/Dockerfile
+  #   image: ga10-worker:dev
+  #   container_name: ga10-worker
+  #   restart: unless-stopped
+  #   environment:
+  #     WORKER_PORT: 4400
+  #     WS_PATH: /ws
+  #     # Dev infra reachable by service name on the compose network.
+  #     REDIS_URL: redis://redis:6379
+  #     DATABASE_URL: postgresql://ga10:ga10dev@postgres:5432/ga10
+  #     # MUST match the web's JWT_SECRET so the worker can verify the ws-upgrade
+  #     # cookie. Read from the root .env (web uses the same value).
+  #     JWT_SECRET: ${JWT_SECRET}
+  #     LOG_LEVEL: ${LOG_LEVEL:-info}
+  #     # MinIO (the worker env schema uses MINIO_* — see apps/worker/src/env.ts).
+  #     MINIO_ENDPOINT: http://minio:9000
+  #     MINIO_ACCESS_KEY: ga10
+  #     MINIO_SECRET_KEY: ga10devsecret
+  #     MINIO_BUCKET: ga10-dms
+  #     MINIO_REGION: us-east-1
+  #     # Worker→web internal calls (report-data resolution) reach the host web.
+  #     # Used both for internal calls AND for the public download link embedded in
+  #     # delivered emails — on Windows host.docker.internal also resolves from the
+  #     # host browser, so a single value works for both. Port matches `next dev` (3650).
+  #     NEXT_PUBLIC_APP_URL: http://host.docker.internal:3650
+  #     # Browser-reachable base URL for download links in delivered emails. In dev
+  #     # the recipient opens the mail on the host machine, so localhost:3650 works.
+  #     # For real external recipients set this to your public domain / tunnel URL.
+  #     REPORT_PUBLIC_URL: ${REPORT_PUBLIC_URL:-http://localhost:3650}
+  #     INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:-}
+  #     # AI (optional; the F2b docx job does NOT call AI — vision stays in web).
+  #     AI_MODEL: ${AI_MODEL:-}
+  #     AI_KEY: ${AI_KEY:-}
+  #     AI_BASE_URL: ${AI_BASE_URL:-}
+  #     OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  #     # SMTP — broadcast/subscription email delivery. Read from the root .env
+  #     # (Gmail by default). The container reaches Gmail directly; for a local
+  #     # mailpit sink instead, set SMTP_HOST=host.docker.internal and SMTP_PORT=1026.
+  #     SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+  #     SMTP_PORT: ${SMTP_PORT:-587}
+  #     SMTP_USER: ${SMTP_USER:-}
+  #     SMTP_PASS: ${SMTP_PASS:-}
+  #     SMTP_FROM: ${SMTP_FROM:-no-reply@ga10.local}
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #     redis:
+  #       condition: service_healthy
+  #     minio:
+  #       condition: service_healthy
+  #   ports:
+  #     - "4400:4400"  # ws — the browser connects via NEXT_PUBLIC_WS_URL=ws://localhost:4400/ws
+  #   extra_hosts:
+  #     - "host.docker.internal:host-gateway"
+
   # Adminer — lightweight DB web UI for the local postgres instance.
   # UI: http://localhost:8036  (login with ga10 / ga10dev / ga10)
   adminer:

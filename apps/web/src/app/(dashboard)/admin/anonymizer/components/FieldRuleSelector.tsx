@@ -250,7 +250,7 @@ function RuleOption({ kind, label, onClick, active, preset }: OptionProps): Reac
       <span className="rule-option__label">{label}</span>
       {kind !== 'none' && (
         <span className="rule-option__preview">
-          {previewLoading ? <i className="pi pi-spinner pi-spin" /> : preview ? <code>{truncate(preview, 28)}</code> : previewError ? <i className="pi pi-exclamation-triangle rule-option__preview--error" title={t('presets.previewError')} aria-label={t('presets.previewError')} /> : null}
+          {previewLoading ? <i className="pi pi-spinner pi-spin" /> : preview ? <code>{truncate(preview, 28)}</code> : previewError ? <i className="pi pi-exclamation-triangle rule-option__preview--error" role="img" title={t('presets.previewError')} aria-label={t('presets.previewError')} /> : null}
         </span>
       )}
     </button>

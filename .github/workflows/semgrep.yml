@@ -1,10 +1,13 @@
 name: Semgrep
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
+  # Security scanning runs nightly + post-merge, not on every PR (rarely changes
+  # per-PR and is slow). On-demand via workflow_dispatch.
   push:
-    branches: [main]
+    branches: [dev, master]
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
 
 jobs:
   semgrep:

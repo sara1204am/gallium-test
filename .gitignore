@@ -35,3 +35,19 @@ graphify-out/
 # Playwright MCP session artifacts (snapshots, console logs, screenshots)
 .playwright-mcp/
 .png
+
+# Local-only working notes (never committed)
+BUILD-MODES.md
+improve.md
+produ.json
+OFFICES-ANALYSIS.md
+
+# Local-only Claude Code / Superpowers working state (never committed)
+.claude/settings.local.json
+.claude/skills/superpowers/
+.claude/worktrees/
+.superpowers/
+
+# Local-only generated/working files (untracked, not for commit)
+apps/web/public/pdf-worker/
+docs/demo/

@@ -35,22 +35,7 @@ export function ConfigTabs({ languages, settings }: ConfigTabsProps) {
   const [tab, setTab] = useState<ConfigSubTab>('languages');
 
   return (
-    <div style={{ padding: '24px 32px', maxWidth: 1320, margin: '0 auto', width: '100%' }}>
-      <header style={{ marginBottom: 18 }}>
-        <h1
-          style={{
-            fontFamily: 'var(--tm-font)',
-            fontSize: 22,
-            fontWeight: 700,
-            color: 'var(--tm-text)',
-            margin: '0 0 4px',
-          }}
-        >
-          {t('title')}
-        </h1>
-        <p style={{ fontSize: 13, color: 'var(--tm-text-3)', margin: 0 }}>{t('subtitle')}</p>
-      </header>
-
+    <div style={{ width: '100%' }}>
       <div
         style={{
           background: 'var(--tm-surface)',

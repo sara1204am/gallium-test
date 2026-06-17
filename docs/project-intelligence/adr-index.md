@@ -7,6 +7,8 @@
 
 | ADR | Title | Status | Date |
 |---|---|---|---|
+| ADR-0043 | System settings governs portal login | accepted | 2026-06-10 |
+| ADR-0042 | Beneficiary Portal v2 Architecture | accepted | 2026-06-09 |
 | ADR-014 | Zinc-pattern CI/CD pipeline with GitHub Actions | accepted | 2026-05-28 |
 | ADR-013 | `unified_application_log` for centralized monitoring | accepted | 2026-05-20 |
 | ADR-012 | Form Engine supersedes Form Builder v3 | accepted | 2026-05 (active migration) |
@@ -23,6 +25,6 @@
 | ADR-001 | Raw `ws` (not socket.io) — retroactive | accepted | preexisting |
 <!-- DOCS:AUTO:END adr-table -->
 
-**Total ADRs:** 14. Soft cap: archive `superseded` entries to a separate file once the active list exceeds 30.
+**Total ADRs:** 16. Soft cap: archive `superseded` entries to a separate file once the active list exceeds 30.
 
 ADRs 001–010 are best-effort retroactive reconstructions (see `decisions-log.md` preamble). ADRs added after 2026-05-21 are recorded in real time.

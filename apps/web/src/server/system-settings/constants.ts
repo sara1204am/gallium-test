@@ -20,6 +20,12 @@ export const SYSTEM_SETTING_KEYS = [
   'login_show_forgot',
   'login_show_remember',
   'login_show_beneficiary',
+  'portal_layout',
+  'portal_brand_gradient_from',
+  'portal_brand_gradient_to',
+  'portal_brand_image',
+  'portal_brand_overlay_text',
+  'portal_show_signup',
 ] as const;
 
 export const DEFAULT_PLATFORM_NAME = 'Gallium' as const;
@@ -32,6 +38,14 @@ export const DEFAULT_LOGIN_FLAGS = {
   showRemember: true,
   showBeneficiary: true,
 } as const;
+
+// Portal login feature toggles. Default OFF so the admin must opt-in explicitly.
+export const DEFAULT_PORTAL_FLAGS = {
+  showSignup: false,
+} as const;
+
+export const PORTAL_LOGIN_LAYOUTS = ['split-card', 'centered-card'] as const;
+export type PortalLoginLayout = (typeof PORTAL_LOGIN_LAYOUTS)[number];
 
 export type SystemSettingKey = (typeof SYSTEM_SETTING_KEYS)[number];
 

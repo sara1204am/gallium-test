@@ -1,4 +1,5 @@
 import type { ColumnDef, Row } from './types';
+import { cellExportValue } from './exportValue';
 
 function escapeCsv(value: unknown): string {
   const str = value === null || value === undefined ? '' : String(value);
@@ -12,7 +13,7 @@ export function exportToCsv(filename: string, columns: ColumnDef[], rows: Row[])
   const visibleCols = columns.filter((c) => !c.hidden);
   const header = visibleCols.map((c) => escapeCsv(c.header)).join(',');
   const body = rows.map((row) =>
-    visibleCols.map((c) => escapeCsv(row[c.key])).join(','),
+    visibleCols.map((c) => escapeCsv(cellExportValue(c, row))).join(','),
   );
   const csv = [header, ...body].join('\r\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });

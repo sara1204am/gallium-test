@@ -12,14 +12,16 @@ offices/
 ├── office-map-client.tsx     # 'use client' Leaflet map (loaded via next/dynamic ssr:false); sidebar + markers + popups
 ├── offices.css               # scoped tree/toolbar/row styles (design tokens, §4); class-name contract for e2e
 ├── [id]/page.tsx             # detail (stats via OfficeStats, hours, sub-offices, parent link, restore, audit history)
-├── [id]/edit/page.tsx        # edit (FormPageShell + OfficeForm) ; new/page.tsx — create
+├── new/page.tsx              # create (FormPageShell + OfficeForm). EDIT has no route —
+│                             # it's a controlled `<OfficeEditDialog>` opened from the tree
+│                             # client + detail page (D2: route removed 2026-06-15).
 ├── trash/page.tsx + trash-client.tsx   # soft-deleted offices + restore
 ├── components/
 │   ├── TreeSearch.tsx        # toolbar (search, / shortcut, count, collapse/expand all)
 │   ├── TreeNode.tsx          # recursive row (class-name contract) + drag-and-drop
 │   ├── TreeNodeActions.tsx   # PRMenu popup (Edit/Add child/Quick-add/View detail/Delete) + confirmDialog
-│   ├── NodePreviewDialog.tsx # 480px preview on row click
-│   └── QuickAddDialog.tsx    # 400px quick child create
+│   ├── NodePreviewDialog.tsx # 480px preview on row click (canonical AppDialog @/components/ui/AppDialog)
+│   └── QuickAddDialog.tsx    # 400px quick child create (canonical AppDialog @/components/ui/AppDialog)
 └── hooks/
     └── useTreeState.ts       # expand/collapse + client-side search (filteredIds, ancestor auto-expand, restore-on-clear)
 ```

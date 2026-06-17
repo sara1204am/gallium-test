@@ -1,10 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppDialog } from '@/components/ui/AppDialog';
+import { Flag } from '@/components/Flag';
 import { InputTextarea } from 'primereact/inputtextarea';
-import { TabView, TabPanel } from 'primereact/tabview';
 import {
   AIConfigurationError,
   aiCheckLengths,
@@ -24,14 +24,11 @@ import {
 import { useTranslationsToast } from '../../_hooks/useTranslationsToast';
 import { useRecentlyEdited } from '../../_hooks/useRecentlyEdited';
 
-import { Btn, StatusTag, Icon, KeyPathDisplay } from '../ui';
+import { Btn, StatusTag, Icon } from '../ui';
 import type { StatusTagValue } from '../ui';
 import { SemanticValidateMessages } from './SemanticValidateMessages';
-import { ExplainKeyOverlay, type ExplainKeyOverlayHandle } from './ExplainKeyOverlay';
 import { DescriptionSuggestion } from './DescriptionSuggestion';
 import { NamespaceSuggestion } from './NamespaceSuggestion';
-import { PreviewIframeDialog } from './PreviewIframeDialog';
-import { KeyHistoryList } from './KeyHistoryList';
 import { FieldLabel, TextInput } from './EditPanelFields';
 import { ValueEditor } from './ValueEditor';
 import { KEY_PATH_REGEX } from '../_helpers';
@@ -108,7 +105,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
   const [codeTaken, setCodeTaken] = useState(false);
   const [keyPathError, setKeyPathError] = useState<string | null>(null);
   const [activeLang, setActiveLang] = useState(languages[0]?.code ?? 'en');
-  const [activeTab, setActiveTab] = useState<'translation' | 'history'>('translation');
 
   // ─── AI-specific state ──────────────────────────────────────────────────
   const [aiByLang, setAiByLang] = useState<Record<string, LangAiState>>({});
@@ -117,29 +113,28 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
   const [inferredUiType, setInferredUiType] = useState<string | null>(null);
   const [enBlurred, setEnBlurred] = useState(false);
   const [translateAllBusy, setTranslateAllBusy] = useState(false);
-  const explainRef = useRef<ExplainKeyOverlayHandle>(null);
+  // Inline AI "Explain this key" callout (v2 ref: editpanel.jsx:152-161).
+  const [showExplain, setShowExplain] = useState(false);
+  const [explainText, setExplainText] = useState<string>('');
+  const [explainLoading, setExplainLoading] = useState(false);
 
-  // Phase 4 — preview iframe.
-  const [previewLang, setPreviewLang] = useState<string | null>(null);
-  const [settings, setSettings] = useState<{
-    appPreviewUrl: string | null;
-    previewQueryParam: string;
-  } | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    void fetch('/api/translations/settings', { credentials: 'include' })
-      .then((r) => r.json())
-      .then((data) => {
-        if (!cancelled) setSettings(data);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [open]);
-
+  // Fetch the AI-generated explanation lazily the first time the user opens
+  // the callout. Cached in component state for the lifetime of the panel.
+  const loadExplain = useCallback(async () => {
+    if (explainText || explainLoading) return;
+    setExplainLoading(true);
+    try {
+      const res = await fetch(`/api/translations/ai/explain-key/${keyData?.id ?? ''}`, {
+        credentials: 'include',
+      });
+      const data = (await res.json()) as { explanation?: string };
+      setExplainText(data.explanation ?? '');
+    } catch {
+      setExplainText('');
+    } finally {
+      setExplainLoading(false);
+    }
+  }, [explainText, explainLoading, keyData?.id]);
   // While translating, block every action in the panel (clicks + Escape close).
   useEffect(() => {
     if (!translateAllBusy) return;
@@ -175,7 +170,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
       setKeyPathTaken(false);
       setCodeTaken(false);
       setKeyPathError(null);
-      setActiveTab('translation');
       setAiByLang({});
       setValidateMessages(null);
       setInferredUiType(null);
@@ -701,30 +695,30 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
               </div>
               <div style={{ display: 'flex', gap: 2 }}>
                 {!isNew && keyData && (
-                  <>
-                    <button
-                      type="button"
-                      title={t('aiExplain')}
-                      aria-label={t('aiExplain')}
-                      onClick={(e) => explainRef.current?.toggle(e)}
-                      style={{
-                        width: 30,
-                        height: 30,
-                        padding: 0,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        border: 'none',
-                        borderRadius: 8,
-                        background: 'transparent',
-                        color: 'var(--tm-ai)',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <Icon name="info" size={18} color="var(--tm-ai)" />
-                    </button>
-                    <ExplainKeyOverlay ref={explainRef} keyId={keyData.id} />
-                  </>
+                  <button
+                    type="button"
+                    title={t('aiExplain')}
+                    aria-label={t('aiExplain')}
+                    onClick={() => {
+                      setShowExplain((s) => !s);
+                      void loadExplain();
+                    }}
+                    style={{
+                      width: 30,
+                      height: 30,
+                      padding: 0,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      border: 'none',
+                      borderRadius: 8,
+                      background: 'transparent',
+                      color: showExplain ? 'var(--tm-accent)' : 'var(--tm-ai)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Icon name="helpCircle" size={18} color="currentColor" />
+                  </button>
                 )}
                 <button
                   type="button"
@@ -749,14 +743,36 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                 </button>
               </div>
             </div>
-            <TabView
-              activeIndex={activeTab === 'translation' ? 0 : 1}
-              onTabChange={(e) => setActiveTab(e.index === 0 ? 'translation' : 'history')}
-              style={{ marginTop: 12 }}
-            >
-              <TabPanel header={t('editTitle')} />
-              <TabPanel header={t('history')} />
-            </TabView>
+            {/* Inline AI "Explain this key" callout (v2 ref: editpanel.jsx:156-161) */}
+            {!isNew && showExplain && (
+              <div
+                className="tm-anim-fade"
+                style={{
+                  marginTop: 12,
+                  padding: '11px 13px',
+                  background: 'var(--tm-ai-tint)',
+                  border: '1px solid var(--tm-ai-light)',
+                  borderRadius: 9,
+                  fontSize: 12.5,
+                  color: 'var(--tm-text-2)',
+                  lineHeight: 1.5,
+                  display: 'flex',
+                  gap: 9,
+                }}
+              >
+                <Icon
+                  name="sparkles"
+                  size={15}
+                  color="var(--tm-ai)"
+                  style={{ marginTop: 1, flexShrink: 0 }}
+                />
+                <span>
+                  {explainLoading
+                    ? 'Generating explanation…'
+                    : (explainText || 'No explanation available yet.')}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* ── Body ────────────────────────────────────────────────────── */}
@@ -770,9 +786,8 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
               gap: 18,
             }}
           >
-            {activeTab === 'translation' && (
-              <>
-                {/* Metadata */}
+            <>
+              {/* Metadata */}
                 <section style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                   <div>
                     <FieldLabel htmlFor="tm-edit-keypath">{t('keyPathLabel')}</FieldLabel>
@@ -857,25 +872,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                       )}
                   </div>
                 </section>
-
-                {/* Context breadcrumb */}
-                {!isNew && keyData && (
-                  <section>
-                    <div
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 600,
-                        color: 'var(--tm-text-3)',
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.04em',
-                        marginBottom: 8,
-                      }}
-                    >
-                      Context
-                    </div>
-                    <KeyPathDisplay keyPath={keyData.keyPath} />
-                  </section>
-                )}
 
                 {/* Languages */}
                 <section>
@@ -982,7 +978,7 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                             whiteSpace: 'nowrap',
                           }}
                         >
-                          {lang.flag && <span>{lang.flag}</span>}
+                          <Flag code={lang.code} height={13} title={lang.name} />
                           <span>{lang.name}</span>
                           {lang.isBase && (
                             <span
@@ -1010,40 +1006,8 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                         </button>
                       );
                     })}
-                    {/* Preview-iframe trigger (FR-UX-04) — disabled if no URL configured. */}
-                    {activeLang && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (settings?.appPreviewUrl) setPreviewLang(activeLang);
-                        }}
-                        disabled={!settings?.appPreviewUrl}
-                        title={
-                          settings?.appPreviewUrl
-                            ? `Preview app in ${activeLang}`
-                            : 'Configure a preview URL in Settings to enable this feature.'
-                        }
-                        style={{
-                          marginLeft: 'auto',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                          background: 'none',
-                          border: 'none',
-                          padding: '6px 8px',
-                          cursor: settings?.appPreviewUrl ? 'pointer' : 'not-allowed',
-                          opacity: settings?.appPreviewUrl ? 1 : 0.5,
-                          color: 'var(--tm-text-3)',
-                          fontFamily: 'var(--tm-font)',
-                          fontSize: 11,
-                        }}
-                        aria-label={t('previewButtonAria')}
-                      >
-                        <Icon name="eye" size={13} color="currentColor" />
-                        {t('previewButton')}
-                      </button>
-                    )}
                   </div>
+                  {/* Preview-eye removed in v2 pixel-perfect pass — ref does not surface it. */}
 
                   {languages.map((lang) => {
                     if (activeLang !== lang.code) return null;
@@ -1149,13 +1113,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
                   </section>
                 )}
               </>
-            )}
-
-            {activeTab === 'history' && (
-              <div style={{ padding: '0 4px' }}>
-                <KeyHistoryList keyId={!isNew && keyData ? keyData.id : null} />
-              </div>
-            )}
           </div>
 
           {/* ── Footer ──────────────────────────────────────────────────── */}
@@ -1178,21 +1135,6 @@ export function EditPanel({ open, keyId, languages, onClose, onSaved }: EditPane
             </Btn>
           </div>
         </div>
-      )}
-      {settings?.appPreviewUrl && previewLang && (
-        <PreviewIframeDialog
-          open={previewLang !== null}
-          onClose={() => setPreviewLang(null)}
-          appPreviewUrl={settings.appPreviewUrl}
-          previewQueryParam={settings.previewQueryParam}
-          lang={
-            languages.find((l) => l.code === previewLang) ?? {
-              code: previewLang,
-              name: previewLang,
-              flag: null,
-            }
-          }
-        />
       )}
     </AppDialog>
   );

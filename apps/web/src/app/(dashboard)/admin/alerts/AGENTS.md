@@ -13,8 +13,10 @@ alerts/
 │                             #   (read/delete), CSV export + PDF toast, push opt-in banner (UI-only), infinite
 │                             #   scroll (8 then +8 via IntersectionObserver), skeleton/error/empty states, AND
 │                             #   the create/detail/edit modals + the single confirm dialog (see below).
-└── modals.tsx                # local <Modal> (.g-overlay/.g-modal, ESC + overlay-click close, dirty guard) and
-                              #   <ConfirmDialog> (.g-confirm), ported 1:1 from the prototype components.jsx.
+└── modals.tsx                # local <Modal>/<ConfirmDialog> — thin shims over the canonical
+                              #   `AppDialog` (@/components/ui/AppDialog) that preserve the legacy API
+                              #   (open/onClose/size/dirty + ESC/overlay-click close, dirty guard) and the
+                              #   bespoke confirm markup (alert-tone icon, .g-confirm skin).
 ```
 
 **Modal-only, state-driven (no route navigation).** `alert-list-client.tsx` holds a `route` state
@@ -26,9 +28,10 @@ modal footer is Close / Edit (only if `!sent`) / Mark read / Send now (only if `
 overlay-click close, with a discard-changes confirm when the create/edit form is dirty.
 
 **One confirm dialog.** A single `confirm` state object `{title,message,tone,confirmLabel,icon,onConfirm}|null`
-is rendered by ONE `<ConfirmDialog>` (`.g-confirm`). Used for delete-one, bulk-delete, send-now, and
-discard-unsaved-changes. NO PrimeReact `confirmDialog()` / `<ConfirmDialog>` anywhere in this module (a delete
-shows exactly one dialog). `document.querySelectorAll('.g-confirm, .p-confirm-dialog').length === 1`.
+is rendered by ONE `<ConfirmDialog>` (an `AppDialog` carrying the `.g-confirm` skin). Used for delete-one,
+bulk-delete, send-now, and discard-unsaved-changes. NO imperative PrimeReact `confirmDialog()` /
+`primereact/confirmdialog` anywhere in this module (a delete shows exactly one dialog) —
+`document.querySelectorAll('.g-confirm').length === 1`.
 
 Shared, cross-feature pieces in `src/components/alerts/`: `AlertForm.tsx` (create/edit; `onDone` after save,
 `onCancel` for the dirty-guarded close, `onDirtyChange`), `AlertDetailBody.tsx` (meta grid, recipient chips

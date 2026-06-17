@@ -11,8 +11,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -31,8 +29,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -43,8 +39,12 @@ jobs:
         run: pnpm exec prisma generate
         env:
           DATABASE_URL: 'postgresql://x:x@localhost:5432/x'
+      - name: Build workspace packages
+        run: pnpm --filter @ga10/mcp-runtime build
       - name: Type check
         run: pnpm typecheck
+        env:
+          NODE_OPTIONS: '--max-old-space-size=6144'
 
   build:
     name: Build
@@ -52,8 +52,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -64,14 +62,22 @@ jobs:
         run: pnpm exec prisma generate
         env:
           DATABASE_URL: 'postgresql://x:x@localhost:5432/x'
+      - name: Build workspace packages
+        run: pnpm --filter @ga10/mcp-runtime build
       - name: Build web
         working-directory: apps/web
         run: pnpm build
         env:
           DATABASE_URL: 'postgresql://x:x@localhost:5432/x'
           REDIS_URL: 'redis://localhost:6379'
-          JWT_SECRET: 'ci-build-only-secret'
+          JWT_SECRET: 'ci-build-only-secret-padded-to-32-plus-chars'
           NEXT_TELEMETRY_DISABLED: '1'
+          # MinIO/S3 storage config — dummy values; the reports module touches the
+          # storage env at build time. No real S3 calls happen during `next build`.
+          MINIO_ENDPOINT: 'http://localhost:9000'
+          MINIO_ACCESS_KEY: 'ci-build-access-key'
+          MINIO_SECRET_KEY: 'ci-build-secret-key'
+          MINIO_BUCKET: 'ci-build-bucket'
           # tsc's type-check during `next build` OOMs Node's default ~2 GB heap
           # on this codebase; ubuntu-latest has ~16 GB, so give generous headroom.
           NODE_OPTIONS: '--max-old-space-size=6144'
@@ -79,31 +85,8 @@ jobs:
         working-directory: apps/worker
         run: pnpm build
 
-  i18n-hardcode:
-    name: Hardcoded strings guard
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Detect user-visible strings bypassing useTranslations
-        # Grep for JSX text content that looks like English words (heuristic).
-        # Allows: comments, test files, Storybook stories, scripts, seed, migration SQL.
-        run: |
-          set +e
-          HITS=$(grep -rn \
-            --include="*.tsx" \
-            --exclude-path="*/stories/*" \
-            --exclude-path="*/seed.*" \
-            --exclude="*.test.tsx" \
-            -P '(?<=>)[A-Z][a-z]{2,}(?=[^a-z<]*</)' \
-            apps/web/src/app apps/web/src/components \
-            | grep -v '// i18n-ok' \
-            | grep -v 'biome-ignore' \
-          )
-          if [ -n "$HITS" ]; then
-            echo "::error::Possible hardcoded UI strings found (use useTranslations() or add // i18n-ok):"
-            echo "$HITS"
-            exit 1
-          fi
+  # NOTE: the "Hardcoded strings guard" job was consolidated into the ga10-doctor
+  # "repo health scan" workflow to reduce per-PR check count.
 
   unit-tests:
     name: Unit tests
@@ -111,8 +94,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -123,6 +104,8 @@ jobs:
         run: pnpm exec prisma generate
         env:
           DATABASE_URL: 'postgresql://x:x@localhost:5432/x'
+      - name: Build workspace packages
+        run: pnpm --filter @ga10/mcp-runtime build
       - name: Run unit tests (web)
         working-directory: apps/web
         run: pnpm test

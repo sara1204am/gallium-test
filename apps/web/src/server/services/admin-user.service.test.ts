@@ -69,7 +69,7 @@ describe('admin-user — read ACL', () => {
 
   it('listUsersService returns users when permitted', async () => {
     vi.mocked(acl.enforce).mockResolvedValue(true);
-    vi.mocked(repo.listUsers).mockResolvedValue({ rows: [fakeUser], nextCursor: null } as never);
+    vi.mocked(repo.listUsers).mockResolvedValue({ rows: [fakeUser], nextCursor: undefined, total: 1 } as never);
     const result = await listUsersService(ctx, { limit: 20 });
     expect(result.rows).toHaveLength(1);
   });

@@ -10,16 +10,16 @@ import { KeyTable } from './table/KeyTable';
 import { UndoDeleteToast } from './table/UndoDeleteToast';
 import { EditPanel } from './edit-panel/EditPanel';
 import { ImportWizard } from './modals/ImportWizard';
-import { DocsSidebar } from './modals/DocsSidebar';
 import { DeleteConfirmDialog } from './modals/DeleteConfirmDialog';
 import { QuickSearchDialog } from './modals/QuickSearchDialog';
 import { PublishDialog } from './modals/PublishDialog';
 import { KeyHistoryModal } from './modals/KeyHistoryModal';
+import { AIChecksModal } from './modals/AIChecksModal';
 import { AIBulkReviewDialog } from './modals/AIBulkReviewDialog';
-import { ToneConsistencyDialog } from './tone/ToneConsistencyDialog';
 import { NamespaceTreeView } from './tree/NamespaceTreeView';
+import { useTweaksBootstrap } from '../_hooks/useTweaks';
 import { readPersistedViewMode, type ViewMode } from './toolbar/ViewModeToggle';
-import { deleteKey, type ApiKey } from '@/lib/api/translations';
+import { deleteKey, listKeys, type ApiKey } from '@/lib/api/translations';
 import { useUndoStore } from '../_hooks/useUndoStore';
 import { useTranslationsToast } from '../_hooks/useTranslationsToast';
 import { useKeyboardShortcuts } from '../_hooks/useKeyboardShortcuts';
@@ -32,7 +32,8 @@ export interface TranslationsClientProps {
 /**
  * Client-only shell for the main `/admin/translations` route. Owns the URL
  * search-param-driven edit panel + every modal mount + the keyboard
- * shortcut bus.
+ * shortcut bus. Also owns Tweaks state and the missing-translations inventory
+ * used by AIChecksMenu.
  */
 export function TranslationsClient({ languages }: TranslationsClientProps) {
   const router = useRouter();
@@ -41,41 +42,75 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
   const tToasts = useTranslations('translationManager.toasts');
   const tErrors = useTranslations('translationManager.errors');
 
-  // Edit panel is URL-driven: ?edit=<id> or ?new=1.
   const editKeyId = sp.get('edit');
   const isNew = sp.get('new') === '1';
   const panelOpen = Boolean(editKeyId || isNew);
   const panelKeyId = isNew ? 'new' : editKeyId;
 
   const [importOpen, setImportOpen] = useState(false);
-  const [docsOpen, setDocsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [historyKeyId, setHistoryKeyId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ApiKey | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const [bulkReviewBatchId, setBulkReviewBatchId] = useState<string | null>(null);
-  const [toneLang, setToneLang] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('table');
 
-  // Hydrate the persisted view mode after mount (SSR fallback to 'table').
+  // Tweaks (accent / defaultView) still apply globally via the store; the
+  // floating panel + trigger are intentionally not mounted in this chrome
+  // (v2 ref exposes Tweaks via the global topbar's settings IconBtn). The
+  // per-row density toggle was removed from the toolbar.
+  useTweaksBootstrap();
+
+  // AI Checks modal state
+  const [aiChecksOpen, setAIChecksOpen] = useState(false);
+  const [aiChecksInitialTab, setAIChecksInitialTab] = useState<0 | 1 | 2 | 3 | 4 | 5>(0);
+
+  // Missing translations inventory (used by AIChecksMenu)
+  const [missingByLang, setMissingByLang] = useState<Record<string, number>>({});
+  const [keyIdsMissingAny, setKeyIdsMissingAny] = useState<string[]>([]);
+
+  // Hydrate persisted view mode after mount (SSR fallback to 'table').
   useEffect(() => {
-    setViewMode(readPersistedViewMode());
+    const persisted = readPersistedViewMode();
+    if (persisted === 'table' || persisted === 'tree') {
+      setViewMode(persisted);
+    }
   }, []);
 
-  // Listen for the wizard's `tm:open-docs` event.
-  useEffect(() => {
-    const onOpenDocs = () => setDocsOpen(true);
-    window.addEventListener('tm:open-docs', onOpenDocs);
-    return () => window.removeEventListener('tm:open-docs', onOpenDocs);
-  }, []);
-
-  // Poll active AI jobs while any are registered in the store (toolbar shows
-  // a progress bar; on completion the `onDone` callback opens the modal).
+  // Poll active AI jobs while any are registered in the store.
   useAIJobsTracker();
 
-  // Cancel any pending undo-delete timer when the component unmounts
-  // (otherwise the commit fires after navigation).
+  // Fetch missing-translations inventory for AIChecksMenu.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await listKeys({ pageSize: 200 });
+        if (cancelled) return;
+        const byLang: Record<string, number> = {};
+        const missingIds = new Set<string>();
+        for (const k of res.keys) {
+          for (const l of languages) {
+            const v = k.values[l.code];
+            if (!v?.value) {
+              byLang[l.code] = (byLang[l.code] ?? 0) + 1;
+              missingIds.add(k.id);
+            }
+          }
+        }
+        setMissingByLang(byLang);
+        setKeyIdsMissingAny(Array.from(missingIds));
+      } catch {
+        // ignore — menu still works without preview counts
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [languages]);
+
+  // Cancel any pending undo-delete timer on unmount.
   useEffect(() => () => useUndoStore.getState().cleanup(), []);
 
   const scheduleDelete = useUndoStore((s) => s.scheduleDelete);
@@ -136,6 +171,18 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
     setDeleteTarget(null);
   }, [deleteTarget, scheduleDelete, toastRef, tToasts, tErrors]);
 
+  const onOpenAIChecks = useCallback((tab: 0 | 1 | 2 | 3 | 4 | 5 = 0) => {
+    setAIChecksInitialTab(tab);
+    setAIChecksOpen(true);
+  }, []);
+
+  const onViewModeChange = useCallback(
+    (mode: ViewMode) => {
+      setViewMode(mode);
+    },
+    [],
+  );
+
   useKeyboardShortcuts({
     onQuickSearch: () => setSearchOpen(true),
     onNewKey: openNew,
@@ -147,28 +194,33 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
-      <CompletionDashboard
-        onFilterClick={(filter) => {
-          const params = new URLSearchParams(sp.toString());
-          if (filter.startsWith('missing_')) {
-            params.set('missingLang', filter.replace('missing_', ''));
-          } else if (filter === 'orphaned') {
-            params.set('status', 'Orphaned');
-          }
-          router.replace(`?${params.toString()}`, { scroll: false });
-        }}
-      />
+      {/* Coverage panel — own bottom margin so the toolbar below never sits
+          flush against it (collapsed bar or expanded card alike). */}
+      <div style={{ marginBottom: 16 }}>
+        <CompletionDashboard
+          onFilterClick={(filter) => {
+            const params = new URLSearchParams(sp.toString());
+            if (filter.startsWith('missing_')) {
+              params.set('missingLang', filter.replace('missing_', ''));
+            } else if (filter === 'orphaned') {
+              params.set('status', 'Orphaned');
+            }
+            router.replace(`?${params.toString()}`, { scroll: false });
+          }}
+        />
+      </div>
       <RecentlyEdited onEdit={openEdit} />
       <TranslationsToolbar
         onNewKey={openNew}
         onOpenImport={() => setImportOpen(true)}
-        onOpenDocs={() => setDocsOpen(true)}
         onOpenPublish={() => setPublishOpen(true)}
         languages={languages}
         onBatchReviewReady={(batchId) => setBulkReviewBatchId(batchId)}
-        onToneReady={(lang) => setToneLang(lang)}
+        onOpenAIChecks={onOpenAIChecks}
+        missingByLang={missingByLang}
+        keyIdsMissingAny={keyIdsMissingAny}
         viewMode={viewMode}
-        onViewModeChange={setViewMode}
+        onViewModeChange={onViewModeChange}
       />
       {viewMode === 'tree' ? (
         <NamespaceTreeView key={`tree-${refreshTick}`} languages={languages} onEdit={openEdit} />
@@ -198,7 +250,6 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
         languages={languages}
         onBatchReady={(batchId) => setBulkReviewBatchId(batchId)}
       />
-      <DocsSidebar open={docsOpen} onClose={() => setDocsOpen(false)} />
       <DeleteConfirmDialog
         open={Boolean(deleteTarget)}
         label={deleteTarget?.keyPath ?? ''}
@@ -225,7 +276,12 @@ export function TranslationsClient({ languages }: TranslationsClientProps) {
         onClose={() => setBulkReviewBatchId(null)}
         onApplied={() => setRefreshTick((t) => t + 1)}
       />
-      <ToneConsistencyDialog lang={toneLang} onClose={() => setToneLang(null)} />
+      <AIChecksModal
+        open={aiChecksOpen}
+        onClose={() => setAIChecksOpen(false)}
+        languages={languages}
+        initialTab={aiChecksInitialTab}
+      />
       <UndoDeleteToast />
     </div>
   );

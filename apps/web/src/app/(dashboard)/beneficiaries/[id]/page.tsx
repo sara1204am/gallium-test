@@ -191,7 +191,7 @@ export default function BeneficiaryDetailPage() {
           {tab === 'forms' && <FormsTab beneficiaryId={id} />}
           {tab === 'documents' && <DocumentsTab beneficiaryId={id} />}
           {tab === 'alerts' && <AlertsTab beneficiaryId={id} officeId={row.officeId} officeName={row.office?.name ?? null} />}
-          {tab === 'reports' && <ReportsTab />}
+          {tab === 'reports' && <ReportsTab beneficiaryId={id} />}
           {tab === 'history' && <HistoryTab beneficiaryId={id} />}
         </div>
       </div>

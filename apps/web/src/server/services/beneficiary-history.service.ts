@@ -11,6 +11,7 @@ import { ForbiddenError, NotFoundError } from '../http/errors';
 import { enforce } from '../auth/acl';
 import { resolveOfficeScope } from '../auth/office-scope';
 import { findBeneficiaryById } from '../repositories/beneficiary.repository';
+import { resolveLogActors } from './_actors';
 
 // The audited sub-entities whose trail belongs to the beneficiary's timeline.
 // `beneficiary` itself is keyed directly by id; the rest are gathered by their
@@ -70,21 +71,6 @@ async function collectEntityIds(ctx: RequestContext, beneficiaryId: string) {
   };
 }
 
-async function resolveActors(ctx: RequestContext, userIds: string[]): Promise<Map<string, string>> {
-  const map = new Map<string, string>();
-  const unique = [...new Set(userIds)];
-  if (unique.length === 0) return map;
-  const users = await ctx.prisma.user.findMany({
-    where: { id: { in: unique } },
-    select: { id: true, firstName: true, lastName: true },
-  });
-  for (const u of users) {
-    const name = [u.firstName, u.lastName].filter(Boolean).join(' ').trim();
-    map.set(u.id, name || 'Unknown');
-  }
-  return map;
-}
-
 export async function listBeneficiaryHistory(
   ctx: RequestContext,
   beneficiaryId: string,
@@ -113,9 +99,9 @@ export async function listBeneficiaryHistory(
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
 
-  const actors = await resolveActors(
-    ctx,
-    page.map((r) => r.userId).filter((v): v is string => Boolean(v)),
+  const actorMap = await resolveLogActors(
+    ctx.prisma,
+    page.map((r) => r.userId),
   );
 
   return {
@@ -125,7 +111,7 @@ export async function listBeneficiaryHistory(
       entityId: r.entityId,
       operation: r.operation,
       userId: r.userId,
-      actor: r.userId ? { id: r.userId, name: actors.get(r.userId) ?? 'Unknown' } : null,
+      actor: r.userId ? { id: r.userId, name: actorMap.get(r.userId)?.name ?? 'Unknown' } : null,
       diffJson: r.diffJson,
       createdAt: r.createdAt.toISOString(),
     })),

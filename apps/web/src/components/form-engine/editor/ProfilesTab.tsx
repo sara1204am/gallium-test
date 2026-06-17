@@ -38,6 +38,7 @@ const SCOPE_SEVERITY: Record<
 
 export function ProfilesTab({ formDefinitionId, formFields }: ProfilesTabProps) {
   const t = useTranslations('formEngine.profiles');
+  const tEd = useTranslations('formEngine.editor.profiles');
 
   const [configs, setConfigs] = useState<ProfileConfig[]>([]);
   const [loading, setLoading] = useState(false);
@@ -221,20 +222,20 @@ export function ProfilesTab({ formDefinitionId, formFields }: ProfilesTabProps) 
           className="fe-delete-confirm"
         >
           <div className="fe-delete-confirm-card">
-            <p className="fe-delete-confirm-msg">Are you sure you want to delete this profile config?</p>
+            <p className="fe-delete-confirm-msg">{t('deleteConfirm')}</p>
             <div className="fe-delete-confirm-footer">
               <Button
-                label="No"
+                label={tEd('confirmNo')}
                 icon="pi pi-times"
                 severity="secondary"
                 onClick={() => setDeleteTarget(null)}
               />
               <Button
-                label="Yes"
+                label={tEd('confirmYes')}
                 icon="pi pi-check"
                 severity="danger"
                 onClick={() => void confirmDelete()}
-                aria-label="Yes"
+                aria-label={tEd('confirmYes')}
               />
             </div>
           </div>

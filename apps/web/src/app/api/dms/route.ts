@@ -2,7 +2,9 @@ import { z } from 'zod';
 import { json } from '@/server/http/response';
 import { ValidationError } from '@/server/http/errors';
 import { withAuth } from '@/server/http/with-auth';
-import { initUpload, list } from '@/server/services/dms.service';
+import { withListHandler } from '@/server/http/list-handler';
+import { initUpload, listDmsService } from '@/server/services/dms.service';
+import { dmsListQuerySchema } from '@/server/http/schemas/dms';
 import {
   fileMimeSchema,
   fileNameSchema,
@@ -13,45 +15,10 @@ import {
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const DEFAULT_LIMIT = 25;
-const MAX_LIMIT = 100;
-
-const ALLOWED_SORT_FIELDS = new Set(['name', 'categoryCt', 'fileSize', 'scanStatus', 'createdAt']);
-
-export const GET = withAuth(async ({ req, ctx, claims }) => {
-  const search = req.nextUrl.searchParams;
-  const categoryCt = search.get('category') ?? undefined;
-  const model = search.get('model') ?? undefined;
-  const modelId = search.get('modelId') ?? undefined;
-  const q = search.get('search')?.trim() || undefined;
-  const cursor = search.get('cursor') ?? undefined;
-  const limit = Math.min(MAX_LIMIT, Math.max(1, Number(search.get('limit') ?? DEFAULT_LIMIT)));
-  const offset = Math.max(0, Number(search.get('offset') ?? 0));
-
-  let sort: { field: 'name' | 'categoryCt' | 'fileSize' | 'scanStatus' | 'createdAt'; dir: 'asc' | 'desc' } | undefined;
-  const sortParam = search.get('sort');
-  if (sortParam) {
-    const [field, dir] = sortParam.split(':');
-    if (field && ALLOWED_SORT_FIELDS.has(field)) {
-      sort = {
-        field: field as 'name' | 'categoryCt' | 'fileSize' | 'scanStatus' | 'createdAt',
-        dir: dir === 'asc' ? 'asc' : 'desc',
-      };
-    }
-  }
-
-  const result = await list(ctx, claims.roles, {
-    categoryCt,
-    model,
-    modelId,
-    search: q,
-    cursor,
-    sort,
-    limit,
-    offset: cursor ? undefined : offset,
-  });
-  return json(result);
-});
+// List: shared toolkit wrapper parses the query (cursor/limit/sort/search/filter
+// + category/model/modelId); the service resolves office scope + translates the
+// advanced filter groups server-side. Returns `{ rows, nextCursor, total }`.
+export const GET = withListHandler(dmsListQuerySchema, listDmsService);
 
 const uploadInitSchema = z
   .object({

@@ -69,7 +69,7 @@ export function PwaInstallPrompt() {
               ))}
             </div>
           ) : (
-            <div className="mt-3 flex gap-2">
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               {canInstall && (
                 <button
                   type="button"
@@ -85,6 +85,13 @@ export function PwaInstallPrompt() {
                 className="rounded-md px-3 py-1.5 text-xs font-medium text-[var(--color-text-muted,#475569)]"
               >
                 {t('dismiss')}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSnooze('never')}
+                className="rounded-md px-3 py-1.5 text-xs font-medium text-[var(--color-text-muted,#475569)]"
+              >
+                {t('neverShow')}
               </button>
             </div>
           )}

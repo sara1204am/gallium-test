@@ -1,7 +1,7 @@
 import { Queue } from 'bullmq';
 import { bullmqConnection } from '../redis';
 
-const queue = new Queue('system-settings', {
+export const systemSettingsQueue = new Queue('system-settings', {
   connection: bullmqConnection.connection,
   defaultJobOptions: {
     attempts: 3,
@@ -17,5 +17,8 @@ export interface FaviconResizeJob {
 }
 
 export async function enqueueFaviconResize(sourceKey: string, userId: string): Promise<void> {
-  await queue.add('generate-favicon-sizes', { sourceKey, userId } satisfies FaviconResizeJob);
+  await systemSettingsQueue.add(
+    'generate-favicon-sizes',
+    { sourceKey, userId } satisfies FaviconResizeJob,
+  );
 }

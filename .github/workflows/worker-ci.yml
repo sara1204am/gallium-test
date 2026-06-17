@@ -5,18 +5,16 @@
 name: Worker CI
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-    paths:
-      - 'apps/worker/**'
-      - 'packages/shared/**'
-      - 'packages/mcp-runtime/**'
+  # NOT run on PRs: pr-validate already typechecks/builds/tests/lints the worker
+  # via `pnpm -r` (web + worker + shared). This post-merge job avoids duplicating
+  # that on every PR; runs on push to dev/master and on demand.
   push:
-    branches: [main]
+    branches: [dev, master]
     paths:
       - 'apps/worker/**'
       - 'packages/shared/**'
       - 'packages/mcp-runtime/**'
+  workflow_dispatch:
 
 concurrency:
   group: worker-ci-${{ github.ref }}
@@ -29,13 +27,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Generate Prisma client
+        working-directory: apps/web
+        run: pnpm exec prisma generate
+        env:
+          DATABASE_URL: 'postgresql://x:x@localhost:5432/x'
+      - name: Build workspace packages
+        run: pnpm --filter @ga10/mcp-runtime build
       - name: Type check worker
         working-directory: apps/worker
         run: pnpm typecheck
@@ -46,8 +49,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -73,13 +74,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Generate Prisma client
+        working-directory: apps/web
+        run: pnpm exec prisma generate
+        env:
+          DATABASE_URL: 'postgresql://x:x@localhost:5432/x'
+      - name: Build workspace packages
+        run: pnpm --filter @ga10/mcp-runtime build
       - name: Run unit tests
         working-directory: apps/worker
         env:
@@ -93,13 +99,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Generate Prisma client
+        working-directory: apps/web
+        run: pnpm exec prisma generate
+        env:
+          DATABASE_URL: 'postgresql://x:x@localhost:5432/x'
+      - name: Build workspace packages
+        run: pnpm --filter @ga10/mcp-runtime build
       - name: Build worker
         working-directory: apps/worker
         run: pnpm build

@@ -13,7 +13,9 @@ import {
   failedChipColor,
   fmtNum,
   formatTimestamp,
+  isQueueIdle,
   isQueueProcessing,
+  sortQueuesForDisplay,
   tickCountdown,
   type ErrorKind,
   type QueueData,
@@ -36,13 +38,13 @@ const STATUS_ORDER: ReadonlyArray<QueueStatusKey> = [
   'failed',
 ];
 
-const TH_CLASS: Record<QueueStatusKey, string> = {
-  active: 'qb-th-active',
-  waiting: 'qb-th-waiting',
-  delayed: 'qb-th-delayed',
-  paused: 'qb-th-paused',
-  completed: 'qb-th-completed',
-  failed: 'qb-th-failed',
+const DOT_CLASS: Record<QueueStatusKey, string> = {
+  active: 'qb-dot-active',
+  waiting: 'qb-dot-waiting',
+  delayed: 'qb-dot-delayed',
+  paused: 'qb-dot-paused',
+  completed: 'qb-dot-completed',
+  failed: 'qb-dot-failed',
 };
 
 const CELL_CLASS: Record<QueueStatusKey, string> = {
@@ -108,7 +110,7 @@ export function QueueBoardClient({
       setErrorKind(null);
       setErrorStatus(null);
       setSrAnnounce(t('queues.srUpdated'));
-    } catch (err) {
+    } catch {
       if (ac.signal.aborted) return;
       setErrorKind('network');
       setErrorStatus(null);
@@ -161,6 +163,12 @@ export function QueueBoardClient({
     if (!data) return { totalActive: 0, totalFailed: 0 };
     return computeTotals(data.queues);
   }, [data]);
+
+  // Problems (failed / paused) bubble to the top; the rest keep registry order.
+  const sortedQueues = useMemo(
+    () => (data ? sortQueuesForDisplay(data.queues) : []),
+    [data],
+  );
 
   if (loading) {
     return (
@@ -250,64 +258,105 @@ export function QueueBoardClient({
             {t('queues.autoRefreshing')}
           </span>
         </div>
-        <table className="qb-table">
-          <caption className="qb-sr">{t('queues.captionAutoRefresh', { count: data.queues.length })}</caption>
-          <thead>
-            <tr>
-              <th className="qb-th-queue">{t('queues.tableHeaders.queue')}</th>
-              {STATUS_ORDER.map((key) => (
-                <th key={key} className={TH_CLASS[key]}>
-                  {t(`queues.status.${key}` as 'queues.status.active')}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {data.queues.map((q) => (
-              <tr key={q.name} data-testid={`queue-row-${q.name}`}>
-                <td className="qb-td-queue">
-                  <code className="qb-queue-code">{q.name}</code>
-                  {isQueueProcessing(q) && (
-                    <span
-                      className="qb-active-dot"
-                      data-testid={`queue-active-dot-${q.name}`}
-                      role="img"
-                      aria-label={t('queues.processing')}
-                    />
-                  )}
-                </td>
-                {STATUS_ORDER.map((key) => {
-                  const v = q[key];
-                  const cls = cellClassFor(key, v);
-                  const valueCls =
-                    cls === 'cellZero'
-                      ? VALUE_CLASS.zero
-                      : cls === 'cellFailedPos'
-                        ? VALUE_CLASS.failedPos
-                        : VALUE_CLASS.pos;
-                  return (
-                    <td
-                      key={key}
-                      data-testid={`queue-cell-${q.name}-${key}`}
-                      className={`${valueCls} ${CELL_CLASS[key]}`}
-                    >
-                      {fmtNum(v)}
-                    </td>
-                  );
-                })}
+        <div className="qb-table-scroll">
+          <table className="qb-table">
+            <caption className="qb-sr">{t('queues.captionAutoRefresh', { count: data.queues.length })}</caption>
+            <thead>
+              <tr>
+                <th className="qb-th-queue">{t('queues.tableHeaders.queue')}</th>
+                {STATUS_ORDER.map((key) => (
+                  <th key={key} className="qb-th-status">
+                    <span className={`qb-th-dot ${DOT_CLASS[key]}`} aria-hidden="true" />
+                    {t(`queues.status.${key}` as 'queues.status.active')}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {sortedQueues.map((q) => {
+                const idle = isQueueIdle(q);
+                return (
+                  <tr
+                    key={q.name}
+                    data-testid={`queue-row-${q.name}`}
+                    className={idle ? 'qb-row-idle' : undefined}
+                  >
+                    <td className="qb-td-queue">
+                      <code className="qb-queue-code">{q.name}</code>
+                      {q.isPaused && (
+                        <span
+                          className="qb-badge qb-badge-paused"
+                          data-testid={`queue-paused-${q.name}`}
+                          title={t('queues.pausedBadgeTitle')}
+                        >
+                          {t('queues.pausedBadge')}
+                        </span>
+                      )}
+                      {idle && !q.isPaused && (
+                        <span
+                          className="qb-badge qb-badge-idle"
+                          data-testid={`queue-idle-${q.name}`}
+                          title={t('queues.idleBadgeTitle')}
+                        >
+                          {t('queues.idleBadge')}
+                        </span>
+                      )}
+                      {isQueueProcessing(q) && (
+                        <span
+                          className="qb-active-dot"
+                          data-testid={`queue-active-dot-${q.name}`}
+                          role="img"
+                          aria-label={t('queues.processing')}
+                        />
+                      )}
+                    </td>
+                    {STATUS_ORDER.map((key) => {
+                      const v = q[key];
+                      const cls = cellClassFor(key, v);
+                      const valueCls =
+                        cls === 'cellZero'
+                          ? VALUE_CLASS.zero
+                          : cls === 'cellFailedPos'
+                            ? VALUE_CLASS.failedPos
+                            : VALUE_CLASS.pos;
+                      const failedFlag = key === 'failed' && v > 0;
+                      return (
+                        <td
+                          key={key}
+                          data-testid={`queue-cell-${q.name}-${key}`}
+                          className={`${valueCls} ${CELL_CLASS[key]}${failedFlag ? ' qb-td-failed' : ''}`}
+                        >
+                          {failedFlag && (
+                            <i
+                              className="pi pi-exclamation-triangle qb-failed-icon"
+                              role="img"
+                              aria-label={t('queues.failedWarningAria')}
+                            />
+                          )}
+                          {fmtNum(v)}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div className="qb-cards">
-        {data.queues.map((q) => (
+        {sortedQueues.map((q) => (
           <QueueCard
             key={q.name}
             q={q}
             processingLabel={t('queues.processing')}
             isProcessing={isQueueProcessing(q)}
+            isIdle={isQueueIdle(q)}
+            pausedLabel={t('queues.pausedBadge')}
+            pausedTitle={t('queues.pausedBadgeTitle')}
+            idleLabel={t('queues.idleBadge')}
+            idleTitle={t('queues.idleBadgeTitle')}
           />
         ))}
       </div>
@@ -341,16 +390,47 @@ function StatusChip({
 function QueueCard({
   q,
   isProcessing,
+  isIdle,
   processingLabel,
+  pausedLabel,
+  pausedTitle,
+  idleLabel,
+  idleTitle,
 }: {
   q: QueueStat;
   isProcessing: boolean;
+  isIdle: boolean;
   processingLabel: string;
+  pausedLabel: string;
+  pausedTitle: string;
+  idleLabel: string;
+  idleTitle: string;
 }) {
   return (
-    <div data-testid={`queue-card-${q.name}`} className="qb-card">
+    <div
+      data-testid={`queue-card-${q.name}`}
+      className={`qb-card${isIdle ? ' qb-row-idle' : ''}`}
+    >
       <div className="qb-card-header">
         <code className="qb-queue-code">{q.name}</code>
+        {q.isPaused && (
+          <span
+            className="qb-badge qb-badge-paused"
+            data-testid={`queue-paused-${q.name}`}
+            title={pausedTitle}
+          >
+            {pausedLabel}
+          </span>
+        )}
+        {isIdle && !q.isPaused && (
+          <span
+            className="qb-badge qb-badge-idle"
+            data-testid={`queue-idle-${q.name}`}
+            title={idleTitle}
+          >
+            {idleLabel}
+          </span>
+        )}
         {isProcessing && (
           <span
             className="qb-active-dot"

@@ -283,6 +283,7 @@ export function AnonymizerClient(): React.JSX.Element {
                   />
                   <div className="row" style={{ justifyContent: 'flex-end', marginTop: 22 }}>
                     <button
+                      type="button"
                       className="btn btn--primary"
                       data-testid="detect-btn"
                       disabled={!entity || detecting}
@@ -309,11 +310,12 @@ export function AnonymizerClient(): React.JSX.Element {
                       customs={customs}
                     />
                     <div className="row row--between" style={{ marginTop: 20 }}>
-                      <button className="btn btn--outline" data-testid="back-btn" onClick={() => setStep(1)}>
+                      <button type="button" className="btn btn--outline" data-testid="back-btn" onClick={() => setStep(1)}>
                         <i className="pi pi-arrow-left" />
                         {t('wizard.back')}
                       </button>
                       <button
+                        type="button"
                         className="btn btn--danger"
                         data-testid="anonymize-btn"
                         disabled={selected.size === 0 || grace.active}

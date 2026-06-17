@@ -41,11 +41,13 @@ describe('cross-token guard', () => {
       email: 'a@example.com',
       sessionVersion: 0,
       otpVerifiedAt: 0,
+      familyId: 'fam-1',
     });
     const claims = await verifyPortalAccessToken(token);
     expect(claims.sub).toBe('pa-1');
     expect(claims.beneficiaryId).toBe('b-1');
     expect(claims.role).toBe('portal');
+    expect(claims.familyId).toBe('fam-1');
   });
 
   it('portal JWT is rejected by the staff verifier (audience mismatch)', async () => {
@@ -55,6 +57,7 @@ describe('cross-token guard', () => {
       email: 'a@example.com',
       sessionVersion: 0,
       otpVerifiedAt: 0,
+      familyId: 'fam-1',
     });
     await expect(verifyAccessToken(token)).rejects.toBeInstanceOf(UnauthorizedError);
   });
@@ -66,6 +69,7 @@ describe('cross-token guard', () => {
       email: 'a@example.com',
       sessionVersion: 3,
       otpVerifiedAt: 0,
+      familyId: 'fam-1',
     });
     const claims = await verifyPortalAccessToken(token);
     expect(claims.sessionVersion).toBe(3);

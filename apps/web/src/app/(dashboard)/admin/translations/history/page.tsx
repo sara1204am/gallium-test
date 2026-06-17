@@ -1,4 +1,3 @@
-import { TabsBar } from '../_components/TabsBar';
 import { HistoryClient } from './_HistoryClient';
 import { HistoryService, type ListHistoryFilters } from '@/server/services/translations/history.service';
 import { buildContext } from '@/server/http/context';
@@ -61,7 +60,6 @@ export default async function HistoryPage({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
-      <TabsBar />
       <HistoryClient
         initialRows={rows.map((r) => ({
           ...r,

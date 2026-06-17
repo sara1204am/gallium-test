@@ -71,6 +71,15 @@ export class VersionsService {
     }));
   }
 
+  /**
+   * Highest published version number (0 if none). Available to any
+   * authenticated user so the app-wide "new translations" prompt + the
+   * browser catalog cache can detect a new publish.
+   */
+  async latestPublishedVersion(): Promise<number> {
+    return versionsRepo.latestPublishedVersionNumber(this.ctx.prisma);
+  }
+
   async getById(id: string) {
     const row = await versionsRepo.getById(this.ctx.prisma, id);
     if (!row) throw new NotFoundError('version_not_found');
@@ -174,28 +183,9 @@ export class VersionsService {
       return created;
     });
 
-    // Invalidate the `/api/i18n` Redis cache so the next page load picks up
-    // the freshly published values. Cache keys are
-    // `tm:published:<lang>:<module>` per route.ts. We use a non-blocking SCAN
-    // cursor + pipelined deletes instead of the O(n) blocking `KEYS` command,
-    // which can stall Redis on large keyspaces. Fire-and-forget — a stale
-    // cache is at most 5 minutes old.
-    try {
-      await scanDelete(this.ctx.redis, 'tm:published:*');
-    } catch (err) {
-      this.ctx.logger.error(
-        { err, versionId: version.id },
-        'tm:published cache invalidation failed',
-      );
-    }
-
-    // Enqueue post-publish sync (idempotent). Fire-and-forget — if Redis is
-    // down we still want the version row to exist; the user can retry sync.
-    try {
-      await enqueuePostPublishSync({ versionId: version.id });
-    } catch (err) {
-      this.ctx.logger.error({ err, versionId: version.id }, 'enqueue post-publish-sync failed');
-    }
+    // Clear the published cache + enqueue the worker job (broadcast + per-user
+    // notifications). Fire-and-forget — the version row exists regardless.
+    await announceCatalogChange(this.ctx, version.id);
 
     return version;
   }
@@ -258,6 +248,26 @@ async function scanDelete(redis: IORedis, pattern: string): Promise<void> {
       await pipeline.exec();
     }
   } while (cursor !== '0');
+}
+
+/**
+ * Announce a newly-published catalog (from `publish()` OR a bootstrap reset):
+ * clear the `tm:published:*` cache so the next request reads fresh values, and
+ * enqueue the worker job that broadcasts `translations:published` + creates the
+ * per-user bell notifications. Best-effort — never throws.
+ */
+export async function announceCatalogChange(ctx: RequestContext, versionId: string): Promise<void> {
+  if (!versionId) return;
+  try {
+    await scanDelete(ctx.redis, 'tm:published:*');
+  } catch (err) {
+    ctx.logger.error({ err, versionId }, 'tm:published cache invalidation failed');
+  }
+  try {
+    await enqueuePostPublishSync({ versionId });
+  } catch (err) {
+    ctx.logger.error({ err, versionId }, 'enqueue post-publish-sync failed');
+  }
 }
 
 function snapshotKeyCount(snap: unknown): number {

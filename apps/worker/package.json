@@ -4,12 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
-    "dev:turbo": "tsx watch --env-file-if-exists=../../.env src/index.ts",
     "build": "tsc -p tsconfig.json",
+    "dev": "tsx --env-file-if-exists=../../.env src/index.ts",
+    "dev:turbo": "tsx watch --env-file-if-exists=../../.env src/index.ts",
     "start": "tsx --env-file-if-exists=../../.env src/index.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.96.0",
@@ -26,6 +26,9 @@
     "bullmq": "^5.34.0",
     "clamdjs": "1.0.2",
     "csv-parse": "^6.2.1",
+    "date-fns": "^4.3.0",
+    "date-fns-tz": "^3.2.0",
+    "docx": "^9.7.1",
     "exceljs": "^4.4.0",
     "express": "^5.2.1",
     "ioredis": "^5.4.1",
@@ -47,10 +50,12 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.4.15",
     "@types/node": "^22.10.0",
     "@types/pdf-parse": "^1.1.5",
     "@types/web-push": "^3.6.4",
     "@types/ws": "^8.5.13",
+    "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
   }

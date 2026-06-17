@@ -18,7 +18,9 @@ import { InputTextarea } from 'primereact/inputtextarea';
 import {
   createOffice,
   updateOffice,
+  moveOffice,
   getOffice,
+  getOfficeStats,
   listOffices,
   fillOfficeGps,
   standardizeOfficeAddress,
@@ -39,10 +41,15 @@ const CODE_RE = /^[a-zA-Z0-9_-]+$/;
 
 const OFFICE_TYPE_VALUES = OFFICE_TYPE_OPTIONS.map((o) => o.value) as [OfficeType, ...OfficeType[]];
 
+// Must mirror the server (`operatingHoursSchema`, schemas/office.ts): a row needs
+// a non-empty `days` and HH:MM times. Otherwise an incomplete row passes the client
+// but the server rejects the whole payload with a generic `invalid` (no field marked).
+const TIME_RE = /^\d{2}:\d{2}$/;
+
 const hoursSchema = z.object({
-  days: z.string().max(50),
-  openTime: z.string().max(20),
-  closeTime: z.string().max(20),
+  days: z.string().trim().min(1).max(50),
+  openTime: z.string().regex(TIME_RE),
+  closeTime: z.string().regex(TIME_RE),
 });
 
 const officeSchema = z.object({
@@ -143,13 +150,14 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
     onDirtyChange?.(isDirty);
   }, [isDirty, onDirtyChange]);
 
-  // Parent dropdown options: all active, non-deleted offices (create mode only).
+  // Parent dropdown options: all active, non-deleted offices (both modes —
+  // edit can reparent too; self is filtered out, the server cycle-check rejects
+  // descendants).
   const parentsQuery = useQuery({
     // limit is capped at 200 by officeListQuerySchema (the lazy-loading
     // threshold); 500 returns a 400 "invalid". 200 covers the flat parent picker.
     queryKey: ['offices', 'list', 'for-parent'],
     queryFn: () => listOffices({ limit: 200 }),
-    enabled: mode === 'create',
   });
   const parentOptions = [
     { label: t('parentNone'), value: '' },
@@ -162,9 +170,26 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
   ];
 
   const typeOptions = [{ label: t('typeNone'), value: '' }, ...OFFICE_TYPE_OPTIONS];
+
+  // Edit mode: load relation counts so we can BLOCK disabling an office that
+  // still has active users / beneficiaries / sub-offices (preventive — the
+  // server enforces the same rule). Counts also feed the breakdown note below.
+  const statsQuery = useQuery({
+    queryKey: ['office-stats', id],
+    queryFn: () => getOfficeStats(id as string),
+    enabled: mode === 'edit' && Boolean(id),
+  });
+  const stats = statsQuery.data;
+  const disableBlocked =
+    mode === 'edit' && !!stats && (stats.userCount > 0 || stats.beneficiaryCount > 0 || stats.childCount > 0);
+
   const statusOptions = [
     { label: t('status.active'), value: 'active' as const },
-    { label: t('status.inactive'), value: 'inactive' as const },
+    {
+      label: t('status.inactive'),
+      value: 'inactive' as const,
+      disabled: disableBlocked && watch('status') === 'active',
+    },
   ];
 
   // Edit mode: load the record and seed the form.
@@ -205,7 +230,7 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
   // ─── Save mutation ────────────────────────────────────────────────────────
 
   const mutation = useMutation({
-    mutationFn: (data: OfficeFields) => {
+    mutationFn: async (data: OfficeFields) => {
       const common = {
         name: data.name || undefined,
         typeId: data.typeId || undefined,
@@ -236,7 +261,15 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
         status: data.status === 'active',
         ...common,
       };
-      return updateOffice(id as string, payload);
+      const updated = await updateOffice(id as string, payload);
+      // Reparent via the move endpoint (it owns the parent-exists + cycle check)
+      // when the parent changed. The server is authoritative; the client only
+      // filters self out of the options.
+      const originalParent = detailQuery.data?.officeDependencyId ?? '';
+      if ((data.parentId || '') !== originalParent) {
+        await moveOffice(id as string, data.parentId || null);
+      }
+      return updated;
     },
     onSuccess: () => {
       // Refresh the tree + this office's detail so the saved changes show
@@ -382,7 +415,14 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
                   e.target.value = e.target.value.toUpperCase();
                 },
               })}
-              style={{ ...S.input, fontFamily: 'monospace', ...(errors.code ? S.inputError : {}) }}
+              readOnly={mode === 'edit'}
+              aria-readonly={mode === 'edit'}
+              style={{
+                ...S.input,
+                fontFamily: 'monospace',
+                ...(mode === 'edit' ? S.inputReadOnly : {}),
+                ...(errors.code ? S.inputError : {}),
+              }}
               maxLength={50}
               placeholder={t('fields.codePlaceholder')}
             />
@@ -396,48 +436,27 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
         </div>
 
         <div style={S.row}>
-          {mode === 'create' ? (
-            <label style={S.field}>
-              <span style={S.label}>{t('fields.parentId')}</span>
-              <Controller
-                name="parentId"
-                control={control}
-                render={({ field }) => (
-                  <Dropdown
-                    inputId="office-parent"
-                    value={field.value}
-                    options={parentOptions}
-                    optionLabel="label"
-                    optionValue="value"
-                    onChange={(e) => field.onChange(e.value)}
-                    placeholder={t('parentNone')}
-                    filter
-                    filterPlaceholder={t('parentSearch')}
-                    style={{ width: '100%' }}
-                  />
-                )}
-              />
-            </label>
-          ) : (
-            <label style={S.field}>
-              <span style={S.label}>{t('fields.status')}</span>
-              <Controller
-                name="status"
-                control={control}
-                render={({ field }) => (
-                  <Dropdown
-                    inputId="office-status"
-                    value={field.value}
-                    options={statusOptions}
-                    optionLabel="label"
-                    optionValue="value"
-                    onChange={(e) => field.onChange(e.value)}
-                    style={{ width: '100%' }}
-                  />
-                )}
-              />
-            </label>
-          )}
+          <label style={S.field}>
+            <span style={S.label}>{t('fields.parentId')}</span>
+            <Controller
+              name="parentId"
+              control={control}
+              render={({ field }) => (
+                <Dropdown
+                  inputId="office-parent"
+                  value={field.value}
+                  options={parentOptions}
+                  optionLabel="label"
+                  optionValue="value"
+                  onChange={(e) => field.onChange(e.value)}
+                  placeholder={t('parentNone')}
+                  filter
+                  filterPlaceholder={t('parentSearch')}
+                  style={{ width: '100%' }}
+                />
+              )}
+            />
+          </label>
           <label style={S.field}>
             <span style={S.label}>{t('fields.typeId')}</span>
             <Controller
@@ -458,6 +477,44 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
             />
           </label>
         </div>
+
+        {mode === 'edit' && (
+          <label style={S.field}>
+            <span style={S.label}>{t('fields.status')}</span>
+            <Controller
+              name="status"
+              control={control}
+              render={({ field }) => (
+                <Dropdown
+                  inputId="office-status"
+                  value={field.value}
+                  options={statusOptions}
+                  optionLabel="label"
+                  optionValue="value"
+                  optionDisabled="disabled"
+                  onChange={(e) => field.onChange(e.value)}
+                  style={{ width: '100%' }}
+                />
+              )}
+            />
+            {disableBlocked && stats && (
+              <div style={S.disableNote}>
+                <div style={S.disableNoteTitle}>
+                  <i className="pi pi-lock" style={{ fontSize: 12 }} />
+                  {t('disableBlocked.title')}
+                </div>
+                <ul style={S.disableNoteList}>
+                  {stats.userCount > 0 && <li>{t('disableBlocked.users', { count: stats.userCount })}</li>}
+                  {stats.beneficiaryCount > 0 && (
+                    <li>{t('disableBlocked.beneficiaries', { count: stats.beneficiaryCount })}</li>
+                  )}
+                  {stats.childCount > 0 && <li>{t('disableBlocked.children', { count: stats.childCount })}</li>}
+                </ul>
+                <div style={S.disableNoteHint}>{t('disableBlocked.hint')}</div>
+              </div>
+            )}
+          </label>
+        )}
 
         <label style={S.field}>
           <span style={S.label}>{t('fields.icon')}</span>
@@ -586,6 +643,7 @@ export function OfficeForm({ mode, id, defaultParentId = '', onDone, onDirtyChan
               <HoursEditor value={field.value as OperatingHours[]} onChange={field.onChange} />
             )}
           />
+          {errors.hours && <span style={S.errMsg}>{t('errors.hours')}</span>}
         </label>
 
         <label style={S.field}>
@@ -631,6 +689,8 @@ function formatError(e: unknown, t: (k: string) => string): string {
   if (e instanceof ApiError) {
     if (e.code === 'code_taken') return t('errors.codeTaken');
     if (e.code === 'parent_not_found') return t('errors.parentNotFound');
+    if (e.code === 'cycle_detected') return t('errors.cycleDetected');
+    if (e.code === 'office_has_dependents') return t('errors.officeHasDependents');
     if (e.status === 403) return t('errors.forbidden');
     if (e.code === 'invalid') return t('errors.invalid');
   }
@@ -665,6 +725,11 @@ const S: Record<string, React.CSSProperties> = {
   hint: { fontSize: 12, color: '#94a3b8' },
   input: { border: '1px solid var(--color-border)', borderRadius: 'var(--radius)', padding: '8px 10px', fontSize: 14, width: '100%', boxSizing: 'border-box' },
   inputError: { borderColor: 'var(--color-danger, #dc2626)' },
+  inputReadOnly: { background: '#f1f5f9', color: '#64748b', cursor: 'not-allowed' },
+  disableNote: { marginTop: 6, background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 'var(--radius)', padding: '8px 10px' },
+  disableNoteTitle: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: '#b45309' },
+  disableNoteList: { margin: '4px 0', paddingLeft: 22, fontSize: 12, color: '#92400e' },
+  disableNoteHint: { fontSize: 11, color: '#a16207' },
   errMsg: { fontSize: 12, color: 'var(--color-danger, #dc2626)' },
   gpsGroup: { display: 'flex', alignItems: 'center', gap: 6 },
   aiBtnSolid: {

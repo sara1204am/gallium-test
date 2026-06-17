@@ -1,4 +1,7 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
+import { combineWhere, listKeyset } from './_list/keyset';
+import { translateFilterGroups } from './_list/filter-groups';
+import type { FilterFieldConfig, FilterGroupDto, SortFieldConfig } from './_list/types';
 
 export interface BeneficiaryListParams {
   cursor?: string;
@@ -13,7 +16,38 @@ export interface BeneficiaryListParams {
     officeIds?: string[];
     genderCt?: string;
   };
+  /** Advanced FilterBuilder groups, translated server-side (toolkit). */
+  filterGroups?: FilterGroupDto[];
 }
+
+// Sortable columns (scalars + the `office` relation). `tags` (array) is omitted.
+const BENEFICIARY_SORT_FIELDS: SortFieldConfig = {
+  firstName: {},
+  lastName: {},
+  email: {},
+  username: {},
+  status: {},
+  genderCt: {},
+  gradeLevel: {},
+  birthDate: { isDate: true },
+  createdAt: { isDate: true },
+  office: { relation: { path: 'office', field: 'name' } },
+};
+
+// Filterable columns with their logical types (drives FilterBuilder + translation).
+const BENEFICIARY_FILTER_FIELDS: FilterFieldConfig = {
+  firstName: { type: 'text' },
+  lastName: { type: 'text' },
+  email: { type: 'text' },
+  username: { type: 'text' },
+  status: { type: 'select' },
+  genderCt: { type: 'select' },
+  gradeLevel: { type: 'select' },
+  birthDate: { type: 'date' },
+  createdAt: { type: 'date' },
+  tags: { type: 'array' },
+  office: { type: 'text', relation: { path: 'office', field: 'name' } },
+};
 
 const DEFAULT_SELECT = {
   id: true,
@@ -83,73 +117,32 @@ function buildWhere(filters: BeneficiaryListParams['filters'] = {}) {
   return where;
 }
 
-const DATE_SORT_FIELDS = new Set(['createdAt', 'birthDate']);
-
-type CursorPayload = { sortValue: string; id: string };
-
-function encodeCursor(row: BeneficiaryRow, sortField: string): string {
-  const raw = (row as Record<string, unknown>)[sortField];
-  const sortValue = raw instanceof Date ? raw.toISOString() : String(raw ?? '');
-  return Buffer.from(JSON.stringify({ sortValue, id: row.id })).toString('base64');
-}
-
-function decodeCursor(cursor: string): CursorPayload | null {
-  try {
-    return JSON.parse(Buffer.from(cursor, 'base64').toString('utf-8')) as CursorPayload;
-  } catch {
-    return null;
-  }
-}
-
 export async function listBeneficiaries(
   prisma: PrismaClient,
   params: BeneficiaryListParams = {},
-): Promise<{ rows: BeneficiaryRow[]; nextCursor: string | undefined; total: number }> {
-  const limit = Math.min(params.limit ?? 25, 100);
-  const baseWhere = buildWhere(params.filters);
+): Promise<{ rows: BeneficiaryRow[]; nextCursor?: string; total: number }> {
+  // Base where = simple filters AND any translated advanced filter groups.
+  const baseWhere = combineWhere(
+    buildWhere(params.filters),
+    translateFilterGroups(params.filterGroups, BENEFICIARY_FILTER_FIELDS),
+  );
 
-  const sortField = params.sort?.field ?? 'createdAt';
-  const sortDir = params.sort?.dir ?? 'desc';
-  const orderBy = [{ [sortField]: sortDir }, { id: 'asc' as const }];
-
-  let queryWhere: Record<string, unknown> = baseWhere;
-  if (params.cursor) {
-    const decoded = decodeCursor(params.cursor);
-    if (decoded) {
-      const cursorSortVal: unknown = DATE_SORT_FIELDS.has(sortField)
-        ? new Date(decoded.sortValue)
-        : decoded.sortValue;
-      const ltgt = sortDir === 'desc' ? 'lt' : 'gt';
-      queryWhere = {
-        AND: [
-          baseWhere,
-          {
-            OR: [
-              { [sortField]: { [ltgt]: cursorSortVal } },
-              { [sortField]: cursorSortVal, id: { gt: decoded.id } },
-            ],
-          },
-        ],
-      };
-    }
-  }
-
-  const [rows, total] = await Promise.all([
-    prisma.beneficiary.findMany({
-      where: queryWhere,
-      select: DEFAULT_SELECT,
-      orderBy,
-      take: limit + 1,
-    }) as Promise<BeneficiaryRow[]>,
-    prisma.beneficiary.count({ where: baseWhere }),
-  ]);
-
-  const hasMore = rows.length > limit;
-  if (hasMore) rows.pop();
-  const lastRow = rows[rows.length - 1];
-  const nextCursor = hasMore && lastRow ? encodeCursor(lastRow, sortField) : undefined;
-
-  return { rows, nextCursor, total };
+  return listKeyset<BeneficiaryRow>({
+    findMany: (args) =>
+      prisma.beneficiary.findMany({
+        where: args.where,
+        select: DEFAULT_SELECT,
+        orderBy: args.orderBy,
+        take: args.take,
+      }) as Promise<BeneficiaryRow[]>,
+    count: (where) => prisma.beneficiary.count({ where }),
+    baseWhere,
+    sort: params.sort,
+    sortConfig: BENEFICIARY_SORT_FIELDS,
+    defaultSortField: 'createdAt',
+    cursor: params.cursor,
+    limit: params.limit ?? 25,
+  });
 }
 
 // ─── Dashboard widget-data helpers (lean aggregations) ─────────────────────────
@@ -437,6 +430,11 @@ export async function softDeleteBeneficiary(
   prisma: PrismaClient,
   id: string,
 ): Promise<void> {
+  // CRIT-2: kept for backward compatibility but the canonical path is
+  // `setBeneficiaryStatus(prisma, id, 'inactive', { softDelete: true })`
+  // which also bumps `sessionVersion` and stamps the audit watermark.
+  // Direct calls from the service layer are deprecated; remove after the
+  // remaining callers (see CRIT-2 report) are migrated.
   await prisma.beneficiary.update({
     where: { id },
     data: { softDelete: true, updatedAt: Date.now() },

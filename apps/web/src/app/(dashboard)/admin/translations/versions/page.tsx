@@ -1,4 +1,3 @@
-import { TabsBar } from '../_components/TabsBar';
 import { VersionsClient } from './_VersionsClient';
 import { VersionsService } from '@/server/services/translations/versions.service';
 import { buildContext } from '@/server/http/context';
@@ -13,7 +12,6 @@ export default async function VersionsPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
-      <TabsBar />
       <VersionsClient
         initialVersions={versions.map((v) => ({
           ...v,

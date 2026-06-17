@@ -698,6 +698,27 @@ export const FIELD_TYPE_SETTINGS: Record<FormEngineFieldType, SettingsControl[]>
       apply: applySetting('preserveOnReset'),
     },
   ],
+  // ─── Tier-2 types pulled forward from the zn45 roadmap (D-09 → implemented) ──
+  slider: [
+    { key: 'min', kind: 'number', labelKey: 'min', defaultValue: 0, read: readSetting('min'), apply: applySetting('min') },
+    { key: 'max', kind: 'number', labelKey: 'max', defaultValue: 100, read: readSetting('max'), apply: applySetting('max') },
+    { key: 'step', kind: 'number', labelKey: 'step', defaultValue: 1, read: readSetting('step'), apply: applySetting('step') },
+    { key: 'range', kind: 'toggle', labelKey: 'sliderRange', read: readSetting('range'), apply: applySetting('range') },
+  ],
+  'masked-text': [
+    { key: 'mask', kind: 'text', labelKey: 'mask', mono: true, placeholder: '(999) 999-9999', read: readSetting('mask'), apply: applySetting('mask') },
+    placeholderText,
+  ],
+  'multiple-upload': [
+    { key: 'maxFiles', kind: 'number', labelKey: 'maxFiles', read: readSetting('maxFiles'), apply: applySetting('maxFiles') },
+  ],
+  map: [
+    { key: 'zoom', kind: 'number', labelKey: 'mapZoom', defaultValue: 13, read: readSetting('zoom'), apply: applySetting('zoom') },
+    { key: 'geocode', kind: 'toggle', labelKey: 'mapGeocode', defaultValue: true, read: readSetting('geocode'), apply: applySetting('geocode') },
+  ],
+  autocomplete: [placeholderText],
+  'select-input': [placeholderText],
+  time: [],
 };
 
 /** Resolve the Settings tab controls for a given field type (never throws). */

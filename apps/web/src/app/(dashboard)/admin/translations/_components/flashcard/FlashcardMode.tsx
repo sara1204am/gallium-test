@@ -319,6 +319,7 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
           {mode === 'fill' ? t('subtitleFill') : t('subtitleReview')}
         </p>
       </div>
+      {/* biome-ignore lint/a11y/useSemanticElements: segmented toggle control; <fieldset> would impose default border/margin and contains its own <button> controls */}
       <div
         role="group"
         aria-label={t('modeToggleAria')}
@@ -365,7 +366,7 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
   );
 
   const wrap = (children: ReactNode) => (
-    <div style={{ background: 'var(--tm-bg)', minHeight: '100%', padding: '0 20px 24px' }}>
+    <div>
       {chrome}
       {children}
     </div>
@@ -441,10 +442,11 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
   if (!cur) return null;
 
   return wrap(
-    <div
-      className="tm-flashcard-grid"
-      style={{ display: 'grid', gridTemplateColumns: '262px 1fr', gap: 18, alignItems: 'start' }}
-    >
+    <div style={{ maxWidth: 980, margin: '0 auto', width: '100%' }}>
+      <div
+        className="tm-flashcard-grid"
+        style={{ display: 'grid', gridTemplateColumns: '262px 1fr', gap: 18, alignItems: 'start' }}
+      >
       {/* jumpable queue rail */}
       <div
         style={{
@@ -493,7 +495,7 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
             />
           </div>
         </div>
-        <div className="tm-scroll" style={{ maxHeight: 420, overflowY: 'auto', padding: 6 }}>
+        <div className="tm-scroll" style={{ maxHeight: 360, overflowY: 'auto', padding: 6 }}>
           {queue.map((q, i) => {
             const st = resolved[q.keyId];
             const isCur = i === index;
@@ -589,53 +591,27 @@ export function FlashcardMode({ mode, targetLang, baseLang }: FlashcardModeProps
         </div>
       </div>
 
-      {/* card + actions */}
-      <div style={{ display: 'flex', flexDirection: 'column' }}>
-        <FlashcardCard
-          ref={textareaRef}
-          mode={mode}
-          item={cur}
-          baseLang={baseLang}
-          targetLang={targetLang}
-          draft={draft}
-          aiGenerating={aiGenerating}
-          onDraftChange={(v) => {
-            setDraft(v);
-            setDirty(true);
-            setIsAiFromInline(false);
-          }}
-        />
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            marginTop: 12,
-            flexWrap: 'wrap',
-          }}
-        >
-          <Btn variant="ghost" icon="skip" onClick={onSkip}>
-            {t('skip')}
-          </Btn>
-          <div style={{ flex: 1 }} />
-          <Btn
-            variant="ghost"
-            icon="sparkles"
-            onClick={() => void onGenerateAi()}
-            loading={aiGenerating}
-            style={{ color: 'var(--tm-ai)' }}
-          >
-            {mode === 'fill' ? t('generateWithAi') : t('regenerate')}
-          </Btn>
-          <Btn
-            variant="primary"
-            icon={mode === 'fill' ? 'cornerDownLeft' : 'check'}
-            onClick={() => void onSaveAndNext()}
-            loading={saving}
-          >
-            {mode === 'fill' ? t('saveAndNext') : t('acceptAsIs')}
-          </Btn>
-        </div>
+      {/* card (actions live inside FlashcardCard footer) */}
+      <FlashcardCard
+        ref={textareaRef}
+        mode={mode}
+        item={cur}
+        baseLang={baseLang}
+        targetLang={targetLang}
+        draft={draft}
+        aiGenerating={aiGenerating}
+        saving={saving}
+        index={index}
+        total={queue.length}
+        onDraftChange={(v) => {
+          setDraft(v);
+          setDirty(true);
+          setIsAiFromInline(false);
+        }}
+        onSkip={onSkip}
+        onGenerateAi={() => void onGenerateAi()}
+        onSaveAndNext={() => void onSaveAndNext()}
+      />
       </div>
 
       <ConfirmDialog

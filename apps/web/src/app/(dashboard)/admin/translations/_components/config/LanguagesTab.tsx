@@ -15,6 +15,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Accordion, AccordionTab } from 'primereact/accordion';
 import { AppDialog } from '@/components/ui/AppDialog';
+import { Flag } from '@/components/Flag';
 import { InputText } from 'primereact/inputtext';
 import { InputSwitch } from 'primereact/inputswitch';
 import { useRouter } from 'next/navigation';
@@ -226,7 +227,7 @@ export function LanguagesTab({ initialCoverage, namespaceCoverage }: LanguagesTa
                             flexShrink: 0,
                           }}
                         >
-                          {l.code.slice(0, 2).toUpperCase()}
+                          <Flag code={l.code} height={16} title={l.name} />
                         </span>
                         <span style={{ display: 'flex', flexDirection: 'column' }}>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>

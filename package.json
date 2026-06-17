@@ -37,6 +37,7 @@
     "knip": "knip",
     "knip:check": "knip --no-progress",
     "kill-ports": "node scripts/kill-ports.mjs",
+    "scaffold:composite": "node scripts/scaffold/clone-composite-module.mjs",
     "doctor": "node scripts/ga10-doctor/index.mjs",
     "doctor:json": "node scripts/ga10-doctor/index.mjs --json",
     "orchestration:generate": "node scripts/orchestration/generate.mjs",
@@ -50,5 +51,12 @@
     "prettier": "^3.4.2",
     "turbo": "^2.9.12",
     "typescript": "^5.7.2"
+  },
+  "pnpm": {
+    "comment-ioredis": "Pin ioredis to a single version; the lockfile otherwise resolves both 5.10.1 and 5.11.0, which makes bullmq's Queue.add() name generic fail typecheck repo-wide on a fresh install.",
+    "overrides": {
+      "ioredis": "5.10.1",
+      "@playwright/test": "1.60.0"
+    }
   }
 }

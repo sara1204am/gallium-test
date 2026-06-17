@@ -29,7 +29,7 @@ export function DeleteConfirmDialog({ confirmation, onConfirm, onCancel, loading
           <Button label={t('cancel')} severity="secondary" onClick={onCancel} disabled={loading} />
           <Button 
             label={confirmation.actionLabel || t('delete')} 
-            severity={confirmation.severity || 'danger'} 
+            severity={(confirmation.severity as string | undefined) === 'primary' ? undefined : (confirmation.severity ?? 'danger')}
             loading={loading} 
             onClick={onConfirm} 
           />

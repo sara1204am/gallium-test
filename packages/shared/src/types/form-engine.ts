@@ -35,6 +35,14 @@ export type FormEngineFieldType =
   | 'upload'
   | 'rating'
   | 'editor'
+  // Tier-2 authoring types pulled forward from the zn45 roadmap (D-09).
+  | 'map'
+  | 'slider'
+  | 'autocomplete'
+  | 'masked-text'
+  | 'select-input'
+  | 'multiple-upload'
+  | 'time'
   | 'calculate'
   | 'hidden';
 
@@ -182,14 +190,74 @@ export interface SectionSentinel {
  */
 export type FieldElement = LeafField | SectionSentinel;
 
-/** Narrowing guard: is this element a section sentinel? */
-export function isSectionSentinel(el: FieldElement): el is SectionSentinel {
-  return el.type === 'title';
+// ─── Authoring container nodes (recursive nesting, R11) ──────────────────────
+//
+// The editor can nest fields under layout containers. These are the AUTHORING
+// shape (children are `FormElement[]`); `lowerSchema` lowers them to the runtime
+// container nodes in `../forms/nodes.ts`, recursing into children. They mirror
+// the runtime containers so the editor and the renderer stay aligned.
+
+export interface AuthoringRow {
+  type: 'row';
+  fields: FormElement[];
+  className?: string;
+}
+export interface AuthoringColumn {
+  type: 'column';
+  columns: Array<{ fields: FormElement[]; className?: string }>;
+  className?: string;
+}
+export interface AuthoringAccordion {
+  type: 'accordion';
+  items: Array<{ header: string; fields: FormElement[] }>;
+  multiple?: boolean;
+}
+export interface AuthoringTabs {
+  type: 'tabs';
+  tabs: Array<{ key: string; header: string; fields: FormElement[] }>;
+}
+export interface AuthoringWizard {
+  type: 'wizard';
+  steps: Array<{ key: string; label: string; fields: FormElement[] }>;
+  validateOnNext?: boolean;
 }
 
-/** Narrowing guard: is this element a leaf field? */
-export function isLeafField(el: FieldElement): el is LeafField {
-  return el.type !== 'title';
+/** A layout container authored in the editor; nests `FormElement[]`. */
+export type AuthoringContainer =
+  | AuthoringRow
+  | AuthoringColumn
+  | AuthoringAccordion
+  | AuthoringTabs
+  | AuthoringWizard;
+
+const AUTHORING_CONTAINER_TYPES: ReadonlySet<string> = new Set([
+  'row',
+  'column',
+  'accordion',
+  'tabs',
+  'wizard',
+]);
+
+/** Narrowing guard: is this element a layout container? */
+export function isAuthoringContainer(el: FormElement): el is AuthoringContainer {
+  return AUTHORING_CONTAINER_TYPES.has((el as { type: string }).type);
+}
+
+/**
+ * One entry in the editor's working schema — a leaf field, a section sentinel,
+ * or a (recursive) layout container. `FieldElement` stays the non-container
+ * subset for back-compat with existing flat call sites.
+ */
+export type FormElement = FieldElement | AuthoringContainer;
+
+/** Narrowing guard: is this element a section sentinel? Accepts any FormElement. */
+export function isSectionSentinel(el: FormElement): el is SectionSentinel {
+  return (el as { type: string }).type === 'title';
+}
+
+/** Narrowing guard: is this element a leaf field (not a section or container)? */
+export function isLeafField(el: FormElement): el is LeafField {
+  return (el as { type: string }).type !== 'title' && !isAuthoringContainer(el);
 }
 
 /**

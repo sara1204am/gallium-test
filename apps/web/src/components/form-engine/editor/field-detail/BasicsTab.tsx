@@ -218,6 +218,7 @@ export function BasicsTab({
             />
           </span>
         </div>
+        {/* biome-ignore lint/a11y/useSemanticElements: language-row stack grouped via role/aria; a <fieldset> would inject default chrome and min-width that break this layout */}
         <div className="fe-ed-langrow-stack" role="group" aria-label={t('fieldLabel')}>
           {languages.map((lang) => {
             const isDefault = lang === defaultLang;

@@ -14,9 +14,12 @@ vi.mock('../repositories/beneficiary.repository', () => ({
   findBeneficiaryById: vi.fn(),
   createBeneficiary: vi.fn(),
   updateBeneficiary: vi.fn(),
-  softDeleteBeneficiary: vi.fn(),
   checkEmailExists: vi.fn(),
   checkUsernameExists: vi.fn(),
+}));
+
+vi.mock('./beneficiary-status.service', () => ({
+  setBeneficiaryStatus: vi.fn().mockResolvedValue({}),
 }));
 
 import {
@@ -26,6 +29,7 @@ import {
   updateBeneficiaryService,
   deleteBeneficiaryService,
 } from './beneficiary.service';
+import { setBeneficiaryStatus } from './beneficiary-status.service';
 import { ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
 
 const ctx = {
@@ -69,7 +73,8 @@ beforeEach(() => {
   vi.mocked(repo.findBeneficiaryById).mockReset();
   vi.mocked(repo.createBeneficiary).mockReset();
   vi.mocked(repo.updateBeneficiary).mockReset();
-  vi.mocked(repo.softDeleteBeneficiary).mockReset();
+  vi.mocked(setBeneficiaryStatus).mockReset();
+  vi.mocked(setBeneficiaryStatus).mockResolvedValue({} as never);
   vi.mocked(repo.checkEmailExists).mockReset();
   vi.mocked(repo.checkUsernameExists).mockReset();
 });
@@ -78,7 +83,7 @@ describe('beneficiary.service — Casbin enforcement', () => {
   describe('listBeneficiariesService', () => {
     it('throws ForbiddenError when read is denied', async () => {
       vi.mocked(acl.enforce).mockResolvedValue(false);
-      await expect(listBeneficiariesService(ctx, {})).rejects.toMatchObject({
+      await expect(listBeneficiariesService(ctx, { limit: 25 })).rejects.toMatchObject({
         constructor: ForbiddenError,
         code: 'beneficiary_read_denied',
       });
@@ -87,7 +92,7 @@ describe('beneficiary.service — Casbin enforcement', () => {
     it('returns items when read is allowed', async () => {
       vi.mocked(acl.enforce).mockResolvedValue(true);
       vi.mocked(repo.listBeneficiaries).mockResolvedValue({ rows: [], nextCursor: undefined, total: 0 });
-      const result = await listBeneficiariesService(ctx, {});
+      const result = await listBeneficiariesService(ctx, { limit: 25 });
       expect(result.rows).toEqual([]);
     });
   });
@@ -190,9 +195,15 @@ describe('beneficiary.service — Casbin enforcement', () => {
     it('soft-deletes when permitted and found', async () => {
       vi.mocked(acl.enforce).mockResolvedValue(true);
       vi.mocked(repo.findBeneficiaryById).mockResolvedValue(fakeRow);
-      vi.mocked(repo.softDeleteBeneficiary).mockResolvedValue(undefined);
       await expect(deleteBeneficiaryService(ctx, 'b1')).resolves.toBeUndefined();
-      expect(repo.softDeleteBeneficiary).toHaveBeenCalledWith({}, 'b1');
+      // CRIT-2: now goes through setBeneficiaryStatus so sessionVersion is bumped
+      // and every active portal v2 JWT for this beneficiary is invalidated.
+      expect(setBeneficiaryStatus).toHaveBeenCalledWith(
+        {},
+        'b1',
+        'inactive',
+        expect.objectContaining({ reason: 'beneficiary_soft_delete', softDelete: true }),
+      );
     });
   });
 });
@@ -277,7 +288,7 @@ describe('beneficiary.service — cross-tenant isolation', () => {
   it('listBeneficiariesService scopes to caller offices and drops a client-supplied officeId', async () => {
     vi.mocked(acl.enforce).mockImplementation(scopedEnforce);
     vi.mocked(repo.listBeneficiaries).mockResolvedValue({ rows: [], nextCursor: undefined, total: 0 });
-    await listBeneficiariesService(ctx, { filters: { officeId: 'o2-not-mine' } });
+    await listBeneficiariesService(ctx, { limit: 25, officeId: 'o2-not-mine' });
     expect(repo.listBeneficiaries).toHaveBeenCalledWith(
       {},
       expect.objectContaining({

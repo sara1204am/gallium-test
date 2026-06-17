@@ -1,28 +1,44 @@
-// PortalAuthLayout — the two-variant auth shell.
-//
-// SplitCard: left brand panel (primary→navy gradient, logo, tagline, value props)
-//            + right form panel (centered). Prototype: AuthLayout in screens-auth.jsx.
-// CenteredCard: single centered card for simple status screens (check-email,
-//               verify, forgot, reset). Prototype: CenteredCard in screens-auth.jsx.
-//
-// Responsive: below 920px the aside collapses; the card becomes single-column.
-// Uses only portal CSS custom properties (no --g-* vars).
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 import { Icon, type IconName } from '@/components/portal/ui/Icon';
 
-// ── Brand aside ─────────────────────────────────────────────────────────────
+interface AuthAsideProps {
+  gradientFrom?: string;
+  gradientTo?: string;
+  imageUrls?: string[];
+  overlayText?: string | null;
+  logoUrl?: string | null;
+}
 
-const VALUE_PROPS = [
-  'Track your forms and deadlines',
-  'Upload documents securely',
-  'Chat with your assistant anytime',
-] as const;
+function AuthAside({
+  gradientFrom = 'var(--primary)',
+  gradientTo = '#172554',
+  imageUrls = [],
+  overlayText = null,
+  logoUrl = null,
+}: AuthAsideProps) {
+  const t = useTranslations('accessPages.brandPanel.portal');
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-function AuthAside() {
+  useEffect(() => {
+    if (imageUrls.length <= 1) return;
+    const id = setInterval(() => {
+      setCurrentImageIndex((i) => (i + 1) % imageUrls.length);
+    }, 5000);
+    return () => clearInterval(id);
+  }, [imageUrls.length]);
+
+  const activeBg = imageUrls.length > 0 && imageUrls[currentImageIndex]
+    ? `url(${imageUrls[currentImageIndex]}) center/cover`
+    : `linear-gradient(150deg, ${gradientFrom} 0%, ${gradientTo} 100%)`;
+
   return (
     <div
       className="portal-auth-aside"
       style={{
-        background: 'linear-gradient(150deg, var(--primary) 0%, #1e40af 55%, #172554 100%)',
+        background: activeBg,
         color: '#fff',
         padding: '44px 40px',
         display: 'flex',
@@ -31,7 +47,6 @@ function AuthAside() {
         overflow: 'hidden',
       }}
     >
-      {/* radial highlight */}
       <div
         aria-hidden
         style={{
@@ -43,27 +58,30 @@ function AuthAside() {
         }}
       />
 
-      {/* Logo mark */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, position: 'relative' }}>
-        <div
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 9,
-            background: 'rgba(255,255,255,0.16)',
-            display: 'grid',
-            placeItems: 'center',
-            fontWeight: 800,
-            fontSize: 20,
-          }}
-          aria-hidden
-        >
-          G
-        </div>
+        {logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={logoUrl} alt="logo" style={{ height: 36, width: 'auto' }} />
+        ) : (
+          <div
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 9,
+              background: 'rgba(255,255,255,0.16)',
+              display: 'grid',
+              placeItems: 'center',
+              fontWeight: 800,
+              fontSize: 20,
+            }}
+            aria-hidden
+          >
+            G
+          </div>
+        )}
         <div style={{ fontWeight: 750, fontSize: 17 }}>Gallium</div>
       </div>
 
-      {/* Tagline + value props */}
       <div
         style={{
           flex: 1,
@@ -84,13 +102,19 @@ function AuthAside() {
             textWrap: 'balance',
           }}
         >
-          Your support, all in one place.
+          {t('headline')}
         </h1>
         <p style={{ fontSize: 15, lineHeight: 1.6, opacity: 0.85, margin: 0 }}>
-          Manage your documents, forms and appointments, and reach your team — whenever you need to.
+          {t('sub')}
         </p>
         <div style={{ marginTop: 30, display: 'flex', flexDirection: 'column', gap: 13 }}>
-          {VALUE_PROPS.map((text) => (
+          {(
+            [
+              { text: t('stat1Label'), value: t('stat1Value') },
+              { text: t('stat2Label'), value: t('stat2Value') },
+              { text: t('stat3Label'), value: t('stat3Value') },
+            ] as const
+          ).map(({ text, value }) => (
             <div
               key={text}
               style={{ display: 'flex', alignItems: 'center', gap: 11, fontSize: 14, opacity: 0.92 }}
@@ -108,11 +132,35 @@ function AuthAside() {
               >
                 <Icon name="check" size={14} />
               </span>
-              {text}
+              <span style={{ display: 'flex', gap: 4 }}>
+                <span style={{ fontWeight: 700 }}>{value}</span>
+                <span>{text}</span>
+              </span>
             </div>
           ))}
         </div>
       </div>
+
+      {overlayText && (
+        <div
+          style={{
+            position: 'absolute',
+            left: 40,
+            bottom: 40,
+            right: 40,
+            padding: '8px 12px',
+            background: 'rgba(0,0,0,0.48)',
+            backdropFilter: 'blur(6px)',
+            color: '#fff',
+            fontStyle: 'italic',
+            fontSize: 13,
+            textAlign: 'center',
+            borderRadius: 4,
+          }}
+        >
+          {overlayText}
+        </div>
+      )}
 
       <div style={{ fontSize: 12, opacity: 0.6, position: 'relative' }}>
         © 2026 Gallium Foundation · Beneficiary Portal
@@ -125,9 +173,10 @@ function AuthAside() {
 
 export interface SplitCardLayoutProps {
   children: React.ReactNode;
+  asideProps?: AuthAsideProps;
 }
 
-export function SplitCardLayout({ children }: SplitCardLayoutProps) {
+export function SplitCardLayout({ children, asideProps }: SplitCardLayoutProps) {
   return (
     <div
       style={{
@@ -139,7 +188,6 @@ export function SplitCardLayout({ children }: SplitCardLayoutProps) {
         background: 'var(--bg-canvas)',
       }}
     >
-      {/* Responsive: single-col on mobile */}
       <style>{`
         @media (min-width: 920px) {
           .portal-auth-grid {
@@ -163,9 +211,8 @@ export function SplitCardLayout({ children }: SplitCardLayoutProps) {
           border: '1px solid var(--border)',
         }}
       >
-        {/* Aside hidden below 920px */}
         <div className="portal-auth-aside" style={{ display: 'none' }}>
-          <AuthAside />
+          <AuthAside {...(asideProps ?? {})} />
         </div>
         <div
           style={{
@@ -212,7 +259,6 @@ export function CenteredCardLayout({ icon, iconBg, title, children }: CenteredCa
           textAlign: 'center',
         }}
       >
-        {/* Logo mark */}
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 18 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <div
@@ -235,7 +281,6 @@ export function CenteredCardLayout({ icon, iconBg, title, children }: CenteredCa
           </div>
         </div>
 
-        {/* Icon tile */}
         <div
           style={{
             width: 64,

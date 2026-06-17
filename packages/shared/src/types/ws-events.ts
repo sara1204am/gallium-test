@@ -90,6 +90,34 @@ export interface AgentFailedEvent {
   error: string;
 }
 
+// ─── Reports broadcast channel ───────────────────────────────────────────────
+// Channel: `broadcast:<broadcastId>`, event: 'broadcast:progress'
+
+export interface BroadcastProgressPayload {
+  broadcastId: string;
+  recipientId: string;
+  sentCount: number;
+  failedCount: number;
+  totalCount: number;
+  status: 'sent' | 'failed';
+}
+
+// Channel: `user:<id>`, event: 'subscription:executed'
+export interface SubscriptionExecutedPayload {
+  subscriptionId: string;
+  status: 'success' | 'failed';
+  generatedId?: string;
+  error?: string;
+}
+
+// Channel: `user:<id>`, event: 'report:signature'
+export interface ReportSignaturePayload {
+  generatedReportId: string;
+  status: 'pending' | 'signed' | 'failed' | 'declined' | 'expired';
+  signUrl?: string;
+  error?: string;
+}
+
 // ─── Form Engine ingest channel ───────────────────────────────────────────────
 // Emitted by the `form-engine-analyze` / `form-engine-translate` worker jobs
 // (Phase 8b) on channel `user:<id>`. Wire format is the standard
@@ -155,6 +183,19 @@ export interface FormEngineTranslateErrorEvent {
   error: string;
 }
 
+/**
+ * Broadcast to ALL connected clients after a translation version's
+ * `messages/*.json` files have been (re)written on disk. Clients compare
+ * `versionNumber` against the version they were rendered with and, if newer,
+ * prompt the user to reload (next-intl loads messages statically at request
+ * time, so a full page reload is required to pick up the new strings).
+ */
+export interface TranslationsPublishedEvent {
+  versionNumber: number;
+  langs: string[];
+  publishedAt: string;
+}
+
 // ─── Event maps ───────────────────────────────────────────────────────────────
 
 export interface ServerToClientEvents {
@@ -171,12 +212,16 @@ export interface ServerToClientEvents {
   'agent:done': (e: AgentDoneEvent) => void;
   'agent:hitl_required': (e: AgentHitlRequiredEvent) => void;
   'agent:failed': (e: AgentFailedEvent) => void;
+  'broadcast:progress': (e: BroadcastProgressPayload) => void;
+  'subscription:executed': (e: SubscriptionExecutedPayload) => void;
+  'report:signature': (e: ReportSignaturePayload) => void;
   'form-engine:analyze:progress': (e: FormEngineAnalyzeProgressEvent) => void;
   'form-engine:analyze:done': (e: FormEngineAnalyzeDoneEvent) => void;
   'form-engine:analyze:error': (e: FormEngineAnalyzeErrorEvent) => void;
   'form-engine:translate:progress': (e: FormEngineTranslateProgressEvent) => void;
   'form-engine:translate:done': (e: FormEngineTranslateDoneEvent) => void;
   'form-engine:translate:error': (e: FormEngineTranslateErrorEvent) => void;
+  'translations:published': (e: TranslationsPublishedEvent) => void;
 }
 
 export interface ClientToServerEvents {

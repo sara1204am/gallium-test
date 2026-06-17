@@ -28,7 +28,7 @@ function opsFor(filterType: ColumnFilterType | undefined): { value: FilterOp; la
       { value: 'lte', label: '≤' },
     ];
   }
-  if (filterType === 'select') {
+  if (filterType === 'select' || filterType === 'boolean') {
     return [
       { value: 'eq', label: 'is' },
       { value: 'neq', label: 'is not' },
@@ -45,6 +45,13 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange }: Prop
   const t = useTranslations('dataBrowser');
   const firstField = columns[0]?.key ?? '';
   const firstOp = opsFor(columns[0]?.filterType)[0]?.value ?? 'contains';
+
+  // A condition is "complete" once it has a non-empty value. New conditions/
+  // groups are blocked while any existing condition is still empty, so the user
+  // fills the current one before adding another (empties are dropped on Apply).
+  const isComplete = (c: FilterCondition) => c.value.trim() !== '';
+  const groupIncomplete = (g: FilterGroup) => g.conditions.some((c) => !isComplete(c));
+  const anyIncomplete = groups.some(groupIncomplete);
 
   function newCondition(): FilterCondition {
     return { id: crypto.randomUUID(), field: firstField, op: firstOp, value: '' };
@@ -155,7 +162,7 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange }: Prop
                     ))}
                   </select>
 
-                  {filterType === 'select' ? (
+                  {filterType === 'select' || filterType === 'boolean' ? (
                     <select
                       value={cond.value}
                       onChange={(e) => updateCondition(group.id, cond.id, { value: e.target.value })}
@@ -199,6 +206,7 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange }: Prop
             onClick={() => addCondition(group.id)}
             className="g-btn g-btn-sm g-btn-text"
             style={s.addCondition}
+            disabled={groupIncomplete(group)}
           >
             <span className="pi pi-plus" style={s.btnIcon} aria-hidden="true" />
             {t('filter.addCondition')}
@@ -206,10 +214,14 @@ export function FilterBuilder<R extends Row>({ columns, groups, onChange }: Prop
         </div>
       ))}
 
-      <button type="button" onClick={addGroup} className="g-btn g-btn-text" style={s.addGroup}>
+      <button type="button" onClick={addGroup} className="g-btn g-btn-text" style={s.addGroup} disabled={anyIncomplete}>
         <span className="pi pi-plus" style={s.btnIcon} aria-hidden="true" />
         {t('filter.addGroup')}
       </button>
+
+      {anyIncomplete && (
+        <p style={s.hint}>{t('filter.completePrevious')}</p>
+      )}
     </div>
   );
 }
@@ -235,5 +247,6 @@ const s: Record<string, CSSProperties> = {
 
   addCondition: { marginBlockStart: 9 },
   addGroup: { alignSelf: 'flex-start' },
+  hint: { margin: 0, fontSize: 12, color: 'var(--g-muted)' },
   btnIcon: { fontSize: 11, marginInlineEnd: 5 },
 };

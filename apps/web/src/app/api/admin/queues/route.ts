@@ -1,43 +1,41 @@
-import { Queue } from 'bullmq';
-import { bullmqConnection } from '@/server/redis';
 import { withAuth } from '@/server/http/with-auth';
 import { enforce } from '@/server/auth/acl';
 import { json } from '@/server/http/response';
 import { ForbiddenError } from '@/server/http/errors';
+import { MONITORED_QUEUES } from '@/server/queues/monitored';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-const QUEUE_NAMES = [
-  'email',
-  'notification',
-  'dms-scan',
-  'report',
-  'embed-beneficiary',
-  'embed-dms-chunk',
-  'embed-library',
-  'entity-audit',
-  'system-settings',
-] as const;
 
 export const GET = withAuth(async ({ claims }) => {
   const allowed = await enforce(claims.roles, 'admin:queues', 'read');
   if (!allowed) throw new ForbiddenError();
 
-  const connection = bullmqConnection.connection;
+  // Reuse the producer queue singletons (no per-request Queue create/close).
+  // One round-trip per queue via getJobCounts(...) instead of a call per state.
   const stats = await Promise.all(
-    QUEUE_NAMES.map(async (name) => {
-      const q = new Queue(name, { connection });
-      const [waiting, active, completed, failed, delayed, paused] = await Promise.all([
-        q.getWaitingCount(),
-        q.getActiveCount(),
-        q.getCompletedCount(),
-        q.getFailedCount(),
-        q.getDelayedCount(),
-        q.getJobCounts('paused').then((c) => c.paused ?? 0),
+    MONITORED_QUEUES.map(async ({ name, queue }) => {
+      const [counts, isPaused] = await Promise.all([
+        queue.getJobCounts(
+          'active',
+          'waiting',
+          'delayed',
+          'paused',
+          'completed',
+          'failed',
+        ),
+        queue.isPaused(),
       ]);
-      await q.close();
-      return { name, waiting, active, completed, failed, delayed, paused };
+      return {
+        name,
+        active: counts.active ?? 0,
+        waiting: counts.waiting ?? 0,
+        delayed: counts.delayed ?? 0,
+        paused: counts.paused ?? 0,
+        completed: counts.completed ?? 0,
+        failed: counts.failed ?? 0,
+        isPaused,
+      };
     }),
   );
 

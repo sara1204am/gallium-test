@@ -32,13 +32,13 @@ import {
   toRenderFields,
   type PreviewCatalogs,
 } from '@/components/forms';
-import type { FieldElement, FormField } from '@ga10/shared';
+import { walkLeafFields, type FormElement, type FormField, type FormNode } from '@ga10/shared';
 import { generateSampleValues, type SampleValues } from './preview-samples';
 
 export interface PreviewDrawerProps {
   visible: boolean;
   onHide: () => void;
-  schema: FieldElement[];
+  schema: FormElement[];
   /** catalogCode → renderer options, for inline choice resolution. */
   catalogs: PreviewCatalogs;
 }
@@ -71,7 +71,8 @@ export function PreviewDrawer({
   );
 
   const sampleValues = useMemo(
-    () => generateSampleValues(fields, seed),
+    // Sample values key by leaf-field name; containers carry no value.
+    () => generateSampleValues(walkLeafFields(fields), seed),
     [fields, seed],
   );
 
@@ -148,9 +149,10 @@ export function PreviewDrawer({
 // header + mode switcher + content are identical in both shells.
 // ─────────────────────────────────────────────────────────────────────────────
 
+// (PreviewBody) fields is the runtime node tree; leaves are derived where needed.
 interface PreviewBodyProps {
-  schema: FieldElement[];
-  fields: FormField[];
+  schema: FormElement[];
+  fields: FormNode[];
   values: SampleValues;
   catalogs: PreviewCatalogs;
   mode: PreviewMode;
@@ -286,7 +288,7 @@ function PreviewBody({
             <code>{JSON.stringify({ schema, values }, null, 2)}</code>
           </pre>
         ) : mode === 'data' ? (
-          <DataModeTable fields={fields} values={values} catalogs={catalogs} />
+          <DataModeTable fields={walkLeafFields(fields)} values={values} catalogs={catalogs} />
         ) : (
           <div
             className="fe-ed-preview-viewport"
@@ -345,7 +347,7 @@ function DataModeTable({
         )
         .map((f) => ({
           key: f.label || f.name,
-          value: formatValue(f, values[f.name], catalogs),
+          value: formatValue(f, values[f.name], catalogs, t),
           type: f.type,
         })),
     [fields, values, catalogs],
@@ -371,9 +373,10 @@ function formatValue(
   field: FormField,
   value: unknown,
   catalogs: PreviewCatalogs,
+  t: ReturnType<typeof useTranslations>,
 ): string {
   if (value == null || value === '') return '—';
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'boolean') return value ? t('boolYes') : t('boolNo');
 
   const catalogCode = field.catalog?.catalog;
   const options =

@@ -101,12 +101,14 @@ export function LibraryAskChat({ item }: { item: LibraryItem }) {
             <p className="text-sm mb-6 max-w-xs">I can summarize content, extract key points, or answer specific questions.</p>
             <div className="flex flex-col gap-2 w-full max-w-xs">
               <button
+                type="button"
                 onClick={() => handleSend('Summarize the key findings')}
                 className="px-4 py-2 text-sm bg-[var(--lib-surface)] text-[var(--lib-fg)] rounded-[var(--lib-radius-lg)] hover:border-[var(--lib-accent)] border border-[var(--lib-border)] transition-colors text-left shadow-[var(--lib-shadow)] flex items-center gap-2"
               >
                 <i className="pi pi-align-left text-[var(--lib-accent)]" /> Summarize key findings
               </button>
               <button
+                type="button"
                 onClick={() => handleSend('What are the action items?')}
                 className="px-4 py-2 text-sm bg-[var(--lib-surface)] text-[var(--lib-fg)] rounded-[var(--lib-radius-lg)] hover:border-[var(--lib-accent)] border border-[var(--lib-border)] transition-colors text-left shadow-[var(--lib-shadow)] flex items-center gap-2"
               >

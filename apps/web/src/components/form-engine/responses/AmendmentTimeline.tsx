@@ -2,64 +2,52 @@
 
 // Form Engine — AmendmentTimeline.
 //
-// Fetches GET /api/form-engine/responses/[responseId]/amendments and renders
-// a PrimeReact Timeline of all amendments in version order (ASC from API).
-// Each entry is expandable: click to see before/after field values.
+// Loads the amendment audit trail (GET /responses/[responseId]/amendments) via
+// TanStack Query and renders a PrimeReact Timeline in version order (ASC from
+// the API). Each entry is expandable: click to see before/after field values.
+// The query key is shared with AmendDialog's mutation, which invalidates it on a
+// successful amendment so the timeline refetches with no manual re-render hack.
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useQuery } from '@tanstack/react-query';
 import { Timeline } from 'primereact/timeline';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { Message } from 'primereact/message';
 import { Tag } from 'primereact/tag';
 import { Panel } from 'primereact/panel';
-
-interface Amendment {
-  id: string;
-  version: number;
-  previousValues: Record<string, unknown>;
-  newValues: Record<string, unknown>;
-  changedFields: string[];
-  amendedBy: string;
-  reason: string | null;
-  amendedAt: string;
-}
+import type { ResponseAmendment } from '@/lib/api/form-engine';
+import { listResponseAmendments } from '@/lib/api/form-engine';
 
 export interface AmendmentTimelineProps {
   responseId: string;
 }
 
+/** Query key for a response's amendment trail — shared with AmendDialog. */
+export function amendmentsQueryKey(responseId: string): readonly unknown[] {
+  return ['form-engine', 'amendments', responseId];
+}
+
 export function AmendmentTimeline({ responseId }: AmendmentTimelineProps) {
   const t = useTranslations('formEngine.amendments');
-  const [amendments, setAmendments] = useState<Amendment[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/form-engine/responses/${responseId}/amendments`, {
-      credentials: 'same-origin',
-    })
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json() as Promise<{ amendments: Amendment[] }>;
-      })
-      .then((data) => {
-        if (!cancelled) setAmendments(data.amendments ?? []);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'error');
-      });
-    return () => { cancelled = true; };
-  }, [responseId]);
+  const query = useQuery({
+    queryKey: amendmentsQueryKey(responseId),
+    queryFn: () => listResponseAmendments(responseId),
+  });
 
-  if (amendments === null && !error) {
+  if (query.isPending) {
     return <ProgressSpinner style={{ width: 24, height: 24 }} />;
   }
-  if (error) {
-    return <Message severity="error" text={error} />;
+  if (query.isError) {
+    const message =
+      query.error instanceof Error ? query.error.message : t('loadError');
+    return <Message severity="error" text={message} />;
   }
-  if (amendments!.length === 0) {
+
+  const amendments = query.data.amendments;
+  if (amendments.length === 0) {
     return (
       <p className="fe-amendment-empty text-sm text-color-secondary">
         {t('noHistory')}
@@ -69,11 +57,11 @@ export function AmendmentTimeline({ responseId }: AmendmentTimelineProps) {
 
   return (
     <Timeline
-      value={amendments ?? []}
-      marker={(item: Amendment) => (
+      value={amendments}
+      marker={(item: ResponseAmendment) => (
         <Tag value={`v${item.version}`} severity="info" />
       )}
-      content={(item: Amendment) => {
+      content={(item: ResponseAmendment) => {
         const isExpanded = expandedId === item.id;
         return (
           <div className="fe-amendment-entry">
@@ -107,9 +95,9 @@ export function AmendmentTimeline({ responseId }: AmendmentTimelineProps) {
                 <table className="fe-amendment-table w-full text-sm">
                   <thead>
                     <tr>
-                      <th className="text-left pb-1">Field</th>
-                      <th className="text-left pb-1">Before</th>
-                      <th className="text-left pb-1">After</th>
+                      <th className="text-left pb-1">{t('fieldColumn')}</th>
+                      <th className="text-left pb-1">{t('beforeColumn')}</th>
+                      <th className="text-left pb-1">{t('afterColumn')}</th>
                     </tr>
                   </thead>
                   <tbody>

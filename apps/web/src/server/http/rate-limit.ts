@@ -53,8 +53,22 @@ function getLimiter(redis: IORedis, opts: Options): RateLimiterRedis | RateLimit
 /**
  * Consume one point for `key` (e.g. userId or IP).
  * Throws TooManyRequestsError when the limit is exceeded.
+ *
+ * `authCritical: true` flips the default fail-open policy on store errors to
+ * fail-closed: if Redis is unreachable, the underlying error is re-raised so
+ * the route returns 5xx and the outage is visible to monitoring. Without that
+ * flag the store failure is swallowed (the `insuranceLimiter` keeps the limit
+ * enforced per-process) — the right default for non-auth abuse-prone routes
+ * where a brief limiter outage shouldn't take the feature down. Auth routes
+ * opt in because the limiter is the brute-force / credential-stuffing guard:
+ * a Redis blip must not silently disable it.
  */
-export async function consumeRateLimit(redis: IORedis, opts: Options, key: string): Promise<void> {
+export async function consumeRateLimit(
+  redis: IORedis,
+  opts: Options,
+  key: string,
+  options: { authCritical?: boolean } = {},
+): Promise<void> {
   const limiter = getLimiter(redis, opts);
   try {
     await limiter.consume(key);
@@ -67,6 +81,9 @@ export async function consumeRateLimit(redis: IORedis, opts: Options, key: strin
     // fail open rather than block a legitimate request.)
     if (err instanceof RateLimiterRes) {
       throw new TooManyRequestsError(opts.name);
+    }
+    if (options.authCritical) {
+      throw err;
     }
   }
 }

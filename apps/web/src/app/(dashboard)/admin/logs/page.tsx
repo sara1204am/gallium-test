@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { LogsClient } from './logs-client';
-import { fullWidthPage } from '@/components/full-width-page';
 
 export async function generateMetadata() {
   const t = await getTranslations('adminLogs');
@@ -25,8 +24,13 @@ export default async function AdminLogsPage() {
 }
 
 const styles: Record<string, React.CSSProperties> = {
-  page: fullWidthPage,
-  header: { paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 24 },
+  // Bounded-height flex column so the DataBrowser scrolls its table body
+  // internally (sticky header) while the page chrome stays fixed. The AppShell
+  // <main> is a flex-1 child of a 100vh column, so height:100% is definite.
+  // (Cannot use the shared `fullWidthPage` — it has no height, collapsing the
+  // table's `flex:1` body to 0.)
+  page: { height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0, padding: '24px 20px 16px', overflow: 'hidden' },
+  header: { flexShrink: 0, paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 24 },
   crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13 },
   title: { margin: '4px 0 0', fontSize: 22, fontWeight: 600 },
   sub: { margin: '2px 0 0', fontSize: 13, color: 'var(--color-muted)' },

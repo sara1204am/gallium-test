@@ -9,7 +9,7 @@
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { isLeafField, type ColumnDef, type FieldElement } from '@ga10/shared';
-import type { FormEngineFieldType } from '@ga10/shared';
+import type { AuthoringContainer, FormEngineFieldType } from '@ga10/shared';
 import type { EditorElement } from './field-element';
 import { FieldList } from './FieldList';
 import { TableColumnsPanel } from './TableColumnsPanel';
@@ -33,6 +33,8 @@ export interface CenterPanelProps {
   onRemove: (cid: string) => void;
   onMove: (cid: string, direction: -1 | 1) => void;
   onReorder: (fromCid: string, toCid: string) => void;
+  onGroup: (cids: ReadonlySet<string>, type: AuthoringContainer['type']) => void;
+  onUngroup: (cid: string) => void;
   onAddColumn: (name: string, type: ColumnDef['type']) => void;
   onRemoveColumn: (id: string) => void;
 }
@@ -54,6 +56,8 @@ export function CenterPanel({
   onRemove,
   onMove,
   onReorder,
+  onGroup,
+  onUngroup,
   onAddColumn,
   onRemoveColumn,
 }: CenterPanelProps) {
@@ -100,6 +104,8 @@ export function CenterPanel({
           onRemove={onRemove}
           onMove={onMove}
           onReorder={onReorder}
+          onGroup={onGroup}
+          onUngroup={onUngroup}
         />
       ) : (
         <TableColumnsPanel

@@ -89,6 +89,7 @@ export function ProfileConfigDialog({
   onSaved,
 }: ProfileConfigDialogProps) {
   const t = useTranslations('formEngine.profiles');
+  const tEd = useTranslations('formEngine.editor.profiles');
   const isEdit = Boolean(config);
 
   // ── Form state ──────────────────────────────────────────────────────────────
@@ -171,7 +172,7 @@ export function ProfileConfigDialog({
   // ── Save ─────────────────────────────────────────────────────────────────────
   const handleSave = useCallback(async () => {
     if (!scopeId.trim()) {
-      setError('scopeId is required');
+      setError(tEd('scopeIdRequired'));
       return;
     }
 
@@ -208,7 +209,7 @@ export function ProfileConfigDialog({
       onSaved(data);
       onHide();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error');
+      setError(err instanceof Error ? err.message : tEd('unknownError'));
     } finally {
       setSaving(false);
     }
@@ -222,13 +223,14 @@ export function ProfileConfigDialog({
     config,
     onSaved,
     onHide,
+    tEd,
   ]);
 
   // ── Scope type options ───────────────────────────────────────────────────────
   const scopeOptions: Array<{ label: string; value: ScopeType }> = [
-    { label: t('scopeType') + ': User', value: 'user' },
-    { label: t('scopeType') + ': Role', value: 'role' },
-    { label: t('scopeType') + ': Office', value: 'office' },
+    { label: `${t('scopeType')}: ${tEd('scopeUser')}`, value: 'user' },
+    { label: `${t('scopeType')}: ${tEd('scopeRole')}`, value: 'role' },
+    { label: `${t('scopeType')}: ${tEd('scopeOffice')}`, value: 'office' },
   ];
 
   // ── Column bodies for the overrides DataTable ────────────────────────────────

@@ -1,4 +1,5 @@
 import type { BrowserColumn } from '@/components/DataBrowser/types';
+import { textCol, numberCol, dateCol, catalogCol } from '@/components/DataBrowser/columns';
 import type { DmsListItem } from '@/lib/api/dms';
 
 const SCAN_STYLES: Record<string, { bg: string; color: string; icon: string }> = {
@@ -56,12 +57,25 @@ export interface DmsColumnLabels {
   scanLabels: { clean: string; infected: string; pending: string };
 }
 
+/**
+ * Build the DMS list columns. Every column declares sort + a typed filter via
+ * the shared column helpers; sort/filter are resolved server-side (see the
+ * repository's DMS_SORT_FIELDS / DMS_FILTER_FIELDS). Column keys match the
+ * server field names (`categoryCt`, `fileSize`, `scanStatus`) so the
+ * FilterBuilder conditions translate directly.
+ */
 export function buildDmsColumns(labels: DmsColumnLabels): BrowserColumn<DmsListItem>[] {
+  const scanLabelOf = (v: unknown): string => {
+    const key = (v as string | null) ?? 'PENDING';
+    return key === 'CLEAN'
+      ? labels.scanLabels.clean
+      : key === 'INFECTED'
+        ? labels.scanLabels.infected
+        : labels.scanLabels.pending;
+  };
+
   return [
-    {
-      key: 'name',
-      header: labels.name,
-      sortable: true,
+    textCol<DmsListItem>('name', labels.name, {
       render: (_v, row) => (
         <div>
           <div style={{ fontWeight: 500 }}>{row.name}</div>
@@ -72,30 +86,34 @@ export function buildDmsColumns(labels: DmsColumnLabels): BrowserColumn<DmsListI
           )}
         </div>
       ),
-    },
-    {
-      key: 'categoryCt',
-      header: labels.category,
-      sortable: true,
+      exportValue: (row) => row.name,
+    }),
+    // Category code is stored in `categoryCt` server-side but exposed as
+    // `category` on the DTO; key matches the server field for filter/sort.
+    textCol<DmsListItem>('categoryCt', labels.category, {
       render: (_v, row) => row.category ?? '—',
-    },
-    {
-      key: 'fileSize',
-      header: labels.size,
-      sortable: true,
+      exportValue: (row) => row.category ?? '',
+    }),
+    numberCol<DmsListItem>('fileSize', labels.size, {
       render: (_v, row) => formatBytes(row.fileSize),
-    },
-    {
-      key: 'scanStatus',
-      header: labels.scan,
-      sortable: true,
-      render: (_v, row) => <ScanChip status={row.scanStatus} labels={labels.scanLabels} />,
-    },
-    {
-      key: 'createdAt',
-      header: labels.created,
-      sortable: true,
-      render: (_v, row) => new Date(row.createdAt).toLocaleString(),
-    },
+      exportValue: (row) => (row.fileSize == null ? '' : row.fileSize),
+    }),
+    catalogCol<DmsListItem>(
+      'scanStatus',
+      labels.scan,
+      {
+        options: [
+          { label: labels.scanLabels.clean, value: 'CLEAN' },
+          { label: labels.scanLabels.infected, value: 'INFECTED' },
+          { label: labels.scanLabels.pending, value: 'PENDING' },
+        ],
+        labelOf: scanLabelOf,
+      },
+      {
+        render: (_v, row) => <ScanChip status={row.scanStatus} labels={labels.scanLabels} />,
+        exportValue: (row) => scanLabelOf(row.scanStatus),
+      },
+    ),
+    dateCol<DmsListItem>('createdAt', labels.created),
   ];
 }

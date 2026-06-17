@@ -61,6 +61,8 @@ export function StructureTree({
               onSelect={onSelect}
               untitledSection={t('untitledSection')}
               untitledField={t('untitledField')}
+              collapseLabel={t('collapse')}
+              expandLabel={t('expand')}
             />
           ))
         )}
@@ -76,6 +78,8 @@ function StructureTreeNode({
   onSelect,
   untitledSection,
   untitledField,
+  collapseLabel,
+  expandLabel,
 }: {
   node: StructureNode;
   selectedCid: string | null;
@@ -83,6 +87,8 @@ function StructureTreeNode({
   onSelect: (cid: string) => void;
   untitledSection: string;
   untitledField: string;
+  collapseLabel: string;
+  expandLabel: string;
 }) {
   const [open, setOpen] = useState(true);
 
@@ -133,7 +139,7 @@ function StructureTreeNode({
             e.stopPropagation();
             setOpen((o) => !o);
           }}
-          aria-label={open ? 'Collapse' : 'Expand'}
+          aria-label={open ? collapseLabel : expandLabel}
           aria-expanded={open}
           icon={open ? 'pi pi-chevron-down' : 'pi pi-chevron-right'}
         />

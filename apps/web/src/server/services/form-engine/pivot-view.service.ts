@@ -19,6 +19,27 @@ export interface PivotViewResult {
 const VIEW_PREFIX = 'fmpv_';
 const VIEW_NAME_REGEX = /^[a-z0-9_]{1,60}$/;
 
+// SECURITY (REQUIREMENTS R12a): Postgres forbids bind parameters in
+// `CREATE MATERIALIZED VIEW`, so dynamic field keys and ids that MUST be inlined
+// are instead constrained to a strict allowlist BEFORE they can reach the SQL.
+// A field key may only be lowercase-alpha-led snake_case; an id only the
+// uuid/slug character set. Anything else throws — an adversarial key like
+// `x"; DROP TABLE form_response; --` is rejected, never interpolated.
+const FIELD_KEY_REGEX = /^[a-z][a-z0-9_]{0,62}$/;
+const ID_REGEX = /^[A-Za-z0-9_-]{1,50}$/;
+
+function assertSafeFieldKey(key: string): void {
+  if (!FIELD_KEY_REGEX.test(key)) {
+    throw new Error(`pivot-view: unsafe field key rejected: ${JSON.stringify(key)}`);
+  }
+}
+
+function assertSafeId(id: string): void {
+  if (!ID_REGEX.test(id)) {
+    throw new Error(`pivot-view: unsafe id rejected: ${JSON.stringify(id)}`);
+  }
+}
+
 function fieldToSqlType(type: string): string {
   switch (type) {
     case 'number':
@@ -50,6 +71,12 @@ export async function createOrReplacePivotView(
   if (!validateViewName(viewName)) {
     throw new Error(`Invalid view name: ${viewName}`);
   }
+
+  // SECURITY (R12a): validate every dynamic value that gets inlined into the
+  // DDL (Postgres rejects bind params in CREATE MATERIALIZED VIEW) BEFORE any
+  // SQL string is built. An unsafe key/id throws here — nothing is executed.
+  assertSafeId(config.formDefinitionId);
+  for (const f of config.fields) assertSafeFieldKey(f.key);
 
   const fieldKeys = config.fields.map(f => f.key);
   const fieldTypes: Record<string, string> = {};

@@ -4,8 +4,10 @@
 // AbortMultipartUpload. Presign/put still live in apps/web.
 import {
   AbortMultipartUploadCommand,
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
 import type { Readable } from 'node:stream';
@@ -17,6 +19,12 @@ const s3 = new S3Client({
   forcePathStyle: true,
   credentials: { accessKeyId: env.MINIO_ACCESS_KEY, secretAccessKey: env.MINIO_SECRET_KEY },
 });
+
+export async function putFile(key: string, body: Buffer, contentType = 'application/octet-stream'): Promise<void> {
+  await s3.send(
+    new PutObjectCommand({ Bucket: env.MINIO_BUCKET, Key: key, Body: body, ContentType: contentType }),
+  );
+}
 
 export async function getFile(key: string): Promise<Readable> {
   const resp = await s3.send(new GetObjectCommand({ Bucket: env.MINIO_BUCKET, Key: key }));
@@ -35,6 +43,11 @@ export async function objectExists(key: string): Promise<boolean> {
     if (name === 'NotFound' || name === 'NoSuchKey' || status === 404) return false;
     throw err;
   }
+}
+
+/** Delete an object. Idempotent — S3/MinIO returns success even if absent. */
+export async function deleteFile(key: string): Promise<void> {
+  await s3.send(new DeleteObjectCommand({ Bucket: env.MINIO_BUCKET, Key: key }));
 }
 
 /** Abort an in-progress multipart upload, releasing any uploaded parts. */

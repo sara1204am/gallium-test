@@ -8,7 +8,8 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { portalLoginSchema, type PortalLoginInput } from '@ga10/shared';
 import { portalApi, PortalApiError } from '@/lib/api/portal-client';
-import { SplitCardLayout } from '@/components/portal/PortalAuthLayout';
+import type { PortalDto } from '@/server/services/system-settings.service';
+import type { BrandingDto } from '@/server/services/system-settings.service';
 import {
   Field,
   Input,
@@ -18,16 +19,24 @@ import {
   Checkbox,
 } from '@/components/portal/ui';
 
-// Typed shape of a successful login response
 interface LoginOkResponse {
   beneficiaryId: string;
   next: string;
 }
 
-export function LoginForm() {
+export interface LoginFormProps {
+  portalConfig: PortalDto;
+  branding: BrandingDto;
+}
+
+export function LoginForm({ portalConfig, branding }: LoginFormProps) {
   const t = useTranslations('portal.auth');
   const router = useRouter();
   const [serverErrorCode, setServerErrorCode] = useState<string | null>(null);
+
+  const showRemember = portalConfig.showSignup;
+  const showForgot = true;
+  const showSignup = portalConfig.showSignup;
 
   const {
     register,
@@ -82,7 +91,7 @@ export function LoginForm() {
   const errorMessage = getErrorMessage();
 
   return (
-    <SplitCardLayout>
+    <>
       <h2
         style={{
           fontSize: 26,
@@ -142,15 +151,16 @@ export function LoginForm() {
           />
         </Field>
 
-        {/* Remember + Forgot */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Checkbox label={t('login.rememberMe')} {...register('remember')} />
-          <Link
-            href="/portal/forgot-password"
-            style={{ fontSize: 13, color: 'var(--primary)', fontWeight: 600, textDecoration: 'none' }}
-          >
-            {t('login.forgotPassword')}
-          </Link>
+          {showRemember && <Checkbox label={t('login.rememberMe')} {...register('remember')} />}
+          {showForgot && (
+            <Link
+              href="/portal/forgot-password"
+              style={{ fontSize: 13, color: 'var(--primary)', fontWeight: 600, textDecoration: 'none' }}
+            >
+              {t('login.forgotPassword')}
+            </Link>
+          )}
         </div>
 
         <Button
@@ -165,20 +175,22 @@ export function LoginForm() {
         </Button>
       </form>
 
-      <div
-        style={{
-          textAlign: 'center',
-          marginTop: 22,
-          fontSize: 14,
-          color: 'var(--fg-muted)',
-          lineHeight: 1.5,
-        }}
-      >
-        {t('login.noAccount')}{' '}
-        <Link href="/portal/signup" style={{ color: 'var(--primary)', fontWeight: 600, textDecoration: 'none' }}>
-          {t('login.createAccount')}
-        </Link>
-      </div>
-    </SplitCardLayout>
+      {showSignup && (
+        <div
+          style={{
+            textAlign: 'center',
+            marginTop: 22,
+            fontSize: 14,
+            color: 'var(--fg-muted)',
+            lineHeight: 1.5,
+          }}
+        >
+          {t('login.noAccount')}{' '}
+          <Link href="/portal/signup" style={{ color: 'var(--primary)', fontWeight: 600, textDecoration: 'none' }}>
+            {t('login.createAccount')}
+          </Link>
+        </div>
+      )}
+    </>
   );
 }

@@ -2,7 +2,7 @@
 // rows with `status='draft'`. A single (userId, formId, recordId?) tuple maps
 // to one draft; saving twice upserts the row instead of creating duplicates.
 
-import { Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import type { RequestContext } from '../../http/context';
 import { NotFoundError } from '../../http/errors';
 

@@ -82,6 +82,10 @@ const CASBIN_POLICIES: Array<[string, string, string]> = [
   ['role:admin', 'admin:*', 'write'],
   ['role:admin', 'form:*', 'read'],
   ['role:admin', 'form:*', 'update'],
+  // Staff form submission: submit.service enforces `form:<slug>` / `write`.
+  // Without this grant NO staff role could POST /api/form-engine/submit (every
+  // submit 403'd), mirroring the read/update grants above.
+  ['role:admin', 'form:*', 'write'],
   // Form Engine authoring (SD-1: split read / author / publish).
   // superadmin is covered by the wildcard above.
   ['role:admin', 'form-engine', 'read'],
@@ -115,6 +119,17 @@ const CASBIN_POLICIES: Array<[string, string, string]> = [
   ['role:editor', 'report:*', 'write'],
   ['role:editor', 'ai:*', 'read'],
   ['role:editor', 'mcp:generate-key', 'write'],
+
+  // reports module
+  ['role:editor', 'report:schedule',    'write'],
+  ['role:admin',  'report:broadcast',   'write'],
+  ['role:editor', 'report:marketplace', 'read' ],
+  ['role:admin',  'report:publish',     'write'],
+  ['role:admin',  'report:public',      'admin'],
+  ['role:admin',  'report:pki',         'admin'],
+  ['role:admin',  'report:apikey',      'admin'],
+  ['role:admin',  'report:settings',    'admin'],
+  ['role:admin',  'datasource:*',       'admin'],
 
   // viewer
   ['role:viewer', 'user:self', 'write'],
@@ -963,167 +978,165 @@ type SeedSampleForm = {
   schema: SeedSchemaElement[];
 };
 
-const ARIZONA_BARBER_SCHEMA: SeedSchemaElement[] = [
-  { type: 'title', text: 'Section I — Applicant Information', style: 'section' },
-  {
-    type: 'text',
-    key: 'applicant_name',
-    label: "Applicant's name",
-    validators: { required: true },
-    default: '',
-  },
-  { type: 'datetime', key: 'application_date', label: 'Date', validators: { required: true }, showTime: false },
-  {
-    type: 'radio',
-    key: 'application_type',
-    label: 'Type of application',
-    validators: { required: true },
-    // feUid for the APPLICATION_TYPES catalog — the editor binds by uid, not SQL code.
-    catalogCode: 'e4f50617',
-  },
-  { type: 'text', key: 'license_type', label: 'Type of license', validators: { required: true } },
-  { type: 'text', key: 'license_number', label: 'License #' },
-  { type: 'title', text: 'Section II — Citizenship or Nationality', style: 'section' },
-  {
-    type: 'message',
-    key: 'citizenship_notice',
-    label: 'Read carefully before answering',
-    text: 'Under Arizona law, only US citizens, nationals, or qualified aliens may be issued a license.',
-    severity: 'info',
-  },
-  {
-    type: 'radio',
-    key: 'is_us_citizen',
-    label: 'Are you a US citizen or national?',
-    validators: { required: true },
-    // feUid for the YES_NO catalog.
-    catalogCode: 'a1b2c3d0',
-  },
-  { type: 'title', text: 'Section III — Documentation', style: 'section' },
-  {
-    type: 'select',
-    key: 'document_type',
-    label: 'Documentation type',
-    validators: { required: true },
-    // feUid for the ID_DOCUMENTS catalog.
-    catalogCode: '2c4e6a80',
-  },
-  { type: 'title', text: 'Section IV — Proof of legal presence', style: 'section' },
-  {
-    type: 'radio',
-    key: 'received_work_auth',
-    label: 'Have you been issued a work authorization?',
-    validators: { required: true },
-    // feUid for the YES_NO catalog.
-    catalogCode: 'a1b2c3d0',
-  },
-  {
-    type: 'upload',
-    key: 'work_auth_doc',
-    label: 'If yes, attach copy of front and back',
-    validators: { relevant: '${received_work_auth} = "yes"' },
-    formats: ['application/pdf', 'image/*'],
-    maxSize: 8388608,
-  },
-  { type: 'title', text: 'Section V — Declaration', style: 'section' },
-  {
-    type: 'message',
-    key: 'declaration_text',
-    label: 'Declaration under penalty of perjury',
-    text: 'All applicants must declare under penalty of perjury that the information given on this form is true and correct.',
-    severity: 'warn',
-  },
-  { type: 'upload', key: 'signature', label: "Applicant's signature", validators: { required: true } },
-  { type: 'datetime', key: 'today_date', label: "Today's date", validators: { required: true }, showTime: false },
+// ── Form 1 of 4: a comprehensive form exercising EVERY authoring field type
+//    (FormEngineFieldType, incl. the Tier-2 renderers) plus every layout container.
+const ALL_TYPES_SCHEMA: SeedSchemaElement[] = [
+  { type: 'title', text: 'Text inputs', style: 'section' },
+  { type: 'text', key: 'f_text', label: 'Short text' },
+  { type: 'textarea', key: 'f_textarea', label: 'Long text' },
+  { type: 'number', key: 'f_number', label: 'Number' },
+  { type: 'masked-text', key: 'f_masked', label: 'Masked text', settings: { mask: '(999) 999-9999' } },
+  { type: 'datetime', key: 'f_datetime', label: 'Date & time', showTime: true },
+  { type: 'time', key: 'f_time', label: 'Time' },
+
+  { type: 'title', text: 'Choices', style: 'section' },
+  { type: 'select', key: 'f_select', label: 'Dropdown', options: [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' }] },
+  { type: 'multiselect', key: 'f_multiselect', label: 'Multi-select', options: [{ value: 'x', label: 'X' }, { value: 'y', label: 'Y' }] },
+  { type: 'radio', key: 'f_radio', label: 'Radio', options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] },
+  { type: 'checkbox', key: 'f_checkbox', label: 'Checkbox' },
+  { type: 'autocomplete', key: 'f_autocomplete', label: 'Autocomplete', options: [{ value: 'red', label: 'Red' }, { value: 'blue', label: 'Blue' }] },
+  { type: 'select-input', key: 'f_select_input', label: 'Cascading select', options: [{ value: 'p', label: 'Parent' }, { value: 'c', label: 'Child' }] },
+  { type: 'slider', key: 'f_slider', label: 'Slider', settings: { min: 0, max: 100, step: 5 } },
+  { type: 'rating', key: 'f_rating', label: 'Rating' },
+
+  { type: 'title', text: 'Media & special', style: 'section' },
+  { type: 'upload', key: 'f_upload', label: 'File upload', formats: ['application/pdf', 'image/*'] },
+  { type: 'multiple-upload', key: 'f_multi_upload', label: 'Multiple files' },
+  { type: 'map', key: 'f_map', label: 'Location (map)', settings: { zoom: 13, geocode: true } },
+  { type: 'editor', key: 'f_editor', label: 'Rich text' },
+  { type: 'message', key: 'f_message', label: 'Note', text: 'This is an informational message block.', severity: 'info' },
+  { type: 'calculate', key: 'f_calc', label: 'Computed (number × 2)', calculation: '{f_number} * 2' },
+  { type: 'hidden', key: 'f_hidden', label: 'Hidden', default: 'kept-in-state' },
+
+  { type: 'title', text: 'Layout containers', style: 'section' },
+  { type: 'row', fields: [
+    { type: 'text', key: 'c_city', label: 'City' },
+    { type: 'text', key: 'c_zip', label: 'ZIP' },
+  ] },
+  { type: 'column', columns: [
+    { fields: [{ type: 'text', key: 'c_col_a', label: 'Col A' }] },
+    { fields: [{ type: 'text', key: 'c_col_b', label: 'Col B' }] },
+  ] },
+  { type: 'accordion', items: [
+    { header: 'More details', fields: [{ type: 'text', key: 'c_nickname', label: 'Nickname' }] },
+  ] },
+  { type: 'tabs', tabs: [
+    { key: 't1', header: 'Tab A', fields: [{ type: 'text', key: 'c_tab_a', label: 'In Tab A' }] },
+    { key: 't2', header: 'Tab B', fields: [{ type: 'number', key: 'c_tab_b', label: 'In Tab B' }] },
+  ] },
+  { type: 'wizard', steps: [
+    { key: 'w1', label: 'Step 1', fields: [{ type: 'text', key: 'c_wf1', label: 'Wizard 1' }] },
+    { key: 'w2', label: 'Step 2', fields: [{ type: 'text', key: 'c_wf2', label: 'Wizard 2' }] },
+  ] },
 ];
 
-const SUBSTITUTE_CERT_SCHEMA: SeedSchemaElement[] = [
-  { type: 'title', text: 'Substitute Information', style: 'section' },
+// ── Form 2 of 4: Job application.
+const JOB_APPLICATION_SCHEMA: SeedSchemaElement[] = [
+  { type: 'title', text: 'Personal information', style: 'section' },
   { type: 'text', key: 'full_name', label: 'Full name', validators: { required: true } },
-  { type: 'text', key: 'employee_id', label: 'Employee ID' },
-  { type: 'datetime', key: 'cert_date', label: 'Certification date', validators: { required: true }, showTime: false },
-  {
-    type: 'select',
-    key: 'cert_level',
-    label: 'Certification level',
-    validators: { required: true },
-    // feUid for the YES_NO catalog.
-    catalogCode: 'a1b2c3d0',
-  },
-  { type: 'textarea', key: 'subjects', label: 'Subjects qualified to teach' },
-  { type: 'rating', key: 'self_rating', label: 'Self-assessed readiness (1-5)' },
-  { type: 'upload', key: 'cert_doc', label: 'Attach certification document', formats: ['application/pdf'] },
-  {
-    type: 'message',
-    key: 'cert_attest',
-    label: 'Attestation',
-    text: 'I certify that the information provided is accurate.',
-    severity: 'info',
-  },
-  { type: 'upload', key: 'signature', label: 'Signature', validators: { required: true } },
+  { type: 'text', key: 'email', label: 'Email', validators: { required: true } },
+  { type: 'masked-text', key: 'phone', label: 'Phone', settings: { mask: '(999) 999-9999' } },
+  { type: 'title', text: 'Position', style: 'section' },
+  { type: 'select', key: 'position', label: 'Position applying for', validators: { required: true }, options: [{ value: 'eng', label: 'Engineer' }, { value: 'des', label: 'Designer' }, { value: 'pm', label: 'Product Manager' }] },
+  { type: 'slider', key: 'experience', label: 'Years of experience', settings: { min: 0, max: 30, step: 1 } },
+  { type: 'datetime', key: 'start_date', label: 'Earliest start date', showTime: false },
+  { type: 'time', key: 'available_from', label: 'Available from (time)' },
+  { type: 'upload', key: 'resume', label: 'Résumé (PDF)', formats: ['application/pdf'] },
+  { type: 'textarea', key: 'cover_letter', label: 'Cover letter' },
+  { type: 'checkbox', key: 'certify', label: 'I certify the information is accurate', validators: { required: true } },
 ];
 
-const GENERAL_INFO_SCHEMA: SeedSchemaElement[] = [
-  { type: 'title', text: 'General Information', style: 'section' },
-  { type: 'text', key: 'first_name', label: 'First name', validators: { required: true } },
-  { type: 'text', key: 'last_name', label: 'Last name', validators: { required: true } },
-  { type: 'datetime', key: 'date_of_birth', label: 'Date of birth', showTime: false },
-  { type: 'text', key: 'email', label: 'Email' },
-  { type: 'text', key: 'phone', label: 'Phone' },
-  { type: 'textarea', key: 'address', label: 'Address' },
-  { type: 'select', key: 'gender', label: 'Gender', catalogCode: 'a1b2c3d0' },
+// ── Form 3 of 4: Event registration.
+const EVENT_REGISTRATION_SCHEMA: SeedSchemaElement[] = [
+  { type: 'title', text: 'Attendee', style: 'section' },
+  { type: 'text', key: 'name', label: 'Name', validators: { required: true } },
+  { type: 'text', key: 'email', label: 'Email', validators: { required: true } },
+  { type: 'radio', key: 'ticket', label: 'Ticket type', validators: { required: true }, options: [{ value: 'std', label: 'Standard' }, { value: 'vip', label: 'VIP' }] },
+  { type: 'number', key: 'guests', label: 'Number of guests' },
+  { type: 'multiselect', key: 'dietary', label: 'Dietary restrictions', options: [{ value: 'veg', label: 'Vegetarian' }, { value: 'vegan', label: 'Vegan' }, { value: 'gf', label: 'Gluten-free' }] },
+  { type: 'time', key: 'arrival', label: 'Expected arrival time' },
+  { type: 'map', key: 'pickup', label: 'Pickup location', settings: { zoom: 12, geocode: true } },
+  { type: 'textarea', key: 'requests', label: 'Special requests' },
 ];
 
+// ── Form 4 of 4: Customer feedback.
+const CUSTOMER_FEEDBACK_SCHEMA: SeedSchemaElement[] = [
+  { type: 'title', text: 'Your feedback', style: 'section' },
+  { type: 'text', key: 'name', label: 'Name' },
+  { type: 'select', key: 'product', label: 'Which product?', options: [{ value: 'a', label: 'Product A' }, { value: 'b', label: 'Product B' }] },
+  { type: 'rating', key: 'satisfaction', label: 'Overall satisfaction', validators: { required: true } },
+  { type: 'slider', key: 'nps', label: 'How likely to recommend? (0-10)', settings: { min: 0, max: 10, step: 1 } },
+  { type: 'radio', key: 'recommend', label: 'Would you recommend us?', options: [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }] },
+  { type: 'autocomplete', key: 'source', label: 'How did you hear about us?', options: [{ value: 'web', label: 'Web search' }, { value: 'friend', label: 'A friend' }, { value: 'ad', label: 'Advertisement' }] },
+  { type: 'textarea', key: 'comments', label: 'Comments' },
+  { type: 'checkbox', key: 'follow_up', label: 'OK to follow up with me' },
+];
+
+// 4 random sample forms — one (the first) exercises every field type + container.
 const SAMPLE_WORKBENCH_FORMS: SeedSampleForm[] = [
   {
-    id: 'seed-fe-form-arizona-barber-00000',
-    uid: '1da64114',
-    formId: 'arizona_barber_citizenship',
-    title: 'Arizona Barber Citizenship Form',
-    titleI18n: { en: 'Arizona Barber Citizenship Form' },
-    fileName: 'Arizona Barber Citizenship Form - Jul 2018.pdf',
-    fileSize: 95232,
-    fileType: 'application/pdf',
+    id: 'seed-fe-form-alltypes-0000000000',
+    uid: 'a11f1e1d',
+    formId: 'all_field_types',
+    title: 'All Field Types',
+    titleI18n: { en: 'All Field Types' },
+    fileName: 'all_field_types_seed.json',
+    fileSize: 0,
+    fileType: 'application/json',
+    status: 'ready',
+    role: 'data-collection',
+    detectedType: 'sample',
+    detectedLanguages: ['en'],
+    confidence: 1.0,
+    schema: ALL_TYPES_SCHEMA,
+  },
+  {
+    id: 'seed-fe-form-jobapp-00000000000',
+    uid: 'b0b00b01',
+    formId: 'job_application',
+    title: 'Job Application',
+    titleI18n: { en: 'Job Application' },
+    fileName: 'job_application_seed.json',
+    fileSize: 0,
+    fileType: 'application/json',
+    status: 'ready',
+    role: 'data-collection',
+    detectedType: 'application',
+    detectedLanguages: ['en'],
+    confidence: 1.0,
+    schema: JOB_APPLICATION_SCHEMA,
+  },
+  {
+    id: 'seed-fe-form-eventreg-000000000',
+    uid: 'e0e0e002',
+    formId: 'event_registration',
+    title: 'Event Registration',
+    titleI18n: { en: 'Event Registration' },
+    fileName: 'event_registration_seed.json',
+    fileSize: 0,
+    fileType: 'application/json',
     status: 'ready',
     role: 'data-collection',
     detectedType: 'registration',
     detectedLanguages: ['en'],
-    confidence: 0.92,
-    schema: ARIZONA_BARBER_SCHEMA,
+    confidence: 1.0,
+    schema: EVENT_REGISTRATION_SCHEMA,
   },
   {
-    id: 'seed-fe-form-substitute-cert-0000',
-    uid: '57e325b3',
-    formId: 'substitute_certification',
-    title: 'Substitute Certification Form',
-    titleI18n: { en: 'Substitute Certification Form' },
-    fileName: 'Substitute Certification - 2025.pdf',
-    fileSize: 145408,
-    fileType: 'application/pdf',
-    status: 'ready',
-    role: 'data-collection',
-    detectedType: 'certification',
-    detectedLanguages: ['en', 'es'],
-    confidence: 0.87,
-    schema: SUBSTITUTE_CERT_SCHEMA,
-  },
-  {
-    // role='common-fields' form. Deterministic id keyed by component so a
-    // re-run (or runtime sync) is a no-op.
-    id: `wf_gi_${FE_COMPONENT_GENERAL_ID}`,
+    id: 'seed-fe-form-feedback-000000000',
     uid: FE_GENERAL_INFO_FORM_UID,
-    formId: `general_information_${FE_COMPONENT_GENERAL_ID}`,
-    title: 'General Information',
-    titleI18n: { en: 'General Information' },
-    fileName: 'general_information_seed.json',
+    formId: 'customer_feedback',
+    title: 'Customer Feedback',
+    titleI18n: { en: 'Customer Feedback' },
+    fileName: 'customer_feedback_seed.json',
     fileSize: 0,
     fileType: 'application/json',
-    status: 'analyzed',
-    role: 'common-fields',
-    detectedType: 'common',
+    status: 'ready',
+    role: 'data-collection',
+    detectedType: 'survey',
     detectedLanguages: ['en'],
     confidence: 1.0,
-    schema: GENERAL_INFO_SCHEMA,
+    schema: CUSTOMER_FEEDBACK_SCHEMA,
   },
 ];
 
@@ -1199,7 +1212,20 @@ async function seedFormEngine() {
     });
   }
 
-  // The 3 sample workbench forms.
+  // Clean ALL existing example/workbench forms for the project (fresh slate) so
+  // re-seeding replaces — not accumulates — the samples. Child rows
+  // (versions / drafts / service-form links) cascade on delete.
+  const existingForms = await prisma.fe_workbench_form.findMany({
+    where: { projectId: FE_PROJECT_ID },
+    select: { id: true },
+  });
+  if (existingForms.length > 0) {
+    await prisma.fe_workbench_form.deleteMany({
+      where: { id: { in: existingForms.map((f) => f.id) } },
+    });
+  }
+
+  // The 4 sample workbench forms (one exercises every field type + container).
   for (const form of SAMPLE_WORKBENCH_FORMS) {
     await prisma.fe_workbench_form.upsert({
       where: { id: form.id },
@@ -2104,9 +2130,329 @@ async function seedBeneficiaries(northOfficeId: string, southOfficeId: string) {
   // Finally, the audit trail (created entries) for every row above.
   await prisma.entity_audit_log.createMany({ data: auditRows });
 
+  // Monitoring/observability example rows so the /admin/logs tabs (System /
+  // Application / Audit) aren't empty in dev. Uses the same resolved actor.
+  await seedMonitoringLogs(prisma, now, AUDIT_ACTOR_ID);
+
   console.log('  ✓ Seeded 100 portal beneficiaries — student01–student100@example.com / password: "sample"');
   console.log(`  ✓ Seeded ${noteRows.length} notes, ${docRows.length} documents, ${alertRows.length} alerts, ${assignmentRows.length} form assignments`);
   console.log(`  ✓ Seeded ${auditRows.length} entity_audit_log "created" entries for the History timeline`);
+}
+
+// ── /admin/logs example data ────────────────────────────────────────────────
+// Seeds the three observability tables backing the System / Application / Audit
+// tabs of /admin/logs so they show example rows in dev. Idempotent via stable
+// id prefixes (seed-syslog- / seed-applog- / seed-auditlog-). All rows attribute
+// to the resolved seed actor; audit_access_log.adminUserId is required so the
+// whole function no-ops when no user exists (e.g. `--beneficiary-only`).
+async function seedMonitoringLogs(
+  prisma: PrismaClient,
+  now: Date,
+  actorId: string | null,
+) {
+  if (!actorId) {
+    console.log('  ⚠ skip monitoring logs (no actor)');
+    return;
+  }
+
+  // Deterministic faker stream so re-runs produce identical example data.
+  faker.seed(20260616);
+
+  const N = 24; // ≥20 rows per source.
+
+  // Reusable id pools. `pickUser` always resolves to a valid user id (FK-safe).
+  const users = await prisma.user.findMany({ select: { id: true }, take: 40 });
+  const userIds = users.map((u) => u.id);
+  if (userIds.length === 0) {
+    console.log('  ⚠ skip monitoring logs (no users)');
+    return;
+  }
+  const pickUser = () => userIds[faker.number.int({ min: 0, max: userIds.length - 1 })] ?? actorId;
+  const libs = await prisma.library.findMany({ select: { id: true }, take: 40 });
+  const libIds = libs.map((l) => l.id);
+  const bens = await prisma.beneficiary.findMany({ select: { id: true }, take: 40 });
+  const benIds = bens.map((b) => b.id);
+
+  // createdAt spread over the last 14 days, deterministic from `now`.
+  const spread = () =>
+    new Date(now.getTime() - faker.number.int({ min: 0, max: 14 * 24 }) * 3600 * 1000);
+  const pick = <T>(arr: readonly T[]): T => arr[faker.number.int({ min: 0, max: arr.length - 1 })]!;
+
+  // ── Idempotent cleanup (children before parents) ──────────────────────────
+  await prisma.comms_log.deleteMany({ where: { id: { startsWith: 'seed-commslog-' } } });
+  await prisma.address_book.deleteMany({ where: { id: { startsWith: 'seed-contact-' } } });
+  await prisma.retention_audit_log.deleteMany({ where: { id: { startsWith: 'seed-retlog-' } } });
+  await prisma.retention_policy.deleteMany({ where: { id: { startsWith: 'seed-retpol-' } } });
+  await prisma.session.deleteMany({ where: { id: { startsWith: 'seed-sess-' } } });
+  await prisma.system_log.deleteMany({ where: { id: { startsWith: 'seed-syslog-' } } });
+  await prisma.unified_application_log.deleteMany({ where: { id: { startsWith: 'seed-applog-' } } });
+  await prisma.audit_access_log.deleteMany({ where: { id: { startsWith: 'seed-auditlog-' } } });
+  await prisma.user_login_log.deleteMany({ where: { id: { startsWith: 'seed-authlog-' } } });
+  await prisma.entity_audit_log.deleteMany({ where: { id: { startsWith: 'seed-entlog-' } } });
+  await prisma.dms_log.deleteMany({ where: { id: { startsWith: 'seed-dmslog-' } } });
+  await prisma.library_log.deleteMany({ where: { id: { startsWith: 'seed-liblog-' } } });
+  await prisma.ai_prompt_log.deleteMany({ where: { id: { startsWith: 'seed-ailog-' } } });
+  await prisma.anonymizer_log.deleteMany({ where: { id: { startsWith: 'seed-anonlog-' } } });
+
+  // 1. system_log ─────────────────────────────────────────────────────────────
+  const methods = ['GET', 'POST', 'PUT', 'DELETE'] as const;
+  const statuses = [200, 201, 204, 400, 401, 403, 404, 500] as const;
+  const sysRows: Prisma.system_logCreateManyInput[] = Array.from({ length: N }, (_, i) => {
+    const statusCode = pick(statuses);
+    return {
+      id: `seed-syslog-${i}`,
+      method: pick(methods),
+      endpoint: `/api/${faker.helpers.slugify(faker.system.directoryPath().replace(/^\//, '')) || faker.word.noun()}`,
+      statusCode,
+      responseTime: faker.number.int({ min: 5, max: 900 }),
+      userId: pickUser(),
+      ipAddress: faker.internet.ipv4(),
+      actionType: 'API_REQUEST',
+      errorMessage: statusCode >= 500 ? faker.lorem.sentence() : null,
+      createdAt: spread(),
+    };
+  });
+  await prisma.system_log.createMany({ data: sysRows });
+
+  // 2. unified_application_log ──────────────────────────────────────────────────
+  const appLevels = ['info', 'warn', 'error', 'debug'] as const;
+  const appModules = ['auth', 'sync', 'export', 'ai', 'worker', 'import', 'portal'] as const;
+  const appRows: Prisma.unified_application_logCreateManyInput[] = Array.from({ length: N }, (_, i) => ({
+    id: `seed-applog-${i}`,
+    level: pick(appLevels),
+    module: pick(appModules),
+    actionType: `${faker.hacker.verb()}.${faker.hacker.noun()}`,
+    metadata: {
+      durationMs: faker.number.int({ min: 1, max: 9000 }),
+      attempt: faker.number.int({ min: 1, max: 5 }),
+      ref: faker.string.alphanumeric(8),
+    } as InputJsonValue,
+    userId: pickUser(),
+    ipAddress: faker.internet.ipv4(),
+    createdAt: spread(),
+  }));
+  await prisma.unified_application_log.createMany({ data: appRows });
+
+  // 3. audit_access_log ─────────────────────────────────────────────────────────
+  const auditTypes = ['beneficiary.search', 'export.run', 'report.view', 'audit.access'] as const;
+  const auditRows: Prisma.audit_access_logCreateManyInput[] = Array.from({ length: N }, (_, i) => ({
+    id: `seed-auditlog-${i}`,
+    adminUserId: pickUser(),
+    logType: pick(auditTypes),
+    searchCriteria: {
+      query: faker.word.words({ count: { min: 1, max: 3 } }),
+      status: faker.helpers.arrayElement(['active', 'inactive', 'all']),
+    } as InputJsonValue,
+    resultCount: faker.number.int({ min: 0, max: 200 }),
+    ipAddress: faker.internet.ipv4(),
+    createdAt: spread(),
+  }));
+  await prisma.audit_access_log.createMany({ data: auditRows });
+
+  // 4. user_login_log (auth tab) ────────────────────────────────────────────────
+  const authTypes = ['password', 'passkey', 'recovery'] as const;
+  const authActions = ['LOGIN', 'LOGOUT'] as const;
+  const authRows: Prisma.user_login_logCreateManyInput[] = Array.from({ length: N }, (_, i) => {
+    const status = faker.helpers.arrayElement(['ACTIVE', 'ENDED'] as const);
+    return {
+      id: `seed-authlog-${i}`,
+      userId: pickUser()!,
+      ip: faker.internet.ipv4(),
+      hostInfo: faker.internet.domainName(),
+      authType: pick(authTypes),
+      platform: `${faker.helpers.arrayElement(['Windows', 'macOS', 'Linux', 'iOS', 'Android'])} / ${faker.helpers.arrayElement(['Chrome', 'Firefox', 'Safari', 'Edge'])}`,
+      location: `${faker.location.city()}, ${faker.location.country()}`,
+      status,
+      actionType: pick(authActions),
+      sessionEnd: status === 'ENDED' ? faker.date.recent({ days: 14, refDate: now }) : null,
+      createdAt: spread(),
+    };
+  });
+  await prisma.user_login_log.createMany({ data: authRows });
+
+  // 5. entity_audit_log (entity tab) ────────────────────────────────────────────
+  const entModels = ['beneficiary', 'address_book', 'dms', 'alert', 'user'] as const;
+  const entOps = ['create', 'update', 'delete'] as const;
+  const entRows: Prisma.entity_audit_logCreateManyInput[] = Array.from({ length: N }, (_, i) => ({
+    id: `seed-entlog-${i}`,
+    model: pick(entModels),
+    entityId: faker.string.uuid(),
+    operation: pick(entOps),
+    userId: pickUser(),
+    diffJson: {
+      data: { name: faker.person.fullName(), status: faker.helpers.arrayElement(['active', 'inactive']) },
+      before: { status: faker.helpers.arrayElement(['active', 'inactive', 'pending']) },
+    } as InputJsonValue,
+    createdAt: spread(),
+  }));
+  await prisma.entity_audit_log.createMany({ data: entRows });
+
+  // 6. session (sessions tab) ───────────────────────────────────────────────────
+  const sessRows: Prisma.sessionCreateManyInput[] = Array.from({ length: N }, (_, i) => {
+    // A few PORTAL sessions when beneficiaries exist; the rest are STAFF.
+    const usePortal = benIds.length > 0 && i % 5 === 0;
+    return {
+      id: `seed-sess-${i}`,
+      familyId: `seed-sess-fam-${i}`,
+      userId: usePortal ? null : pickUser(),
+      beneficiaryId: usePortal ? pick(benIds) : null,
+      kind: usePortal ? ('PORTAL' as const) : ('STAFF' as const),
+      userAgent: faker.internet.userAgent(),
+      ipHash: faker.string.alphanumeric(64),
+      createdAt: spread(),
+      lastSeenAt: faker.date.recent({ days: 2, refDate: now }),
+      expiresAt: new Date(now.getTime() + 30 * 24 * 3600 * 1000),
+      revokedAt: null,
+      revokedReason: null,
+    };
+  });
+  await prisma.session.createMany({ data: sessRows });
+
+  // 7. dms_log ──────────────────────────────────────────────────────────────────
+  const dmsActions = ['VIEW', 'DOWNLOAD', 'UPLOAD', 'DELETE', 'PREVIEW'] as const;
+  const dmsModels = ['beneficiary', 'address_book'] as const;
+  const dmsRows: Prisma.dms_logCreateManyInput[] = Array.from({ length: N }, (_, i) => ({
+    id: `seed-dmslog-${i}`,
+    userId: pickUser()!,
+    ipAddress: faker.internet.ipv4(),
+    documentId: faker.string.uuid(),
+    actionType: pick(dmsActions),
+    model: pick(dmsModels),
+    modelId: faker.string.uuid(),
+    fileName: faker.system.fileName(),
+    success: faker.datatype.boolean(0.85),
+    createdAt: spread(),
+  }));
+  await prisma.dms_log.createMany({ data: dmsRows });
+
+  // 8. library_log (requires a real library FK) ─────────────────────────────────
+  let libLogCount = 0;
+  if (libIds.length === 0) {
+    console.warn('  ⚠ skip library logs (no libraries to reference)');
+  } else {
+    const libActions = ['VIEW', 'DOWNLOAD', 'SEARCH'] as const;
+    const libRows: Prisma.library_logCreateManyInput[] = Array.from({ length: N }, (_, i) => ({
+      id: `seed-liblog-${i}`,
+      libraryId: pick(libIds),
+      userId: pickUser(),
+      ipAddress: faker.internet.ipv4(),
+      actionType: pick(libActions),
+      metadata: { query: faker.word.words(2), results: faker.number.int({ min: 0, max: 50 }) } as InputJsonValue,
+      createdAt: spread(),
+    }));
+    await prisma.library_log.createMany({ data: libRows });
+    libLogCount = libRows.length;
+  }
+
+  // 9. comms_log (create address_book contacts first) ───────────────────────────
+  const CONTACTS = 10;
+  const contactRows: Prisma.address_bookCreateManyInput[] = Array.from({ length: CONTACTS }, (_, i) => ({
+    id: `seed-contact-${i}`,
+    firstName: faker.person.firstName(),
+    lastName: faker.person.lastName(),
+    email: faker.internet.email(),
+    createdBy: actorId,
+    status: true,
+    emails: [] as InputJsonValue,
+    phones: [] as InputJsonValue,
+    tags: [] as InputJsonValue,
+    updatedAt: 0,
+  }));
+  await prisma.address_book.createMany({ data: contactRows });
+  const contactIds = contactRows.map((c) => c.id!);
+
+  const commsActions = ['email', 'sms', 'call', 'whatsapp'] as const;
+  const commsDir = ['in', 'out'] as const;
+  const commsRows: Prisma.comms_logCreateManyInput[] = Array.from({ length: N }, (_, i) => ({
+    id: `seed-commslog-${i}`,
+    contactId: pick(contactIds),
+    userId: pickUser()!,
+    actionType: pick(commsActions),
+    direction: pick(commsDir),
+    subject: faker.lorem.sentence({ min: 3, max: 6 }),
+    body: faker.lorem.paragraph(),
+    createdAt: spread(),
+  }));
+  await prisma.comms_log.createMany({ data: commsRows });
+
+  // 10. ai_prompt_log (ai-usage tab) ────────────────────────────────────────────
+  const aiFeatures = ['assistant', 'styling', 'summary', 'extract'] as const;
+  const aiSurfaces = ['web', 'mcp-runtime', 'portal'] as const;
+  const aiModels = ['claude-opus-4-8', 'claude-haiku-4-5'] as const;
+  const aiStatuses = ['ok', 'error', 'timeout'] as const;
+  const aiRows: Prisma.ai_prompt_logCreateManyInput[] = Array.from({ length: N }, (_, i) => ({
+    id: `seed-ailog-${i}`,
+    userId: pickUser(),
+    officeId: null,
+    feature: pick(aiFeatures),
+    surface: pick(aiSurfaces),
+    model: pick(aiModels),
+    inputTokens: faker.number.int({ min: 50, max: 8000 }),
+    outputTokens: faker.number.int({ min: 20, max: 4000 }),
+    durationMs: faker.number.int({ min: 100, max: 8000 }),
+    status: pick(aiStatuses),
+    createdAt: spread(),
+  }));
+  await prisma.ai_prompt_log.createMany({ data: aiRows });
+
+  // 11. anonymizer_log ──────────────────────────────────────────────────────────
+  const anonEntities = ['beneficiary', 'address_book'] as const;
+  const anonStatuses = ['PENDING', 'DONE', 'FAILED'] as const;
+  const anonFields = ['name', 'email', 'phone', 'address', 'dob'] as const;
+  const anonRows: Prisma.anonymizer_logCreateManyInput[] = Array.from({ length: N }, (_, i) => {
+    const status = pick(anonStatuses);
+    return {
+      id: `seed-anonlog-${i}`,
+      entityType: pick(anonEntities),
+      entityId: faker.string.uuid(),
+      requestedBy: pickUser()!,
+      fieldsRedacted: faker.helpers.arrayElements(anonFields, { min: 1, max: anonFields.length }),
+      status,
+      error: status === 'FAILED' ? faker.lorem.sentence() : null,
+      jobId: faker.string.uuid(),
+      createdAt: spread(),
+      completedAt: status === 'DONE' ? faker.date.recent({ days: 7, refDate: now }) : null,
+    };
+  });
+  await prisma.anonymizer_log.createMany({ data: anonRows });
+
+  // 12. retention_audit_log (create retention_policy first) ─────────────────────
+  const retModels = ['beneficiary', 'dms', 'audit_access_log', 'system_log'] as const;
+  const policyRows: Prisma.retention_policyCreateManyInput[] = Array.from({ length: 4 }, (_, i) => ({
+    id: `seed-retpol-${i}`,
+    model: retModels[i]!,
+    label: `${faker.commerce.productAdjective()} retention`,
+    days: faker.number.int({ min: 30, max: 3650 }),
+    action: 'delete',
+    enabled: true,
+    createdBy: actorId,
+    updatedAt: 0,
+  }));
+  await prisma.retention_policy.createMany({ data: policyRows });
+  const policyIds = policyRows.map((p) => p.id!);
+
+  const retRows: Prisma.retention_audit_logCreateManyInput[] = Array.from({ length: N }, (_, i) => ({
+    id: `seed-retlog-${i}`,
+    policyId: pick(policyIds),
+    deletedCount: faker.number.int({ min: 0, max: 500 }),
+    thresholdAt: faker.date.past({ years: 1, refDate: now }),
+    ranAt: spread(),
+  }));
+  await prisma.retention_audit_log.createMany({ data: retRows });
+
+  console.log('  ✓ Seeded /admin/logs example rows:');
+  console.log(`      system_log:              ${sysRows.length}`);
+  console.log(`      unified_application_log: ${appRows.length}`);
+  console.log(`      audit_access_log:        ${auditRows.length}`);
+  console.log(`      user_login_log:          ${authRows.length}`);
+  console.log(`      entity_audit_log:        ${entRows.length}`);
+  console.log(`      session:                 ${sessRows.length}`);
+  console.log(`      dms_log:                 ${dmsRows.length}`);
+  console.log(`      library_log:             ${libLogCount}`);
+  console.log(`      comms_log:               ${commsRows.length} (+${contactRows.length} contacts)`);
+  console.log(`      ai_prompt_log:           ${aiRows.length}`);
+  console.log(`      anonymizer_log:          ${anonRows.length}`);
+  console.log(`      retention_audit_log:     ${retRows.length} (+${policyRows.length} policies)`);
 }
 
 async function seedDemoData() {
@@ -3161,25 +3507,359 @@ async function seedCompleteDemoData() {
     });
   }
 
-  // Report definitions
-  const reports = [
-    { name: 'Activity Summary', description: 'Overview of system activities', queryKey: 'activity' },
-    { name: 'User Engagement Report', description: 'User activity and engagement metrics', queryKey: 'engagement' },
-    { name: 'Data Export Report', description: 'Full exportable data snapshot', queryKey: 'export' },
+}
+
+async function seedReportTemplates() {
+  // ── Shared palette ──────────────────────────────────────────────────────────
+  const PRIMARY = '#4f46e5';
+  const PRIMARY_LIGHT = '#c7d2fe';
+  const PRIMARY_BG = '#f5f3ff';
+  const GRAY = '#6b7280';
+  const DARK = '#1e1b4b';
+  const TEXT = '#111827';
+  const BORDER = '#e5e7eb';
+
+  // ── Helper: base element fields ─────────────────────────────────────────────
+  const el = (
+    id: string,
+    type: string,
+    x: number, y: number, w: number, h: number,
+    props: Record<string, unknown>,
+    style: Record<string, unknown> = {},
+    binding?: string,
+  ) => ({ id, type, x, y, w, h, locked: false, visible: true, props, style, ...(binding ? { binding } : {}) });
+
+  // ── Datasource objects (new format) ─────────────────────────────────────────
+  const fichaDs = {
+    id: 'ds-ficha-01',
+    name: 'Beneficiario',
+    type: 'internal',
+    queryKey: 'beneficiary-detail',
+    columns: [
+      { key: 'firstName',  label: 'Nombre',      type: 'text', visible: true },
+      { key: 'lastName',   label: 'Apellido',     type: 'text', visible: true },
+      { key: 'email',      label: 'Email',        type: 'text', visible: true },
+      { key: 'status',     label: 'Estado',       type: 'text', visible: true },
+      { key: 'genderCt',   label: 'Género',       type: 'text', visible: true },
+      { key: 'gradeLevel', label: 'Nivel',        type: 'text', visible: true },
+      { key: 'cityCt',     label: 'Ciudad',       type: 'text', visible: true },
+      { key: 'teacherCt',  label: 'Docente',      type: 'text', visible: true },
+      { key: 'birthDate',  label: 'Nacimiento',   type: 'date', visible: true },
+    ],
+    sampleData: [{ firstName: 'Juan', lastName: 'Pérez', email: 'juan@ejemplo.com', status: 'active', genderCt: 'M', gradeLevel: '5to', cityCt: 'La Paz', teacherCt: 'Prof. García', birthDate: '2010-03-15' }],
+  };
+
+  const rosterDs = {
+    id: 'ds-roster-01',
+    name: 'Beneficiarios',
+    type: 'internal',
+    queryKey: 'beneficiary-list',
+    columns: [
+      { key: 'firstName',  label: 'Nombre',   type: 'text', visible: true },
+      { key: 'lastName',   label: 'Apellido', type: 'text', visible: true },
+      { key: 'email',      label: 'Email',    type: 'text', visible: true },
+      { key: 'status',     label: 'Estado',   type: 'text', visible: true },
+      { key: 'genderCt',   label: 'Género',   type: 'text', visible: true },
+      { key: 'gradeLevel', label: 'Nivel',    type: 'text', visible: true },
+      { key: 'cityCt',     label: 'Ciudad',   type: 'text', visible: true },
+    ],
+    sampleData: [
+      { firstName: 'Ana',    lastName: 'García', email: 'ana@ejemplo.com',    status: 'active',   genderCt: 'F', gradeLevel: '4to', cityCt: 'Santa Cruz' },
+      { firstName: 'Carlos', lastName: 'López',  email: 'carlos@ejemplo.com', status: 'active',   genderCt: 'M', gradeLevel: '6to', cityCt: 'Cochabamba' },
+      { firstName: 'María',  lastName: 'Torres', email: 'maria@ejemplo.com',  status: 'inactive', genderCt: 'F', gradeLevel: '3ro', cityCt: 'La Paz'     },
+    ],
+  };
+
+  const constanciaDs = { ...fichaDs, id: 'ds-constancia-01', name: 'Beneficiario' };
+
+  // ── Canvas: ficha-beneficiario ───────────────────────────────────────────────
+  // Individual fact sheet: header strip, 2-column field layout, footer with page number.
+  // Self-contained SVG logo as a data URI so the ficha's `image` element always
+  // renders without an external asset (C-12/§27 — ficha must use a real image).
+  // font-family Helvetica (not Arial): the frontend react-pdf engine only ships
+  // built-in fonts, so an SVG logo with a non-built-in family fails generation.
+  const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle cx="20" cy="20" r="18" fill="#ffffff"/><text x="20" y="26" font-size="15" text-anchor="middle" fill="#6d28d9" font-family="Helvetica" font-weight="bold">G10</text></svg>';
+  const LOGO_DATA_URI = `data:image/svg+xml;base64,${Buffer.from(LOGO_SVG).toString('base64')}`;
+
+  const fichaCanvas = {
+    schemaVersion: 1,
+    pages: [{
+      id: 'page-1', size: 'A4', orientation: 'portrait',
+      margins: { top: 40, right: 40, bottom: 40, left: 40 },
+      elements: [
+        // Header strip + real logo image (C-12/§27)
+        el('hdr-bg',    'shape', 0,   0,   595, 72,  {}, { backgroundColor: PRIMARY }),
+        el('hdr-logo',  'image', 40,  16,  40,  40,  { url: LOGO_DATA_URI }, {}),
+        el('hdr-title', 'text',  92,  18,  350, 28,  { content: 'Ficha del Beneficiario' }, { fontSize: 20, fontWeight: 'bold', color: '#ffffff' }),
+        el('hdr-org',   'text',  440, 22,  115, 18,  { content: 'Gallium-10' },             { fontSize: 11, color: PRIMARY_LIGHT, textAlign: 'right' }),
+        // Full name row
+        el('name-first', 'text', 40,  92,  240, 30, { content: 'Nombre', datasourceId: fichaDs.id }, { fontSize: 22, fontWeight: 'bold', color: DARK }, 'firstName'),
+        el('name-last',  'text', 290, 92,  265, 30, { content: 'Apellido', datasourceId: fichaDs.id }, { fontSize: 22, fontWeight: 'bold', color: DARK }, 'lastName'),
+        el('name-sep',   'shape', 40, 126, 515, 1,  {}, { backgroundColor: BORDER }),
+        // Status
+        el('status-lbl', 'text', 40,  136, 80,  16, { content: 'Estado:' },                                    { fontSize: 10, fontWeight: 'bold', color: GRAY }),
+        el('status-val', 'text', 125, 136, 200, 16, { content: '—', datasourceId: fichaDs.id }, { fontSize: 11, color: PRIMARY }, 'status'),
+        // Row 1: Email / Género
+        el('email-lbl',  'text', 40,  170, 100, 14, { content: 'Email' },           { fontSize: 9,  fontWeight: 'bold', color: GRAY }),
+        el('email-val',  'text', 40,  186, 240, 18, { content: '—', datasourceId: fichaDs.id }, { fontSize: 11, color: TEXT }, 'email'),
+        el('gender-lbl', 'text', 310, 170, 80,  14, { content: 'Género' },          { fontSize: 9,  fontWeight: 'bold', color: GRAY }),
+        el('gender-val', 'text', 310, 186, 245, 18, { content: '—', datasourceId: fichaDs.id }, { fontSize: 11, color: TEXT }, 'genderCt'),
+        // Row 2: Nivel / Ciudad
+        el('grade-lbl',  'text', 40,  218, 100, 14, { content: 'Nivel / Grado' },   { fontSize: 9,  fontWeight: 'bold', color: GRAY }),
+        el('grade-val',  'text', 40,  234, 240, 18, { content: '—', datasourceId: fichaDs.id }, { fontSize: 11, color: TEXT }, 'gradeLevel'),
+        el('city-lbl',   'text', 310, 218, 80,  14, { content: 'Ciudad' },          { fontSize: 9,  fontWeight: 'bold', color: GRAY }),
+        el('city-val',   'text', 310, 234, 245, 18, { content: '—', datasourceId: fichaDs.id }, { fontSize: 11, color: TEXT }, 'cityCt'),
+        // Row 3: Nacimiento / Docente
+        el('birth-lbl',   'text', 40,  266, 120, 14, { content: 'Fecha de Nacimiento' }, { fontSize: 9,  fontWeight: 'bold', color: GRAY }),
+        el('birth-val',   'text', 40,  282, 240, 18, { content: '—', datasourceId: fichaDs.id }, { fontSize: 11, color: TEXT }, 'birthDate'),
+        el('teacher-lbl', 'text', 310, 266, 80,  14, { content: 'Docente' },            { fontSize: 9,  fontWeight: 'bold', color: GRAY }),
+        el('teacher-val', 'text', 310, 282, 245, 18, { content: '—', datasourceId: fichaDs.id }, { fontSize: 11, color: TEXT }, 'teacherCt'),
+        // Footer
+        el('foot-sep',  'shape', 40,  790, 515, 1,  {}, { backgroundColor: BORDER }),
+        el('foot-text', 'text',  40,  798, 300, 14, { content: 'Documento generado por Gallium-10' }, { fontSize: 9, color: GRAY }),
+        el('foot-page', 'page-number', 460, 798, 95, 14, { prefix: 'Pág. ', suffix: '' }, { fontSize: 9, color: GRAY, textAlign: 'right' }),
+      ],
+    }],
+    selectedPageId: 'page-1',
+    selectedElementIds: [],
+  };
+
+  // ── Canvas: roster-beneficiarios-oficina ────────────────────────────────────
+  // Table with all beneficiaries for the authenticated user's office(s).
+  const rosterCanvas = {
+    schemaVersion: 1,
+    pages: [{
+      id: 'page-1', size: 'A4', orientation: 'portrait',
+      margins: { top: 40, right: 40, bottom: 40, left: 40 },
+      elements: [
+        el('hdr-bg',    'shape', 0,  0,  595, 60, {}, { backgroundColor: PRIMARY }),
+        el('hdr-title', 'text',  40, 16, 400, 28, { content: 'Nómina de Beneficiarios' }, { fontSize: 18, fontWeight: 'bold', color: '#ffffff' }),
+        el('hdr-org',   'text',  440, 20, 115, 18, { content: 'Gallium-10' },             { fontSize: 11, color: PRIMARY_LIGHT, textAlign: 'right' }),
+        el('table', 'table', 40, 76, 515, 694, {
+          datasourceId: rosterDs.id,
+          showHeader: true,
+          striped: true,
+          columns: [
+            { field: 'firstName',  header: 'Nombre',   width: 90,  format: 'text', visible: true },
+            { field: 'lastName',   header: 'Apellido', width: 90,  format: 'text', visible: true },
+            { field: 'email',      header: 'Email',    width: 150, format: 'text', visible: true },
+            { field: 'status',     header: 'Estado',   width: 55,  format: 'text', visible: true },
+            { field: 'cityCt',     header: 'Ciudad',   width: 75,  format: 'text', visible: true },
+            { field: 'gradeLevel', header: 'Nivel',    width: 55,  format: 'text', visible: true },
+          ],
+        }, { fontSize: 10 }),
+        el('foot-sep',  'shape', 40,  790, 515, 1,  {}, { backgroundColor: BORDER }),
+        el('foot-text', 'text',  40,  798, 300, 14, { content: 'Documento generado por Gallium-10' }, { fontSize: 9, color: GRAY }),
+        el('foot-page', 'page-number', 460, 798, 95, 14, { prefix: 'Pág. ', suffix: '' }, { fontSize: 9, color: GRAY, textAlign: 'right' }),
+      ],
+    }],
+    selectedPageId: 'page-1',
+    selectedElementIds: [],
+  };
+
+  // ── Canvas: constancia-beneficiario ─────────────────────────────────────────
+  // Formal certificate with decorative border strips, centered name, QR and signature line.
+  const constanciaCanvas = {
+    schemaVersion: 1,
+    pages: [{
+      id: 'page-1', size: 'A4', orientation: 'portrait',
+      margins: { top: 40, right: 40, bottom: 40, left: 40 },
+      elements: [
+        // Decorative border strips
+        el('top-bar',    'shape', 0, 0,   595, 14, {}, { backgroundColor: PRIMARY }),
+        el('bottom-bar', 'shape', 0, 828, 595, 14, {}, { backgroundColor: PRIMARY }),
+        // Org header
+        el('org-name', 'text', 40, 30, 515, 22, { content: 'GALLIUM-10' }, { fontSize: 13, fontWeight: 'bold', color: PRIMARY, textAlign: 'center' }),
+        // Certificate title
+        el('cert-title', 'text', 40, 75, 515, 50, { content: 'CONSTANCIA DE INSCRIPCIÓN' }, { fontSize: 26, fontWeight: 'bold', color: DARK, textAlign: 'center' }),
+        // Decorative underline
+        el('title-line', 'shape', 160, 128, 275, 2, {}, { backgroundColor: PRIMARY }),
+        // Intro text
+        el('intro', 'text', 80, 150, 435, 30, { content: 'Por medio de la presente se hace constar que:' }, { fontSize: 13, color: '#374151', textAlign: 'center' }),
+        // Full name (large, centered)
+        el('name-first', 'text', 80,  205, 195, 34, { content: 'Nombre',   datasourceId: constanciaDs.id }, { fontSize: 24, fontWeight: 'bold', color: DARK, textAlign: 'right'  }, 'firstName'),
+        el('name-space', 'text', 278, 205, 40,  34, { content: ' '  },                                     { fontSize: 24, fontWeight: 'bold', color: DARK, textAlign: 'center' }),
+        el('name-last',  'text', 320, 205, 195, 34, { content: 'Apellido', datasourceId: constanciaDs.id }, { fontSize: 24, fontWeight: 'bold', color: DARK, textAlign: 'left'   }, 'lastName'),
+        el('name-line',  'shape', 80, 242, 435, 2,  {}, { backgroundColor: PRIMARY }),
+        // Body text
+        el('body', 'text', 80, 260, 435, 55, { content: 'se encuentra debidamente inscrito/a y activo/a en nuestro programa educativo, habiendo cumplido con todos los requisitos establecidos.' }, { fontSize: 13, color: '#374151', textAlign: 'center' }),
+        // Details box
+        el('details-bg', 'shape', 80, 335, 355, 90, {}, { backgroundColor: PRIMARY_BG, borderWidth: 1, borderColor: '#c4b5fd', borderRadius: 6 }),
+        el('grade-lbl',  'text', 100, 350, 110, 14, { content: 'Nivel / Grado:' }, { fontSize: 10, fontWeight: 'bold', color: GRAY }),
+        el('grade-val',  'text', 215, 350, 200, 14, { content: '—', datasourceId: constanciaDs.id }, { fontSize: 11, color: DARK }, 'gradeLevel'),
+        el('city-lbl',   'text', 100, 374, 110, 14, { content: 'Ciudad:' },        { fontSize: 10, fontWeight: 'bold', color: GRAY }),
+        el('city-val',   'text', 215, 374, 200, 14, { content: '—', datasourceId: constanciaDs.id }, { fontSize: 11, color: DARK }, 'cityCt'),
+        el('status-lbl', 'text', 100, 398, 110, 14, { content: 'Estado:' },        { fontSize: 10, fontWeight: 'bold', color: GRAY }),
+        el('status-val', 'text', 215, 398, 200, 14, { content: '—', datasourceId: constanciaDs.id }, { fontSize: 11, color: DARK }, 'status'),
+        // QR (right of details box) — resolves at render time to this report's
+        // verify URL (/verify/{reportId}) via the system-token pre-pass (C-12/§27).
+        el('qr', 'qr', 452, 340, 65, 65, { value: '{{verifyUrl}}' }, {}),
+        // Signature line
+        el('sig-line',  'shape', 80,  670, 195, 1,  {}, { backgroundColor: '#374151' }),
+        el('sig-label', 'text',  80,  676, 195, 14, { content: 'Autorizado por' }, { fontSize: 9,  color: GRAY,     textAlign: 'center' }),
+        el('sig-org',   'text',  80,  690, 195, 16, { content: 'Gallium-10' },     { fontSize: 10, color: '#374151', fontWeight: 'bold', textAlign: 'center' }),
+        // Footer
+        el('foot-sep',  'shape', 40,  760, 515, 1,  {}, { backgroundColor: BORDER }),
+        el('foot-text', 'text',  40,  768, 515, 14, { content: 'Este documento tiene validez oficial. Para verificar su autenticidad, escanee el código QR.' }, { fontSize: 9, color: GRAY, textAlign: 'center' }),
+      ],
+    }],
+    selectedPageId: 'page-1',
+    selectedElementIds: [],
+  };
+
+  // ── Parameters (new format — lowercase types) ────────────────────────────────
+  const idParam    = [{ name: 'id', type: 'string', required: true, label: 'Beneficiario', widget: 'entity', source: 'beneficiary', perRecipient: true }] as InputJsonValue;
+  const rosterParams = [
+    { name: 'officeId', type: 'string', required: false, label: 'ID de oficina (vacío = mis oficinas)' },
+    { name: 'status',   type: 'string', required: false, label: 'Estado (active / inactive)' },
+  ] as InputJsonValue;
+
+  // ── Public demo report (C-12/§27): no PII, static data, reachable without a
+  //    session at /public-reports/demo-public. Showcases showTotals + currentDate.
+  const demoPublicDs = {
+    id: 'ds-demo-public-01',
+    name: 'Demostración',
+    type: 'static',
+    columns: [
+      { key: 'mes',   label: 'Mes',   type: 'text',   visible: true },
+      { key: 'total', label: 'Total', type: 'number', visible: true },
+    ],
+    data: [
+      { mes: 'Enero',   total: 120 },
+      { mes: 'Febrero', total: 145 },
+      { mes: 'Marzo',   total: 98 },
+    ],
+  };
+  const demoPublicCanvas = {
+    schemaVersion: 1,
+    pages: [{
+      id: 'page-1', size: 'A4', orientation: 'portrait',
+      margins: { top: 40, right: 40, bottom: 40, left: 40 },
+      elements: [
+        el('hdr', 'text', 40, 30, 515, 28, { content: 'Reporte Público de Demostración' }, { fontSize: 18, fontWeight: 'bold', color: DARK }),
+        el('sub', 'text', 40, 62, 515, 16, { content: 'Generado el {{currentDate}}' }, { fontSize: 10, color: GRAY }),
+        el('tbl', 'table', 40, 100, 515, 300, {
+          datasourceId: demoPublicDs.id,
+          showHeader: true, striped: true, showTotals: true,
+          columns: [
+            { field: 'mes',   header: 'Mes',   width: 250, format: 'text',   visible: true },
+            { field: 'total', header: 'Total', width: 250, format: 'number', visible: true },
+          ],
+        }, { fontSize: 11 }),
+      ],
+    }],
+    selectedPageId: 'page-1',
+    selectedElementIds: [],
+  };
+
+  // ── Upsert all example templates ──────────────────────────────────────────────
+  const templates = [
+    {
+      id:          'seed-rpt-ficha-beneficiario-00000',
+      name:        'Ficha del Beneficiario',
+      slug:        'ficha-beneficiario',
+      description: 'Ficha individual con datos personales e información de inscripción.',
+      category:    'beneficiary',
+      // Single-page detail with an image logo — the frontend (@react-pdf) engine
+      // is the right fit (C-12/§27).
+      engine:      'frontend',
+      requiresSignature: false,
+      signatureReason: null as string | null,
+      isPublic:    false,
+      publicConfig: null as InputJsonValue | null,
+      parameters:  idParam,
+      datasources: [fichaDs] as InputJsonValue,
+      canvasJson:  fichaCanvas as unknown as InputJsonValue,
+    },
+    {
+      id:          'seed-rpt-roster-beneficiarios-000',
+      name:        'Nómina de Beneficiarios',
+      slug:        'roster-beneficiarios-oficina',
+      description: 'Listado completo de beneficiarios de la oficina del usuario.',
+      category:    'beneficiary',
+      // Variable row count → 'auto' lets the selector route to the backend engine
+      // for large rosters.
+      engine:      'auto',
+      requiresSignature: false,
+      signatureReason: null as string | null,
+      isPublic:    false,
+      publicConfig: null as InputJsonValue | null,
+      parameters:  rosterParams,
+      datasources: [rosterDs] as InputJsonValue,
+      canvasJson:  rosterCanvas as unknown as InputJsonValue,
+    },
+    {
+      id:          'seed-rpt-constancia-beneficiario0',
+      name:        'Constancia de Inscripción',
+      slug:        'constancia-beneficiario',
+      description: 'Constancia formal de inscripción con diseño de certificado y código QR.',
+      category:    'certificate',
+      // Signed certificate → 'auto'; requiresSignature forces the backend engine
+      // + PKI signing, and the QR resolves to /verify/{reportId} (C-12/§27).
+      engine:      'auto',
+      requiresSignature: true,
+      signatureReason: 'Constancia oficial de inscripción' as string | null,
+      isPublic:    false,
+      publicConfig: null as InputJsonValue | null,
+      parameters:  idParam,
+      datasources: [constanciaDs] as InputJsonValue,
+      canvasJson:  constanciaCanvas as unknown as InputJsonValue,
+    },
+    {
+      id:          'seed-rpt-demo-public-0000000000',
+      name:        'Reporte Público de Demostración',
+      slug:        'demo-public',
+      description: 'Reporte público de ejemplo, accesible sin sesión.',
+      category:    'public',
+      engine:      'frontend',
+      requiresSignature: false,
+      signatureReason: null as string | null,
+      isPublic:    true,
+      publicConfig: { showWatermark: true, requireCaptcha: false, hiddenFields: [] } as InputJsonValue | null,
+      parameters:  [] as InputJsonValue,
+      datasources: [demoPublicDs] as InputJsonValue,
+      canvasJson:  demoPublicCanvas as unknown as InputJsonValue,
+    },
   ];
 
-  for (let i = 0; i < reports.length; i++) {
-    const report = reports[i]!;
-    await prisma.report_definition.upsert({
-      where: { id: `seed-report-${i}-00000000000000000000000000000` },
-      update: {},
+  for (const t of templates) {
+    await prisma.reportTemplate.upsert({
+      // Match on the unique business key (slug), not id, so re-seeding an existing
+      // DB updates the row in place instead of colliding on the slug unique index
+      // when the stored id differs (C-12 idempotency).
+      where: { slug: t.slug },
+      // update: always sync the canvas/datasources/engine/isPublished so re-running fixes stale seeds
+      update: {
+        canvasJson:  t.canvasJson,
+        datasources: t.datasources,
+        parameters:  t.parameters,
+        engine:      t.engine,
+        requiresSignature: t.requiresSignature,
+        signatureReason:   t.signatureReason ?? undefined,
+        isPublic:          t.isPublic,
+        publicConfig:      t.publicConfig ?? undefined,
+        isPublished: true,
+        lifecycleStatus: 'published',
+        updatedAt:   Date.now() / 1000,
+      },
       create: {
-        id: `seed-report-${i}-00000000000000000000000000000`,
-        name: report.name,
-        description: report.description,
-        queryKey: report.queryKey,
-        createdBy: ADMIN_USER_ID,
-        status: 'draft',
+        id:          t.id,
+        name:        t.name,
+        slug:        t.slug,
+        description: t.description,
+        category:    t.category,
+        engine:      t.engine,
+        requiresSignature: t.requiresSignature,
+        signatureReason:   t.signatureReason ?? undefined,
+        isPublic:          t.isPublic,
+        publicConfig:      t.publicConfig ?? undefined,
+        parameters:  t.parameters,
+        datasources: t.datasources,
+        canvasJson:  t.canvasJson,
+        ownerId:     ADMIN_USER_ID,
+        isPublished: true,
+        lifecycleStatus: 'published',
+        updatedAt:   Date.now() / 1000,
       },
     });
   }
@@ -3482,6 +4162,36 @@ async function seedAlerts() {
   console.log(`  ✓ Seeded ${ALERT_TEMPLATES.length} alert templates, ${ALERT_USERS.length} staff, ${COUNT} random alerts`);
 }
 
+// Reports module global settings (singleton). Seeds the current env-driven values
+// as the editable defaults so behavior is unchanged until an admin edits the card.
+// Idempotent: a fixed id + upsert. `update` only touches updatedAt so re-seeding
+// never clobbers values an admin already changed in the UI.
+const REPORT_SETTINGS_ID = 'seed-report-settings-0000000000';
+
+function envInt(name: string, fallback: number): number {
+  const raw = process.env[name];
+  const n = raw ? Number.parseInt(raw, 10) : Number.NaN;
+  return Number.isFinite(n) ? n : fallback;
+}
+
+async function seedReportSettings() {
+  await prisma.reportSettings.upsert({
+    where: { id: REPORT_SETTINGS_ID },
+    update: {},
+    create: {
+      id: REPORT_SETTINGS_ID,
+      pkiOrgName: process.env.PKI_ORG_NAME?.trim() || 'Gallium-10',
+      pkiCountry: (process.env.PKI_COUNTRY?.trim() || 'BO').toUpperCase().slice(0, 2),
+      signerNameMode: 'locked',
+      defaultSignReason: null,
+      cacheTtlSeconds: envInt('REPORT_CACHE_TTL', 300),
+      jobTimeoutMs: envInt('REPORT_JOB_TIMEOUT_MS', 120000),
+      maxJobRetries: envInt('MAX_JOB_RETRIES', 3),
+      retentionDays: 0,
+    },
+  });
+}
+
 async function main() {
   if (process.argv.includes('--beneficiary-only')) {
     await seedHQOffice();
@@ -3526,6 +4236,25 @@ async function main() {
     return;
   }
 
+  // Re-seed only the example report templates (ficha, roster, constancia, demo
+  // public) against an already-seeded DB — they're integrated into existing pages
+  // (e.g. the /beneficiaries "export roster" button → slug roster-beneficiarios-
+  // oficina). Idempotent (upsert by slug):
+  //   `pnpm --filter @ga10/web run db:seed -- --reports-only`.
+  if (process.argv.includes('--reports-only')) {
+    await seedReportSettings();
+    await seedReportTemplates();
+    return;
+  }
+
+  // Re-seed ONLY the Form Engine (project/component/catalogs/templates/services +
+  // the 4 sample workbench forms, replacing any existing examples):
+  // `pnpm --filter @ga10/web run db:seed -- --form-engine-only`.
+  if (process.argv.includes('--form-engine-only')) {
+    await seedFormEngine();
+    return;
+  }
+
   await seedAdminUser();
   await seedAdminRoleAndMapping();
   await seedConsent();
@@ -3544,8 +4273,13 @@ async function main() {
   await seedAiCapabilities();
   await seedSystemViews(prisma);
   await seedFormEngine();
+  await seedReportSettings();
+  await seedReportTemplates();
   await seedLibrary();
   await seedAlerts();
+  // Example monitoring rows for /admin/logs (System / Application / Audit tabs)
+  // so they are not empty in dev. Idempotent; keyed off the seeded admin user.
+  await seedMonitoringLogs(prisma, new Date(), ADMIN_USER_ID);
 }
 
 main()

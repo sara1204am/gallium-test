@@ -57,7 +57,8 @@ apps/web/src/
 │   ├── prisma-*/             — Prisma extensions (slow-query tracking, etc.)
 │   ├── queues/               — BullMQ producers
 │   ├── repositories/         — ONE FILE PER PRISMA MODEL
-│   ├── reports/              — Report execution (whitelist + Zod params + Handlebars)
+│   ├── reports/              — Report engine + AI document-import (import/, ai/),
+│   │                           layout/, copilot/, pki/, queries/, scheduler/, delivery/
 │   ├── scan/                 — ClamAV malware scanning adapters
 │   ├── schema-studio/        — Form-schema runtime helpers
 │   ├── services/             — Multi-repo orchestration (form-engine, sync, import...)
@@ -66,7 +67,9 @@ apps/web/src/
 │   ├── form-engine/          — Form Engine workbench UI
 │   ├── forms/                — Legacy form UI + modal patterns
 │   ├── modal/                — Modal-route helpers
-│   ├── report-designer/      — Report builder UI
+│   ├── reports/              — Report Designer (designer/: canvas, copilot, palette,
+│   │                           properties, toolbar, elements) + wizard, marketplace,
+│   │                           subscription, broadcasting, viewer, verify, data-builder
 │   └── ... (address-book, alerts, beneficiaries, catalog, dms, library,
 │            offices, users, etc.)
 ├── hooks/                    — Custom React hooks (useAIAutoSuggest,
@@ -183,27 +186,27 @@ Total: 22 files. Generated from the filesystem walk.
 | Path | First line |
 |---|---|
 | `AGENTS.md` | A single Next.js 15 full-stack application plus a separate Node worker process. Offline-first PWA, AI-first UX, beneficiary-centric domain. |
-| `apps/web/AGENTS.md` | Next.js 15 App Router app. Full-stack: SSR + Route Handlers + Prisma + AI. |
-| `apps/web/src/AGENTS.md` | Source-tree root for the Next.js app. See parent `apps/web/AGENTS.md` for build |
-| `apps/web/src/app/AGENTS.md` | Next.js 15 App Router: pages, layouts, Route Handlers, Server Actions. |
-| `apps/web/src/components/AGENTS.md` | Cross-feature React components. A component used by only one route is co-located in |
-| `apps/web/src/components/form-engine/AGENTS.md` | > Form Engine is Gallium's form-authoring studio. It **supersedes Form Builder v3** — the v3 `FormBuilderEditor.tsx` / `BlockEditor.tsx` wer |
-| `apps/web/src/components/forms/AGENTS.md` | Renders a `FormField[]` schema (defined in `@ga10/shared/types/forms`) as a working form. The renderer is the single integration point used  |
-| `apps/web/src/components/modal/AGENTS.md` | > Modal Forms turns every add/edit form into a dialog rendered over its list, |
-| `apps/web/src/components/report-designer/AGENTS.md` | > The Report Designer is Gallium's dynamic, JasperReports-like report studio. |
-| `apps/web/src/context/AGENTS.md` | React context providers — app-wide client state that does not belong in a server store. |
-| `apps/web/src/hooks/AGENTS.md` | Cross-cutting React hooks reused across features. A hook used by only one feature does |
-| `apps/web/src/i18n/AGENTS.md` | next-intl request-side configuration. |
-| `apps/web/src/lib/AGENTS.md` | Client-side libraries — browser-safe code shared across components and hooks. |
-| `apps/web/src/server/AGENTS.md` | **SERVER-ONLY** — never imported from a `'use client'` file. Next.js + Node.js only. |
-| `apps/web/src/server/reports/AGENTS.md` | > Server-side reporting for Gallium. Two report paths share this directory and |
-| `apps/web/src/server/scan/AGENTS.md` | Pluggable virus-scanning and magic-byte validation for the Library Direct File |
-| `apps/web/src/server/services/form-engine/AGENTS.md` | > Server-side domain services for the Form Engine. |
-| `apps/web/src/server/storage/AGENTS.md` | `Storage` adapter for the DMS. MinIO across all tiers (dev + prod). |
-| `apps/worker/AGENTS.md` | Background-job runner and WebSocket gateway. Separate Node.js process from `apps/web`. |
-| `packages/mcp-runtime/AGENTS.md` | Runtime MCP (Model Context Protocol) server exposed at `GET /mcp` + `POST /mcp/messages` over SSE. Mounted by `apps/worker/src/mcp-runtime.t |
-| `packages/mcp/AGENTS.md` | `@ga10/mcp` — the Model Context Protocol server for the Gallium platform. It exposes |
-| `packages/shared/AGENTS.md` | Types and Zod schemas shared across `apps/web` and `apps/worker`. |
+| `apps\web\AGENTS.md` | Next.js 15 App Router app. Full-stack: SSR + Route Handlers + Prisma + AI. |
+| `apps\web\src\AGENTS.md` | Source-tree root for the Next.js app. See parent `apps/web/AGENTS.md` for build |
+| `apps\web\src\app\AGENTS.md` | Next.js 15 App Router: pages, layouts, Route Handlers, Server Actions. |
+| `apps\web\src\components\AGENTS.md` | Cross-feature React components. A component used by only one route is co-located in |
+| `apps\web\src\components\form-engine\AGENTS.md` | > Form Engine is Gallium's form-authoring studio. It **supersedes Form Builder v3** — the v3 `FormBuilderEditor.tsx` / `BlockEditor.tsx` wer |
+| `apps\web\src\components\forms\AGENTS.md` | Renders a `FormField[]` schema (defined in `@ga10/shared/types/forms`) as a working form. The renderer is the single integration point used  |
+| `apps\web\src\components\modal\AGENTS.md` | > Modal Forms turns every add/edit form into a dialog rendered over its list, |
+| `apps\web\src\components\reports\AGENTS.md` | > Client UI for the **reports module**: the visual **Report Designer** (canvas studio), the report **wizard**, datasource **data-builder**,  |
+| `apps\web\src\context\AGENTS.md` | React context providers — app-wide client state that does not belong in a server store. |
+| `apps\web\src\hooks\AGENTS.md` | Cross-cutting React hooks reused across features. A hook used by only one feature does |
+| `apps\web\src\i18n\AGENTS.md` | next-intl request-side configuration. |
+| `apps\web\src\lib\AGENTS.md` | Client-side libraries — browser-safe code shared across components and hooks. |
+| `apps\web\src\server\AGENTS.md` | **SERVER-ONLY** — never imported from a `'use client'` file. Next.js + Node.js only. |
+| `apps\web\src\server\reports\AGENTS.md` | Server-side reports module. Handles PDF/DOCX generation, PKI signing, scheduled broadcasting, whitelisted Prisma queries for datasources, pu |
+| `apps\web\src\server\scan\AGENTS.md` | Pluggable virus-scanning and magic-byte validation for the Library Direct File |
+| `apps\web\src\server\services\form-engine\AGENTS.md` | > Server-side domain services for the Form Engine. |
+| `apps\web\src\server\storage\AGENTS.md` | `Storage` adapter for the DMS. MinIO across all tiers (dev + prod). |
+| `apps\worker\AGENTS.md` | Background-job runner and WebSocket gateway. Separate Node.js process from `apps/web`. |
+| `packages\mcp-runtime\AGENTS.md` | Runtime MCP (Model Context Protocol) server exposed at `GET /mcp` + `POST /mcp/messages` over SSE. Mounted by `apps/worker/src/mcp-runtime.t |
+| `packages\mcp\AGENTS.md` | `@ga10/mcp` — the Model Context Protocol server for the Gallium platform. It exposes |
+| `packages\shared\AGENTS.md` | Types and Zod schemas shared across `apps/web` and `apps/worker`. |
 <!-- DOCS:AUTO:END agents-md-inventory -->
 
 <!-- DOCS:AUTO:START rules-inventory -->
@@ -235,7 +238,7 @@ Total: 13 globbed rules.
 
 ### `.claude/skills/` inventory
 
-Total: 12 skills.
+Total: 27 skills.
 
 | Skill | Description |
 |---|---|
@@ -251,6 +254,21 @@ Total: 12 skills.
 | `new-module` | Add a new feature module (entity domain) end-to-end across the stack. |
 | `new-module-agents-md` | Create the per-module AGENTS.md when a new module directory is added. Use right after the `new-module` skill scaffolds the directory. |
 | `new-page` | Add a new page (route) to the Next.js App Router. Use when the user asks to add a new screen or feature page. |
+| `rpt-0-cleanup` | [RPT-EPIC] Elimina el módulo de reportes legacy de forma segura. Lee .claude/reports-epic/phase-0-cleanup.md antes de ejecutar. |
+| `rpt-1-foundation` | [RPT-EPIC] Scaffolding inicial del módulo de reportes: Prisma schema, estructura de carpetas, Casbin, i18n raíz, ENV vars. Lee .claude/reports-epic/phase-1-foundation.md. |
+| `rpt-2-engine` | [RPT-EPIC] Motor de generación PDF/DOCX (frontend @react-pdf + backend BullMQ+Puppeteer), sistema PKI y motor de fórmulas. Fase más compleja — usar Opus. Lee .claude/reports-epic/p |
+| `rpt-3-canvas` | [RPT-EPIC] Editor visual canvas nivel Figma/Tableau: dnd-kit, 10 tipos de elementos, undo/redo, live preview, data lineage, smart guides, rulers, zoom, multi-selección, keyboard sh |
+| `rpt-4-data` | [RPT-EPIC] Data layer: datasource whitelist, validación Zod dinámica, Report as API, API Keys y reportes públicos. Lee .claude/reports-epic/phase-4-data.md. |
+| `rpt-5-distribution` | [RPT-EPIC] Distribución: hook useReport, ReportButton/Viewer, suscripciones BullMQ cron, broadcasting masivo, email/webhook delivery. Lee .claude/reports-epic/phase-5-distribution. |
+| `rpt-6-advanced` | [RPT-EPIC] Características avanzadas: marketplace de plantillas, historial de generados, reconocimiento IA Vision, panel PKI y monitor de cola. Lee .claude/reports-epic/phase-6-adv |
+| `rpt-7-integration` | [RPT-EPIC] Integración aditiva con beneficiarios: 3 reportes de ejemplo seeded, queries whitelisted con row-level security, ReportButton en páginas existentes, verificador QR públi |
+| `wiz-0-shell` | _(no description)_ |
+| `wiz-1-static` | _(no description)_ |
+| `wiz-2-internal` | _(no description)_ |
+| `wiz-3-prisma` | _(no description)_ |
+| `wiz-4-rest` | _(no description)_ |
+| `wiz-5-ai` | _(no description)_ |
+| `wiz-6-finish` | _(no description)_ |
 <!-- DOCS:AUTO:END skills-inventory -->
 
 ## Related documents

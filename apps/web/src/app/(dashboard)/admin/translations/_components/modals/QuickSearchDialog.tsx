@@ -44,6 +44,7 @@ export function QuickSearchDialog({ open, onClose, onSelect }: QuickSearchDialog
       header={t('title')}
       visible={open}
       onHide={onClose}
+      className="tm-root"
       style={{ width: 560, maxWidth: '95vw' }}
       modal
       dismissableMask

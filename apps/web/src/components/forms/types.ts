@@ -4,6 +4,40 @@ import type { FormField } from '@ga10/shared';
 export type FormValues = Record<string, unknown>;
 
 /**
+ * Per-form base appearance tokens, applied as CSS variables on a
+ * `.ga10-form-scope` wrapper by `<Ga10Form>`. Each is optional; an omitted token
+ * inherits the global theme. Persisted per form in `form_definition.appearance`.
+ */
+export interface Ga10FormAppearance {
+  /** Accent / primary color (any CSS color). → `--ga10-form-accent` */
+  accent?: string;
+  /** Surface / field background color. → `--ga10-form-surface` */
+  surface?: string;
+  /** Corner radius (any CSS length). → `--ga10-form-radius` */
+  radius?: string;
+  /** Font family stack. → `--ga10-form-font` */
+  fontFamily?: string;
+}
+
+/** Metadata emitted alongside live `onChange` values. */
+export interface Ga10FormChangeMeta {
+  isValid: boolean;
+  isDirty: boolean;
+}
+
+/** Imperative handle exposed by `<Ga10Form ref>` (and the renderer). */
+export interface Ga10FormHandle {
+  /** Trigger validation + submit (resolves once the submit handler finishes). */
+  submit: () => void;
+  /** Reset the form to its (optionally new) default values. */
+  reset: (values?: FormValues) => void;
+  /** Run validation; resolves true when the form is valid. */
+  validate: () => Promise<boolean>;
+  /** Read the current values without subscribing. */
+  getValues: () => FormValues;
+}
+
+/**
  * REQ-14: render modes. `form` (default) is interactive; the rest render the
  * field's `viewComponent` for the corresponding read-only consumer (detail
  * page, card list, table cell, print, AI summary).

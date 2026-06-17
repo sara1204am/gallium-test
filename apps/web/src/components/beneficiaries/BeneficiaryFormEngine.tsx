@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import type { FormField } from '@ga10/shared';
-import { Ga10FormsRenderer } from '@/components/forms';
+import { Ga10Form } from '@/components/forms';
 import type { FormValues } from '@/components/forms';
 import type { CatalogOption } from '@/components/forms/types';
 import {
@@ -182,15 +182,15 @@ export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange
   }
 
   return (
-    <Ga10FormsRenderer
-      fields={fields}
+    <Ga10Form
+      schema={fields}
       catalogs={catalogs}
       initialValues={initialValues}
       onSubmit={onSubmit}
       submitting={saving}
       submitLabel={mode === 'create' ? t('actions.create') : t('actions.save')}
       enableAiSuggest={false}
-      formId={formId}
+      domId={formId}
       externalErrors={externalErrors}
     />
   );

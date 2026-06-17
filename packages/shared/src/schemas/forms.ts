@@ -20,11 +20,15 @@ import type { FormField, FormSchema, SerializedFormDefinition } from '../types/f
 
 // ─── Field-level (renderer view) ─────────────────────────────────────────────
 
+// Mirrors `FieldType` in ../types/forms.ts — keep in lockstep. (Previously this
+// enum was missing `password`/`message`/`calculate`/`hidden`, which would make
+// the resolver wrongly reject valid lowered forms carrying those types.)
 export const fieldTypeSchema = z.enum([
   'text',
   'textarea',
   'number',
   'email',
+  'password',
   'phone',
   'date',
   'datetime',
@@ -43,6 +47,17 @@ export const fieldTypeSchema = z.enum([
   'rating',
   'matrix',
   'group',
+  // Tier-2 renderers pulled forward from the zn45 roadmap (D-09 → implemented).
+  'map',
+  'slider',
+  'autocomplete',
+  'masked-text',
+  'select-input',
+  'multiple-upload',
+  'time',
+  'message',
+  'calculate',
+  'hidden',
   'section',
 ]);
 

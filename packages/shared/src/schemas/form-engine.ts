@@ -55,6 +55,14 @@ export const formEngineFieldTypeSchema = z.enum([
   'upload',
   'rating',
   'editor',
+  // Tier-2 authoring types pulled forward from the zn45 roadmap (D-09).
+  'map',
+  'slider',
+  'autocomplete',
+  'masked-text',
+  'select-input',
+  'multiple-upload',
+  'time',
   'calculate',
   'hidden',
 ]);
@@ -153,10 +161,63 @@ export const sectionSentinelSchema = z
  * One entry in a form's `schema[]`. Discriminated on `type`: `'title'` ⇒
  * section sentinel, anything else ⇒ leaf field.
  */
-export const fieldElementSchema = z.union([
-  sectionSentinelSchema,
-  leafFieldSchema,
-]);
+// Authoring layout containers (recursive nesting, R11). Their child slots hold
+// `fieldElementSchema` (leaves, sections, or nested containers), so autosave +
+// publish validation accept a nested authoring schema. `z.lazy` breaks the
+// self-reference. See `AuthoringContainer` in ../types/form-engine.ts.
+const containerSlotSchema: z.ZodTypeAny = z.lazy(() => z.array(fieldElementSchema));
+
+// Containers may carry a server-stamped `uid` (the uid pass treats every
+// non-title node as identity-bearing), so `uid` is tolerated on every container.
+export const authoringContainerSchema: z.ZodTypeAny = z.lazy(() =>
+  z.union([
+    z
+      .object({ type: z.literal('row'), uid: uidSchema.optional(), fields: containerSlotSchema, className: z.string().optional() })
+      .strict(),
+    z
+      .object({
+        type: z.literal('column'),
+        uid: uidSchema.optional(),
+        columns: z.array(
+          z.object({ fields: containerSlotSchema, className: z.string().optional() }).strict(),
+        ),
+        className: z.string().optional(),
+      })
+      .strict(),
+    z
+      .object({
+        type: z.literal('accordion'),
+        uid: uidSchema.optional(),
+        items: z.array(z.object({ header: z.string(), fields: containerSlotSchema }).strict()),
+        multiple: z.boolean().optional(),
+      })
+      .strict(),
+    z
+      .object({
+        type: z.literal('tabs'),
+        uid: uidSchema.optional(),
+        tabs: z.array(
+          z.object({ key: z.string(), header: z.string(), fields: containerSlotSchema }).strict(),
+        ),
+      })
+      .strict(),
+    z
+      .object({
+        type: z.literal('wizard'),
+        uid: uidSchema.optional(),
+        steps: z.array(
+          z.object({ key: z.string(), label: z.string(), fields: containerSlotSchema }).strict(),
+        ),
+        validateOnNext: z.boolean().optional(),
+      })
+      .strict(),
+  ]),
+);
+
+/** One entry in a form's authoring `schema[]` — leaf, section, or container. */
+export const fieldElementSchema: z.ZodTypeAny = z.lazy(() =>
+  z.union([sectionSentinelSchema, leafFieldSchema, authoringContainerSchema]),
+);
 
 // ─── Table columns & choice lists ────────────────────────────────────────────
 

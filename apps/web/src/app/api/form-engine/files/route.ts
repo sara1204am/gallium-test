@@ -23,6 +23,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import { fileTypeFromBuffer } from 'file-type';
 import { json } from '@/server/http/response';
 import { ValidationError, BadRequestError } from '@/server/http/errors';
 import { withAuth } from '@/server/http/with-auth';
@@ -84,6 +85,17 @@ export const POST = withAuth(async ({ req, claims, ctx }) => {
     throw new BadRequestError(
       `file_too_large: max ${Math.floor(MAX_UPLOAD_BYTES / 1024 / 1024)} MB`,
     );
+  }
+
+  // SECURITY (REQUIREMENTS R12d): verify MAGIC BYTES before storing — the
+  // client-declared MIME header is not trusted. For types with a detectable
+  // signature, the sniffed type MUST be in the allow-list (this rejects e.g. an
+  // executable renamed `.pdf`). Legacy formats with no reliable signature
+  // (e.g. `application/msword`) return `undefined` and fall back to the header
+  // allow-list already enforced above.
+  const detected = await fileTypeFromBuffer(buf);
+  if (detected && !ALLOWED_MIME_TYPES.has(detected.mime)) {
+    throw new ValidationError(`mime_mismatch: declared ${mime}, detected ${detected.mime}`);
   }
 
   // Sanitize filename: strip directory traversal, collapse dot-runs, cap length.

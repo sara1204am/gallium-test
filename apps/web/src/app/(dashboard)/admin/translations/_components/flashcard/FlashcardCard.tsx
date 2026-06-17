@@ -3,7 +3,8 @@
 import { forwardRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { InputTextarea } from 'primereact/inputtextarea';
-import { AIBadge, Icon, KeyPathDisplay } from '../ui';
+import { Btn } from '../ui';
+import { Flag } from '@/components/Flag';
 
 export interface FlashcardCardProps {
   mode: 'fill' | 'review';
@@ -19,12 +20,32 @@ export interface FlashcardCardProps {
   targetLang: { code: string; name: string; flag: string | null };
   draft: string;
   aiGenerating: boolean;
+  saving: boolean;
+  index: number;
+  total: number;
   onDraftChange: (v: string) => void;
+  onSkip: () => void;
+  onGenerateAi: () => void;
+  onSaveAndNext: () => void;
 }
 
 export const FlashcardCard = forwardRef<HTMLTextAreaElement, FlashcardCardProps>(
   function FlashcardCard(
-    { mode, item, baseLang, targetLang, draft, aiGenerating, onDraftChange },
+    {
+      mode,
+      item,
+      baseLang,
+      targetLang,
+      draft,
+      aiGenerating,
+      saving,
+      index,
+      total,
+      onDraftChange,
+      onSkip,
+      onGenerateAi,
+      onSaveAndNext,
+    },
     ref,
   ) {
     const t = useTranslations('translationManager.flashcard');
@@ -40,36 +61,34 @@ export const FlashcardCard = forwardRef<HTMLTextAreaElement, FlashcardCardProps>
         }}
       >
         <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <header
+          <div
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: 12,
+              gap: 10,
+              marginBottom: 16,
             }}
           >
-            <KeyPathDisplay keyPath={item.keyPath} />
-            {item.isAiPreFilled && <AIBadge confidence={item.aiConfidence ?? undefined} />}
-          </header>
-          {item.description && (
-            <div
+            <span
+              className="mono"
               style={{
-                fontSize: 12,
+                fontSize: 12.5,
                 color: 'var(--tm-text-3)',
-                padding: 8,
-                background: 'var(--tm-surface-2)',
-                borderRadius: 8,
-                border: '1px solid var(--tm-border-light)',
-                display: 'flex',
-                gap: 6,
-                alignItems: 'flex-start',
-                lineHeight: 1.45,
+                fontFamily: 'var(--tm-mono)',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
               }}
             >
-              <Icon name="info" size={12} color="var(--tm-text-3)" style={{ marginTop: 2 }} />
-              <span>{item.description}</span>
-            </div>
-          )}
+              {item.keyPath}
+            </span>
+            <span
+              style={{ fontSize: 12.5, color: 'var(--tm-text-3)', fontWeight: 600, flexShrink: 0 }}
+            >
+              {index + 1} / {total}
+            </span>
+          </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
             <section>
               <div
@@ -82,7 +101,7 @@ export const FlashcardCard = forwardRef<HTMLTextAreaElement, FlashcardCardProps>
                   marginBottom: 8,
                 }}
               >
-                <span aria-hidden>{baseLang.flag ?? ''}</span>{' '}
+                <Flag code={baseLang.code} height={12} title={baseLang.name} />{' '}
                 {t('referenceLabel', { lang: baseLang.name })}
               </div>
               <div
@@ -99,8 +118,20 @@ export const FlashcardCard = forwardRef<HTMLTextAreaElement, FlashcardCardProps>
               >
                 {item.baseValue}
               </div>
+              {item.description && (
+                <div
+                  style={{
+                    fontSize: 12,
+                    color: 'var(--tm-text-3)',
+                    marginTop: 10,
+                    lineHeight: 1.45,
+                  }}
+                >
+                  {item.description}
+                </div>
+              )}
             </section>
-            <section style={{ position: 'relative' }}>
+            <section>
               <div
                 style={{
                   fontSize: 11,
@@ -111,7 +142,7 @@ export const FlashcardCard = forwardRef<HTMLTextAreaElement, FlashcardCardProps>
                   marginBottom: 8,
                 }}
               >
-                <span aria-hidden>{targetLang.flag ?? ''}</span>{' '}
+                <Flag code={targetLang.code} height={12} title={targetLang.name} />{' '}
                 {mode === 'review'
                   ? t('targetLabelReview', { lang: targetLang.name })
                   : targetLang.name}
@@ -135,38 +166,45 @@ export const FlashcardCard = forwardRef<HTMLTextAreaElement, FlashcardCardProps>
                 aria-label={t('inputAriaLabel', { lang: targetLang.name })}
                 disabled={aiGenerating}
               />
-              {aiGenerating && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: 36,
-                    right: 12,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 5,
-                    fontSize: 11,
-                    color: 'var(--tm-ai)',
-                    background: 'var(--tm-ai-light)',
-                    padding: '2px 7px',
-                    borderRadius: 99,
-                  }}
+              <div style={{ marginTop: 10 }}>
+                <Btn
+                  variant="ghost"
+                  icon="sparkles"
+                  onClick={onGenerateAi}
+                  loading={aiGenerating}
+                  style={{ color: 'var(--tm-ai)', fontSize: 13 }}
                 >
-                  <span
-                    style={{
-                      width: 10,
-                      height: 10,
-                      border: '2px solid var(--tm-ai)',
-                      borderTopColor: 'transparent',
-                      borderRadius: '50%',
-                      animation: 'spin 0.7s linear infinite',
-                    }}
-                  />
-                  {t('aiWorking')}
-                </div>
-              )}
+                  {mode === 'fill' ? t('generateWithAi') : t('regenerate')}
+                </Btn>
+              </div>
             </section>
           </div>
         </div>
+
+        <footer
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            padding: '14px 20px',
+            borderTop: '1px solid var(--tm-border)',
+            background: 'var(--tm-surface-2)',
+          }}
+        >
+          <Btn variant="ghost" icon="skip" onClick={onSkip} style={{ fontSize: 13 }}>
+            {t('skip')}
+          </Btn>
+          <div style={{ flex: 1 }} />
+          <Btn
+            variant="primary"
+            icon={mode === 'fill' ? 'cornerDownLeft' : 'check'}
+            onClick={onSaveAndNext}
+            loading={saving}
+            style={{ fontSize: 13 }}
+          >
+            {mode === 'fill' ? t('saveAndNext') : t('acceptAsIs')}
+          </Btn>
+        </footer>
       </article>
     );
   },
