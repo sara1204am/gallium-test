@@ -103,6 +103,8 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ga10
           REDIS_URL: redis://localhost:6379
+          JWT_SECRET: lhci-build-only-secret-padded-32chars
+          NEXT_TELEMETRY_DISABLED: '1'
           MINIO_ENDPOINT: http://localhost:9000
           MINIO_ACCESS_KEY: minioadmin
           MINIO_SECRET_KEY: minioadmin
