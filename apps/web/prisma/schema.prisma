@@ -88,6 +88,7 @@ model user {
   aiSettings               user_ai_settings?
   dashboards               dashboard[]                @relation("user_dashboards")
   beneficiaryNotes         beneficiary_note[]
+  enrollmentNotes          enrollment_note[]
 
   @@unique([username, email], map: "username_email")
   @@unique([email], map: "email")
@@ -989,10 +990,21 @@ model beneficiary {
   addressPostalCode     String?   @map("address_postal_code") @db.VarChar(20)
   addressCountryCt      String?   @map("address_country_ct") @db.VarChar(50)
 
+  // ── Case lifecycle (migración legacy Casper) ──
+  // Distinto de `status` (ciclo del portal). Estado de caso: open | closed | archived.
+  caseStatus      String?   @default("open") @map("case_status") @db.VarChar(20)
+  caseClosedAt    DateTime? @map("case_closed_at") @db.Timestamp(0)
+  caseClosedBy    String?   @map("case_closed_by") @db.VarChar(50)
+  caseCloseReason String?   @map("case_close_reason") @db.VarChar(500)
+  caseArchivedAt  DateTime? @map("case_archived_at") @db.Timestamp(0)
+  caseArchivedBy  String?   @map("case_archived_by") @db.VarChar(50)
+
   office          office?                       @relation(fields: [officeId], references: [id])
   personAccount   person_account?
   formAssignments beneficiary_form_assignment[]
   notes           beneficiary_note[]
+  enrollments     center_enrollment[]
+  engagements     engagement[]
 
   // ── Portal v2 relations ──
   emergencyContacts  portal_emergency_contact[]
@@ -3368,8 +3380,9 @@ model center {
   icon                    String?   @db.VarChar(100)
   color                   String?   @db.VarChar(9)
 
-  services center_service[]
-  offices  office_center[]
+  services    center_service[]
+  offices     office_center[]
+  enrollments center_enrollment[]
 
   @@index([code])
   @@map("center")
@@ -3471,4 +3484,89 @@ model office_center {
   @@index([centerId])
   @@index([officeId])
   @@map("office_center")
+}
+
+// ── Gestión de casos (migración legacy Casper) ────────────────────────────────
+model center_enrollment {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  createdAt     DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt     Float     @default(10) @map("updated_at")
+  softDelete    Boolean   @default(false) @map("soft_delete")
+  beneficiaryId String    @map("beneficiary_id") @db.VarChar(50)
+  centerId      String    @map("center_id") @db.VarChar(50)
+  status        String    @default("open") @db.VarChar(20) // open | closed
+  enrolledAt    DateTime  @default(now()) @map("enrolled_at") @db.Timestamp(0)
+  enrolledBy    String?   @map("enrolled_by") @db.VarChar(50)
+  closedAt      DateTime? @map("closed_at") @db.Timestamp(0)
+  closedBy      String?   @map("closed_by") @db.VarChar(50)
+  closeReason   String?   @map("close_reason") @db.VarChar(500)
+  recommendedBy String?   @map("recommended_by") @db.VarChar(255)
+  notes         String?   @db.Text
+
+  beneficiary     beneficiary       @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+  center          center            @relation(fields: [centerId], references: [id], onDelete: Restrict)
+  enrollmentNotes enrollment_note[]
+
+  @@index([beneficiaryId])
+  @@index([centerId])
+  @@index([status])
+  @@map("center_enrollment")
+}
+
+model enrollment_note {
+  id           String   @id @default(uuid()) @db.VarChar(50)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+  softDelete   Boolean  @default(false) @map("soft_delete")
+  enrollmentId String   @map("enrollment_id") @db.VarChar(50)
+  body         String   @db.Text
+  createdBy    String?  @map("created_by") @db.VarChar(50)
+
+  enrollment center_enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  author     user?             @relation(fields: [createdBy], references: [id])
+
+  @@index([enrollmentId, softDelete])
+  @@map("enrollment_note")
+}
+
+model pathway {
+  id                      String    @id @default(uuid()) @db.VarChar(50)
+  createdAt               DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt               Float     @default(10) @map("updated_at")
+  softDelete              Boolean   @default(false) @map("soft_delete")
+  status                  Boolean   @default(true)
+  code                    String    @unique @db.VarChar(16)
+  name                    String    @db.VarChar(200)
+  nameTranslations        Json?     @map("name_translations")
+  description             String?   @db.Text
+  descriptionTranslations Json?     @map("description_translations")
+  icon                    String?   @db.VarChar(100)
+  color                   String?   @db.VarChar(9)
+
+  engagements engagement[]
+
+  @@index([code])
+  @@map("pathway")
+}
+
+model engagement {
+  id               String    @id @default(uuid()) @db.VarChar(50)
+  createdAt        DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt        Float     @default(10) @map("updated_at")
+  softDelete       Boolean   @default(false) @map("soft_delete")
+  beneficiaryId    String    @map("beneficiary_id") @db.VarChar(50)
+  pathwayId        String    @map("pathway_id") @db.VarChar(50)
+  engagementStatus String    @default("open") @map("engagement_status") @db.VarChar(20) // open | closed
+  subscribedAt     DateTime  @default(now()) @map("subscribed_at") @db.Timestamp(0)
+  subscribedBy     String?   @map("subscribed_by") @db.VarChar(50)
+  closedAt         DateTime? @map("closed_at") @db.Timestamp(0)
+  closedBy         String?   @map("closed_by") @db.VarChar(50)
+  notes            String?   @db.Text
+
+  beneficiary beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+  pathway     pathway     @relation(fields: [pathwayId], references: [id], onDelete: Restrict)
+
+  @@index([beneficiaryId])
+  @@index([pathwayId])
+  @@map("engagement")
 }
