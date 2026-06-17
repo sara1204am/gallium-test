@@ -130,6 +130,37 @@ const SECTION_META: Record<string, { icon: string; color: string }> = {
   semantic: { icon: 'pi pi-sparkles', color: 'var(--color-primary)' },
 };
 
+// A recent item's `module` records which section it came from (record group,
+// navigation, or a semantic entityType). Normalize it to a section key so we can
+// show a coloured badge ("which section is this?") on each recent row.
+const MODULE_TO_SECTION: Record<string, string> = {
+  navigation: 'navigation',
+  beneficiaries: 'beneficiaries',
+  beneficiary: 'beneficiaries',
+  documents: 'documents',
+  dms: 'documents',
+  forms: 'forms',
+  form_definition: 'forms',
+  reports: 'reports',
+  report: 'reports',
+  reportTemplate: 'reports',
+  offices: 'offices',
+  office: 'offices',
+  users: 'users',
+  user: 'users',
+};
+
+// Section key → i18n label key for the badge text.
+const SECTION_LABEL_KEY: Record<string, string> = {
+  navigation: 'navigation',
+  beneficiaries: 'groupBeneficiaries',
+  documents: 'groupDocuments',
+  forms: 'groupForms',
+  reports: 'groupReports',
+  offices: 'groupOffices',
+  users: 'groupUsers',
+};
+
 // Map a semantic index hit to a navigable href. Only entity types with a stable
 // id-based route are linkable; others are dropped (the index may hold types the
 // palette can't route to).
@@ -532,6 +563,11 @@ export function CommandPalette() {
   function renderRow(entry: RenderEntry, color: string, icon: string, isRecent: boolean = false) {
     const active = entry.idx === selectedIndex;
     const itemIcon = entry.icon || icon;
+    // Badge (recents only): which section this item belongs to.
+    const section = MODULE_TO_SECTION[entry.module] ?? entry.module;
+    const badgeColor = SECTION_META[section]?.color ?? DEFAULT_META.color;
+    const labelKey = SECTION_LABEL_KEY[section];
+    const badgeLabel = labelKey ? t(labelKey) : section;
     return (
       <li
         key={entry.domId}
@@ -559,6 +595,18 @@ export function CommandPalette() {
             )}
           </div>
           <div style={styles.itemActions}>
+            {isRecent && (
+              <span
+                style={{
+                  ...styles.badge,
+                  color: badgeColor,
+                  borderColor: `color-mix(in srgb, ${badgeColor} 35%, transparent)`,
+                  background: `color-mix(in srgb, ${badgeColor} 12%, transparent)`,
+                }}
+              >
+                {badgeLabel}
+              </span>
+            )}
             <span style={styles.enterHint} aria-hidden="true">↵</span>
             {isRecent && (
               <div
@@ -686,6 +734,7 @@ const styles: Record<string, React.CSSProperties> = {
   group: { listStyle: 'none', margin: 0, padding: '0 8px' },
   groupHeader: { fontSize: 12, fontWeight: 500, color: 'var(--color-muted)', padding: '12px 8px 4px 8px', margin: 0 },
   seeAll: { display: 'inline-flex', alignItems: 'center', gap: 6, background: 'transparent', border: 'none', color: 'var(--color-primary)', fontSize: 12, fontWeight: 500, cursor: 'pointer', padding: '4px 16px 6px 16px' },
+  badge: { fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.3, border: '1px solid transparent', borderRadius: '4px', padding: '1px 6px', whiteSpace: 'nowrap' },
   item: { padding: '2px 0' },
   itemBtn: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', background: 'transparent', border: 'none', borderRadius: '8px', padding: '8px 10px', cursor: 'pointer', textAlign: 'left' },
   itemBtnActive: { background: 'color-mix(in srgb, var(--color-fg) 6%, transparent)' },

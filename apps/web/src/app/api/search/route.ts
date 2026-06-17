@@ -6,7 +6,7 @@ import { checkAiUserRate } from '@/server/auth/rate-limit';
 import { semanticSearchSchema } from '@/server/http/schemas/search';
 import { globalSemanticSearch } from '@/server/services/search.service';
 import { enforce } from '@/server/auth/acl';
-import { resolveOfficeScope } from '@/server/auth/office-scope';
+import { createOfficeScopeResolver } from '@/server/auth/office-scope';
 import { parseTypesParam, selectProviders } from '@/server/lib/search/registry';
 import type { SearchResultItem } from '@/server/lib/search/types';
 import { readSearchCache, writeSearchCache, searchCacheKey } from '@/server/lib/search-cache';
@@ -112,14 +112,19 @@ export const GET = withAuth(async ({ req, ctx, claims }) => {
   );
   const allowed = gated.filter((g) => g.ok).map((g) => g.provider);
 
-  // Resolve scope + query per provider in parallel.
+  // Search is read-only → run the entity queries against the read replica when
+  // available (offload the primary). Authorization scope stays on the primary
+  // (resolveScope uses ctx.prisma) for correctness. The scope resolver memoizes
+  // the descendant-office CTE so scoped users pay it once, not once per provider.
+  const readPrisma = ctx.prismaReplica ?? ctx.prisma;
+  const resolveScope = createOfficeScopeResolver(ctx);
   const results = await Promise.all(
     allowed.map(async (provider) => {
       const scope = provider.scopeResource
-        ? await resolveOfficeScope(ctx, provider.scopeResource)
+        ? await resolveScope(provider.scopeResource)
         : undefined;
       const items = await provider.search({
-        prisma: ctx.prisma,
+        prisma: readPrisma,
         term: q,
         limit: PER_TYPE_LIMIT,
         scope,
