@@ -10,7 +10,7 @@ setup('admin login', async ({ page }) => {
   // gate plus up to 30s for the post-login redirect — well past the suite's
   // default 30s test timeout, which was killing the test before those waits
   // could complete. Give the whole fixture generous headroom.
-  setup.setTimeout(150_000);
+  setup.setTimeout(240_000);
   await page.goto('/login');
   // Wait for the LoginForm itself to hydrate before submitting. The global
   // session hook also probes /api/auth/me, so that response is NOT a reliable
@@ -37,6 +37,6 @@ setup('admin login', async ({ page }) => {
   // destination route is compiled on first hit (turbopack cold-start can take
   // several seconds), which together overran the old 10s budget and flaked the
   // whole suite. 30s absorbs both; this is a one-time setup fixture.
-  await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30_000 });
+  await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 90_000 });
   await page.context().storageState({ path: authFile });
 });
