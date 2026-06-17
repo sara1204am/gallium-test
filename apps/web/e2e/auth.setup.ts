@@ -6,6 +6,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const authFile = path.join(__dirname, '.auth/admin.json');
 
 setup('admin login', async ({ page }) => {
+  // This one-time fixture waits up to 60s for the cold-start /login hydration
+  // gate plus up to 30s for the post-login redirect — well past the suite's
+  // default 30s test timeout, which was killing the test before those waits
+  // could complete. Give the whole fixture generous headroom.
+  setup.setTimeout(150_000);
   await page.goto('/login');
   // Wait for the LoginForm itself to hydrate before submitting. The global
   // session hook also probes /api/auth/me, so that response is NOT a reliable
