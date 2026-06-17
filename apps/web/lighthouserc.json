@@ -1,7 +1,7 @@
 {
   "ci": {
     "collect": {
-      "url": ["http://localhost:3650/beneficiaries"],
+      "url": ["http://localhost:3650/login"],
       "numberOfRuns": 3,
       "settings": {
         "preset": "desktop",
