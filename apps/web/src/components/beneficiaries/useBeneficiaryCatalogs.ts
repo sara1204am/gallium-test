@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { useLocale } from 'next-intl';
-import { type CatalogItemRow } from '@/lib/api/catalog';
+import type { CatalogItemRow } from '@/lib/api/catalog';
 import { useCatalogs } from '@/hooks/useCatalogs';
 
 // The catalogs that drive the beneficiary form's dropdown/radio fields.

@@ -4,15 +4,9 @@
 import { redis } from '../redis';
 import { hub } from '../ws/hub';
 import { logger } from '../logger';
+import { resolveWsChannel } from './catalog-broadcast.helpers';
 
-/**
- * Map a `catalog:changed:<suffix>` Redis channel to a hub WS channel.
- * 'global' fans out to everyone ('broadcast'); any other suffix is an office id.
- */
-export function resolveWsChannel(channel: string): string {
-  const suffix = channel.replace('catalog:changed:', '');
-  return suffix === 'global' ? 'broadcast' : `office:${suffix}`;
-}
+export { resolveWsChannel };
 
 export function initCatalogBroadcast(): void {
   const sub = redis.duplicate();

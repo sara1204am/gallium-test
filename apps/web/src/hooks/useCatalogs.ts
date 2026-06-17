@@ -32,6 +32,7 @@ export function useCatalogs(codes: readonly string[]): UseCatalogsResult {
   const catalogs = listQuery.data;
 
   // Requested code → catalog id (only for codes that actually exist).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed on codesKey — the `codes` array identity is unstable across renders; recompute only when the catalog list or the requested codes change.
   const idByCode = useMemo(() => {
     const out: Record<string, string> = {};
     const wanted = new Set(codes);
@@ -39,7 +40,6 @@ export function useCatalogs(codes: readonly string[]): UseCatalogsResult {
       if (wanted.has(c.code)) out[c.code] = c.id;
     }
     return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalogs, codesKey]);
 
   const itemQueries = useQueries({
@@ -57,6 +57,7 @@ export function useCatalogs(codes: readonly string[]): UseCatalogsResult {
   // updates (not on every render), so downstream memos stay stable.
   const sig = itemQueries.map((q) => q.dataUpdatedAt).join(',');
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `sig` (per-query dataUpdatedAt) + codesKey are the stable signal; depending on the freshly-allocated `itemQueries`/`codes` each render would defeat the memo.
   const byCode = useMemo(() => {
     const out: Record<string, CatalogItemRow[]> = {};
     codes.forEach((code, i) => {
@@ -64,7 +65,6 @@ export function useCatalogs(codes: readonly string[]): UseCatalogsResult {
       if (data) out[code] = data;
     });
     return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig, codesKey]);
 
   const isLoading = listQuery.isLoading || itemQueries.some((q) => q.isLoading);
