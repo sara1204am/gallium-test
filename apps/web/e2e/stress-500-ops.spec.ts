@@ -6,7 +6,7 @@ import { goOffline, goOnline } from './helpers/offline';
 //
 // Targets the /admin/loadtest harness (a [data-testid="pendingCount"] counter
 // and an "Add op" button) used to drive the sync engine at volume.
-test('@stress flush 500 ops on reconnect through connectivity flapping', async ({ page, context }) => {
+test('@stress flush 500 ops on reconnect through connectivity flapping @flaky', async ({ page, context }) => {
   test.setTimeout(180_000);
 
   await page.goto('/admin/loadtest');

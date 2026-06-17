@@ -5,18 +5,16 @@
 name: Worker CI
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-    paths:
-      - 'apps/worker/**'
-      - 'packages/shared/**'
-      - 'packages/mcp-runtime/**'
+  # NOT run on PRs: pr-validate already typechecks/builds/tests/lints the worker
+  # via `pnpm -r` (web + worker + shared). This post-merge job avoids duplicating
+  # that on every PR; runs on push to dev/master and on demand.
   push:
-    branches: [main]
+    branches: [dev, master]
     paths:
       - 'apps/worker/**'
       - 'packages/shared/**'
       - 'packages/mcp-runtime/**'
+  workflow_dispatch:
 
 concurrency:
   group: worker-ci-${{ github.ref }}

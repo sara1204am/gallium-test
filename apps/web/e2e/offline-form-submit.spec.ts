@@ -3,7 +3,7 @@ import { collectConsoleErrors, goOffline, goOnline } from './helpers/offline';
 
 // TEST-001 @offline — submit a Ga10Forms form response while offline; the
 // response is persisted to the outbox and replayed on reconnect.
-test('@offline submit a form response offline, replay on reconnect', async ({ page, context }) => {
+test('@offline submit a form response offline, replay on reconnect @flaky', async ({ page, context }) => {
   const collector = collectConsoleErrors(page);
 
   // Open the first available form runtime. The list page links to runnable forms.

@@ -19,6 +19,19 @@ const schema = z.object({
   MINIO_SECRET_KEY: z.string().min(1),
   MINIO_BUCKET: z.string().min(1).default('ga10-dms'),
   MINIO_REGION: z.string().default('us-east-1'),
+  // Worker→web internal calls (resolve report data). Must match web's value.
+  INTERNAL_API_SECRET: z.string().optional(),
+  NEXT_PUBLIC_APP_URL: z.string().optional(),
+  // Public base URL used ONLY for download links embedded in delivered emails
+  // (broadcast/subscription). Decoupled from NEXT_PUBLIC_APP_URL because that
+  // one must be reachable FROM the worker (host.docker.internal) for internal
+  // calls, whereas this one must be reachable from the RECIPIENT's browser
+  // (e.g. localhost in dev, or the public domain / tunnel URL in prod).
+  REPORT_PUBLIC_URL: z.string().optional(),
+  // HMAC secret for outbound report webhooks (subscriptions + broadcasts).
+  // Recipients verify the `X-Ga10-Signature` header with this. Falls back to
+  // JWT_SECRET if unset so deliveries are always signed.
+  WEBHOOK_SIGNING_SECRET: z.string().optional(),
   // Virus scanner — `library-scan` job. `stub` (default) needs nothing and
   // flags the EICAR test pattern; `clamav` connects to the ClamAV daemon.
   FILE_SCANNER: z.enum(['clamav', 'stub']).default('stub'),
@@ -40,6 +53,8 @@ const schema = z.object({
   OPENAI_LOGS_MODEL: z.string().optional(),
   // Puppeteer — path to system Chromium; if unset, Puppeteer looks for its own bundled browser.
   CHROMIUM_PATH: z.string().optional(),
+  // Report generation
+  REPORT_JOB_TIMEOUT_MS: z.coerce.number().int().positive().default(120000),
   // Helpdesk — set HELPDESK_PROVIDER=freshdesk|zendesk|none (default: none)
   HELPDESK_PROVIDER: z.enum(['freshdesk', 'zendesk', 'none']).default('none'),
   FRESHDESK_API_KEY: z.string().optional(),
@@ -78,6 +93,12 @@ const schema = z.object({
     .default('false')
     .transform((v) => v === 'true'),
   SCHEDULER_LOG_INSIGHTS_NIGHTLY_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  // Finalizes broadcasts stuck in`running` with no progress (e.g. worker offline)
+  // so they stop hanging at "running · 0 sent". Safe to enable in any environment.
+  SCHEDULER_BROADCAST_REAPER_ENABLED: z
     .union([z.literal('true'), z.literal('false')])
     .default('false')
     .transform((v) => v === 'true'),

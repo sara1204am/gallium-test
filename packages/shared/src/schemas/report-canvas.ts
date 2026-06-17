@@ -267,14 +267,6 @@ export const shapeElementSchema = z
   })
   .strict();
 
-export const subreportElementSchema = z
-  .object({
-    ...elementBaseShape,
-    type: z.literal('subreport'),
-    reportDefinitionId: z.string().min(1),
-  })
-  .strict();
-
 export const pageBreakElementSchema = z
   .object({
     ...elementBaseShape,
@@ -295,7 +287,6 @@ export const reportElementSchema = z.discriminatedUnion('type', [
   kpiElementSchema,
   imageElementSchema,
   shapeElementSchema,
-  subreportElementSchema,
   pageBreakElementSchema,
 ]);
 
@@ -386,9 +377,6 @@ export type KpiElementSchemaType = z.infer<typeof kpiElementSchema>;
 export type ImageElementSchemaType = z.infer<typeof imageElementSchema>;
 export type ShapeKindSchemaType = z.infer<typeof shapeKindSchema>;
 export type ShapeElementSchemaType = z.infer<typeof shapeElementSchema>;
-export type SubreportElementSchemaType = z.infer<
-  typeof subreportElementSchema
->;
 export type PageBreakElementSchemaType = z.infer<
   typeof pageBreakElementSchema
 >;

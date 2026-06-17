@@ -1,47 +1,56 @@
-import type { PrismaClient } from '@prisma/client';
-import { z } from 'zod';
+import { prisma } from '@/server/prisma';
+import { ForbiddenError } from '@/server/http/errors';
+import { resolveReportOfficeScope } from '../office-scope';
+import type { QueryFn } from './index';
 
-export const paramsSchema = z.object({
-  limit: z.coerce.number().int().min(1).max(500).default(100),
-  officeId: z.string().max(50).optional(),
-  status: z.enum(['active', 'inactive', 'all']).default('active'),
-});
+const SELECT = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  email: true,
+  genderCt: true,
+  gradeLevel: true,
+  status: true,
+  officeId: true,
+  createdAt: true,
+} as const;
 
-export type Params = z.infer<typeof paramsSchema>;
+export const beneficiaryList: QueryFn = async (params, userId) => {
+  const officeId = params['officeId'];
+  const status = typeof params['status'] === 'string' ? params['status'] : undefined;
+  const baseWhere = { softDelete: false, ...(status ? { status } : {}) };
 
-export async function run(prisma: PrismaClient, params: Params) {
-  const where = {
-    softDelete: false,
-    ...(params.officeId ? { officeId: params.officeId } : {}),
-    ...(params.status !== 'all' ? { status: params.status } : {}),
-  };
+  const { isAdmin, officeIds: userOfficeIds } = await resolveReportOfficeScope(userId);
 
-  const rows = await prisma.beneficiary.findMany({
-    where,
+  if (typeof officeId === 'string' && officeId) {
+    if (!isAdmin) {
+      if (userOfficeIds.length > 0 && !userOfficeIds.includes(officeId)) {
+        throw new ForbiddenError('office_access_denied');
+      }
+    }
+    return prisma.beneficiary.findMany({
+      where: { ...baseWhere, officeId },
+      select: SELECT,
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+  }
+
+  // No officeId: admins see all, others restricted to their offices
+  if (isAdmin) {
+    return prisma.beneficiary.findMany({
+      where: baseWhere,
+      select: SELECT,
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+  }
+
+  if (userOfficeIds.length === 0) return [];
+  return prisma.beneficiary.findMany({
+    where: { ...baseWhere, officeId: { in: userOfficeIds } },
+    select: SELECT,
     orderBy: { createdAt: 'desc' },
-    take: params.limit,
-    select: {
-      id: true,
-      firstName: true,
-      lastName: true,
-      email: true,
-      status: true,
-      officeId: true,
-      createdAt: true,
-    },
+    take: 200,
   });
-
-  return {
-    rows: rows.map((r) => ({
-      id: r.id,
-      firstName: r.firstName,
-      lastName: r.lastName,
-      email: r.email ?? '—',
-      status: r.status,
-      officeId: r.officeId ?? '—',
-      createdAt: (r.createdAt ?? new Date()).toLocaleDateString(),
-    })),
-    total: rows.length,
-    generatedAt: new Date().toLocaleString(),
-  };
-}
+};

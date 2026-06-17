@@ -13,7 +13,6 @@ import type { McpContext } from '../types.js';
 import { searchBeneficiariesTool } from './search-beneficiaries.js';
 import { getBeneficiaryTool } from './get-beneficiary.js';
 import { createBeneficiaryTool } from './create-beneficiary.js';
-import { runReportTool } from './run-report.js';
 import { askLibraryItemTool } from './ask-library-item.js';
 
 export interface ToolHandlerResult {
@@ -40,6 +39,5 @@ export const ALL_TOOLS: McpToolDef[] = [
   searchBeneficiariesTool as McpToolDef,
   getBeneficiaryTool as McpToolDef,
   createBeneficiaryTool as McpToolDef,
-  runReportTool as McpToolDef,
   askLibraryItemTool as McpToolDef,
 ];

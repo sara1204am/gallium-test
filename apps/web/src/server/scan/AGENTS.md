@@ -33,6 +33,14 @@ const magic = await validateMagicBytes(buf, mime, type); // { ok, detectedMime?,
   which carries its own self-contained copy of the scanner adapter (`apps/worker/src/scan.ts`)
   per the `apps/*` isolation rule — keep the two in sync.
 
+## Call sites
+
+| Feature | Where | When | Verdict handling |
+|---|---|---|---|
+| Library upload | `apps/worker/src/jobs/library-scan.job.ts` | async, after upload | sets `library.scanStatus` + audit + WS notify |
+| Reports doc-import (image/PDF) | `app/api/reports/ai/import-document/route.ts` | **inline** `scanBuffer`, after magic-byte check, before vision | INFECTED → `422 file_infected` (recognition never runs) |
+| Reports doc-import (DOCX) | `apps/worker/src/jobs/report-docx-import.processor.ts` | inline `scanBuffer`, before LibreOffice | INFECTED → import `status: failed`, `errorMessage: 'infected'`, `job:error`; returns WITHOUT throwing (terminal, no BullMQ retry) |
+
 ## Scanner selection
 
 | `FILE_SCANNER` | Implementation | Needs |

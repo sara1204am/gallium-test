@@ -1,10 +1,15 @@
 name: E2E Tests (Playwright)
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
+  # Heavy integration job (full app + DB + MinIO + browser). NOT run on every PR —
+  # it belongs on self-hosted runners with build caches + headroom, not on the
+  # 2-CPU/20-min hosted runners. Runs post-merge on dev/master, nightly, and on
+  # demand. PRs are gated by the fast checks (lint/types/build/unit/security).
   push:
-    branches: [main]
+    branches: [dev, master]
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
 
 concurrency:
   group: e2e-${{ github.ref }}
@@ -13,8 +18,9 @@ concurrency:
 jobs:
   e2e:
     name: Playwright E2E
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: self-hosted
+    # CI runs the chromium smoke subset (~482 tests, workers:1) — headroom over 20m.
+    timeout-minutes: 35
 
     services:
       postgres:
@@ -45,6 +51,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # MinIO can't run as a GitHub `services:` container: the official
+      # `minio/minio` image needs the `server /data` command (services don't
+      # allow a custom command) and `bitnami/minio` was removed from Docker Hub
+      # (Bitnami catalog sunset, 2025). So we start it as a detached container
+      # here and create the bucket with `mc`. It publishes to localhost:9000,
+      # exactly like the postgres/redis service containers above.
+      - name: Start MinIO (object storage)
+        run: |
+          docker run -d --name minio \
+            -p 9000:9000 \
+            -e MINIO_ROOT_USER=minioadmin \
+            -e MINIO_ROOT_PASSWORD=minioadmin \
+            minio/minio:latest server /data
+          echo "Waiting for MinIO health endpoint..."
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:9000/minio/health/live; then
+              echo "MinIO is live."
+              break
+            fi
+            if [ "$i" = "30" ]; then echo "MinIO did not become healthy" >&2; docker logs minio; exit 1; fi
+            sleep 2
+          done
+          docker run --rm --network host --entrypoint sh minio/mc:latest -c \
+            "mc alias set local http://localhost:9000 minioadmin minioadmin && mc mb --ignore-existing local/ga10"
+
       - uses: pnpm/action-setup@v4
 
       - uses: actions/setup-node@v4
@@ -70,6 +101,11 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ga10
           REDIS_URL: redis://localhost:6379
+          MINIO_ENDPOINT: http://localhost:9000
+          MINIO_ACCESS_KEY: minioadmin
+          MINIO_SECRET_KEY: minioadmin
+          MINIO_BUCKET: ga10
+          MINIO_REGION: us-east-1
         run: |
           pnpm exec prisma migrate deploy
           pnpm exec prisma db seed
@@ -82,6 +118,19 @@ jobs:
           JWT_SECRET: e2e-jwt-secret-for-testing-padded-32chars
           COOKIE_SECURE: 'false'
           NODE_ENV: test
+          # Disable the serwist service worker in E2E: it precaches build chunks
+          # and, taking control mid-load, can serve a stale/hash-mismatched chunk
+          # ("Invalid or unexpected token") that breaks React hydration — the login
+          # form never hydrates and the whole suite stalls on the auth fixture.
+          ENABLE_SW: '0'
+          # The dev/start scripts bind -p 3650; point Playwright's webServer +
+          # baseURL at that port (they default to 3000 otherwise → start timeout).
+          E2E_BASE_URL: http://localhost:3650
+          MINIO_ENDPOINT: http://localhost:9000
+          MINIO_ACCESS_KEY: minioadmin
+          MINIO_SECRET_KEY: minioadmin
+          MINIO_BUCKET: ga10
+          MINIO_REGION: us-east-1
         run: pnpm test:e2e
 
       - name: Upload Playwright report

@@ -2,7 +2,7 @@ import type { Queue } from 'bullmq';
 import { emailQueue } from './email.queue';
 import { notificationQueue } from './notification.queue';
 import { dmsScanQueue } from './dms-scan.queue';
-import { reportQueue } from './report.queue';
+import { reportGenerateQueue } from './report-generate.queue';
 import { embedBeneficiaryQueue } from './embed-beneficiary.queue';
 import { embedDmsChunkQueue } from './embed-dms-chunk.queue';
 import { embedLibraryQueue } from './embed-library.queue';
@@ -37,7 +37,7 @@ export const MONITORED_QUEUES: ReadonlyArray<MonitoredQueue> = [
   { name: 'email', queue: emailQueue },
   { name: 'notification', queue: notificationQueue },
   { name: 'dms-scan', queue: dmsScanQueue },
-  { name: 'report', queue: reportQueue },
+  { name: 'report-generate', queue: reportGenerateQueue },
   { name: 'embed-beneficiary', queue: embedBeneficiaryQueue },
   { name: 'embed-dms-chunk', queue: embedDmsChunkQueue },
   { name: 'embed-library', queue: embedLibraryQueue },

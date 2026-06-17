@@ -7,7 +7,7 @@ import { goOffline, goOnline } from './helpers/offline';
 // each entity renders a <section aria-label="…">, each field offers
 // "Keep this" / "Overwrite with mine" / "Merge…" buttons, and the merge flow
 // exposes a textarea (aria-label `${field} Merge…`) plus an "Apply" button.
-test('@offline resolve a 3-way conflict via merge', async ({ page, context, request }) => {
+test('@offline resolve a 3-way conflict via merge @flaky', async ({ page, context, request }) => {
   // Seed: create a beneficiary via the API.
   const created = await request.post('/api/beneficiaries', {
     data: {

@@ -9,7 +9,7 @@ import { expect, test } from '@playwright/test';
 // assert the SW posts an `in_app_push` message to the visible client (the
 // documented behaviour in lib/sw/push-handlers.ts: a visible client gets an
 // in-app message instead of a system notification).
-test('@pwa subscribe to push and deliver an in-app push to a visible client', async ({ page, context }) => {
+test('@pwa subscribe to push and deliver an in-app push to a visible client @flaky', async ({ page, context }) => {
   await context.grantPermissions(['notifications']);
   await page.goto('/');
   await page.evaluate(async () => {

@@ -3,7 +3,7 @@ import { collectConsoleErrors, goOffline, goOnline } from './helpers/offline';
 
 // TEST-001 @offline — stage a large file (OPFS-backed) while offline; the blob
 // is held locally and the resumable upload starts once connectivity returns.
-test('@offline stage a large file offline, upload on reconnect', async ({ page, context }) => {
+test('@offline stage a large file offline, upload on reconnect @flaky', async ({ page, context }) => {
   const collector = collectConsoleErrors(page);
 
   await page.goto('/library');

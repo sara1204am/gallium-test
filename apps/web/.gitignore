@@ -9,3 +9,6 @@ playwright-report
 test-results
 .env.local
 *.log
+
+# pdf.js worker copied from node_modules at predev/prebuild (scripts/copy-pdf-worker.mjs)
+public/pdf-worker/

@@ -1,84 +1,89 @@
-# AGENTS.md — Report server layer
+# AGENTS.md — apps/web/src/server/reports/
 
-> Server-side reporting for Gallium. Two report paths share this directory and
-> the `runner.ts` data layer:
-> 1. **Report Designer** — user-authored
->    `ReportCanvas` reports: a banded, JasperReports-like canvas.
-> 2. **Legacy Handlebars** (`reports.service.ts`) — code/seed-defined system
->    reports via `report_template`. Kept as-is (SD-4); not user-facing.
+Server-side reports module. Handles PDF/DOCX generation, PKI signing, scheduled broadcasting, whitelisted Prisma queries for datasources, public report delivery, and **AI document-import-to-template recognition**.
 
-## Structure
+## Subdirectories
+
+| Dir | Phase | Purpose |
+|-----|-------|---------|
+| `engine/` | 2 | Render pipeline: frontend (@react-pdf) and backend (puppeteer HTML→PDF / docx) engines; `recognition-to-canvas` consumers share the `CanvasState` model |
+| `pki/` | 2 | CA bootstrap, certificate issuance, OCSP-lite, CRL, digital signature via @signpdf |
+| `formula/` | 2 | @formulajs/formulajs expression evaluator for dynamic field values |
+| `queries/` | 4 | Whitelisted Prisma query definitions — never raw SQL, always model+relation select |
+| `scheduler/` | 5 | Cron-based subscription runner, nextRunAt calculator |
+| `delivery/` | 5 | Email/WhatsApp/Slack delivery adapters for broadcast jobs |
+| `broadcasting/` | 5 | Bulk broadcast orchestration (recipient expansion, batching) |
+| `import/` | 6 | Document import: rasterize (PDF first page via `pdfjs-dist` + `@napi-rs/canvas`); `recognition-to-canvas.ts` maps a `RecognizedSpec` → `CanvasState` (deterministic) |
+| `ai/` | 6 | Vision recognizer + spec-refine prompts; recognition routed through the provider-policy `runVision` (§19), output coerced + Zod-validated |
+| `layout/` | 6 | Auto-layout: semantic spec → deterministic placement engine (no overlaps) |
+| `copilot/` | 6 | Natural-language canvas ops, applied as validated edit operations over the current `CanvasState` |
+
+## Import rules
+
+- This directory is server-only. Never import from `src/lib/*` (client).
+- Queue producers live in `src/server/queues/` — import the queue, not the job.
+- All Prisma access via `import { prisma } from '@/server/prisma'`.
+- PKI operations must read `PKI_PASSPHRASE` from env — never hardcode secrets.
+
+## Orchestration tier
+
+```yaml
+orchestration:
+  tier: opus
+  reason: "High blast radius — report engine touches PKI, BullMQ, Prisma, and S3 in one flow"
+```
+
+## Key data flow
 
 ```
-server/reports/
-├── runner.ts               the query whitelist — the SAFE data layer both
-│                           report paths bind to. No user SQL ever reaches
-│                           Prisma; a data source is a registered query key.
-├── definition.renderer.ts  ReportCanvas + query rows → HTML. Shared by the
-│                           live preview route and the PDF worker job.
-├── report-templates.ts     predefined ReportCanvas templates per data source
-│                           ("start from template" — Report Designer).
-├── reports.service.ts      legacy Handlebars path: report_template CRUD,
-│                           renderReport (HTML), exportReport (CSV/XLSX).
-└── queries/                one file per registered query key
-    ├── beneficiary-list.ts
-    ├── dms-stats.ts
-    └── office-list.ts
+Route Handler
+  → report.queue (BullMQ producer in src/server/queues/report.queue.ts)
+    → apps/worker report-generate.job.ts (consumer)
+      → engine/ render → pki/ sign → S3 upload
+        → hub.emit('user:<id>', 'report:done', { jobId, filePath })
 ```
 
-## Public surface
+## Document-import flow (AI → editable template)
 
-- `runner.ts` — `runQuery(prisma, queryKey, params)` runs a whitelisted query;
-  `listQueryKeys()` / `listQueryKeysWithColumns()` / `getQueryColumns(key)`
-  expose the registry + each query's `ColumnMeta[]` (bindable columns) to the
-  designer inspector and the AI suggester.
-- `definition.renderer.ts` — `renderCanvas(prisma, canvas, opts?)` → HTML.
-  Bands render in order: `title` once · `pageHeader`/`pageFooter` once (Puppeteer
-  `@page` rules repeat them) · `detail` once per row of its `repeatsOver` data
-  source · `summary` once. Variables/expressions evaluate via the **whitelist**
-  evaluator in `@ga10/shared/report-canvas/expression` — no `eval`. All
-  user-generated strings are HTML-escaped. A `subreport` element renders its
-  referenced `report_definition` inline — **one level deep**, with a cycle
-  guard seeded by `opts.definitionId` (SD-5). Static `ImageElement.assetKey`s
-  resolve to the `/api/reports/assets/[key]` URL.
-- `report-templates.ts` — `REPORT_TEMPLATES: ReportTemplate[]`, curated
-  `ReportCanvas` objects; seeded as `report_definition` rows with `kind:'template'`.
-- `reports.service.ts` — the legacy path: `listTemplates` / `getTemplate` /
-  `createTemplate` / `renderReport` / `exportReport`.
+```
+POST /api/reports/ai/import-document   (magic-byte validated upload)
+  ├─ image / PDF  → import/ rasterize → ai/ runVision (Claude→OpenAI chain, §19)
+  │                 → RecognizedSpec (Zod, coerced) → returned to the review panel
+  └─ DOCX         → S3 + reportDocxImportQueue → worker (LibreOffice → PDF)
+                    → hub.emit('user:<id>','job:done') → POST .../recognize-converted
+POST .../refine    → ai/ spec-refine (llm) → RecognizedSpec
+POST .../generate  → import/ recognition-to-canvas (deterministic) → CanvasState
+                     → REPLACE_CANVAS or create a new ReportTemplate
+```
 
-## Conventions
+Vision/AI **always** runs in `apps/web` (logged to `ai_prompt_log`); the worker only converts/rasterizes. See `packages/shared/src/schemas/recognized-spec.ts` for the artifact.
 
-- **Naming collision (intentional, distinct types):** `ReportTemplate` in
-  `report-templates.ts` is a `ReportCanvas` preset; `ReportTemplate*` in
-  `reports.service.ts` is the legacy Handlebars `report_template` row. They live
-  in different files and never cross — keep them separate.
-- New data source = a new file in `queries/` registered in `runner.ts` with a
-  Zod params schema and a `columns: ColumnMeta[]` descriptor. Additive — no
-  migration.
-- The renderer is shared so preview and PDF never drift. Edit it once; both
-  consumers (`/api/reports/definitions/[id]/preview`, the
-  `report-render-definition` worker job) follow.
+### Signature flows
 
-## Routes & jobs that consume this layer
+Two independent flows, both PDF-only:
 
-- `GET  /api/reports/definitions/[id]/preview` — `renderCanvas` → HTML.
-- `POST /api/reports/definitions/[id]/pdf` — enqueues the
-  `report-render-definition` BullMQ job (Puppeteer renders the same HTML).
-- `GET  /api/reports/templates` — `REPORT_TEMPLATES`.
-- `POST /api/reports/ai/suggest-layout` — uses `getQueryColumns` to feed prompt
-  P-RD-1.
-- `POST /api/reports/assets` · `GET /api/reports/assets/[key]` — upload + serve
-  static `ImageElement` images (MinIO `reports/assets/` prefix). The PDF worker
-  inlines these as `data:` URIs; the HTML preview uses the served URL.
+- **Automatic PKI (`requiresSignature`):** the worker `report-generate.job` POSTs the
+  rendered PDF to `/api/reports/internal/sign`, which embeds a PAdES signature with
+  the org certificate and returns the signed bytes (+ `x-signature-hash`). Persisted
+  on `GeneratedReport` (`signedAt`, `signerUserId`, `hash`).
+- **Interactive native signing (signature-field on the canvas):** generation runs
+  normally, then the client (`InlineSignPanel` via `ReportButton` / `GenerateReportDialog`)
+  reads `GET /api/reports/signature/[id]` → `{ status, signed, area, provider }`,
+  renders the field overlay with pdf.js, captures a drawn/typed signature and POSTs
+  it to `/api/reports/signature/[id]/sign`, which writes the `ReportSignature` row
+  (provider `native`) and returns the signed PDF download URL.
 
-## Rules to follow when editing
+The legacy DocuSeal external-signature integration was removed (T13). The
+`requires_docuseal_signature` columns remain nullable for back-compat history only
+and are no longer read.
 
-- `.claude/rules/server-layer.md`, `data-layer.md`, `prisma.md`, `security.md`,
-  `worker.md` (for the PDF job).
+## Casbin resources
 
-## Tests
-
-- `*.test.ts` next to each module. `definition.renderer.test.ts` covers
-  canvas+data → HTML round-trips (band repetition, `{{column}}` interpolation,
-  variable/KPI evaluation, escaping). `runner.test.ts` covers the whitelist.
-  Vitest, node environment, mocked Prisma.
+- `report:*` — CRUD on templates and generated reports
+- `report:schedule` — subscription creation (editor+)
+- `report:broadcast` — bulk broadcast (admin only)
+- `report:publish` — publish template to marketplace (admin only)
+- `report:public` — public report endpoint management (admin only)
+- `report:pki` — PKI panel (admin only)
+- `report:apikey` — API key management (admin only)
+- `datasource:*` — whitelisted query admin (admin only)

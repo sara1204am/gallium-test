@@ -126,6 +126,10 @@ const schema = z.object({
   VONAGE_API_SECRET: z.string().optional(),
   VONAGE_FROM: z.string().default('Gallium'),
 
+  // Shared secret for trusted worker→web internal calls (the report worker
+  // resolves datasource data with a given userId). Must match the worker's value.
+  INTERNAL_API_SECRET: z.string().optional(),
+
   // Form Builder v3a kill-switch. When "true", the renderer skips block
   // evaluation entirely (no calc, no dependencyRule, no DSL validation,
   // no format/mask) and falls back to the static Tier 1 schema. Use this
@@ -184,6 +188,10 @@ const schema = z.object({
     .union([z.literal('true'), z.literal('false')])
     .default('true')
     .transform((v) => v === 'true'),
+
+  // Report output cache TTL (seconds). 0 disables the cache. (finding C-9 — the
+  // var existed only in .env.example and was never read.)
+  REPORT_CACHE_TTL: z.coerce.number().int().min(0).default(300),
 
   // AUTH-006: client-side idle logout. The dashboard counts inactivity and
   // shows a countdown warning before forcing a logout. Defaults to 15 min

@@ -78,6 +78,21 @@ const PUBLIC_PATHS = [
   // external users. The service layer enforces status=published + scan check.
   '/library/ql',
   '/api/library/ql',
+  // Document hash verification — public, rate-limited by IP in the page.
+  '/verify',
+  // Public reports — published templates shareable without login. The page
+  // (/public-reports/[slug]) and the generate/download endpoints must be
+  // reachable by unauthenticated external users. The route handlers enforce
+  // isPublished + publicConfig.isPublic, rate limiting, captcha and watermark.
+  '/public-reports',
+  '/api/reports/generate/public',
+  '/api/reports/download/public',
+  // Trusted worker→web server-to-server endpoints (sign, resolve). These are
+  // called by the worker with only an x-internal-secret header (no staff
+  // cookie), so the edge gate must let them through; each route handler runs
+  // its own timing-safe x-internal-secret check as the real auth boundary and
+  // rejects with 401 when the secret is missing or wrong.
+  '/api/reports/internal',
 ];
 
 // Portal-public surface — all routes reachable without a portal token.

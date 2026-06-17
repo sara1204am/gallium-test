@@ -36,12 +36,18 @@ graphify-out/
 .playwright-mcp/
 .png
 
-# Local-only working files (untracked, not for commit) — 2026-06-15
-OFFICES-ANALYSIS.md
-.claude/skills/superpowers/
-.claude/worktrees/
+# Local-only working notes (never committed)
 BUILD-MODES.md
-apps/web/public/pdf-worker/
-docs/demo/
 improve.md
 produ.json
+OFFICES-ANALYSIS.md
+
+# Local-only Claude Code / Superpowers working state (never committed)
+.claude/settings.local.json
+.claude/skills/superpowers/
+.claude/worktrees/
+.superpowers/
+
+# Local-only generated/working files (untracked, not for commit)
+apps/web/public/pdf-worker/
+docs/demo/
