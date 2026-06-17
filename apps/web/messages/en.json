@@ -5319,7 +5319,12 @@
       "documents": "Documents",
       "alerts": "Alerts",
       "reports": "Reports",
-      "history": "History"
+      "history": "History",
+      "enrollments": "Enrollments",
+      "pathways": "Pathways",
+      "requiredDocs": "Required docs",
+      "hours": "Hours",
+      "donations": "Donations"
     },
     "summary": {
       "firstName": "First name",
@@ -6095,6 +6100,14 @@
       "dashboard": "Dashboard",
       "beneficiaries": "Beneficiaries",
       "offices": "Offices",
+      "centers": "Centers",
+      "services": "Services",
+      "activities": "Activities",
+      "pathways": "Pathways",
+      "docTypes": "Document types",
+      "donationItems": "Donation items",
+      "aiUsage": "AI usage",
+      "inbox": "Inbox",
       "catalogs": "Catalogs",
       "documents": "Documents",
       "forms": "Forms",
@@ -6146,6 +6159,180 @@
     "unpin": "Unpin",
     "notifications": "Notifications",
     "aiAssistant": "AI Assistant"
+  },
+  "organization": {
+    "centers": {
+      "title": "Centers",
+      "description": "Sites that deliver services, operated by offices.",
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "description": "Description",
+        "icon": "Icon",
+        "color": "Color",
+        "status": "Active"
+      },
+      "actions": {
+        "create": "New center",
+        "edit": "Edit",
+        "delete": "Delete",
+        "attachService": "Add service",
+        "attachOffice": "Add office"
+      },
+      "tabs": {
+        "summary": "Summary",
+        "services": "Services",
+        "offices": "Offices"
+      },
+      "messages": {
+        "codeTaken": "A center with this code already exists.",
+        "created": "Center created."
+      }
+    },
+    "services": {
+      "title": "Services",
+      "description": "National catalog of program services.",
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "description": "Description",
+        "icon": "Icon",
+        "color": "Color",
+        "status": "Active"
+      },
+      "actions": {
+        "create": "New service",
+        "edit": "Edit",
+        "delete": "Delete",
+        "attachActivity": "Add activity"
+      },
+      "tabs": {
+        "summary": "Summary",
+        "activities": "Activities",
+        "centers": "Centers"
+      }
+    },
+    "activities": {
+      "title": "Activities",
+      "description": "Concrete actions that belong to services.",
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "description": "Description",
+        "icon": "Icon",
+        "color": "Color",
+        "status": "Active"
+      },
+      "actions": {
+        "create": "New activity",
+        "edit": "Edit",
+        "delete": "Delete"
+      }
+    },
+    "pathways": {
+      "title": "Pathways",
+      "description": "Accompaniment routes a beneficiary can be subscribed to.",
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "description": "Description",
+        "icon": "Icon",
+        "color": "Color",
+        "status": "Active"
+      },
+      "actions": { "create": "New pathway", "edit": "Edit", "delete": "Delete" }
+    }
+  },
+  "docTypes": {
+    "title": "Document types",
+    "description": "Catalog of document types that centers and services can require."
+  },
+  "inbox": {
+    "title": "Inbox",
+    "description": "Internal messages between staff.",
+    "box": { "inbox": "Inbox", "sent": "Sent", "archived": "Archived" },
+    "compose": "Compose",
+    "send": "Send",
+    "empty": "No messages.",
+    "markRead": "Mark read",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "toPlaceholder": "Recipient user id",
+    "subjectPlaceholder": "Subject",
+    "bodyPlaceholder": "Message…"
+  },
+  "aiUsage": {
+    "title": "AI usage",
+    "description": "Calls and token consumption across AI features.",
+    "calls": "Calls",
+    "inputTokens": "Input tokens",
+    "outputTokens": "Output tokens",
+    "byFeature": "By feature",
+    "feature": "Feature",
+    "empty": "No AI usage recorded yet."
+  },
+  "donations": {
+    "items": {
+      "title": "Donation items",
+      "description": "Catalog of donatable items."
+    },
+    "tab": {
+      "title": "Donations",
+      "empty": "No donations recorded yet.",
+      "record": "Record",
+      "delete": "Delete",
+      "itemIdPlaceholder": "Donation item id",
+      "notesPlaceholder": "Notes (optional)"
+    }
+  },
+  "case": {
+    "tabs": { "enrollments": "Enrollments", "pathways": "Pathways" },
+    "enrollments": {
+      "title": "Center enrollments",
+      "empty": "No enrollments yet.",
+      "enroll": "Enroll in center",
+      "centerIdPlaceholder": "Center id",
+      "close": "Close",
+      "reenroll": "Re-enroll",
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "pathways": {
+      "title": "Pathways",
+      "empty": "No pathways yet.",
+      "subscribe": "Subscribe to pathway",
+      "pathwayIdPlaceholder": "Pathway id",
+      "close": "Close",
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "lifecycle": {
+      "status": "Case status",
+      "open": "Open",
+      "closed": "Closed",
+      "archived": "Archived",
+      "close": "Close case",
+      "reopen": "Reopen case",
+      "archive": "Archive",
+      "unarchive": "Unarchive",
+      "closeBlocked": "Cannot close: {count} active enrollment(s) remain.",
+      "reasonPlaceholder": "Reason (optional)"
+    },
+    "docs": {
+      "title": "Required documents",
+      "empty": "No required documents for the current enrollments.",
+      "uploaded": "Uploaded",
+      "missing": "Missing"
+    },
+    "hours": {
+      "title": "Logged hours",
+      "empty": "No activity logged yet.",
+      "direct": "Direct",
+      "indirect": "Indirect",
+      "total": "Total",
+      "log": "Log",
+      "activityIdPlaceholder": "Activity id"
+    }
   },
   "home": {
     "welcome": "Welcome, {name}",

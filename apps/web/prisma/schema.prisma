@@ -88,6 +88,9 @@ model user {
   aiSettings               user_ai_settings?
   dashboards               dashboard[]                @relation("user_dashboards")
   beneficiaryNotes         beneficiary_note[]
+  enrollmentNotes          enrollment_note[]
+  sentMessages             internal_message[]         @relation("MessageFrom")
+  receivedMessages         internal_message[]         @relation("MessageTo")
 
   @@unique([username, email], map: "username_email")
   @@unique([email], map: "email")
@@ -139,6 +142,7 @@ model office {
   parent          office?                @relation("offices", fields: [officeDependencyId], references: [id])
   beneficiaries   beneficiary[]
   importTemplates data_import_template[]
+  centers         office_center[]
 
   @@unique([code])
   @@index([typeId], map: "office_type_id")
@@ -355,6 +359,9 @@ model dms_def {
   name        String   @db.VarChar(100)
   description String?  @db.Text
   softDelete  Boolean? @default(false) @map("soft_delete")
+
+  centerRequired  center_required_doc[]
+  serviceRequired service_required_doc[]
 }
 
 model dms {
@@ -988,10 +995,23 @@ model beneficiary {
   addressPostalCode     String?   @map("address_postal_code") @db.VarChar(20)
   addressCountryCt      String?   @map("address_country_ct") @db.VarChar(50)
 
+  // ── Case lifecycle (migración legacy Casper) ──
+  // Distinto de `status` (ciclo del portal). Estado de caso: open | closed | archived.
+  caseStatus      String?   @default("open") @map("case_status") @db.VarChar(20)
+  caseClosedAt    DateTime? @map("case_closed_at") @db.Timestamp(0)
+  caseClosedBy    String?   @map("case_closed_by") @db.VarChar(50)
+  caseCloseReason String?   @map("case_close_reason") @db.VarChar(500)
+  caseArchivedAt  DateTime? @map("case_archived_at") @db.Timestamp(0)
+  caseArchivedBy  String?   @map("case_archived_by") @db.VarChar(50)
+
   office          office?                       @relation(fields: [officeId], references: [id])
   personAccount   person_account?
   formAssignments beneficiary_form_assignment[]
   notes           beneficiary_note[]
+  enrollments     center_enrollment[]
+  engagements     engagement[]
+  activityEvents  activity_event[]
+  donations       donation[]
 
   // ── Portal v2 relations ──
   emergencyContacts  portal_emergency_contact[]
@@ -3350,4 +3370,355 @@ model ReportApiKey {
 
   @@index([ownerId])
   @@map("report_api_key")
+}
+
+// ── Modelo organizacional (migración legacy Casper) ───────────────────────────
+model center {
+  id                      String    @id @default(uuid()) @db.VarChar(50)
+  createdAt               DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt               Float     @default(10) @map("updated_at")
+  softDelete              Boolean   @default(false) @map("soft_delete")
+  status                  Boolean   @default(true)
+  code                    String    @unique @db.VarChar(16)
+  name                    String    @db.VarChar(200)
+  nameTranslations        Json?     @map("name_translations")
+  description             String?   @db.Text
+  descriptionTranslations Json?     @map("description_translations")
+  icon                    String?   @db.VarChar(100)
+  color                   String?   @db.VarChar(9)
+
+  services     center_service[]
+  offices      office_center[]
+  enrollments  center_enrollment[]
+  requiredDocs center_required_doc[]
+
+  @@index([code])
+  @@map("center")
+}
+
+model service {
+  id                      String    @id @default(uuid()) @db.VarChar(50)
+  createdAt               DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt               Float     @default(10) @map("updated_at")
+  softDelete              Boolean   @default(false) @map("soft_delete")
+  status                  Boolean   @default(true)
+  code                    String    @unique @db.VarChar(16)
+  name                    String    @db.VarChar(200)
+  nameTranslations        Json?     @map("name_translations")
+  description             String?   @db.Text
+  descriptionTranslations Json?     @map("description_translations")
+  icon                    String?   @db.VarChar(100)
+  color                   String?   @db.VarChar(9)
+
+  centers      center_service[]
+  activities   service_activity[]
+  requiredDocs service_required_doc[]
+
+  @@index([code])
+  @@map("service")
+}
+
+model activity {
+  id                      String    @id @default(uuid()) @db.VarChar(50)
+  createdAt               DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt               Float     @default(10) @map("updated_at")
+  softDelete              Boolean   @default(false) @map("soft_delete")
+  status                  Boolean   @default(true)
+  code                    String    @unique @db.VarChar(16)
+  name                    String    @db.VarChar(200)
+  nameTranslations        Json?     @map("name_translations")
+  description             String?   @db.Text
+  descriptionTranslations Json?     @map("description_translations")
+  icon                    String?   @db.VarChar(100)
+  color                   String?   @db.VarChar(9)
+
+  services service_activity[]
+  events   activity_event[]
+
+  @@index([code])
+  @@map("activity")
+}
+
+model center_service {
+  id         String    @id @default(uuid()) @db.VarChar(50)
+  createdAt  DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt  Float     @default(10) @map("updated_at")
+  softDelete Boolean   @default(false) @map("soft_delete")
+  status     Boolean   @default(true)
+  centerId   String    @map("center_id") @db.VarChar(50)
+  serviceId  String    @map("service_id") @db.VarChar(50)
+  sortOrder  Int       @default(0) @map("sort_order")
+
+  center  center  @relation(fields: [centerId], references: [id], onDelete: Cascade)
+  service service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([centerId, serviceId])
+  @@index([centerId])
+  @@index([serviceId])
+  @@map("center_service")
+}
+
+model service_activity {
+  id         String    @id @default(uuid()) @db.VarChar(50)
+  createdAt  DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt  Float     @default(10) @map("updated_at")
+  softDelete Boolean   @default(false) @map("soft_delete")
+  status     Boolean   @default(true)
+  serviceId  String    @map("service_id") @db.VarChar(50)
+  activityId String    @map("activity_id") @db.VarChar(50)
+  sortOrder  Int       @default(0) @map("sort_order")
+
+  service  service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  activity activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, activityId])
+  @@index([serviceId])
+  @@index([activityId])
+  @@map("service_activity")
+}
+
+model office_center {
+  id         String    @id @default(uuid()) @db.VarChar(50)
+  createdAt  DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt  Float     @default(10) @map("updated_at")
+  softDelete Boolean   @default(false) @map("soft_delete")
+  status     Boolean   @default(true)
+  centerId   String    @map("center_id") @db.VarChar(50)
+  officeId   String    @map("office_id") @db.VarChar(50)
+  sortOrder  Int       @default(0) @map("sort_order")
+
+  center center @relation(fields: [centerId], references: [id], onDelete: Cascade)
+  office office @relation(fields: [officeId], references: [id], onDelete: Restrict)
+
+  @@unique([centerId, officeId])
+  @@index([centerId])
+  @@index([officeId])
+  @@map("office_center")
+}
+
+// ── Gestión de casos (migración legacy Casper) ────────────────────────────────
+model center_enrollment {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  createdAt     DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt     Float     @default(10) @map("updated_at")
+  softDelete    Boolean   @default(false) @map("soft_delete")
+  beneficiaryId String    @map("beneficiary_id") @db.VarChar(50)
+  centerId      String    @map("center_id") @db.VarChar(50)
+  status        String    @default("open") @db.VarChar(20) // open | closed
+  enrolledAt    DateTime  @default(now()) @map("enrolled_at") @db.Timestamp(0)
+  enrolledBy    String?   @map("enrolled_by") @db.VarChar(50)
+  closedAt      DateTime? @map("closed_at") @db.Timestamp(0)
+  closedBy      String?   @map("closed_by") @db.VarChar(50)
+  closeReason   String?   @map("close_reason") @db.VarChar(500)
+  recommendedBy String?   @map("recommended_by") @db.VarChar(255)
+  notes         String?   @db.Text
+
+  beneficiary     beneficiary       @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+  center          center            @relation(fields: [centerId], references: [id], onDelete: Restrict)
+  enrollmentNotes enrollment_note[]
+
+  @@index([beneficiaryId])
+  @@index([centerId])
+  @@index([status])
+  @@map("center_enrollment")
+}
+
+model enrollment_note {
+  id           String   @id @default(uuid()) @db.VarChar(50)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+  softDelete   Boolean  @default(false) @map("soft_delete")
+  enrollmentId String   @map("enrollment_id") @db.VarChar(50)
+  body         String   @db.Text
+  createdBy    String?  @map("created_by") @db.VarChar(50)
+
+  enrollment center_enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  author     user?             @relation(fields: [createdBy], references: [id])
+
+  @@index([enrollmentId, softDelete])
+  @@map("enrollment_note")
+}
+
+model pathway {
+  id                      String    @id @default(uuid()) @db.VarChar(50)
+  createdAt               DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt               Float     @default(10) @map("updated_at")
+  softDelete              Boolean   @default(false) @map("soft_delete")
+  status                  Boolean   @default(true)
+  code                    String    @unique @db.VarChar(16)
+  name                    String    @db.VarChar(200)
+  nameTranslations        Json?     @map("name_translations")
+  description             String?   @db.Text
+  descriptionTranslations Json?     @map("description_translations")
+  icon                    String?   @db.VarChar(100)
+  color                   String?   @db.VarChar(9)
+
+  engagements engagement[]
+
+  @@index([code])
+  @@map("pathway")
+}
+
+model engagement {
+  id               String    @id @default(uuid()) @db.VarChar(50)
+  createdAt        DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt        Float     @default(10) @map("updated_at")
+  softDelete       Boolean   @default(false) @map("soft_delete")
+  beneficiaryId    String    @map("beneficiary_id") @db.VarChar(50)
+  pathwayId        String    @map("pathway_id") @db.VarChar(50)
+  engagementStatus String    @default("open") @map("engagement_status") @db.VarChar(20) // open | closed
+  subscribedAt     DateTime  @default(now()) @map("subscribed_at") @db.Timestamp(0)
+  subscribedBy     String?   @map("subscribed_by") @db.VarChar(50)
+  closedAt         DateTime? @map("closed_at") @db.Timestamp(0)
+  closedBy         String?   @map("closed_by") @db.VarChar(50)
+  notes            String?   @db.Text
+
+  beneficiary beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+  pathway     pathway     @relation(fields: [pathwayId], references: [id], onDelete: Restrict)
+
+  @@index([beneficiaryId])
+  @@index([pathwayId])
+  @@map("engagement")
+}
+
+// ── Documentos requeridos + registro de horas (Bloque 3) ──────────────────────
+model center_required_doc {
+  id         String    @id @default(uuid()) @db.VarChar(50)
+  createdAt  DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt  Float     @default(10) @map("updated_at")
+  softDelete Boolean   @default(false) @map("soft_delete")
+  status     Boolean   @default(true)
+  centerId   String    @map("center_id") @db.VarChar(50)
+  dmsDefId   String    @map("dms_def_id") @db.VarChar(50)
+  sortOrder  Int       @default(0) @map("sort_order")
+
+  center center  @relation(fields: [centerId], references: [id], onDelete: Cascade)
+  docDef dms_def @relation(fields: [dmsDefId], references: [id], onDelete: Cascade)
+
+  @@unique([centerId, dmsDefId])
+  @@index([centerId])
+  @@index([dmsDefId])
+  @@map("center_required_doc")
+}
+
+model service_required_doc {
+  id         String    @id @default(uuid()) @db.VarChar(50)
+  createdAt  DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt  Float     @default(10) @map("updated_at")
+  softDelete Boolean   @default(false) @map("soft_delete")
+  status     Boolean   @default(true)
+  serviceId  String    @map("service_id") @db.VarChar(50)
+  dmsDefId   String    @map("dms_def_id") @db.VarChar(50)
+  sortOrder  Int       @default(0) @map("sort_order")
+
+  service service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  docDef  dms_def @relation(fields: [dmsDefId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, dmsDefId])
+  @@index([serviceId])
+  @@index([dmsDefId])
+  @@map("service_required_doc")
+}
+
+model activity_event {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  createdAt     DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt     Float     @default(10) @map("updated_at")
+  softDelete    Boolean   @default(false) @map("soft_delete")
+  beneficiaryId String    @map("beneficiary_id") @db.VarChar(50)
+  activityId    String    @map("activity_id") @db.VarChar(50)
+  centerId      String?   @map("center_id") @db.VarChar(50)
+  serviceId     String?   @map("service_id") @db.VarChar(50)
+  sessionId     String?   @map("session_id") @db.VarChar(50)
+  specialistId  String?   @map("specialist_id") @db.VarChar(50)
+  hours         Decimal   @default(0) @db.Decimal(6, 2)
+  hoursKind     String    @default("direct") @map("hours_kind") @db.VarChar(20) // direct | indirect
+  eventDate     DateTime  @default(now()) @map("event_date") @db.Timestamp(0)
+  notes         String?   @db.Text
+  createdBy     String?   @map("created_by") @db.VarChar(50)
+
+  beneficiary beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+  activity    activity    @relation(fields: [activityId], references: [id], onDelete: Restrict)
+
+  @@index([beneficiaryId])
+  @@index([activityId])
+  @@index([centerId])
+  @@index([sessionId])
+  @@index([eventDate])
+  @@map("activity_event")
+}
+
+// ── Donaciones (Bloque 4) ─────────────────────────────────────────────────────
+model donation_item {
+  id                      String    @id @default(uuid()) @db.VarChar(50)
+  createdAt               DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt               Float     @default(10) @map("updated_at")
+  softDelete              Boolean   @default(false) @map("soft_delete")
+  status                  Boolean   @default(true)
+  code                    String    @unique @db.VarChar(16)
+  name                    String    @db.VarChar(200)
+  nameTranslations        Json?     @map("name_translations")
+  description             String?   @db.Text
+  descriptionTranslations Json?     @map("description_translations")
+  categoryCt              String?   @map("category_ct") @db.VarChar(50)
+  unitCt                  String?   @map("unit_ct") @db.VarChar(50)
+  icon                    String?   @db.VarChar(100)
+  color                   String?   @db.VarChar(9)
+
+  lines donation_line[]
+
+  @@index([code])
+  @@map("donation_item")
+}
+
+model donation {
+  id            String    @id @default(uuid()) @db.VarChar(50)
+  createdAt     DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt     Float     @default(10) @map("updated_at")
+  softDelete    Boolean   @default(false) @map("soft_delete")
+  beneficiaryId String    @map("beneficiary_id") @db.VarChar(50)
+  donatedAt     DateTime  @default(now()) @map("donated_at") @db.Timestamp(0)
+  notes         String?   @db.Text
+  createdBy     String?   @map("created_by") @db.VarChar(50)
+
+  beneficiary beneficiary     @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+  lines       donation_line[]
+
+  @@index([beneficiaryId])
+  @@map("donation")
+}
+
+model donation_line {
+  id             String  @id @default(uuid()) @db.VarChar(50)
+  donationId     String  @map("donation_id") @db.VarChar(50)
+  donationItemId String  @map("donation_item_id") @db.VarChar(50)
+  quantity       Decimal @default(1) @db.Decimal(10, 2)
+
+  donation donation      @relation(fields: [donationId], references: [id], onDelete: Cascade)
+  item     donation_item @relation(fields: [donationItemId], references: [id], onDelete: Restrict)
+
+  @@index([donationId])
+  @@index([donationItemId])
+  @@map("donation_line")
+}
+
+// ── Inbox interno (Bloque 4) ──────────────────────────────────────────────────
+model internal_message {
+  id         String    @id @default(uuid()) @db.VarChar(50)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
+  fromUserId String    @map("from_user_id") @db.VarChar(50)
+  toUserId   String    @map("to_user_id") @db.VarChar(50)
+  subject    String    @db.VarChar(200)
+  body       String    @db.Text
+  readAt     DateTime? @map("read_at") @db.Timestamp(0)
+  favorite   Boolean   @default(false)
+  archived   Boolean   @default(false)
+  softDelete Boolean   @default(false) @map("soft_delete")
+
+  from user @relation("MessageFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  to   user @relation("MessageTo", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  @@index([toUserId, archived, readAt])
+  @@index([fromUserId])
+  @@map("internal_message")
 }
