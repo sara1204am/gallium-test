@@ -12,6 +12,7 @@ import { dmsScanWorker } from './jobs/dms-scan.job';
 import { libraryScanWorker } from './jobs/library-scan.job';
 import { embedBeneficiaryWorker } from './jobs/embed-beneficiary.job';
 import { embedDmsChunkWorker } from './jobs/embed-dms-chunk.job';
+import { embedSearchWorker } from './jobs/embed-search.job';
 import { embedLibraryWorker } from './jobs/embed-library.job';
 import { entityAuditWorker } from './jobs/entity-audit.job';
 import { ocrWorker } from './jobs/ocr.job';
@@ -128,6 +129,7 @@ const shutdown = async (signal: string) => {
     libraryScanWorker.close(),
     embedBeneficiaryWorker.close(),
     embedDmsChunkWorker.close(),
+    embedSearchWorker.close(),
     embedLibraryWorker.close(),
     entityAuditWorker.close(),
     ocrWorker.close(),

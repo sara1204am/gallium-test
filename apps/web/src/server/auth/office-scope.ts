@@ -38,6 +38,38 @@ export async function resolveOfficeScope(
 }
 
 /**
+ * Build a request-scoped office-scope resolver that memoizes the (expensive)
+ * descendant expansion. `resolveOfficeScope` runs a recursive CTE every call;
+ * a handler that scopes several resources in one request (e.g. quick search
+ * resolving beneficiary + dms + office) would otherwise run that identical CTE
+ * once per resource. This computes the descendant set at most once and reuses it,
+ * keeping the per-resource `isAdmin` check (cheap, in-memory Casbin).
+ */
+export function createOfficeScopeResolver(
+  ctx: RequestContext,
+): (resource: string) => Promise<string[] | undefined> {
+  let descendants: Promise<string[]> | null = null;
+  const getDescendants = (): Promise<string[]> => {
+    if (!descendants) {
+      const directIds = ctx.user?.officeIds ?? [];
+      descendants =
+        directIds.length === 0
+          ? Promise.resolve([])
+          : getOfficeIdsWithDescendants(ctx.prisma, directIds);
+    }
+    return descendants;
+  };
+
+  return async (resource: string): Promise<string[] | undefined> => {
+    const roles = ctx.user?.roles ?? [];
+    const isAdmin = await enforce(roles, resource, 'admin').catch(() => false);
+    if (isAdmin) return undefined;
+    if ((ctx.user?.officeIds ?? []).length === 0) return [];
+    return getDescendants();
+  };
+}
+
+/**
  * Narrow a resolved scope to a single client-requested office.
  *
  * The client may pass an `officeId` filter, but it must never be trusted: a

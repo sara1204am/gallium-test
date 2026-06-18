@@ -32,11 +32,33 @@ const nextConfig: NextConfig = {
   // `require.extensions is not supported by webpack` warning because its CJS
   // entry probes Node's legacy require hooks. The warning is benign — runtime
   // behaviour is unaffected — but it floods the dev console on every reload.
-  webpack: (config) => {
+  webpack: (config, { dev }) => {
     config.ignoreWarnings = [
       ...(config.ignoreWarnings ?? []),
       { module: /handlebars\/lib\/index\.js$/, message: /require\.extensions/ },
     ];
+    // Serwist regenerates its output (`swDest: public/sw.js` + precache chunks)
+    // on EVERY dev compilation. The dev file-watcher then sees that write and
+    // schedules another compile, which makes Serwist regenerate the worker
+    // again — an infinite recompile loop where `/login` never settles (the
+    // console just spams `✓ Compiled in … (N modules)`). Exclude the generated
+    // worker from the watcher to break the cycle, while keeping the service
+    // worker enabled in dev (REQ-PWA-6). We replace Next's default `ignored`
+    // RegExp with its glob-string equivalent (node_modules/.git/.next) so
+    // directory pruning is preserved, plus the Serwist outputs.
+    if (dev) {
+      config.watchOptions = {
+        ...config.watchOptions,
+        ignored: [
+          '**/node_modules/**',
+          '**/.git/**',
+          '**/.next/**',
+          '**/public/sw.js',
+          '**/public/sw.js.map',
+          '**/public/swe-worker-*.js',
+        ],
+      };
+    }
     return config;
   },
   async headers() {

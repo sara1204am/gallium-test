@@ -40,7 +40,11 @@ concurrency:
 jobs:
   deploy:
     name: Build & Deploy
-    runs-on: ubuntu-latest
+    # Self-hosted: the runner is co-located with DEPLOY_HOST, so the SCP step
+    # below transfers to the same machine (host-local, instant) and no hosted
+    # minutes are spent. Trade-off: a down runner queues the deploy until it's
+    # back — keep the runner healthy, or flip back to ubuntu-latest.
+    runs-on: self-hosted
     timeout-minutes: 60
     permissions:
       contents: write   # needed to push the auto-bump commit to master
@@ -102,7 +106,7 @@ jobs:
           NODE_ENV: production
           # tsc's type-check pass during `next build` exceeds Node's default
           # ~2 GB old-space heap on this codebase and OOMs the build worker.
-          # ubuntu-latest has ~16 GB RAM, so give it generous headroom.
+          # 6 GB gives headroom; the self-hosted host has ample RAM.
           NODE_OPTIONS: '--max-old-space-size=6144'
           NEXT_TELEMETRY_DISABLED: '1'
           NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
