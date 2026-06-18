@@ -1,9 +1,12 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Button } from 'primereact/button';
 import { useTranslations } from 'next-intl';
 import type { BeneficiaryRow } from '@/lib/api/beneficiary';
+import { caseAction, getClosePreconditions, type ClosePreconditions } from '@/lib/api/beneficiary-case';
 import { BeneficiaryAvatar } from '@/components/beneficiaries/BeneficiaryAvatar';
 import { StatusBadge } from '@/components/beneficiaries/StatusBadge';
 import { TagChip } from '@/components/beneficiaries/TagChip';
@@ -29,8 +32,44 @@ function ageFrom(birthDate: string | null): number | null {
 
 export function BeneficiaryDetailHeader({ beneficiary: b, notesCtl, canWrite, onAddNote }: HeaderProps) {
   const t = useTranslations('beneficiaries.detail');
+  const tCase = useTranslations('case');
+  const router = useRouter();
   const name = [b.firstName, b.lastName].filter(Boolean).join(' ') || b.username || b.id;
   const age = ageFrom(b.birthDate);
+
+  const [pre, setPre] = useState<ClosePreconditions | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const caseStatus = b.caseStatus ?? 'open';
+
+  useEffect(() => {
+    if (!canWrite || b.softDelete) return;
+    getClosePreconditions(b.id)
+      .then(setPre)
+      .catch(() => { /* non-fatal: buttons still render, Close will be disabled */ });
+  }, [b.id, b.softDelete, canWrite, caseStatus]);
+
+  const runCaseAction = async (action: 'close' | 'reopen' | 'archive' | 'unarchive') => {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await caseAction(b.id, action);
+      router.refresh();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const closeBlocked = !pre?.canClose;
+  const closeTitle = (pre && !pre.canClose)
+    ? tCase('lifecycle.closeBlockedDetail', {
+        activeEnrollments: pre.activeEnrollments,
+        missingRequiredDocs: pre.missingRequiredDocs,
+      })
+    : undefined;
 
   return (
     <div className="flex flex-col items-start gap-5 rounded-xl border border-[var(--color-border)] bg-white p-6 shadow-sm md:flex-row">
@@ -50,11 +89,20 @@ export function BeneficiaryDetailHeader({ beneficiary: b, notesCtl, canWrite, on
               {[age !== null ? t('years', { age }) : null, b.gradeLevel].filter(Boolean).join(' · ')}
             </span>
           )}
+          {b.caseCode && (
+            <span className="inline-flex items-center gap-1.5">
+              <i className="pi pi-tag text-xs" />
+              <span className="font-mono text-[12.5px]">{t('caseCode')}: {b.caseCode}</span>
+            </span>
+          )}
         </div>
         {b.tags.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {b.tags.map((tag) => <TagChip key={tag} tag={tag} />)}
           </div>
+        )}
+        {actionError && (
+          <p className="mt-2 text-[12px] text-red-600">{actionError}</p>
         )}
       </div>
 
@@ -74,6 +122,51 @@ export function BeneficiaryDetailHeader({ beneficiary: b, notesCtl, canWrite, on
           badge={notesCtl.notes.length > 0 ? String(notesCtl.notes.length) : undefined}
           onClick={() => notesCtl.setOpen((o) => !o)}
         />
+        {canWrite && !b.softDelete && (
+          <>
+            {caseStatus !== 'closed' && caseStatus !== 'archived' && (
+              <Button
+                label={tCase('lifecycle.close')}
+                icon="pi pi-lock"
+                severity="warning"
+                outlined
+                disabled={busy || closeBlocked}
+                title={closeTitle}
+                onClick={() => runCaseAction('close')}
+              />
+            )}
+            {caseStatus === 'closed' && (
+              <Button
+                label={tCase('lifecycle.reopen')}
+                icon="pi pi-lock-open"
+                severity="success"
+                outlined
+                disabled={busy}
+                onClick={() => runCaseAction('reopen')}
+              />
+            )}
+            {caseStatus !== 'archived' && (
+              <Button
+                label={tCase('lifecycle.archive')}
+                icon="pi pi-inbox"
+                severity="secondary"
+                outlined
+                disabled={busy}
+                onClick={() => runCaseAction('archive')}
+              />
+            )}
+            {caseStatus === 'archived' && (
+              <Button
+                label={tCase('lifecycle.unarchive')}
+                icon="pi pi-inbox"
+                severity="secondary"
+                outlined
+                disabled={busy}
+                onClick={() => runCaseAction('unarchive')}
+              />
+            )}
+          </>
+        )}
         {!b.softDelete && (
           <Link href={`/beneficiaries/${b.id}/edit`}>
             <Button label={t('edit')} icon="pi pi-pencil" />

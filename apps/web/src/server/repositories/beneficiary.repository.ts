@@ -73,6 +73,7 @@ const DEFAULT_SELECT = {
   tags: true,
   profilePhotoDmsId: true,
   caseCode: true,
+  caseStatus: true,
   caseType: true,
   assignedWorkerId: true,
   referralDate: true,
@@ -102,6 +103,7 @@ export type BeneficiaryRow = {
   tags: string[];
   profilePhotoDmsId: string | null;
   caseCode: string | null;
+  caseStatus: string | null;
   caseType: string | null;
   assignedWorkerId: string | null;
   referralDate: Date | null;

@@ -3,13 +3,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
-  caseAction,
   closeEnrollment,
   enroll,
-  getClosePreconditions,
   listEnrollments,
   reenroll,
-  type ClosePreconditions,
   type EnrollmentRow,
 } from '@/lib/api/beneficiary-case';
 
@@ -25,16 +22,14 @@ const btn: React.CSSProperties = {
 export function EnrollmentsTab({ beneficiaryId, canWrite }: { beneficiaryId: string; canWrite: boolean }) {
   const t = useTranslations('case');
   const [rows, setRows] = useState<EnrollmentRow[]>([]);
-  const [pre, setPre] = useState<ClosePreconditions | null>(null);
   const [centerId, setCenterId] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     try {
-      const [e, p] = await Promise.all([listEnrollments(beneficiaryId), getClosePreconditions(beneficiaryId)]);
+      const e = await listEnrollments(beneficiaryId);
       setRows(e);
-      setPre(p);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -59,29 +54,6 @@ export function EnrollmentsTab({ beneficiaryId, canWrite }: { beneficiaryId: str
 
   return (
     <div>
-      {/* Case lifecycle */}
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 16, flexWrap: 'wrap' }}>
-        <strong style={{ fontSize: 13 }}>{t('lifecycle.status')}:</strong>
-        {canWrite && (
-          <>
-            <button type="button" style={btn} disabled={busy || (pre ? !pre.canClose : false)} onClick={() => run(() => caseAction(beneficiaryId, 'close'))}>
-              {t('lifecycle.close')}
-            </button>
-            <button type="button" style={btn} disabled={busy} onClick={() => run(() => caseAction(beneficiaryId, 'reopen'))}>
-              {t('lifecycle.reopen')}
-            </button>
-            <button type="button" style={btn} disabled={busy} onClick={() => run(() => caseAction(beneficiaryId, 'archive'))}>
-              {t('lifecycle.archive')}
-            </button>
-          </>
-        )}
-      </div>
-      {pre && !pre.canClose && (
-        <p style={{ fontSize: 12, color: 'var(--color-warning, #92400e)' }}>
-          {t('lifecycle.closeBlocked', { count: pre.activeEnrollments })}
-        </p>
-      )}
-
       <h3 style={{ fontSize: 15, fontWeight: 600, margin: '8px 0' }}>{t('enrollments.title')}</h3>
       {error && <p style={{ color: '#b91c1c', fontSize: 13 }}>{error}</p>}
 

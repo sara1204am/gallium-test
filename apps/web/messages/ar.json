@@ -8230,7 +8230,8 @@
       "liveTitle": "Another staff member is viewing",
       "addNote": "Add note",
       "notes": "Notes",
-      "edit": "Edit"
+      "edit": "Edit",
+      "caseCode": "رمز الحالة"
     },
     "tabs": {
       "summary": "Summary",
@@ -10740,7 +10741,8 @@
       "archive": "[TODO] Archive",
       "unarchive": "[TODO] Unarchive",
       "closeBlocked": "[TODO] Cannot close: {count} active enrollment(s) remain.",
-      "reasonPlaceholder": "[TODO] Reason (optional)"
+      "reasonPlaceholder": "[TODO] Reason (optional)",
+      "closeBlockedDetail": "لا يمكن الإغلاق: {activeEnrollments} تسجيل(ات) نشطة، {missingRequiredDocs} وثيقة(وثائق) مفقودة."
     },
     "docs": {
       "title": "[TODO] Required documents",

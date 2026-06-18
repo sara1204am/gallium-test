@@ -5332,7 +5332,8 @@
       "liveTitle": "Another staff member is viewing",
       "addNote": "Add note",
       "notes": "Notes",
-      "edit": "Edit"
+      "edit": "Edit",
+      "caseCode": "Case code"
     },
     "tabs": {
       "summary": "Summary",
@@ -6263,7 +6264,11 @@
         "color": "Color",
         "status": "Active"
       },
-      "actions": { "create": "New pathway", "edit": "Edit", "delete": "Delete" }
+      "actions": {
+        "create": "New pathway",
+        "edit": "Edit",
+        "delete": "Delete"
+      }
     }
   },
   "docTypes": {
@@ -6273,7 +6278,11 @@
   "inbox": {
     "title": "Inbox",
     "description": "Internal messages between staff.",
-    "box": { "inbox": "Inbox", "sent": "Sent", "archived": "Archived" },
+    "box": {
+      "inbox": "Inbox",
+      "sent": "Sent",
+      "archived": "Archived"
+    },
     "compose": "Compose",
     "send": "Send",
     "empty": "No messages.",
@@ -6309,7 +6318,10 @@
     }
   },
   "case": {
-    "tabs": { "enrollments": "Enrollments", "pathways": "Pathways" },
+    "tabs": {
+      "enrollments": "Enrollments",
+      "pathways": "Pathways"
+    },
     "enrollments": {
       "title": "Center enrollments",
       "empty": "No enrollments yet.",
@@ -6339,7 +6351,8 @@
       "archive": "Archive",
       "unarchive": "Unarchive",
       "closeBlocked": "Cannot close: {count} active enrollment(s) remain.",
-      "reasonPlaceholder": "Reason (optional)"
+      "reasonPlaceholder": "Reason (optional)",
+      "closeBlockedDetail": "Cannot close: {activeEnrollments} active enrollment(s), {missingRequiredDocs} missing doc(s)."
     },
     "docs": {
       "title": "Required documents",
@@ -8341,7 +8354,7 @@
     "searchPlaceholder": "Search…",
     "signature": {
       "preparing": "Preparing signature…",
-      "clear":"Clear",
+      "clear": "Clear",
       "typedPlaceholder": "Your name",
       "title": "Sign report",
       "tabDraw": "Draw",

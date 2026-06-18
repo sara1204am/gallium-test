@@ -8230,7 +8230,8 @@
       "liveTitle": "Another staff member is viewing",
       "addNote": "Add note",
       "notes": "Notes",
-      "edit": "Edit"
+      "edit": "Edit",
+      "caseCode": "Fallcode"
     },
     "tabs": {
       "summary": "Summary",
@@ -10740,7 +10741,8 @@
       "archive": "[TODO] Archive",
       "unarchive": "[TODO] Unarchive",
       "closeBlocked": "[TODO] Cannot close: {count} active enrollment(s) remain.",
-      "reasonPlaceholder": "[TODO] Reason (optional)"
+      "reasonPlaceholder": "[TODO] Reason (optional)",
+      "closeBlockedDetail": "Kann nicht geschlossen werden: {activeEnrollments} aktive Einschreibung(en), {missingRequiredDocs} fehlende Dokument(e)."
     },
     "docs": {
       "title": "[TODO] Required documents",

@@ -76,6 +76,7 @@ const fakeRow = {
   status: 'active',
   softDelete: false,
   caseCode: 'FOC-TST-0001',
+  caseStatus: 'open',
   caseType: 'foster_care',
   assignedWorkerId: 'wkr1',
   referralDate: new Date('2026-01-15'),

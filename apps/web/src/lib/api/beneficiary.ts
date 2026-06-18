@@ -56,6 +56,7 @@ export interface BeneficiaryRow {
   tags: string[];
   profilePhotoDmsId: string | null;
   caseCode?: string | null;
+  caseStatus?: string | null;
   caseType?: string | null;
   assignedWorkerId?: string | null;
   referralDate?: string | null;

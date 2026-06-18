@@ -6223,7 +6223,8 @@
       "liveTitle": "Otro miembro del personal lo está viendo",
       "addNote": "Añadir nota",
       "notes": "Notas",
-      "edit": "Editar"
+      "edit": "Editar",
+      "caseCode": "Código de caso"
     },
     "tabs": {
       "summary": "Resumen",
@@ -10736,7 +10737,8 @@
       "archive": "Archivar",
       "unarchive": "Desarchivar",
       "closeBlocked": "No se puede cerrar: quedan {count} inscripción(es) activa(s).",
-      "reasonPlaceholder": "Motivo (opcional)"
+      "reasonPlaceholder": "Motivo (opcional)",
+      "closeBlockedDetail": "No se puede cerrar: {activeEnrollments} inscripción(es) activa(s), {missingRequiredDocs} documento(s) faltante(s)."
     },
     "docs": {
       "title": "Documentos requeridos",
