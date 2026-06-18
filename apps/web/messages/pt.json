@@ -4751,7 +4751,8 @@
     "pin": "Fixar",
     "unpin": "Desafixar",
     "notifications": "Notificações",
-    "aiAssistant": "Assistente IA"
+    "aiAssistant": "Assistente IA",
+    "loading": "Carregando…"
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",

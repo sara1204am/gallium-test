@@ -4751,7 +4751,8 @@
     "pin": "Anheften",
     "unpin": "Lösen",
     "notifications": "Benachrichtigungen",
-    "aiAssistant": "KI-Assistent"
+    "aiAssistant": "KI-Assistent",
+    "loading": "Wird geladen…"
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",
