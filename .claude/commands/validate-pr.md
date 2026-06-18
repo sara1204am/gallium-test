@@ -53,7 +53,7 @@ If `next build` is part of the check, give it stub env (same as `.github/workflo
 Local `pnpm dev` E2E is flaky (turbopack cold-compile / corrupt chunks). Only run E2E against a **prebuilt prod server**, mirroring `.github/workflows/e2e.yml`:
 
 1. Needs Postgres (pgvector) + Redis + MinIO reachable, plus a seeded DB. If local services are NOT up, **skip E2E and say so explicitly** — do not fake a pass; CI's E2E (release PR + biweekly) covers it.
-2. If up: `prisma migrate deploy` + `tsx prisma/seed.ts`, then build with `ENABLE_SW=0` (so verify-sw skips and no SW breaks headless), then run `pnpm test:e2e` with `NODE_ENV=test COOKIE_SECURE=false E2E_BASE_URL=http://localhost:3650` (the playwright config serves `pnpm start` in CI mode). Login fixture defaults: `super_admin@example.com` / `sample`.
+2. If up: `prisma migrate deploy` + `tsx prisma/seed.ts`, then build with `ENABLE_SW=0` (so verify-sw skips and no SW breaks headless), then run `pnpm test:e2e` with `NODE_ENV=test COOKIE_SECURE=false E2E_BASE_URL=http://localhost:3650` (the playwright config serves `pnpm start` in CI mode). Login fixture defaults: `superadmin@ga10.com` / `sample`.
 
 ## Step 5 — Standards review (verify against code)
 

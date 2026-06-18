@@ -4,7 +4,7 @@
 // Run via the `e2e` project (auth.setup.ts injects the admin storageState, then
 // the spec re-navigates):
 //   E2E_BASE_URL=http://localhost:3651 \
-//   E2E_EMAIL=super_admin@example.com E2E_PASSWORD='sample' \
+//   E2E_EMAIL=superadmin@ga10.com E2E_PASSWORD='sample' \
 //   pnpm exec playwright test e2e/dashboard-builder.spec.ts --project=e2e
 //
 // On first authenticated load a default "Overview" dashboard is auto-provisioned

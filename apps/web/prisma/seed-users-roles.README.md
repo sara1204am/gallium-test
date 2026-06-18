@@ -20,25 +20,25 @@ Five carefully chosen singletons cover every interesting boundary:
 
 | # | User | Boundary it exercises |
 |---|---|---|
-| 1 | `super_admin@example.com` | Wildcard `*`. Nothing should reject this user. |
-| 2 | `admin@example.com` | Office-scoped admin. Typical day-to-day operations. |
-| 3 | `editor@example.com` | Non-admin writer. Verifies `delete`/`admin` are rejected while `write` is allowed. |
-| 4 | `viewer@example.com` | Read-only. Verifies every `write`/`delete`/`admin` is rejected. |
-| 5 | `beneficiary@example.com` | Portal audience. Verifies the cross-audience guard (staff endpoints reject portal tokens and vice versa). |
+| 1 | `superadmin@ga10.com` | Wildcard `*`. Nothing should reject this user. |
+| 2 | `admin@ga10.com` | Office-scoped admin. Typical day-to-day operations. |
+| 3 | `editor@ga10.com` | Non-admin writer. Verifies `delete`/`admin` are rejected while `write` is allowed. |
+| 4 | `viewer@ga10.com` | Read-only. Verifies every `write`/`delete`/`admin` is rejected. |
+| 5 | `beneficiary@ga10.com` | Portal audience. Verifies the cross-audience guard (staff endpoints reject portal tokens and vice versa). |
 
 ### Roles not covered (and how to cover them if you need to)
 
 | Role | What it tests | How to test without seeding a new user |
 |---|---|---|
 | `auditor` | Read on `audit:read` and `beneficiary:*` (read-only). | Use `viewer` for read coverage; the only `auditor`-only policy (`audit:read`) is also granted to `admin`. |
-| `developer` | `admin`-equivalent rights **only** on the translations module. | The translations module is admin-gated, so use `admin` to verify. If you need a user that *can* publish translations but *cannot* administer the rest, add a `developer@example.com` user to `SEEDED_USERS` in the seed script. |
+| `developer` | `admin`-equivalent rights **only** on the translations module. | The translations module is admin-gated, so use `admin` to verify. If you need a user that *can* publish translations but *cannot* administer the rest, add a `developer@ga10.com` user to `SEEDED_USERS` in the seed script. |
 | Combinations (2+ roles) | Union of two read-only roles in distinct audiences (e.g. `auditor` + `beneficiary`). | If you actually need to test the multi-role JWT claim path end-to-end, add a 6th user. The Casbin layer is unit-tested independently — see `apps/web/src/server/auth/`. |
 
 ## Conventions
 
 | Field | Convention |
 |---|---|
-| `email` | `<role>@example.com`. |
+| `email` | `<role>@ga10.com`. |
 | `username` | `seed_<role>` (prefixed to never collide with hand-rolled usernames such as the canonical `admin` user). |
 | `password` | `sample` for every seeded user (bcrypt cost 12). |
 | `firstName` | Human label, e.g. `Super Admin`, `Beneficiary`. |
@@ -85,11 +85,11 @@ All 5 share the password `sample` and live in the HQ office.
 
 | # | Email | Username | Role |
 |---|---|---|---|
-| 1 | `super_admin@example.com` | `seed_super_admin` | `super_admin` |
-| 2 | `admin@example.com` | `seed_admin` | `admin` |
-| 3 | `editor@example.com` | `seed_editor` | `editor` |
-| 4 | `viewer@example.com` | `seed_viewer` | `viewer` |
-| 5 | `beneficiary@example.com` | `seed_beneficiary` | `beneficiary` |
+| 1 | `superadmin@ga10.com` | `seed_super_admin` | `super_admin` |
+| 2 | `admin@ga10.com` | `seed_admin` | `admin` |
+| 3 | `editor@ga10.com` | `seed_editor` | `editor` |
+| 4 | `viewer@ga10.com` | `seed_viewer` | `viewer` |
+| 5 | `beneficiary@ga10.com` | `seed_beneficiary` | `beneficiary` |
 
 ## Quick reference — what each role grants
 

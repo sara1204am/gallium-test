@@ -57,7 +57,7 @@ function buildCtx(
     logger: { info: vi.fn(), error: vi.fn() } as never,
     user: opts.noUser
       ? undefined
-      : { id: 'u-1', email: 'admin@example.com', roles: ['admin'], officeIds: [] },
+      : { id: 'u-1', email: 'admin@ga10.com', roles: ['admin'], officeIds: [] },
   } as import('../../http/context').RequestContext;
 }
 

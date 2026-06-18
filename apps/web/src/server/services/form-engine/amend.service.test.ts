@@ -92,7 +92,7 @@ function makeCtx(
   return {
     requestId: 'req-1',
     ip: '127.0.0.1',
-    user: { id: 'user-1', email: 'admin@example.com', roles: ['admin'], officeIds: [] },
+    user: { id: 'user-1', email: 'admin@ga10.com', roles: ['admin'], officeIds: [] },
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as RequestContext['logger'],
     prisma: {
       form_response: { findUnique },
