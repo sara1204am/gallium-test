@@ -22,7 +22,17 @@ name: Deploy
 on:
   push:
     branches: [master]
+    # Loop guard (secondary): the auto-bump commit only changes these two files.
+    # The PRIMARY guard is `[skip ci]` in the bump commit message — paths-ignore
+    # alone is insufficient because the bump touches BOTH files. See
+    # .claude/rules/versioning.md.
+    paths-ignore:
+      - 'version.txt'
+      - 'package.json'
 
+# Serializes deploy runs per ref. REQUIRED by the version auto-bump: the bump
+# step pushes to master, and concurrent runs would collide with non-fast-forward.
+# Do not remove without re-working the bump push. See .claude/rules/versioning.md.
 concurrency:
   group: deploy-${{ github.ref }}
   cancel-in-progress: true
@@ -32,6 +42,8 @@ jobs:
     name: Build & Deploy
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: write   # needed to push the auto-bump commit to master
 
     steps:
       # ----------------------------------------------------------------
@@ -39,6 +51,17 @@ jobs:
       # ----------------------------------------------------------------
       - name: Checkout
         uses: actions/checkout@v4
+
+      # ----------------------------------------------------------------
+      # 1b. Bump version (WRITE only) — must run BEFORE the build so
+      #     `next build` bakes the new version into /api/version (prebuild
+      #     regenerates version.generated.ts from version.txt). The commit+push
+      #     happens later (step 6b) so the version only lands on master if the
+      #     build succeeds. Validates semver and aborts on a corrupt version.txt.
+      # ----------------------------------------------------------------
+      - name: Bump version (write)
+        if: github.ref == 'refs/heads/master'
+        run: node scripts/bump-version.mjs patch
 
       # ----------------------------------------------------------------
       # 2. Setup pnpm + Node
@@ -93,6 +116,26 @@ jobs:
           MINIO_SECRET_KEY: placeholder
           MINIO_BUCKET: ga10-dms
         run: pnpm --filter @ga10/web build
+
+      # ----------------------------------------------------------------
+      # 5b. Commit & push the version bump — runs only if the build above
+      #     succeeded (sequential steps). `[skip ci]` prevents this push from
+      #     re-triggering the workflow (loop guard). NEVER use `commit || echo`
+      #     (it masks failures); detect "nothing staged" first and let a real
+      #     commit/push failure break the job. See .claude/rules/versioning.md.
+      # ----------------------------------------------------------------
+      - name: Commit & push version bump
+        if: github.ref == 'refs/heads/master'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.txt package.json
+          if git diff --cached --quiet; then
+            echo "No version change — skipping bump commit"
+          else
+            git commit -m "chore(release): v$(cat version.txt) [skip ci]"
+            git push origin HEAD:master
+          fi
 
       # ----------------------------------------------------------------
       # 6. Package artifacts for deploy

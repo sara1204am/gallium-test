@@ -36,7 +36,14 @@ pnpm -w test
 docker compose up -d        # postgres + redis + minio
 pnpm setup                # bootstrap interactivo del entorno (Windows/Linux/macOS)
 pnpm setup --check        # solo pre-flight: verifica requisitos sin modificar nada
+pnpm version:current        # print the current platform version (root version.txt)
+pnpm release:patch          # bump patch locally (also: release:minor / release:major)
 ```
+
+Versioning: the platform version lives in root `version.txt` (source of truth,
+mirrored to `package.json#version`). **Patch is auto-bumped on every merge to
+`master`** by `deploy.yml`; for minor/major run `pnpm release:{minor|major}`.
+Never edit `version.txt` by hand — see `.claude/rules/versioning.md`.
 
 ## Safety rules
 
@@ -46,6 +53,9 @@ Regardless of context:
 - No `prisma migrate reset` without explicit confirmation in the same turn.
 - No `git reset --hard` outside a feature branch.
 - Never commit `.env` files.
+- Never edit `version.txt` / `package.json#version` by hand — the patch is
+  auto-bumped in CI on merge to `master`; use `pnpm release:{minor|major}` for
+  larger bumps. See `.claude/rules/versioning.md`.
 
 ## AI operational layer
 
@@ -102,5 +112,7 @@ Architecture decisions: `docs/adr/0042-beneficiary-portal-v2.md`.
 ## CI/CD
 
 Deploy triggers on push to `master`. GitHub Actions builds Next.js in the CI runner (with `NEXT_PUBLIC_*` secrets baked in at build time), packages a tarball, SCPs it to `185.182.186.120`, and deploys via `docker cp` + PM2 inside `ga10-runtime-1`.
+
+**Auto version bump:** `deploy.yml` patch-bumps `version.txt` (+ `package.json`) on every push to `master` — written before the build (so `/api/version` bakes it) and committed+pushed after a successful build with `[skip ci]` (loop guard). The `concurrency` block serializes the bump push. Details + how to extend: `.claude/skills/versioning-platform/SKILL.md` and `.claude/rules/versioning.md`.
 
 **Full reference:** `docs/project-intelligence/ci-cd.md` — covers pipeline steps, GitHub secrets table, `NEXT_PUBLIC_*` build-time gotcha, bind-mount inode rules, NPM WebSocket config, PM2 env sourcing, worker tsx loader, and manual deploy instructions.
