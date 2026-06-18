@@ -1,10 +1,11 @@
 name: E2E Tests (Playwright)
 
 on:
-  # Heavy integration job (full app + DB + MinIO + browser). NOT on every PR —
-  # it gates the release PR (dev → master) so a broken suite blocks the deploy,
-  # runs ~biweekly as a between-releases canary, and on demand. Day-to-day PRs
-  # are gated by the fast checks (lint/types/build/unit/security).
+  # Heavy integration job (full app + DB + MinIO + browser). Gates the release
+  # PR (dev → master) so a broken suite blocks the deploy, runs ~biweekly as a
+  # between-releases canary, and on demand. Feature PRs into `dev` are not
+  # CI-gated; all validation (fast checks + this heavy suite) runs on the
+  # dev → master release PR.
   pull_request:
     branches: [master]
   schedule:
