@@ -43,6 +43,11 @@ export function buildBeneficiaryColumns(cat: BeneficiaryCatalogs): BrowserColumn
     }),
     textCol<BeneficiaryRow>('email', 'Email', { editable: true, editType: 'text' }),
     textCol<BeneficiaryRow>('username', 'Username'),
+    textCol<BeneficiaryRow>('caseCode', 'Case code'),
+    catalogCol<BeneficiaryRow>('caseType', 'Case type', {
+      options: cat.options.CASE_TYPE ?? [],
+      labelOf: (v) => cat.labelOf('CASE_TYPE', v as string | null),
+    }),
     catalogCol<BeneficiaryRow>(
       'status',
       'Status',
