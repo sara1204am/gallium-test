@@ -27,15 +27,44 @@ function eventData(beneficiaryId: string, input: ActivityEventCreateInput, ctx: 
     hoursKind: input.hoursKind,
     eventDate: input.eventDate ? new Date(input.eventDate) : new Date(),
     notes: input.notes ?? null,
+    deliveryMode: input.deliveryMode ?? null,
+    locationDetail: input.locationDetail ?? null,
     createdBy: ctx.user?.id ?? null,
     updatedAt: nowEpoch(),
   };
 }
 
+/** Resolve the ordered unique specialist IDs from input, falling back to the context user. */
+function resolveSpecialistIds(input: ActivityEventCreateInput, ctx: RequestContext): string[] {
+  const raw = input.specialistIds?.length
+    ? input.specialistIds
+    : [input.specialistId ?? ctx.user?.id];
+  return [...new Set(raw.filter((x): x is string => !!x))];
+}
+
 export async function logEventService(ctx: RequestContext, beneficiaryId: string, input: ActivityEventCreateInput) {
   await assertBeneficiaryAccess(ctx, beneficiaryId, 'write');
   await assertActivity(ctx, input.activityId);
-  return ctx.prisma.activity_event.create({ data: eventData(beneficiaryId, input, ctx, null) });
+
+  const unique = resolveSpecialistIds(input, ctx);
+
+  return ctx.prisma.$transaction(async (tx) => {
+    const event = await tx.activity_event.create({
+      data: {
+        ...eventData(beneficiaryId, input, ctx, null),
+        // Keep specialistId = creator for back-compat
+        specialistId: unique[0] ?? input.specialistId ?? null,
+      },
+    });
+
+    for (let i = 0; i < unique.length; i++) {
+      await tx.activity_event_specialist.create({
+        data: { activityEventId: event.id, userId: unique[i]!, isCreator: i === 0 },
+      });
+    }
+
+    return event;
+  });
 }
 
 /** Sesión grupal: un evento por beneficiario compartiendo sessionId. */
@@ -46,9 +75,27 @@ export async function logBatchService(ctx: RequestContext, input: ActivityEventB
   await assertActivity(ctx, input.activityId);
   const sessionId = randomUUID();
   const { beneficiaryIds, ...rest } = input;
-  await ctx.prisma.activity_event.createMany({
-    data: beneficiaryIds.map((bid) => eventData(bid, rest, ctx, sessionId)),
+
+  // Resolve specialist IDs once for the whole batch (creator = ctx.user.id)
+  const unique = resolveSpecialistIds(rest as ActivityEventCreateInput, ctx);
+
+  await ctx.prisma.$transaction(async (tx) => {
+    for (const bid of beneficiaryIds) {
+      const event = await tx.activity_event.create({
+        data: {
+          ...eventData(bid, rest as ActivityEventCreateInput, ctx, sessionId),
+          specialistId: unique[0] ?? null,
+        },
+      });
+
+      for (let i = 0; i < unique.length; i++) {
+        await tx.activity_event_specialist.create({
+          data: { activityEventId: event.id, userId: unique[i]!, isCreator: i === 0 },
+        });
+      }
+    }
   });
+
   return { sessionId, count: beneficiaryIds.length };
 }
 

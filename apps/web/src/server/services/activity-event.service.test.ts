@@ -25,7 +25,12 @@ beforeEach(() => {
 
 describe('activity-event — log', () => {
   it('throws NotFound when activity missing/inactive', async () => {
-    const prisma = { activity: { findFirst: vi.fn().mockResolvedValue(null) }, activity_event: { create: vi.fn() } };
+    const prisma = {
+      activity: { findFirst: vi.fn().mockResolvedValue(null) },
+      activity_event: { create: vi.fn() },
+      activity_event_specialist: { create: vi.fn().mockResolvedValue({}) },
+      $transaction: async (fn: any) => fn({ activity_event: { create: vi.fn() }, activity_event_specialist: { create: vi.fn().mockResolvedValue({}) } }),
+    };
     await expect(
       logEventService(makeCtx(prisma), 'b1', { activityId: 'a1', hours: 2, hoursKind: 'direct' }),
     ).rejects.toBeInstanceOf(NotFoundError);
@@ -33,7 +38,14 @@ describe('activity-event — log', () => {
 
   it('creates an event when activity valid', async () => {
     const create = vi.fn().mockResolvedValue({ id: 'ev1' });
-    const prisma = { activity: { findFirst: vi.fn().mockResolvedValue({ id: 'a1' }) }, activity_event: { create } };
+    const txClient = {
+      activity_event: { create },
+      activity_event_specialist: { create: vi.fn().mockResolvedValue({}) },
+    };
+    const prisma = {
+      activity: { findFirst: vi.fn().mockResolvedValue({ id: 'a1' }) },
+      $transaction: async (fn: any) => fn(txClient),
+    };
     const out = await logEventService(makeCtx(prisma), 'b1', { activityId: 'a1', hours: 2, hoursKind: 'direct' });
     expect(out).toMatchObject({ id: 'ev1' });
     expect(create).toHaveBeenCalled();
