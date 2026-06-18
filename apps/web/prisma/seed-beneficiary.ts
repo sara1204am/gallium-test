@@ -117,23 +117,23 @@ const BENEFICIARY_CATALOGS: Array<{
   },
   {
     id: 'seed-cat-case-type',
-    code: 'case_type',
+    code: 'CASE_TYPE',
     name: 'Case type',
-    description: 'Tipo de caso del beneficiario',
+    description: 'Beneficiary case type.',
     items: [
-      { code: 'standard_services', en: 'Standard Services', es: 'Servicios estándar' },
-      { code: 'foster_care', en: 'Foster Care', es: 'Acogida familiar' },
-      { code: 'family_support', en: 'Family Support', es: 'Apoyo familiar' },
+      { code: 'standard_services', en: 'Standard services', es: 'Servicios estándar' },
+      { code: 'foster_care', en: 'Foster care', es: 'Acogida familiar' },
+      { code: 'family_support', en: 'Family support', es: 'Apoyo familiar' },
       { code: 'adoption', en: 'Adoption', es: 'Adopción' },
       { code: 'residential', en: 'Residential', es: 'Residencial' },
-      { code: 'crisis_intervention', en: 'Crisis Intervention', es: 'Intervención en crisis' },
+      { code: 'crisis_intervention', en: 'Crisis intervention', es: 'Intervención en crisis' },
     ],
   },
   {
     id: 'seed-cat-enrollment-reason',
-    code: 'enrollment_reason',
+    code: 'ENROLLMENT_REASON',
     name: 'Enrollment reason',
-    description: 'Motivo de inscripción a centro',
+    description: 'Reason a beneficiary was enrolled in a center.',
     items: [
       { code: 'new_referral', en: 'New referral', es: 'Nueva derivación' },
       { code: 're_enrollment', en: 'Re-enrollment', es: 'Reinscripción' },
@@ -143,9 +143,9 @@ const BENEFICIARY_CATALOGS: Array<{
   },
   {
     id: 'seed-cat-closure-reason',
-    code: 'closure_reason',
+    code: 'CLOSURE_REASON',
     name: 'Closure reason',
-    description: 'Motivo de cierre de inscripción/caso',
+    description: 'Reason an enrollment or case was closed.',
     items: [
       { code: 'goal_achieved', en: 'Goal achieved', es: 'Objetivo cumplido' },
       { code: 'relocated', en: 'Relocated', es: 'Reubicado' },
@@ -156,9 +156,9 @@ const BENEFICIARY_CATALOGS: Array<{
   },
   {
     id: 'seed-cat-contact-relationship',
-    code: 'contact_relationship',
+    code: 'CONTACT_RELATIONSHIP',
     name: 'Contact relationship',
-    description: 'Relación del contacto con el beneficiario',
+    description: 'Relationship of a contact to the beneficiary.',
     items: [
       { code: 'mother', en: 'Mother', es: 'Madre' },
       { code: 'father', en: 'Father', es: 'Padre' },
@@ -177,15 +177,15 @@ const BENEFICIARY_CATALOGS: Array<{
   },
   {
     id: 'seed-cat-delivery-mode',
-    code: 'delivery_mode',
+    code: 'DELIVERY_MODE',
     name: 'Delivery mode',
-    description: 'Modalidad de entrega de la actividad',
+    description: 'Delivery mode of a logged activity.',
     items: [
-      { code: 'on_site', en: 'On site', es: 'En sede' },
+      { code: 'on_site', en: 'On site', es: 'Presencial' },
       { code: 'home_visit', en: 'Home visit', es: 'Visita domiciliaria' },
       { code: 'kindergarten', en: 'Kindergarten', es: 'Jardín de infancia' },
       { code: 'school', en: 'School', es: 'Escuela' },
-      { code: 'medical', en: 'Medical', es: 'Centro médico' },
+      { code: 'medical', en: 'Medical centre', es: 'Centro médico' },
       { code: 'phone', en: 'Phone', es: 'Teléfono' },
       { code: 'online', en: 'Online', es: 'En línea' },
     ],
@@ -196,7 +196,7 @@ export async function seedBeneficiaryCatalogs(): Promise<void> {
   for (const cat of BENEFICIARY_CATALOGS) {
     await prisma.catalog.upsert({
       where: { id: cat.id },
-      update: { name: cat.name, description: cat.description, updatedAt: Date.now() },
+      update: { code: cat.code, name: cat.name, description: cat.description, updatedAt: Date.now() },
       create: {
         id: cat.id, code: cat.code, name: cat.name, description: cat.description,
         scope: 'global', feEditable: false, updatedAt: Date.now(),
