@@ -19,7 +19,7 @@ const BENEFICIARY_CATALOGS: Array<{
   code: string;
   name: string;
   description: string;
-  items: Array<{ code: string; en: string; es: string }>;
+  items: Array<{ code: string; en: string; es: string; id?: string }>;
 }> = [
   {
     id: 'seed-cat-gender-00000000000000',
@@ -115,6 +115,81 @@ const BENEFICIARY_CATALOGS: Array<{
       { code: 'CO', en: 'Colombia', es: 'Colombia' },
     ],
   },
+  {
+    id: 'seed-cat-case-type',
+    code: 'case_type',
+    name: 'Case type',
+    description: 'Tipo de caso del beneficiario',
+    items: [
+      { code: 'standard_services', en: 'Standard Services', es: 'Servicios estándar' },
+      { code: 'foster_care', en: 'Foster Care', es: 'Acogida familiar' },
+      { code: 'family_support', en: 'Family Support', es: 'Apoyo familiar' },
+      { code: 'adoption', en: 'Adoption', es: 'Adopción' },
+      { code: 'residential', en: 'Residential', es: 'Residencial' },
+      { code: 'crisis_intervention', en: 'Crisis Intervention', es: 'Intervención en crisis' },
+    ],
+  },
+  {
+    id: 'seed-cat-enrollment-reason',
+    code: 'enrollment_reason',
+    name: 'Enrollment reason',
+    description: 'Motivo de inscripción a centro',
+    items: [
+      { code: 'new_referral', en: 'New referral', es: 'Nueva derivación' },
+      { code: 're_enrollment', en: 'Re-enrollment', es: 'Reinscripción' },
+      { code: 'transfer', en: 'Transfer', es: 'Traslado' },
+      { code: 'other', en: 'Other', es: 'Otro' },
+    ],
+  },
+  {
+    id: 'seed-cat-closure-reason',
+    code: 'closure_reason',
+    name: 'Closure reason',
+    description: 'Motivo de cierre de inscripción/caso',
+    items: [
+      { code: 'goal_achieved', en: 'Goal achieved', es: 'Objetivo cumplido' },
+      { code: 'relocated', en: 'Relocated', es: 'Reubicado' },
+      { code: 'withdrew', en: 'Withdrew', es: 'Abandonó' },
+      { code: 'aged_out', en: 'Aged out', es: 'Superó la edad' },
+      { code: 'other', en: 'Other', es: 'Otro' },
+    ],
+  },
+  {
+    id: 'seed-cat-contact-relationship',
+    code: 'contact_relationship',
+    name: 'Contact relationship',
+    description: 'Relación del contacto con el beneficiario',
+    items: [
+      { code: 'mother', en: 'Mother', es: 'Madre' },
+      { code: 'father', en: 'Father', es: 'Padre' },
+      { code: 'guardian', en: 'Guardian', es: 'Tutor/a' },
+      // explicit ids: auto-formula truncates both grandmother/grandfather to same 34-char id
+      { id: 'seed-ci-contact_rel-grandmother000', code: 'grandmother', en: 'Grandmother', es: 'Abuela' },
+      { id: 'seed-ci-contact_rel-grandfather000', code: 'grandfather', en: 'Grandfather', es: 'Abuelo' },
+      { code: 'sibling', en: 'Sibling', es: 'Hermano/a' },
+      // explicit ids: auto-formula truncates both other_relative/other to same 34-char id
+      { id: 'seed-ci-contact_rel-other_relative', code: 'other_relative', en: 'Other relative', es: 'Otro familiar' },
+      { code: 'teacher', en: 'Teacher', es: 'Docente' },
+      { code: 'doctor', en: 'Doctor', es: 'Médico/a' },
+      { code: 'social_worker', en: 'Social worker', es: 'Trabajador/a social' },
+      { code: 'other', en: 'Other', es: 'Otro' },
+    ],
+  },
+  {
+    id: 'seed-cat-delivery-mode',
+    code: 'delivery_mode',
+    name: 'Delivery mode',
+    description: 'Modalidad de entrega de la actividad',
+    items: [
+      { code: 'on_site', en: 'On site', es: 'En sede' },
+      { code: 'home_visit', en: 'Home visit', es: 'Visita domiciliaria' },
+      { code: 'kindergarten', en: 'Kindergarten', es: 'Jardín de infancia' },
+      { code: 'school', en: 'School', es: 'Escuela' },
+      { code: 'medical', en: 'Medical', es: 'Centro médico' },
+      { code: 'phone', en: 'Phone', es: 'Teléfono' },
+      { code: 'online', en: 'Online', es: 'En línea' },
+    ],
+  },
 ];
 
 export async function seedBeneficiaryCatalogs(): Promise<void> {
@@ -135,7 +210,7 @@ export async function seedBeneficiaryCatalogs(): Promise<void> {
         where: { catalogId_code: { catalogId: cat.id, code: opt.code } },
         update: { label: opt.en, labelTranslations, sortOrder: i, active: true, updatedAt: Date.now() },
         create: {
-          id: `seed-ci-${cat.code}-${opt.code}`.padEnd(34, '0').slice(0, 34),
+          id: opt.id ?? `seed-ci-${cat.code}-${opt.code}`.padEnd(34, '0').slice(0, 34),
           catalogId: cat.id, code: opt.code, label: opt.en, labelTranslations,
           sortOrder: i, active: true, updatedAt: Date.now(),
         },
