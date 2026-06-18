@@ -3693,7 +3693,9 @@
         "signOut": "[TODO] Sign out",
         "signedOutTitle": "[TODO] Signed out",
         "signedOutBody": "[TODO] Session cleared."
-      }
+      },
+      "beneficiaryPortalLink": "Accedi al portale",
+      "troubleSigningIn": "Problemi ad accedere?"
     },
     "signup": {
       "title": "Crea il tuo account",

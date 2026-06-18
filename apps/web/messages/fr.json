@@ -3667,6 +3667,8 @@
       "signInFailed": "[TODO] Sign-in failed",
       "beneficiaryQuestion": "[TODO] Are you a beneficiary?",
       "beneficiarySignIn": "[TODO] Sign in here",
+      "beneficiaryPortalLink": "Connectez-vous au portail",
+      "troubleSigningIn": "Problème de connexion ?",
       "successTitle": "[TODO] Welcome back",
       "successBody": "[TODO] You're signed in. Taking you to your workspace…",
       "redirecting": "[TODO] Redirecting in {seconds}s…",

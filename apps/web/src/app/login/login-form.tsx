@@ -302,13 +302,6 @@ export function LoginForm() {
         <PasswordField
           id="login-pw"
           label={t('login.passwordLabel')}
-          labelAside={
-            showForgot ? (
-              <Link className="link" href="/forgot-password">
-                {t('login.forgotShort')}
-              </Link>
-            ) : undefined
-          }
           autoComplete="current-password"
           placeholder="••••••••••••"
           showLabel={t('login.showPassword')}
@@ -333,21 +326,33 @@ export function LoginForm() {
             <PasskeyButton loading={pkBusy} loadingLabel={t('login.waitingDevice')} disabled={isSubmitting} onClick={onPasskey}>
               {t('login.signInPasskey')}
             </PasskeyButton>
-
-            <p className="auth-footrow" style={{ marginTop: 2 }}>
-              <Link className="muted-link" href="/auth/recover">
-                {t('login.lostPasskey')}
-              </Link>
-            </p>
           </>
+        )}
+
+        {(showForgot || showPasskey) && (
+          <div className="auth-help">
+            <span className="auth-help-lead">{t('login.troubleSigningIn')}</span>
+            <span className="auth-help-links">
+              {showForgot && (
+                <Link className="link" href="/forgot-password">
+                  {t('login.forgotPassword')}
+                </Link>
+              )}
+              {showPasskey && (
+                <Link className="muted-link" href="/auth/recover">
+                  {t('login.lostPasskey')}
+                </Link>
+              )}
+            </span>
+          </div>
         )}
       </form>
 
       {showBeneficiary && (
         <div className="beneficiary-link">
-          {t('login.beneficiaryQuestion')}
-          <Link className="link" href="/portal/login">
-            {t('login.beneficiarySignIn')} <Icon name="arrowRight" size={13} />
+          <span>{t('login.beneficiaryQuestion')}</span>
+          <Link className="link beneficiary-cta" href="/portal/login">
+            {t('login.beneficiaryPortalLink')} <Icon name="arrowRight" size={14} />
           </Link>
         </div>
       )}
