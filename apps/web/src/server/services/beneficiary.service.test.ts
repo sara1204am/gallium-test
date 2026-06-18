@@ -18,6 +18,10 @@ vi.mock('../repositories/beneficiary.repository', () => ({
   checkUsernameExists: vi.fn(),
 }));
 
+vi.mock('./case-code', () => ({
+  allocateCaseCode: vi.fn().mockResolvedValue(null),
+}));
+
 vi.mock('./beneficiary-status.service', () => ({
   setBeneficiaryStatus: vi.fn().mockResolvedValue({}),
 }));
@@ -157,7 +161,13 @@ describe('beneficiary.service — Casbin enforcement', () => {
       vi.mocked(repo.checkEmailExists).mockResolvedValue(false);
       vi.mocked(repo.checkUsernameExists).mockResolvedValue(false);
       vi.mocked(repo.createBeneficiary).mockResolvedValue(fakeRow);
+      // createBeneficiaryService wraps the insert in a $transaction; provide one.
+      const txClient = {} as never;
+      (ctx.prisma as Record<string, unknown>).$transaction = vi.fn(
+        async (fn: (tx: unknown) => Promise<unknown>) => fn(txClient),
+      );
       await expect(createBeneficiaryService(ctx, input)).resolves.toMatchObject({ id: 'b1' });
+      delete (ctx.prisma as Record<string, unknown>).$transaction;
     });
   });
 
