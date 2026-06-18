@@ -3656,6 +3656,8 @@
       "signInFailed": "Error al iniciar sesión",
       "beneficiaryQuestion": "¿Eres beneficiario?",
       "beneficiarySignIn": "Inicia sesión aquí",
+      "beneficiaryPortalLink": "Inicia sesión en el portal",
+      "troubleSigningIn": "¿Problemas para iniciar sesión?",
       "successTitle": "Bienvenido de nuevo",
       "successBody": "Has iniciado sesión. Te llevamos a tu espacio de trabajo…",
       "redirecting": "Redirigiendo en {seconds}s…",

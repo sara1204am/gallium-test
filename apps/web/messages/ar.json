@@ -3693,7 +3693,9 @@
         "signOut": "[TODO] Sign out",
         "signedOutTitle": "[TODO] Signed out",
         "signedOutBody": "[TODO] Session cleared."
-      }
+      },
+      "beneficiaryPortalLink": "تسجيل الدخول إلى البوابة",
+      "troubleSigningIn": "هل تواجه مشكلة في تسجيل الدخول؟"
     },
     "signup": {
       "title": "إنشاء حساب",

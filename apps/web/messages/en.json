@@ -4780,6 +4780,8 @@
       "signInFailed": "Sign-in failed",
       "beneficiaryQuestion": "Are you a beneficiary?",
       "beneficiarySignIn": "Sign in here",
+      "beneficiaryPortalLink": "Sign in to the portal",
+      "troubleSigningIn": "Trouble signing in?",
       "successTitle": "Welcome back",
       "successBody": "You're signed in. Taking you to your workspace…",
       "redirecting": "Redirecting in {seconds}s…",
