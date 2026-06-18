@@ -43,7 +43,12 @@ export const embedBeneficiaryWorker = new Worker<EmbedBeneficiaryJobData>(
       where: { id: beneficiaryId, softDelete: false },
     });
     if (!ben) {
-      logger.warn({ beneficiaryId }, 'embed-beneficiary: record not found, skipping');
+      // Gone or soft-deleted → drop it from the index so search/semantic never
+      // surfaces a deleted beneficiary.
+      await prisma.$executeRaw(
+        Prisma.sql`DELETE FROM search_index WHERE entity_type = 'beneficiary' AND entity_id = ${beneficiaryId}`,
+      );
+      logger.info({ beneficiaryId }, 'embed-beneficiary: not found/deleted, removed from index');
       return;
     }
 

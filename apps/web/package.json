@@ -26,6 +26,7 @@
     "prisma:generate": "dotenv -e ../../.env -- prisma generate",
     "prisma:migrate": "dotenv -e ../../.env -- prisma migrate dev",
     "prisma:studio": "dotenv -e ../../.env -- prisma studio",
+    "search:backfill": "dotenv -e ../../.env -- tsx scripts/backfill-search-index.ts",
     "smoke:api": "tsx scripts/smoke-api.ts",
     "smoke:auth": "dotenv -e ../../.env -- tsx scripts/smoke-auth.ts",
     "smoke:storage": "dotenv -e ../../.env -- tsx scripts/smoke-storage.ts",

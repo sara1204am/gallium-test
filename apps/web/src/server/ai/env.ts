@@ -47,6 +47,13 @@ const schema = z
     AI_VISION_MODEL: z.string().optional(),
     AI_VISION_KEY: z.string().optional(),
     AI_VISION_BASE_URL: z.string().optional(),
+    // Embedding override. Embeddings often live on a different provider than chat
+    // (e.g. chat via a gateway, embeddings via Google AI Studio). Each falls back
+    // to its `AI_*` counterpart when unset. Dims must match the search_index
+    // pgvector column (1536).
+    AI_EMBEDDING_KEY: z.string().optional(),
+    AI_EMBEDDING_BASE_URL: z.string().optional(),
+    AI_EMBEDDING_DIMS: z.coerce.number().int().positive().default(1536),
     AI_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
     // Reasoning-capable models (gpt-5-*, o-series) consume "thinking" tokens
     // before producing output; cap at 2000 so short responses don't get
@@ -71,11 +78,16 @@ const schema = z
     const visionModel = firstNonEmpty(e.AI_VISION_MODEL) ?? model;
     const visionKey = firstNonEmpty(e.AI_VISION_KEY) ?? key;
     const visionBaseUrl = normalizeBaseUrl(firstNonEmpty(e.AI_VISION_BASE_URL)) ?? baseUrl;
+    const embeddingKey = firstNonEmpty(e.AI_EMBEDDING_KEY) ?? key;
+    const embeddingBaseUrl = normalizeBaseUrl(firstNonEmpty(e.AI_EMBEDDING_BASE_URL)) ?? baseUrl;
     return {
       AI_MODEL: model,
       AI_KEY: key,
       AI_BASE_URL: baseUrl,
       AI_EMBEDDING_MODEL: embeddingModel,
+      AI_EMBEDDING_KEY: embeddingKey,
+      AI_EMBEDDING_BASE_URL: embeddingBaseUrl,
+      AI_EMBEDDING_DIMS: e.AI_EMBEDDING_DIMS,
       AI_VISION_MODEL: visionModel,
       AI_VISION_KEY: visionKey,
       AI_VISION_BASE_URL: visionBaseUrl,
