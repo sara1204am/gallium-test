@@ -31,7 +31,8 @@ exposed at `GET /api/version`.
    bakes the new version.
 4. **Commit & push version bump** after the build → `commit ... [skip ci]` +
    `git push origin HEAD:master`. `[skip ci]` stops a re-trigger loop;
-   `concurrency` serializes the push.
+   the `concurrency` block (`cancel-in-progress: true`) cancels any older
+   in-progress run, so two bump pushes can't collide with non-fast-forward.
 
 ## Common tasks
 

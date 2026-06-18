@@ -72,6 +72,10 @@ const PUBLIC_PATHS = [
   '/api/auth/passkey/recovery',
   '/api/auth/accept-invite',
   '/api/health',
+  // Version probe — public/unauthenticated like /api/health. Lets public/login
+  // pages detect a new deploy (→ prompt reload) and external uptime checks read
+  // the version without a staff token. See .claude/rules/versioning.md.
+  '/api/version',
   // QuickLink public surface — published library items shareable without login.
   // The page (/library/ql/[slug]) and the file-download endpoint
   // (/api/library/ql/[slug]/download) must be reachable by unauthenticated

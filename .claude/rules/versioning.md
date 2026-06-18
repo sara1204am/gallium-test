@@ -29,12 +29,13 @@ paths:
   lands on master when the build passed.
 - **`[skip ci]`** in the bump commit message is the PRIMARY loop guard (prevents
   the push from re-triggering the workflow). `paths-ignore: [version.txt,
-  package.json]` is only a secondary belt — it alone is insufficient because the
-  bump touches BOTH files.
+  package.json, apps/web/src/lib/version.generated.ts]` is only a secondary belt —
+  it alone is insufficient because the bump touches several files (it must list
+  every path the bump commit writes, including the regenerated constant).
 - **`concurrency` coupling:** the bump does `git push origin HEAD:master`. The
-  `concurrency` block in `deploy.yml` serializes runs; without it, concurrent
-  deploys collide with `non-fast-forward`. Do not remove/weaken it without
-  reworking the push.
+  `concurrency` block in `deploy.yml` (`cancel-in-progress: true`) cancels any
+  older in-progress run on the same ref; without it, concurrent deploys collide
+  with `non-fast-forward`. Do not remove/weaken it without reworking the push.
 - Requires `permissions: contents: write` on the deploy job. No PAT (master is
   unprotected); push uses the default `GITHUB_TOKEN`.
 

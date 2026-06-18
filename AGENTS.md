@@ -113,6 +113,6 @@ Architecture decisions: `docs/adr/0042-beneficiary-portal-v2.md`.
 
 Deploy triggers on push to `master`. GitHub Actions builds Next.js in the CI runner (with `NEXT_PUBLIC_*` secrets baked in at build time), packages a tarball, SCPs it to `185.182.186.120`, and deploys via `docker cp` + PM2 inside `ga10-runtime-1`.
 
-**Auto version bump:** `deploy.yml` patch-bumps `version.txt` (+ `package.json`) on every push to `master` — written before the build (so `/api/version` bakes it) and committed+pushed after a successful build with `[skip ci]` (loop guard). The `concurrency` block serializes the bump push. Details + how to extend: `.claude/skills/versioning-platform/SKILL.md` and `.claude/rules/versioning.md`.
+**Auto version bump:** `deploy.yml` patch-bumps `version.txt` (+ `package.json`) on every push to `master` — written before the build (so `/api/version` bakes it) and committed+pushed after a successful build with `[skip ci]` (loop guard). The `concurrency` block (`cancel-in-progress`) cancels any older in-progress run so two bump pushes can't collide. Details + how to extend: `.claude/skills/versioning-platform/SKILL.md` and `.claude/rules/versioning.md`.
 
 **Full reference:** `docs/project-intelligence/ci-cd.md` — covers pipeline steps, GitHub secrets table, `NEXT_PUBLIC_*` build-time gotcha, bind-mount inode rules, NPM WebSocket config, PM2 env sourcing, worker tsx loader, and manual deploy instructions.
