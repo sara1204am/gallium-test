@@ -77,7 +77,7 @@ export function LoginForm() {
     // Dev convenience: prefill the seeded super_admin so /admin/system-settings
     // is one click away. Never prefilled in production builds.
     defaultValues: {
-      email: process.env.NODE_ENV === 'production' ? '' : 'super_admin@example.com',
+      email: process.env.NODE_ENV === 'production' ? '' : 'superadmin@ga10.com',
       password: '',
     },
   });

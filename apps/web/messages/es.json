@@ -4459,7 +4459,8 @@
     "pin": "Fijar",
     "unpin": "Quitar",
     "notifications": "Notificaciones",
-    "aiAssistant": "Asistente IA"
+    "aiAssistant": "Asistente IA",
+    "loading": "Cargando…"
   },
   "home": {
     "welcome": "Bienvenido, {name}",

@@ -1,7 +1,10 @@
 name: AI Eval (Promptfoo)
 
 on:
+  # Only on the release PR (→ master), and only when prompt/eval inputs change.
+  # Feature PRs into `dev` are not CI-gated.
   pull_request:
+    branches: [master]
     paths:
       - 'apps/web/src/server/ai/prompts/**'
       - 'eval/promptfooconfig.yaml'

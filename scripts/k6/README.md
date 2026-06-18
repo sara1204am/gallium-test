@@ -18,7 +18,7 @@ Three smoke scripts that exercise the perf-critical paths flagged in
   ```bash
   TOKEN=$(curl -si -X POST http://localhost:3000/api/auth/login \
     -H 'Content-Type: application/json' \
-    -d '{"email":"super_admin@example.com","password":"sample"}' \
+    -d '{"email":"superadmin@ga10.com","password":"sample"}' \
     | grep -i 'set-cookie: ga10_token' \
     | sed 's/.*ga10_token=\([^;]*\).*/\1/')
   ```

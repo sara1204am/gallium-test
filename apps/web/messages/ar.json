@@ -4751,7 +4751,8 @@
     "pin": "تثبيت",
     "unpin": "إلغاء التثبيت",
     "notifications": "الإشعارات",
-    "aiAssistant": "المساعد الذكي"
+    "aiAssistant": "المساعد الذكي",
+    "loading": "جارٍ التحميل…"
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",

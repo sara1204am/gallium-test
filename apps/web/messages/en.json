@@ -6111,6 +6111,7 @@
     }
   },
   "navigation": {
+    "loading": "Loading…",
     "sections": {
       "operations": "Operations",
       "tools": "Tools",

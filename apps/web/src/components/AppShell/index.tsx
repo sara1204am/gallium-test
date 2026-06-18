@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
+import { ProgressSpinner } from 'primereact/progressspinner';
 import { logout, me, type AuthUser } from '@/lib/api/auth';
 import { useIdleTimeout } from '@/hooks/useIdleTimeout';
 import { IdleWarningModal } from '@/components/IdleWarningModal';
@@ -166,6 +167,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
      own card scrolls internally. When we're already on the gate route,
      `children` is the gate page; otherwise the redirect above is in flight, so
      show a blank canvas (never the protected page underneath). */
+  /* The gate (consent / first-login) depends on the async ['me'] query. Until
+     it resolves we render neither the shell nor `children`: doing so would
+     flash the dashboard for a beat before redirecting to /welcome (or
+     /consent). Show a neutral full-screen splash instead. On later navigations
+     ['me'] is already cached, so `isPending` is false and this never shows.
+     On error (e.g. 401) `isPending` is also false, so we fall through to the
+     existing session-expired handling rather than hanging on the splash. */
+  if (meQuery.isPending) {
+    return (
+      <div className="fixed inset-0 z-40 flex items-center justify-center bg-gray-50 dark:bg-gray-950">
+        <ProgressSpinner style={{ width: 48, height: 48 }} aria-label={t('loading')} />
+      </div>
+    );
+  }
+
   if (gateTarget) {
     return (
       <div className="fixed inset-0 z-40 overflow-y-auto bg-gray-50 dark:bg-gray-950">

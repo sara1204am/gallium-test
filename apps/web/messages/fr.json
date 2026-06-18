@@ -4751,7 +4751,8 @@
     "pin": "Épingler",
     "unpin": "Détacher",
     "notifications": "Notifications",
-    "aiAssistant": "Assistant IA"
+    "aiAssistant": "Assistant IA",
+    "loading": "Chargement…"
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",
