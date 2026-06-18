@@ -91,6 +91,8 @@ model user {
   enrollmentNotes          enrollment_note[]
   sentMessages             internal_message[]         @relation("MessageFrom")
   receivedMessages         internal_message[]         @relation("MessageTo")
+  assignedBeneficiaries    beneficiary[]              @relation("BeneficiaryAssignedWorker")
+  activityEventParticipations activity_event_specialist[]
 
   @@unique([username, email], map: "username_email")
   @@unique([email], map: "email")
@@ -1003,6 +1005,11 @@ model beneficiary {
   caseCloseReason String?   @map("case_close_reason") @db.VarChar(500)
   caseArchivedAt  DateTime? @map("case_archived_at") @db.Timestamp(0)
   caseArchivedBy  String?   @map("case_archived_by") @db.VarChar(50)
+  // ── Campos de caso (migración Casper A+B) ──
+  caseType         String?   @map("case_type") @db.VarChar(50)
+  caseCode         String?   @unique @map("case_code") @db.VarChar(30)
+  assignedWorkerId String?   @map("assigned_worker_id") @db.VarChar(50)
+  referralDate     DateTime? @map("referral_date") @db.Date
 
   office          office?                       @relation(fields: [officeId], references: [id])
   personAccount   person_account?
@@ -1012,6 +1019,8 @@ model beneficiary {
   engagements     engagement[]
   activityEvents  activity_event[]
   donations       donation[]
+  assignedWorker  user?            @relation("BeneficiaryAssignedWorker", fields: [assignedWorkerId], references: [id], onDelete: SetNull)
+  contacts        beneficiary_contact[]
 
   // ── Portal v2 relations ──
   emergencyContacts  portal_emergency_contact[]
@@ -1038,6 +1047,7 @@ model beneficiary {
   @@index([genderCt], map: "beneficiary_gender_ct_idx")
   // Covering index: WHERE officeId = ? ORDER BY createdAt DESC LIMIT n → index-only scan.
   @@index([officeId, createdAt(sort: Desc)], map: "beneficiary_office_created_at_idx")
+  @@index([assignedWorkerId], map: "beneficiary_assigned_worker_idx")
 }
 
 // ─── Beneficiary notes (N1) ──────────────────────────────────────────────────
@@ -3512,6 +3522,8 @@ model center_enrollment {
   closeReason   String?   @map("close_reason") @db.VarChar(500)
   recommendedBy String?   @map("recommended_by") @db.VarChar(255)
   notes         String?   @db.Text
+  enrollmentReasonCode String? @map("enrollment_reason_code") @db.VarChar(50)
+  closureReasonCode    String? @map("closure_reason_code") @db.VarChar(50)
 
   beneficiary     beneficiary       @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
   center          center            @relation(fields: [centerId], references: [id], onDelete: Restrict)
@@ -3635,10 +3647,13 @@ model activity_event {
   hoursKind     String    @default("direct") @map("hours_kind") @db.VarChar(20) // direct | indirect
   eventDate     DateTime  @default(now()) @map("event_date") @db.Timestamp(0)
   notes         String?   @db.Text
+  deliveryMode   String? @map("delivery_mode") @db.VarChar(40)
+  locationDetail String? @map("location_detail") @db.VarChar(200)
   createdBy     String?   @map("created_by") @db.VarChar(50)
 
   beneficiary beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
   activity    activity    @relation(fields: [activityId], references: [id], onDelete: Restrict)
+  specialists activity_event_specialist[]
 
   @@index([beneficiaryId])
   @@index([activityId])
@@ -3646,6 +3661,47 @@ model activity_event {
   @@index([sessionId])
   @@index([eventDate])
   @@map("activity_event")
+}
+
+// Multi-especialista por evento (espejo de casper_activity_event_specialist).
+// Exactamente un isCreator=true por evento (quien lo registra).
+model activity_event_specialist {
+  id              String   @id @default(uuid()) @db.VarChar(50)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  softDelete      Boolean  @default(false) @map("soft_delete")
+  activityEventId String   @map("activity_event_id") @db.VarChar(50)
+  userId          String   @map("user_id") @db.VarChar(50)
+  isCreator       Boolean  @default(false) @map("is_creator")
+
+  activityEvent activity_event @relation(fields: [activityEventId], references: [id], onDelete: Cascade)
+  user          user           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([activityEventId, userId])
+  @@index([userId])
+  @@map("activity_event_specialist")
+}
+
+// Contactos / familia del beneficiario (espejo de casper_person).
+// A lo sumo un primaryContact=true por beneficiario (enforce en servicio).
+model beneficiary_contact {
+  id             String   @id @default(uuid()) @db.VarChar(50)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamp(0)
+  softDelete     Boolean  @default(false) @map("soft_delete")
+  beneficiaryId  String   @map("beneficiary_id") @db.VarChar(50)
+  firstName      String   @map("first_name") @db.VarChar(100)
+  lastName       String   @map("last_name") @db.VarChar(100)
+  relationship   String   @db.VarChar(50)
+  primaryContact Boolean  @default(false) @map("primary_contact")
+  phone          String?  @db.VarChar(50)
+  email          String?  @db.VarChar(100)
+  notes          String?  @db.Text
+  createdBy      String?  @map("created_by") @db.VarChar(50)
+
+  beneficiary beneficiary @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+
+  @@index([beneficiaryId, softDelete])
+  @@map("beneficiary_contact")
 }
 
 // ── Donaciones (Bloque 4) ─────────────────────────────────────────────────────
