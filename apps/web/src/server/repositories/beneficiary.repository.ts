@@ -324,7 +324,7 @@ export async function findBeneficiaryById(
 }
 
 export async function createBeneficiary(
-  prisma: PrismaClient,
+  prisma: PrismaClient | Prisma.TransactionClient,
   data: {
     firstName: string;
     lastName: string;
@@ -344,6 +344,7 @@ export async function createBeneficiary(
     addressCountryCt?: string;
     tags?: string[];
     profilePhotoDmsId?: string | null;
+    caseCode?: string | null;
   },
 ): Promise<BeneficiaryRow> {
   return prisma.beneficiary.create({
@@ -366,6 +367,7 @@ export async function createBeneficiary(
       ...(data.addressCountryCt !== undefined && { addressCountryCt: data.addressCountryCt }),
       ...(data.tags !== undefined && { tags: data.tags }),
       ...(data.profilePhotoDmsId !== undefined && { profilePhotoDmsId: data.profilePhotoDmsId }),
+      ...(data.caseCode !== undefined && { caseCode: data.caseCode }),
       status: 'active',
       updatedAt: Date.now(),
     },

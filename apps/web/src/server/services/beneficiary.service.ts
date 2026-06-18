@@ -24,6 +24,7 @@ import {
   type BeneficiaryRow,
 } from '../repositories/beneficiary.repository';
 import { setBeneficiaryStatus } from './beneficiary-status.service';
+import { allocateCaseCode } from './case-code';
 
 export type { BeneficiaryRow };
 
@@ -231,25 +232,29 @@ export async function createBeneficiaryService(
   const passwordHash = await bcrypt.hash(input.password, 12);
   const birthDate = input.birthDate ? new Date(input.birthDate) : undefined;
 
-  const row = await createBeneficiary(ctx.prisma, {
-    firstName: input.firstName,
-    lastName: input.lastName,
-    email: input.email,
-    username: input.username,
-    passwordHash,
-    genderCt: input.genderCt,
-    gradeLevel: input.gradeLevel,
-    cityCt: input.cityCt,
-    teacherCt: input.teacherCt,
-    birthDate,
-    photo: input.photo,
-    objectField: input.objectField,
-    officeId: input.officeId,
-    maritalStatusCt: input.maritalStatusCt,
-    educationLevelCt: input.educationLevelCt,
-    addressCountryCt: input.addressCountryCt,
-    tags: normalizeTags(input.tags),
-    profilePhotoDmsId: input.profilePhotoDmsId,
+  const row = await ctx.prisma.$transaction(async (tx) => {
+    const caseCode = await allocateCaseCode(tx, input.officeId ?? null);
+    return createBeneficiary(tx, {
+      firstName: input.firstName,
+      lastName: input.lastName,
+      email: input.email,
+      username: input.username,
+      passwordHash,
+      genderCt: input.genderCt,
+      gradeLevel: input.gradeLevel,
+      cityCt: input.cityCt,
+      teacherCt: input.teacherCt,
+      birthDate,
+      photo: input.photo,
+      objectField: input.objectField,
+      officeId: input.officeId,
+      maritalStatusCt: input.maritalStatusCt,
+      educationLevelCt: input.educationLevelCt,
+      addressCountryCt: input.addressCountryCt,
+      tags: normalizeTags(input.tags),
+      profilePhotoDmsId: input.profilePhotoDmsId,
+      caseCode,
+    });
   });
 
   ctx.logger.info({ id: row.id, email: row.email }, 'beneficiary.create');
