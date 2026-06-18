@@ -4,6 +4,7 @@ import { z } from 'zod';
 export const enrollmentCreateSchema = z
   .object({
     centerId: z.string().min(1).max(50),
+    enrollmentReasonCode: z.string().max(50).optional().nullable(),
     recommendedBy: z.string().max(255).optional().nullable(),
     notes: z.string().max(20000).optional().nullable(),
   })
@@ -16,7 +17,12 @@ export const enrollmentUpdateSchema = z
   })
   .strict();
 
-export const enrollmentCloseSchema = z.object({ reason: z.string().max(500).optional().nullable() }).strict();
+export const enrollmentCloseSchema = z
+  .object({
+    reason: z.string().max(500).optional().nullable(),
+    closureReasonCode: z.string().max(50).optional().nullable(),
+  })
+  .strict();
 
 // ── Enrollment notes ──────────────────────────────────────────────────────────
 export const enrollmentNoteCreateSchema = z.object({ body: z.string().min(1).max(20000) }).strict();
@@ -46,6 +52,7 @@ export const enrollmentActionSchema = z
   .object({
     action: z.enum(['close', 'reenroll', 'update']),
     reason: z.string().max(500).optional().nullable(),
+    closureReasonCode: z.string().max(50).optional().nullable(),
     recommendedBy: z.string().max(255).optional().nullable(),
     notes: z.string().max(20000).optional().nullable(),
   })
