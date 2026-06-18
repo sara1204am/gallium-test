@@ -47,6 +47,9 @@ export interface BeneficiaryCreateInput {
   addressCountryCt?: string;
   tags?: string[];
   profilePhotoDmsId?: string | null;
+  caseType?: string;
+  assignedWorkerId?: string | null;
+  referralDate?: string;
 }
 
 export interface BeneficiaryUpdateInput {
@@ -69,6 +72,9 @@ export interface BeneficiaryUpdateInput {
   addressCountryCt?: string;
   tags?: string[];
   profilePhotoDmsId?: string | null;
+  caseType?: string;
+  assignedWorkerId?: string | null;
+  referralDate?: string;
 }
 
 /** Trim + lowercase-dedupe free-form tags (T5: collapse duplicates/whitespace). */
@@ -254,6 +260,9 @@ export async function createBeneficiaryService(
       tags: normalizeTags(input.tags),
       profilePhotoDmsId: input.profilePhotoDmsId,
       caseCode,
+      caseType: input.caseType,
+      assignedWorkerId: input.assignedWorkerId ?? null,
+      referralDate: input.referralDate ? new Date(input.referralDate) : null,
     });
   });
 
@@ -321,6 +330,9 @@ export async function updateBeneficiaryService(
     addressCountryCt: input.addressCountryCt,
     tags: normalizeTags(input.tags),
     profilePhotoDmsId: input.profilePhotoDmsId,
+    caseType: input.caseType,
+    assignedWorkerId: input.assignedWorkerId,
+    referralDate: input.referralDate ? new Date(input.referralDate) : undefined,
   });
 
   ctx.logger.info({ id, changes: Object.keys(input) }, 'beneficiary.update');

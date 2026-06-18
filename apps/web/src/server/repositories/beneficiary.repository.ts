@@ -69,6 +69,10 @@ const DEFAULT_SELECT = {
   addressCountryCt: true,
   tags: true,
   profilePhotoDmsId: true,
+  caseCode: true,
+  caseType: true,
+  assignedWorkerId: true,
+  referralDate: true,
   createdAt: true,
   softDelete: true,
   office: { select: { id: true, name: true, code: true } },
@@ -94,6 +98,10 @@ export type BeneficiaryRow = {
   addressCountryCt: string | null;
   tags: string[];
   profilePhotoDmsId: string | null;
+  caseCode: string | null;
+  caseType: string | null;
+  assignedWorkerId: string | null;
+  referralDate: Date | null;
   createdAt: Date | null;
   softDelete: boolean | null;
   office: { id: string; name: string | null; code: string } | null;
@@ -345,6 +353,9 @@ export async function createBeneficiary(
     tags?: string[];
     profilePhotoDmsId?: string | null;
     caseCode?: string | null;
+    caseType?: string;
+    assignedWorkerId?: string | null;
+    referralDate?: Date | null;
   },
 ): Promise<BeneficiaryRow> {
   return prisma.beneficiary.create({
@@ -368,6 +379,9 @@ export async function createBeneficiary(
       ...(data.tags !== undefined && { tags: data.tags }),
       ...(data.profilePhotoDmsId !== undefined && { profilePhotoDmsId: data.profilePhotoDmsId }),
       ...(data.caseCode !== undefined && { caseCode: data.caseCode }),
+      ...(data.caseType !== undefined && { caseType: data.caseType }),
+      ...(data.assignedWorkerId !== undefined && { assignedWorkerId: data.assignedWorkerId }),
+      ...(data.referralDate !== undefined && { referralDate: data.referralDate }),
       status: 'active',
       updatedAt: Date.now(),
     },
@@ -398,6 +412,9 @@ export async function updateBeneficiary(
     addressCountryCt: string;
     tags: string[];
     profilePhotoDmsId: string | null;
+    caseType: string;
+    assignedWorkerId: string | null;
+    referralDate: Date;
   }>,
 ): Promise<BeneficiaryRow> {
   return prisma.beneficiary.update({
@@ -422,6 +439,9 @@ export async function updateBeneficiary(
       ...(data.addressCountryCt !== undefined && { addressCountryCt: data.addressCountryCt }),
       ...(data.tags !== undefined && { tags: data.tags }),
       ...(data.profilePhotoDmsId !== undefined && { profilePhotoDmsId: data.profilePhotoDmsId }),
+      ...(data.caseType !== undefined && { caseType: data.caseType }),
+      ...(data.assignedWorkerId !== undefined && { assignedWorkerId: data.assignedWorkerId }),
+      ...(data.referralDate !== undefined && { referralDate: data.referralDate }),
       updatedAt: Date.now(),
     },
     select: DEFAULT_SELECT,
