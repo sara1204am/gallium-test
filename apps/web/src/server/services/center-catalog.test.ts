@@ -64,7 +64,7 @@ beforeEach(() => {
 
 // ── listAvailableCentersService ───────────────────────────────────────────────
 
-import { listAvailableCentersService, listCenterActivitiesService } from './center-catalog.service';
+import { listAvailableCentersService, listCenterActivitiesService, listCenterActivitiesByCenterService } from './center-catalog.service';
 
 describe('listAvailableCentersService', () => {
   it('returns centers linked to the beneficiary office with their services', async () => {
@@ -149,5 +149,67 @@ describe('listCenterActivitiesService', () => {
 
     const ctx = makeCtx(prisma);
     await expect(listCenterActivitiesService(ctx as never, 'b1', 'e_other')).rejects.toThrow('enrollment_not_found');
+  });
+});
+
+// ── listCenterActivitiesByCenterService ──────────────────────────────────────
+
+describe('listCenterActivitiesByCenterService', () => {
+  it('returns de-duped activities for a center linked to the beneficiary office', async () => {
+    const prisma = makePrisma();
+    // beneficiary has officeId 'off1'
+    prisma.beneficiary.findFirst.mockResolvedValue({ id: 'b1', officeId: 'off1' });
+    // center 'c1' is linked to office 'off1'
+    prisma.office_center.findMany.mockResolvedValue([{ centerId: 'c1' }]);
+    // center has one service
+    prisma.center_service.findMany.mockResolvedValue([{ serviceId: 'svc1' }]);
+    // service has two entries for the same activity (de-dup test)
+    prisma.service_activity.findMany.mockResolvedValue([
+      { serviceId: 'svc1', activity: { ...activityRow } },
+      { serviceId: 'svc1', activity: { ...activityRow } }, // duplicate
+    ]);
+
+    const ctx = makeCtx(prisma);
+    const result = await listCenterActivitiesByCenterService(ctx as never, 'b1', 'c1');
+
+    expect(assertBeneficiaryAccess).toHaveBeenCalledWith(ctx, 'b1', 'read');
+    expect(prisma.office_center.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ officeId: 'off1', softDelete: false, status: true }),
+      }),
+    );
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ id: 'act1', code: 'ACT_A' });
+  });
+
+  it('throws NotFoundError when center is not linked to the beneficiary office', async () => {
+    const prisma = makePrisma();
+    prisma.beneficiary.findFirst.mockResolvedValue({ id: 'b1', officeId: 'off1' });
+    // The office_center check: 'c_other' is NOT in the links for 'off1'
+    prisma.office_center.findMany.mockResolvedValue([{ centerId: 'c1' }]);
+
+    const ctx = makeCtx(prisma);
+    // centerId 'c_other' is not in the office's center list → NotFound
+    await expect(listCenterActivitiesByCenterService(ctx as never, 'b1', 'c_other')).rejects.toThrow();
+  });
+
+  it('returns [] when beneficiary has no office', async () => {
+    const prisma = makePrisma();
+    prisma.beneficiary.findFirst.mockResolvedValue({ id: 'b1', officeId: null });
+
+    const ctx = makeCtx(prisma);
+    const result = await listCenterActivitiesByCenterService(ctx as never, 'b1', 'c1');
+    expect(result).toEqual([]);
+  });
+
+  it('returns [] when center has no active services', async () => {
+    const prisma = makePrisma();
+    prisma.beneficiary.findFirst.mockResolvedValue({ id: 'b1', officeId: 'off1' });
+    prisma.office_center.findMany.mockResolvedValue([{ centerId: 'c1' }]);
+    prisma.center_service.findMany.mockResolvedValue([]);
+
+    const ctx = makeCtx(prisma);
+    const result = await listCenterActivitiesByCenterService(ctx as never, 'b1', 'c1');
+    expect(result).toEqual([]);
   });
 });

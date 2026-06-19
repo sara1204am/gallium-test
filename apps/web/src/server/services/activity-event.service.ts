@@ -151,6 +151,72 @@ export async function listEventsByEnrollmentService(
   });
 }
 
+/**
+ * Returns activity events logged by (or attributed to) the calling user across ALL beneficiaries.
+ *
+ * Security: always scoped to ctx.user.id — the client-supplied specialistId (if any)
+ * is intentionally ignored to prevent leaking another user's events.
+ *
+ * Authorization: requires `beneficiary:* read` — same gate used by other read services.
+ *
+ * Hydrates: beneficiary {id, firstName, lastName, caseCode}, center {id, name} (resolved via
+ * a secondary lookup since activity_event has no Prisma relation to center),
+ * activity {id, name, icon, color}, specialists list (names).
+ *
+ * Default limit: 200; max: 500.
+ */
+export async function listEventsBySpecialistService(
+  ctx: RequestContext,
+  opts?: { limit?: number },
+): Promise<unknown[]> {
+  if (!(await enforce(ctx.user?.roles ?? [], 'beneficiary:*', 'read'))) {
+    throw new ForbiddenError('beneficiary_read_denied');
+  }
+
+  const callerId = ctx.user?.id;
+  const rawLimit = opts?.limit ?? 200;
+  const take = Math.min(rawLimit, 500);
+
+  const events = await ctx.prisma.activity_event.findMany({
+    where: {
+      softDelete: false,
+      OR: [
+        { specialists: { some: { userId: callerId } } },
+        { createdBy: callerId },
+      ],
+    },
+    orderBy: { eventDate: 'desc' },
+    take,
+    include: {
+      beneficiary: { select: { id: true, firstName: true, lastName: true, caseCode: true } },
+      activity: { select: { id: true, name: true, icon: true, color: true } },
+      specialists: {
+        select: {
+          userId: true,
+          isCreator: true,
+          user: { select: { firstName: true, lastName: true } },
+        },
+      },
+    },
+  });
+
+  // Resolve center names for unique centerIds (activity_event has no Prisma relation to center)
+  const centerIds = [...new Set(events.map((e) => e.centerId).filter((id): id is string => !!id))];
+  const centers =
+    centerIds.length > 0
+      ? await ctx.prisma.center.findMany({
+          where: { id: { in: centerIds } },
+          select: { id: true, name: true },
+        })
+      : [];
+  const centerMap = new Map(centers.map((c) => [c.id, c]));
+
+  return events.map((e) => ({
+    ...e,
+    center: e.centerId ? (centerMap.get(e.centerId) ?? null) : null,
+  }));
+}
+
 /** Eventos potencialmente duplicados: misma actividad ±30min y ±0.25h. */
 export async function findSimilarService(
   ctx: RequestContext,

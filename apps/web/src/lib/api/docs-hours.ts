@@ -86,3 +86,73 @@ export const logActivityEvent = (
   bid: string,
   input: { activityId: string; hours: number; hoursKind: 'direct' | 'indirect'; centerId?: string; notes?: string },
 ) => api<ActivityEventRow>('POST', `${b(bid)}/activity-events`, input);
+
+// ── Slice 3 additions ────────────────────────────────────────────────────────
+
+export interface SimilarEventRow {
+  id: string;
+  activityId: string;
+  centerId: string | null;
+  hours: string;
+  hoursKind: string;
+  eventDate: string;
+  notes: string | null;
+}
+
+export interface ActivityBriefRow {
+  id: string;
+  code: string;
+  name: string;
+  nameTranslations: unknown;
+  icon: string | null;
+  color: string | null;
+  serviceId: string;
+  serviceName: string;
+}
+
+export interface SpecialistEventRow {
+  id: string;
+  beneficiaryId: string;
+  centerId: string | null;
+  activityId: string;
+  hours: string;
+  hoursKind: string;
+  eventDate: string;
+  notes: string | null;
+  createdBy: string | null;
+  beneficiary: { id: string; firstName: string; lastName: string; caseCode: string | null };
+  center: { id: string; name: string } | null;
+  activity: { id: string; name: string; icon: string | null; color: string | null };
+  specialists: Array<{
+    userId: string;
+    isCreator: boolean;
+    user: { firstName: string; lastName: string };
+  }>;
+}
+
+/** Check for near-duplicate events (same activity ±30 min and ±0.25 h). */
+export const findSimilarActivity = (
+  bid: string,
+  params: { activityId: string; eventDate: string; hours: number },
+) => {
+  const qs = new URLSearchParams({
+    activityId: params.activityId,
+    eventDate: params.eventDate,
+    hours: String(params.hours),
+  });
+  return api<{ rows: SimilarEventRow[] }>('GET', `${b(bid)}/activity-events/find-similar?${qs}`).then((r) => r.rows);
+};
+
+/** List the de-duped activities available at a center (no enrollment required). */
+export const listActivitiesByCenter = (bid: string, centerId: string) => {
+  const qs = new URLSearchParams({ centerId });
+  return api<{ rows: ActivityBriefRow[] }>('GET', `${b(bid)}/center-activities?${qs}`).then((r) => r.rows);
+};
+
+/** List the calling user's own activity events across all beneficiaries. */
+export const listMyActivityEvents = (opts?: { limit?: number }) => {
+  const qs = new URLSearchParams();
+  if (opts?.limit !== undefined) qs.set('limit', String(opts.limit));
+  const query = qs.toString() ? `?${qs}` : '';
+  return api<{ rows: SpecialistEventRow[] }>('GET', `/api/activity-events${query}`).then((r) => r.rows);
+};

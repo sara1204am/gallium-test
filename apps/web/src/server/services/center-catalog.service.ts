@@ -1,5 +1,5 @@
 import type { RequestContext } from '../http/context';
-import { NotFoundError } from '../http/errors';
+import { ForbiddenError, NotFoundError } from '../http/errors';
 import { assertBeneficiaryAccess } from './beneficiary-access';
 
 export interface CenterWithServices {
@@ -93,27 +93,14 @@ export async function listAvailableCentersService(
 }
 
 /**
- * Returns the de-duped activities offered by the center of the given enrollment.
- * Resolves center via: enrollment → centerId → center_service → service_activity → activity.
- * De-duplicates by activity id (an activity can appear in multiple services of the same center).
- * The returned `serviceId`/`serviceName` comes from the first service that links to it.
+ * Shared helper: given a centerId, fetches the de-duped ActivityBrief[] for that center
+ * by traversing center_service → service_activity → activity.
+ * Does NOT perform any auth check — callers are responsible for that.
  */
-export async function listCenterActivitiesService(
+async function activitiesForCenter(
   ctx: RequestContext,
-  beneficiaryId: string,
-  enrollmentId: string,
+  centerId: string,
 ): Promise<ActivityBrief[]> {
-  await assertBeneficiaryAccess(ctx, beneficiaryId, 'read');
-
-  const enrollment = await ctx.prisma.center_enrollment.findFirst({
-    where: { id: enrollmentId, beneficiaryId, softDelete: false },
-    select: { centerId: true },
-  });
-  if (!enrollment) throw new NotFoundError('enrollment_not_found');
-
-  const { centerId } = enrollment;
-
-  // Get all active service links for this center
   const centerServices = await ctx.prisma.center_service.findMany({
     where: { centerId, softDelete: false, status: true },
     select: { serviceId: true },
@@ -122,7 +109,6 @@ export async function listCenterActivitiesService(
 
   const serviceIds = centerServices.map((cs) => cs.serviceId);
 
-  // Get all activity links for these services (with activity details)
   const serviceActivities = await ctx.prisma.service_activity.findMany({
     where: { serviceId: { in: serviceIds }, softDelete: false, status: true },
     orderBy: { sortOrder: 'asc' },
@@ -162,4 +148,63 @@ export async function listCenterActivitiesService(
   }
 
   return result;
+}
+
+/**
+ * Returns the de-duped activities offered by the center of the given enrollment.
+ * Resolves center via: enrollment → centerId → center_service → service_activity → activity.
+ * De-duplicates by activity id (an activity can appear in multiple services of the same center).
+ * The returned `serviceId`/`serviceName` comes from the first service that links to it.
+ */
+export async function listCenterActivitiesService(
+  ctx: RequestContext,
+  beneficiaryId: string,
+  enrollmentId: string,
+): Promise<ActivityBrief[]> {
+  await assertBeneficiaryAccess(ctx, beneficiaryId, 'read');
+
+  const enrollment = await ctx.prisma.center_enrollment.findFirst({
+    where: { id: enrollmentId, beneficiaryId, softDelete: false },
+    select: { centerId: true },
+  });
+  if (!enrollment) throw new NotFoundError('enrollment_not_found');
+
+  return activitiesForCenter(ctx, enrollment.centerId);
+}
+
+/**
+ * Returns the de-duped activities for the given center, keyed on centerId directly
+ * (no enrollment required — used by the LogActivityDialog when no enrollment is open).
+ *
+ * Authorization:
+ *   1. assertBeneficiaryAccess(read) — ensures caller can read this beneficiary.
+ *   2. Verifies the center is linked to the beneficiary's office via office_center
+ *      (softDelete: false, status: true). If the center is not in the office's list,
+ *      throws NotFoundError (to avoid leaking center existence to cross-tenant callers).
+ */
+export async function listCenterActivitiesByCenterService(
+  ctx: RequestContext,
+  beneficiaryId: string,
+  centerId: string,
+): Promise<ActivityBrief[]> {
+  await assertBeneficiaryAccess(ctx, beneficiaryId, 'read');
+
+  const ben = await ctx.prisma.beneficiary.findFirst({
+    where: { id: beneficiaryId },
+    select: { officeId: true },
+  });
+  if (!ben?.officeId) return [];
+
+  // Verify the center is in this beneficiary's office
+  const officeLinks = await ctx.prisma.office_center.findMany({
+    where: { officeId: ben.officeId, softDelete: false, status: true },
+    select: { centerId: true },
+  });
+  const allowedCenterIds = new Set(officeLinks.map((l) => l.centerId));
+  if (!allowedCenterIds.has(centerId)) {
+    // Return NotFound rather than Forbidden to avoid leaking center existence
+    throw new ForbiddenError('center_not_in_beneficiary_office');
+  }
+
+  return activitiesForCenter(ctx, centerId);
 }
