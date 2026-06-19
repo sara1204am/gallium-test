@@ -101,6 +101,7 @@ function makeRow(overrides: Partial<MeasurementRollupRow> = {}): MeasurementRoll
     beneficiaryId: 'b1',
     indicatorId: 'i1',
     indicatorCode: 'IND_A',
+    indicatorName: 'Indicator A',
     scaleId: 's1',
     scaleCode: 'SCALE_ORD',
     scaleKind: 'ordinal',
@@ -288,16 +289,18 @@ describe('computeChangeByIndicator', () => {
   it('computes per-indicator avg and sorts descending', () => {
     const rows = [
       // IND_A: b1 delta +3
-      makeRow({ beneficiaryId: 'b1', indicatorCode: 'IND_A', indicatorId: 'iA', valueNum: 1, measuredOn: new Date('2026-01-01') }),
-      makeRow({ beneficiaryId: 'b1', indicatorCode: 'IND_A', indicatorId: 'iA', valueNum: 4, measuredOn: new Date('2026-03-01') }),
+      makeRow({ beneficiaryId: 'b1', indicatorCode: 'IND_A', indicatorName: 'Indicator Alpha', indicatorId: 'iA', valueNum: 1, measuredOn: new Date('2026-01-01') }),
+      makeRow({ beneficiaryId: 'b1', indicatorCode: 'IND_A', indicatorName: 'Indicator Alpha', indicatorId: 'iA', valueNum: 4, measuredOn: new Date('2026-03-01') }),
       // IND_B: b1 delta +1
-      makeRow({ beneficiaryId: 'b1', indicatorCode: 'IND_B', indicatorId: 'iB', scaleId: 's2', valueNum: 2, measuredOn: new Date('2026-01-01') }),
-      makeRow({ beneficiaryId: 'b1', indicatorCode: 'IND_B', indicatorId: 'iB', scaleId: 's2', valueNum: 3, measuredOn: new Date('2026-03-01') }),
+      makeRow({ beneficiaryId: 'b1', indicatorCode: 'IND_B', indicatorName: 'Indicator Beta', indicatorId: 'iB', scaleId: 's2', valueNum: 2, measuredOn: new Date('2026-01-01') }),
+      makeRow({ beneficiaryId: 'b1', indicatorCode: 'IND_B', indicatorName: 'Indicator Beta', indicatorId: 'iB', scaleId: 's2', valueNum: 3, measuredOn: new Date('2026-03-01') }),
     ];
     const result = computeChangeByIndicator(rows);
     expect(result[0]?.indicatorCode).toBe('IND_A');
+    expect(result[0]?.indicatorName).toBe('Indicator Alpha');
     expect(result[0]?.avgDelta).toBe(3);
     expect(result[1]?.indicatorCode).toBe('IND_B');
+    expect(result[1]?.indicatorName).toBe('Indicator Beta');
     expect(result[1]?.avgDelta).toBe(1);
   });
 
@@ -440,6 +443,7 @@ describe('riskDistribution — passes scope to groupByRiskLevel', () => {
     const result = await riskDistribution(ctx);
     expect(mockGroupByRiskLevel).toHaveBeenCalledWith(ctx.prisma, { officeIds });
     expect(result.chartType).toBe('pie');
-    expect(result.labels).toContain('high');
+    // Labels are now mapped to friendly names (Finding 4)
+    expect(result.labels).toContain('High');
   });
 });

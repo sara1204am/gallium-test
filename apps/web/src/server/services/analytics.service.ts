@@ -38,6 +38,7 @@ import {
   avgDaysToFinalize,
   caseloadSnapshotRows,
   ageGenderRows,
+  monthlyCounts,
   type CaseloadSnapshotRow,
   type AgeGenderRow,
 } from '../repositories/case-analytics.repository';
@@ -224,7 +225,7 @@ export function computeAvgImprovement(
  */
 export function computeChangeByIndicator(
   rows: MeasurementRollupRow[],
-): Array<{ indicatorCode: string; avgDelta: number }> {
+): Array<{ indicatorCode: string; indicatorName: string; avgDelta: number }> {
   const ordinalRows = rows.filter(
     (r) => r.scaleKind === 'ordinal' && r.valueNum != null,
   );
@@ -243,24 +244,24 @@ export function computeChangeByIndicator(
     }
   }
 
-  const deltasByIndicator = new Map<string, number[]>();
+  const deltasByIndicator = new Map<string, { deltas: number[]; name: string }>();
   for (const { earliest, latest } of groups.values()) {
     if (earliest === latest) continue;
     if (earliest.valueNum == null || latest.valueNum == null) continue;
     const code = earliest.indicatorCode;
     const delta = latest.valueNum - earliest.valueNum;
-    const arr = deltasByIndicator.get(code);
-    if (arr) {
-      arr.push(delta);
+    const existing = deltasByIndicator.get(code);
+    if (existing) {
+      existing.deltas.push(delta);
     } else {
-      deltasByIndicator.set(code, [delta]);
+      deltasByIndicator.set(code, { deltas: [delta], name: earliest.indicatorName });
     }
   }
 
-  const result: Array<{ indicatorCode: string; avgDelta: number }> = [];
-  for (const [indicatorCode, deltas] of deltasByIndicator) {
+  const result: Array<{ indicatorCode: string; indicatorName: string; avgDelta: number }> = [];
+  for (const [indicatorCode, { deltas, name }] of deltasByIndicator) {
     const avg = deltas.reduce((a, b) => a + b, 0) / deltas.length;
-    result.push({ indicatorCode, avgDelta: Math.round(avg * 100) / 100 });
+    result.push({ indicatorCode, indicatorName: name, avgDelta: Math.round(avg * 100) / 100 });
   }
   return result.sort((a, b) => b.avgDelta - a.avgDelta);
 }
@@ -371,13 +372,22 @@ export async function casesPerOfficeChart(ctx: RequestContext): Promise<ChartDat
 
 // ── Form status breakdown chart ───────────────────────────────────────────────
 
+const FORM_STATUS_LABELS: Record<string, string> = {
+  draft: 'Draft',
+  pending_approval: 'Pending approval',
+  approved: 'Approved',
+  rejected: 'Rejected',
+};
+
 export async function formStatusBreakdownChart(ctx: RequestContext): Promise<ChartData> {
   await requireCaseRead(ctx);
   const scope = await resolveOfficeScope(ctx, 'beneficiary:*');
   const rows = await formStatusBreakdown(ctx.prisma, { officeIds: scope });
   const sorted = [...rows].sort((a, b) => b.count - a.count);
   return {
-    labels: sorted.map((r) => r.formStatus ?? '(none)'),
+    labels: sorted.map((r) =>
+      r.formStatus != null ? (FORM_STATUS_LABELS[r.formStatus] ?? 'Not started') : 'Not started',
+    ),
     values: sorted.map((r) => r.count),
     chartType: 'pie',
   };
@@ -415,14 +425,26 @@ export async function activityHoursTrend(ctx: RequestContext, weeks = 12): Promi
 
 // ── Risk distribution (pie chart) ─────────────────────────────────────────────
 
+const RISK_LEVEL_LABELS: Record<string, string> = {
+  not_assessed: 'Not assessed',
+  none: 'None',
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+  critical: 'Critical',
+};
+
 export async function riskDistribution(ctx: RequestContext): Promise<ChartData> {
   await requireCaseRead(ctx);
   const scope = await resolveOfficeScope(ctx, 'beneficiary:*');
   const rows = await groupByRiskLevel(ctx.prisma, { officeIds: scope });
   const sorted = [...rows].sort((a, b) => b.count - a.count);
   return {
-    // null risk = no assessment yet; keep it distinct from the 'none' level.
-    labels: sorted.map((r) => r.riskLevelCt ?? 'not_assessed'),
+    // null risk = no assessment yet; map to 'Not assessed'.
+    labels: sorted.map((r) => {
+      const code = r.riskLevelCt ?? 'not_assessed';
+      return RISK_LEVEL_LABELS[code] ?? code;
+    }),
     values: sorted.map((r) => r.count),
     chartType: 'pie',
   };
@@ -501,7 +523,7 @@ export async function avgOutcomeImprovement(
   const value = avg != null ? avg : 0;
   return {
     value: avg != null ? `${value > 0 ? '+' : ''}${value}` : '—',
-    label: 'avg_outcome_improvement',
+    label: 'avg. improvement',
     tone: avg != null && avg > 0 ? 'green' : avg != null && avg < 0 ? 'red' : 'blue',
     icon: 'pi-chart-line',
   };
@@ -518,7 +540,7 @@ export async function outcomeChangeByIndicator(ctx: RequestContext): Promise<Cha
   });
   const changes = computeChangeByIndicator(rows);
   return {
-    labels: changes.map((c) => c.indicatorCode),
+    labels: changes.map((c) => c.indicatorName),
     values: changes.map((c) => c.avgDelta),
     chartType: 'bar',
   };
@@ -581,6 +603,8 @@ export async function engagementsByPathwayChart(ctx: RequestContext): Promise<Ch
 
 export interface CaseloadSnapshotItem extends CaseloadSnapshotRow {
   idleDays: number | null;
+  officeName: string | null;
+  centerName: string | null;
 }
 
 export async function caseloadSnapshot(ctx: RequestContext): Promise<CaseloadSnapshotItem[]> {
@@ -588,9 +612,26 @@ export async function caseloadSnapshot(ctx: RequestContext): Promise<CaseloadSna
   const scope = await resolveOfficeScope(ctx, 'beneficiary:*');
   const rows = await caseloadSnapshotRows(ctx.prisma, { officeIds: scope });
   const now = new Date();
+
+  // Batch-resolve office names
+  const officeIds = [...new Set(rows.map((r) => r.officeId).filter((v): v is string => v != null))];
+  const offices = officeIds.length
+    ? await ctx.prisma.office.findMany({ where: { id: { in: officeIds } }, select: { id: true, name: true } })
+    : [];
+  const officeNameById = new Map(offices.map((o) => [o.id, o.name ?? null]));
+
+  // Batch-resolve center names
+  const centerIds = [...new Set(rows.map((r) => r.centerId).filter((v): v is string => v != null))];
+  const centers = centerIds.length
+    ? await ctx.prisma.center.findMany({ where: { id: { in: centerIds } }, select: { id: true, name: true } })
+    : [];
+  const centerNameById = new Map(centers.map((c) => [c.id, c.name ?? null]));
+
   return rows.map((r) => ({
     ...r,
     idleDays: computeIdleDays(r.lastActivityDate, now),
+    officeName: r.officeId ? (officeNameById.get(r.officeId) ?? null) : null,
+    centerName: r.centerId ? (centerNameById.get(r.centerId) ?? null) : null,
   }));
 }
 
@@ -665,9 +706,25 @@ export async function recentTeamActivity(
     take: Math.min(limit, 50),
     select: { module: true, userId: true, actionType: true, metadata: true, createdAt: true },
   });
+
+  // Batch-resolve user display names
+  const userIds = [...new Set(rows.map((r) => r.userId).filter((v): v is string => v != null))];
+  const users = userIds.length
+    ? await ctx.prisma.user.findMany({
+        where: { id: { in: userIds } },
+        select: { id: true, firstName: true, lastName: true, email: true },
+      })
+    : [];
+  const actorById = new Map(
+    users.map((u) => [
+      u.id,
+      [u.firstName, u.lastName].filter(Boolean).join(' ') || u.email || u.id,
+    ]),
+  );
+
   return rows.map((r) => ({
     module: r.module,
-    actor: r.userId ?? 'system',
+    actor: r.userId ? (actorById.get(r.userId) ?? r.userId) : 'system',
     action: r.actionType,
     target:
       typeof r.metadata === 'object' && r.metadata !== null && 'target' in r.metadata
@@ -675,4 +732,32 @@ export async function recentTeamActivity(
         : '',
     when: r.createdAt.toISOString(),
   }));
+}
+
+// ── Monthly stats (month-scoped KPIs) ─────────────────────────────────────────
+
+export interface MonthlyStatsDto {
+  month: string; // YYYY-MM
+  newBeneficiaries: number;
+  enrollmentsStarted: number;
+  enrollmentsClosed: number;
+  formsApproved: number;
+  activityHours: number;
+}
+
+export async function monthlyStats(
+  ctx: RequestContext,
+  opts: { year: number; month: number },
+): Promise<MonthlyStatsDto> {
+  await requireCaseRead(ctx);
+  const scope = await resolveOfficeScope(ctx, 'beneficiary:*');
+
+  const { year, month } = opts;
+  const start = new Date(Date.UTC(year, month - 1, 1));
+  const end = new Date(Date.UTC(year, month, 1)); // exclusive
+
+  const counts = await monthlyCounts(ctx.prisma, { officeIds: scope, start, end });
+
+  const monthLabel = `${String(year)}-${String(month).padStart(2, '0')}`;
+  return { month: monthLabel, ...counts };
 }

@@ -103,8 +103,16 @@ export function CaseloadSnapshotClient() {
           body={(row: CaseloadSnapshotItem) => `${row.firstName} ${row.lastName}`}
           style={{ minWidth: 160 }}
         />
-        <Column field="officeId" header={t('col.office')} style={{ minWidth: 100 }} />
-        <Column field="centerId" header={t('col.center')} style={{ minWidth: 100 }} />
+        <Column
+          header={t('col.office')}
+          body={(row: CaseloadSnapshotItem) => row.officeName ?? row.officeId ?? '—'}
+          style={{ minWidth: 100 }}
+        />
+        <Column
+          header={t('col.center')}
+          body={(row: CaseloadSnapshotItem) => row.centerName ?? row.centerId ?? '—'}
+          style={{ minWidth: 100 }}
+        />
         <Column
           header={t('col.lastActivity')}
           body={(row: CaseloadSnapshotItem) =>

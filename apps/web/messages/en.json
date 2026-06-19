@@ -11261,7 +11261,16 @@
         "gender": "Gender"
       },
       "empty": "No data available for the selected month.",
-      "loadError": "Failed to load monthly statistics."
+      "loadError": "Failed to load monthly statistics.",
+      "sectionMonthKpis": "Monthly figures",
+      "sectionSnapshot": "Current snapshot",
+      "kpi": {
+        "newBeneficiaries": "New beneficiaries",
+        "enrollmentsStarted": "Enrollments started",
+        "enrollmentsClosed": "Enrollments closed",
+        "formsApproved": "Forms approved",
+        "activityHours": "Activity hours"
+      }
     },
     "outcomeTrend": {
       "title": "Outcome Trend",

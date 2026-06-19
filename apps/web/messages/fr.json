@@ -11334,7 +11334,16 @@
         "gender": "[TODO] Gender"
       },
       "empty": "[TODO] No data available for the selected month.",
-      "loadError": "[TODO] Failed to load monthly statistics."
+      "loadError": "[TODO] Failed to load monthly statistics.",
+      "sectionMonthKpis": "Chiffres du mois",
+      "sectionSnapshot": "Instantané actuel",
+      "kpi": {
+        "newBeneficiaries": "Nouveaux bénéficiaires",
+        "enrollmentsStarted": "Inscriptions démarrées",
+        "enrollmentsClosed": "Inscriptions clôturées",
+        "formsApproved": "Formulaires approuvés",
+        "activityHours": "Heures d'activité"
+      }
     },
     "outcomeTrend": {
       "title": "[TODO] Outcome Trend",

@@ -3,11 +3,11 @@
 /**
  * MonthlyStatsClient — Insights Report 7.
  *
- * Renders 4 sections for the selected month:
- *   - Cases by status   (fetchCasesByStatus — global snapshot, month filter N/A on endpoint)
- *   - Enrollments by service (fetchEnrollmentsByService)
- *   - Activity hours trend (fetchActivityHoursTrend)
- *   - Age & gender distribution (fetchAgeGenderDistribution)
+ * Renders:
+ *   - A month picker whose selection drives month-scoped KPI numbers
+ *     (new beneficiaries, enrollments started/closed, forms approved, activity hours)
+ *   - Current-snapshot sections (not month-dependent):
+ *       Cases by status, Enrollments by service, Age & gender distribution
  *
  * A "Print / PDF" button triggers window.print(). A <style> block in
  * this component provides @media print rules that hide the app chrome.
@@ -22,26 +22,22 @@ import { Column } from 'primereact/column';
 import { Button } from 'primereact/button';
 import type { Nullable } from 'primereact/ts-helpers';
 import type { ChartData } from '@ga10/shared';
-import type { AgeGenderDistributionItem } from '@/lib/api/analytics';
+import type { AgeGenderDistributionItem, MonthlyStatsDto } from '@/lib/api/analytics';
 import {
   fetchCasesByStatus,
   fetchEnrollmentsByService,
-  fetchActivityHoursTrend,
   fetchAgeGenderDistribution,
+  fetchMonthlyStats,
 } from '@/lib/api/analytics';
 
 // ── Print styles ───────────────────────────────────────────────────────────────
-// Injected once via a <style> tag; hides the sidebar, topbar, and page chrome
-// when the user prints or exports to PDF from the browser.
 const PRINT_STYLES = `
 @media print {
-  /* Hide app shell navigation and header */
   nav, aside, header.app-header, [data-testid="app-sidebar"],
   [class*="sidebar"], [class*="topbar"], [class*="nav-"],
   .p-sidebar, .p-menubar, .no-print {
     display: none !important;
   }
-  /* Expand the main content to full width */
   body, html, main {
     width: 100% !important;
     max-width: 100% !important;
@@ -51,7 +47,6 @@ const PRINT_STYLES = `
     padding: 0 !important;
     overflow: visible !important;
   }
-  /* Force page break avoidance inside sections */
   .print-section {
     page-break-inside: avoid;
     break-inside: avoid;
@@ -93,6 +88,55 @@ function EmptyState({ message }: { message: string }) {
 
 function ErrorState({ message }: { message: string }) {
   return <div style={{ padding: 12, color: 'var(--color-danger, #dc2626)', fontSize: 13 }}>{message}</div>;
+}
+
+// ── Month-scoped KPI tile ─────────────────────────────────────────────────────
+
+function KpiTile({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div style={S.kpiTile}>
+      <div style={S.kpiLabel}>{label}</div>
+      <div style={S.kpiValue}>{value}</div>
+    </div>
+  );
+}
+
+// ── Month-scoped KPI section ──────────────────────────────────────────────────
+
+interface MonthKpisProps {
+  data: MonthlyStatsDto | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  errorMsg: string;
+  labels: {
+    newBeneficiaries: string;
+    enrollmentsStarted: string;
+    enrollmentsClosed: string;
+    formsApproved: string;
+    activityHours: string;
+  };
+}
+
+function MonthKpis({ data, isLoading, isError, errorMsg, labels }: MonthKpisProps) {
+  if (isError) return <ErrorState message={errorMsg} />;
+  if (isLoading || !data) {
+    return (
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} style={{ ...S.kpiTile, minWidth: 120, background: 'var(--color-border)' }} />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+      <KpiTile label={labels.newBeneficiaries} value={data.newBeneficiaries} />
+      <KpiTile label={labels.enrollmentsStarted} value={data.enrollmentsStarted} />
+      <KpiTile label={labels.enrollmentsClosed} value={data.enrollmentsClosed} />
+      <KpiTile label={labels.formsApproved} value={data.formsApproved} />
+      <KpiTile label={labels.activityHours} value={data.activityHours.toFixed(1)} />
+    </div>
+  );
 }
 
 // ── ChartDataTable helper ─────────────────────────────────────────────────────
@@ -182,6 +226,15 @@ export function MonthlyStatsClient() {
   const t = useTranslations('insights.monthlyStats');
   const [month, setMonth] = useState<Nullable<Date>>(prevMonth());
 
+  const selectedYear = month ? month.getFullYear() : new Date().getFullYear();
+  const selectedMonth = month ? month.getMonth() + 1 : new Date().getMonth();
+
+  const monthStats = useQuery<MonthlyStatsDto>({
+    queryKey: ['insights', 'monthly-stats', selectedYear, selectedMonth],
+    queryFn: () => fetchMonthlyStats(selectedYear, selectedMonth),
+    staleTime: 60_000,
+  });
+
   const casesByStatus = useQuery<ChartData>({
     queryKey: ['insights', 'cases-by-status'],
     queryFn: () => fetchCasesByStatus(),
@@ -191,12 +244,6 @@ export function MonthlyStatsClient() {
   const enrollments = useQuery<ChartData>({
     queryKey: ['insights', 'enrollments-by-service'],
     queryFn: () => fetchEnrollmentsByService(),
-    staleTime: 60_000,
-  });
-
-  const activityHours = useQuery<ChartData>({
-    queryKey: ['insights', 'activity-hours-trend'],
-    queryFn: () => fetchActivityHoursTrend(),
     staleTime: 60_000,
   });
 
@@ -211,14 +258,20 @@ export function MonthlyStatsClient() {
     count: t('col.count'),
     service: t('col.service'),
     enrollments: t('col.enrollments'),
-    week: t('col.week'),
-    hours: t('col.hours'),
     ageGroup: t('col.ageGroup'),
     gender: t('col.gender'),
   };
 
   const empty = t('empty');
   const loadError = t('loadError');
+
+  const monthKpiLabels = {
+    newBeneficiaries: t('kpi.newBeneficiaries'),
+    enrollmentsStarted: t('kpi.enrollmentsStarted'),
+    enrollmentsClosed: t('kpi.enrollmentsClosed'),
+    formsApproved: t('kpi.formsApproved'),
+    activityHours: t('kpi.activityHours'),
+  };
 
   return (
     <>
@@ -254,7 +307,24 @@ export function MonthlyStatsClient() {
 
       {/* Printable content */}
       <div className="print-container">
-        {/* Section 1 — Cases by status */}
+        {/* Month-scoped KPIs */}
+        <div className="print-section">
+          <SectionHeader
+            label={month ? `${t('sectionMonthKpis')} — ${labelMonth(month)}` : t('sectionMonthKpis')}
+          />
+          <MonthKpis
+            data={monthStats.data}
+            isLoading={monthStats.isLoading}
+            isError={monthStats.isError}
+            errorMsg={loadError}
+            labels={monthKpiLabels}
+          />
+        </div>
+
+        {/* Snapshot sections — not month-dependent */}
+        <SectionHeader label={t('sectionSnapshot')} />
+
+        {/* Section 1 — Cases by status (snapshot) */}
         <div className="print-section">
           <SectionHeader label={t('sectionCasesByStatus')} />
           <ChartDataTable
@@ -268,7 +338,7 @@ export function MonthlyStatsClient() {
           />
         </div>
 
-        {/* Section 2 — Enrollments by service */}
+        {/* Section 2 — Enrollments by service (snapshot) */}
         <div className="print-section">
           <SectionHeader label={t('sectionEnrollments')} />
           <ChartDataTable
@@ -282,22 +352,7 @@ export function MonthlyStatsClient() {
           />
         </div>
 
-        {/* Section 3 — Activity hours trend */}
-        <div className="print-section">
-          <SectionHeader label={t('sectionActivityHours')} />
-          <ChartDataTable
-            data={activityHours.data}
-            isLoading={activityHours.isLoading}
-            isError={activityHours.isError}
-            col1Header={col.week}
-            col2Header={col.hours}
-            errorMsg={loadError}
-            emptyMsg={empty}
-            col2Formatter={(v) => v.toFixed(1)}
-          />
-        </div>
-
-        {/* Section 4 — Age & gender distribution */}
+        {/* Section 3 — Age & gender distribution (snapshot) */}
         <div className="print-section">
           <SectionHeader label={t('sectionDemographics')} />
           <AgeGenderTable
@@ -335,5 +390,24 @@ const S: Record<string, React.CSSProperties> = {
     flexDirection: 'column',
     alignItems: 'center',
     padding: '32px 0',
+  },
+  kpiTile: {
+    background: 'var(--color-surface)',
+    border: '1px solid var(--color-border)',
+    borderRadius: 8,
+    padding: '14px 18px',
+    minWidth: 140,
+  },
+  kpiLabel: {
+    fontSize: 11,
+    color: 'var(--color-muted)',
+    marginBottom: 4,
+    textTransform: 'uppercase' as const,
+    letterSpacing: '0.05em',
+  },
+  kpiValue: {
+    fontSize: 24,
+    fontWeight: 700,
+    color: 'var(--color-fg)',
   },
 };

@@ -8,6 +8,7 @@ import type {
   AgeGenderDistributionItem,
   RecentActivityItem,
   RiskByOfficeDto,
+  MonthlyStatsDto,
 } from '@/server/services/analytics.service';
 
 // Re-export DTO types for consumers (E2/E3 widgets + report pages).
@@ -17,6 +18,7 @@ export type {
   AgeGenderDistributionItem,
   RecentActivityItem,
   RiskByOfficeDto,
+  MonthlyStatsDto,
 };
 
 function qs(params: Record<string, string | number | undefined>): string {
@@ -142,4 +144,10 @@ export function fetchAgeGenderDistribution(): Promise<{ rows: AgeGenderDistribut
 
 export function fetchRecentTeamActivity(limit?: number): Promise<{ rows: RecentActivityItem[] }> {
   return call(`/api/analytics/recent-team-activity${qs({ limit })}`);
+}
+
+// ── Monthly stats (month-scoped KPIs) ─────────────────────────────────────────
+
+export function fetchMonthlyStats(year: number, month: number): Promise<MonthlyStatsDto> {
+  return call(`/api/analytics/monthly-stats${qs({ year, monthNum: month })}`);
 }

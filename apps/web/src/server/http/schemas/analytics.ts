@@ -14,6 +14,10 @@ export const analyticsQuerySchema = z
       .string()
       .regex(/^\d{4}-\d{2}$/, 'Expected YYYY-MM')
       .optional(),
+    /** Calendar year for monthly-stats endpoint (e.g. 2026). */
+    year: z.coerce.number().int().min(2000).max(2100).optional(),
+    /** Calendar month number 1-12 for monthly-stats endpoint. */
+    monthNum: z.coerce.number().int().min(1).max(12).optional(),
     /** Scale code to scope avg-improvement to a specific scale. */
     scaleCode: z.string().max(50).optional(),
     /** Indicator code to filter measurements. */

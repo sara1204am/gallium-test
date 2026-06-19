@@ -325,15 +325,15 @@ const RESOLVERS: Partial<Record<WidgetType, Resolver>> = {
   // Casper case-management KPIs (sub-project E2)
   'kpi.casesActive': async (ctx) => {
     const result = await caseKpis(ctx);
-    return { value: result.activeCases, label: 'active_cases', tone: 'blue', icon: 'pi-briefcase', drill: '/beneficiaries' } satisfies KpiData;
+    return { value: result.activeCases, label: 'active cases', tone: 'blue', icon: 'pi-briefcase', drill: '/beneficiaries' } satisfies KpiData;
   },
   'kpi.enrollmentsActive': async (ctx) => {
     const result = await caseKpis(ctx);
-    return { value: result.activeEnrollments, label: 'active_enrollments', tone: 'green', icon: 'pi-id-card', drill: '/beneficiaries' } satisfies KpiData;
+    return { value: result.activeEnrollments, label: 'active enrollments', tone: 'green', icon: 'pi-id-card', drill: '/beneficiaries' } satisfies KpiData;
   },
   'kpi.formsPendingValidation': async (ctx) => {
     const result = await caseKpis(ctx);
-    return { value: result.formsPendingValidation, label: 'forms_pending_validation', tone: 'amber', icon: 'pi-clock', drill: '/validations' } satisfies KpiData;
+    return { value: result.formsPendingValidation, label: 'forms pending validation', tone: 'amber', icon: 'pi-clock', drill: '/validations' } satisfies KpiData;
   },
   'kpi.avgOutcomeImprovement': (ctx) => avgOutcomeImprovement(ctx),
   // Casper case-management charts (sub-project E2)

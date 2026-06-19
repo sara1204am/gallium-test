@@ -392,6 +392,95 @@ export async function caseloadSnapshotRows(
   }));
 }
 
+// ── Monthly counts ────────────────────────────────────────────────────────────
+
+export interface MonthlyCountsResult {
+  newBeneficiaries: number;
+  enrollmentsStarted: number;
+  enrollmentsClosed: number;
+  formsApproved: number;
+  activityHours: number;
+}
+
+/**
+ * Count activity metrics scoped to a calendar month [start, end).
+ * Office-scoped via beneficiary.officeId.
+ */
+export async function monthlyCounts(
+  prisma: PrismaClient,
+  opts: { officeIds?: string[]; start: Date; end: Date },
+): Promise<MonthlyCountsResult> {
+  const { start, end } = opts;
+  const officeWhere = officeFilter(opts.officeIds);
+
+  const [newBeneficiaries, enrollmentsStarted, enrollmentsClosed, formsApproved] =
+    await Promise.all([
+      // New beneficiaries created in range
+      prisma.beneficiary.count({
+        where: {
+          softDelete: false,
+          createdAt: { gte: start, lt: end },
+          ...officeWhere,
+        },
+      }),
+      // Enrollments started (enrolled_at) in range
+      prisma.center_enrollment.count({
+        where: {
+          softDelete: false,
+          enrolledAt: { gte: start, lt: end },
+          beneficiary: {
+            softDelete: false,
+            ...(opts.officeIds !== undefined
+              ? { officeId: { in: opts.officeIds.length > 0 ? opts.officeIds : ['__none__'] } }
+              : {}),
+          },
+        },
+      }),
+      // Enrollments closed (closed_at) in range
+      prisma.center_enrollment.count({
+        where: {
+          softDelete: false,
+          closedAt: { gte: start, lt: end },
+          beneficiary: {
+            softDelete: false,
+            ...(opts.officeIds !== undefined
+              ? { officeId: { in: opts.officeIds.length > 0 ? opts.officeIds : ['__none__'] } }
+              : {}),
+          },
+        },
+      }),
+      // Forms approved in range
+      prisma.beneficiary_form_assignment.count({
+        where: {
+          formStatus: 'approved',
+          approvedAt: { gte: start, lt: end },
+          beneficiary: {
+            softDelete: false,
+            ...(opts.officeIds !== undefined
+              ? { officeId: { in: opts.officeIds.length > 0 ? opts.officeIds : ['__none__'] } }
+              : {}),
+          },
+        },
+      }),
+    ]);
+
+  // Activity hours SUM via raw SQL (no Decimal aggregate in Prisma fluent API for this join pattern)
+  type HoursRow = { total: string | null };
+  const officeJoin = officeSqlFragment(opts.officeIds, 'b');
+  const hoursRows = await prisma.$queryRaw<HoursRow[]>(Prisma.sql`
+    SELECT COALESCE(SUM(ae.hours), 0)::text AS total
+    FROM   activity_event ae
+    JOIN   beneficiary b ON b.id = ae.beneficiary_id AND b.soft_delete = false
+    WHERE  ae.soft_delete = false
+      AND  ae.event_date >= ${start}
+      AND  ae.event_date < ${end}
+      ${officeJoin}
+  `);
+  const activityHours = Math.round(Number(hoursRows[0]?.total ?? '0') * 10) / 10;
+
+  return { newBeneficiaries, enrollmentsStarted, enrollmentsClosed, formsApproved, activityHours };
+}
+
 /**
  * Beneficiary birthDate + genderCt for age/gender distribution chart.
  * Excludes soft-deleted records.

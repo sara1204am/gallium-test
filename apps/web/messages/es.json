@@ -11330,7 +11330,16 @@
         "gender": "Género"
       },
       "empty": "No hay datos disponibles para el mes seleccionado.",
-      "loadError": "Error al cargar las estadísticas mensuales."
+      "loadError": "Error al cargar las estadísticas mensuales.",
+      "sectionMonthKpis": "Cifras del mes",
+      "sectionSnapshot": "Instantánea actual",
+      "kpi": {
+        "newBeneficiaries": "Nuevos beneficiarios",
+        "enrollmentsStarted": "Matrículas iniciadas",
+        "enrollmentsClosed": "Matrículas cerradas",
+        "formsApproved": "Formularios aprobados",
+        "activityHours": "Horas de actividad"
+      }
     },
     "outcomeTrend": {
       "title": "Tendencia de resultados",

@@ -17,6 +17,7 @@ export interface MeasurementRollupRow {
   beneficiaryId: string;
   indicatorId: string;
   indicatorCode: string;
+  indicatorName: string;
   scaleId: string;
   scaleCode: string;
   scaleKind: string;
@@ -65,6 +66,7 @@ export async function measurementsForRollup(
     beneficiary_id: string;
     indicator_id: string;
     indicator_code: string;
+    indicator_name: string;
     scale_id: string;
     scale_code: string;
     scale_kind: string;
@@ -90,6 +92,7 @@ export async function measurementsForRollup(
       m.beneficiary_id  AS beneficiary_id,
       m.indicator_id    AS indicator_id,
       i.code            AS indicator_code,
+      i.name            AS indicator_name,
       m.scale_id        AS scale_id,
       s.code            AS scale_code,
       s.kind            AS scale_kind,
@@ -111,6 +114,7 @@ export async function measurementsForRollup(
     beneficiaryId: r.beneficiary_id,
     indicatorId: r.indicator_id,
     indicatorCode: r.indicator_code,
+    indicatorName: r.indicator_name,
     scaleId: r.scale_id,
     scaleCode: r.scale_code,
     scaleKind: r.scale_kind,
