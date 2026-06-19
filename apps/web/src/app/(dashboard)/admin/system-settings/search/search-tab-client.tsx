@@ -53,14 +53,16 @@ export function SearchTabClient() {
   });
 
   return (
-    <div style={{ maxWidth: 520 }}>
-      <p style={{ marginTop: 0, color: 'var(--color-muted)', fontSize: 13 }}>{t('description')}</p>
-      <NumberField label={t('minChars')} value={minChars} onChange={setMinChars} min={1} max={10} />
-      <NumberField label={t('defaultLimit')} value={defLimit} onChange={setDefLimit} min={5} max={100} />
-      <NumberField label={t('maxLimit')} hint={t('maxLimitHint')} value={maxLimit} onChange={setMaxLimit} min={10} max={500} />
-      <NumberField label={t('pageDefault')} hint={t('pageHint')} value={pageDefault} onChange={setPageDefault} min={5} max={200} />
-      <NumberField label={t('pageMax')} value={pageMax} onChange={setPageMax} min={10} max={500} />
-      <NumberField label={t('exportCap')} hint={t('exportHint')} value={exportCap} onChange={setExportCap} min={100} max={1000000} suffix={t('rows')} />
+    <div>
+      <p className="ss-desc">{t('description')}</p>
+      <div className="ss-grid">
+        <NumberField label={t('minChars')} value={minChars} onChange={setMinChars} min={1} max={10} />
+        <NumberField label={t('defaultLimit')} value={defLimit} onChange={setDefLimit} min={5} max={100} />
+        <NumberField label={t('maxLimit')} hint={t('maxLimitHint')} value={maxLimit} onChange={setMaxLimit} min={10} max={500} />
+        <NumberField label={t('pageDefault')} hint={t('pageHint')} value={pageDefault} onChange={setPageDefault} min={5} max={200} />
+        <NumberField label={t('pageMax')} value={pageMax} onChange={setPageMax} min={10} max={500} />
+        <NumberField label={t('exportCap')} hint={t('exportHint')} value={exportCap} onChange={setExportCap} min={100} max={1000000} suffix={t('rows')} />
+      </div>
       {orderError ? (
         <p style={{ color: 'var(--color-danger, #ef4444)', fontSize: 12, margin: '4px 0 0' }}>{t('orderError')}</p>
       ) : null}

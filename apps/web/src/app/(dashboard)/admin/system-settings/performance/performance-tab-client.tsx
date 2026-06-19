@@ -45,12 +45,14 @@ export function PerformanceTabClient() {
   });
 
   return (
-    <div style={{ maxWidth: 520 }}>
-      <p style={{ marginTop: 0, color: 'var(--color-muted)', fontSize: 13 }}>{t('description')}</p>
-      <NumberField label={t('catalogTtl')} hint={t('zeroDisables')} value={catalogTtl} onChange={setCatalogTtl} min={0} max={86400} suffix={t('seconds')} />
-      <NumberField label={t('beneficiaryTtl')} hint={t('zeroDisables')} value={beneficiaryTtl} onChange={setBeneficiaryTtl} min={0} max={86400} suffix={t('seconds')} />
-      <NumberField label={t('clientMaxAge')} hint={t('clientMaxAgeHint')} value={clientMaxAgeDays} onChange={setClientMaxAgeDays} min={0} max={30} suffix={t('days')} />
-      <NumberField label={t('searchTtl')} hint={t('zeroDisables')} value={searchTtl} onChange={setSearchTtl} min={0} max={3600} suffix={t('seconds')} />
+    <div>
+      <p className="ss-desc">{t('description')}</p>
+      <div className="ss-grid">
+        <NumberField label={t('catalogTtl')} hint={t('zeroDisables')} value={catalogTtl} onChange={setCatalogTtl} min={0} max={86400} suffix={t('seconds')} />
+        <NumberField label={t('beneficiaryTtl')} hint={t('zeroDisables')} value={beneficiaryTtl} onChange={setBeneficiaryTtl} min={0} max={86400} suffix={t('seconds')} />
+        <NumberField label={t('clientMaxAge')} hint={t('clientMaxAgeHint')} value={clientMaxAgeDays} onChange={setClientMaxAgeDays} min={0} max={30} suffix={t('days')} />
+        <NumberField label={t('searchTtl')} hint={t('zeroDisables')} value={searchTtl} onChange={setSearchTtl} min={0} max={3600} suffix={t('seconds')} />
+      </div>
       <ActionBar
         primary={
           <button type="button" className="ss-btn-primary" disabled={mutate.isPending} onClick={() => mutate.mutate()}>

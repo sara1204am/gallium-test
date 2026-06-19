@@ -40,11 +40,13 @@ export function UploadsTabClient() {
   });
 
   return (
-    <div style={{ maxWidth: 520 }}>
-      <p style={{ marginTop: 0, color: 'var(--color-muted)', fontSize: 13 }}>{t('description')}</p>
-      <NumberField label={t('branding')} hint={t('brandingHint')} value={branding} onChange={setBranding} min={1} max={25} suffix="MB" />
-      <NumberField label={t('dms')} hint={t('dmsHint')} value={dms} onChange={setDms} min={5} max={500} suffix="MB" />
-      <NumberField label={t('avatar')} hint={t('avatarHint')} value={avatar} onChange={setAvatar} min={1} max={20} suffix="MB" />
+    <div>
+      <p className="ss-desc">{t('description')}</p>
+      <div className="ss-grid">
+        <NumberField label={t('branding')} hint={t('brandingHint')} value={branding} onChange={setBranding} min={1} max={25} suffix="MB" />
+        <NumberField label={t('dms')} hint={t('dmsHint')} value={dms} onChange={setDms} min={5} max={500} suffix="MB" />
+        <NumberField label={t('avatar')} hint={t('avatarHint')} value={avatar} onChange={setAvatar} min={1} max={20} suffix="MB" />
+      </div>
       <ActionBar
         primary={
           <button type="button" className="ss-btn-primary" disabled={mutate.isPending} onClick={() => mutate.mutate()}>

@@ -47,8 +47,8 @@ export function UxTabClient() {
   const rowStyle = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 } as const;
 
   return (
-    <div style={{ maxWidth: 520 }}>
-      <p style={{ marginTop: 0, color: 'var(--color-muted)', fontSize: 13 }}>{t('description')}</p>
+    <div style={{ maxWidth: 460 }}>
+      <p className="ss-desc">{t('description')}</p>
       <FieldLabel>{t('font')}</FieldLabel>
       <select
         value={font}

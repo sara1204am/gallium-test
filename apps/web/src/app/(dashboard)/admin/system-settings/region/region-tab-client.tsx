@@ -33,8 +33,8 @@ export function RegionTabClient() {
   });
 
   return (
-    <div style={{ maxWidth: 520 }}>
-      <p style={{ marginTop: 0, color: 'var(--color-muted)', fontSize: 13 }}>{t('description')}</p>
+    <div style={{ maxWidth: 460 }}>
+      <p className="ss-desc">{t('description')}</p>
       <FieldLabel>{t('phoneRegion')}</FieldLabel>
       <input
         value={region}
