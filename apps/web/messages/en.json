@@ -5333,7 +5333,8 @@
       "addNote": "Add note",
       "notes": "Notes",
       "edit": "Edit",
-      "caseCode": "Case code"
+      "caseCode": "Case code",
+      "addCenter": "Add Center"
     },
     "tabs": {
       "summary": "Summary",
@@ -6368,6 +6369,28 @@
       "total": "Total",
       "log": "Log",
       "activityIdPlaceholder": "Activity id"
+    },
+    "addCenter": {
+      "modal": {
+        "title": "Add Center enrollment"
+      },
+      "page": {
+        "title": "Add Center enrollment"
+      },
+      "fields": {
+        "center": "Center",
+        "centerPlaceholder": "Select a center…",
+        "enrollmentReason": "Enrollment reason",
+        "selectPlaceholder": "Select…",
+        "recommendedBy": "Recommended by",
+        "recommendedByPlaceholder": "Name or organization",
+        "notes": "Notes",
+        "notesPlaceholder": "Any additional notes…"
+      },
+      "submit": "Enroll",
+      "saving": "Enrolling…",
+      "loadingCenters": "Loading centers…",
+      "noCentersAvailable": "No centers available (all are already active)."
     }
   },
   "home": {

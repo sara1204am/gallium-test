@@ -114,6 +114,11 @@ export function BeneficiaryDetailHeader({ beneficiary: b, notesCtl, canWrite, on
         {canWrite && (
           <Button label={t('addNote')} icon="pi pi-bookmark" severity="secondary" outlined onClick={onAddNote} />
         )}
+        {canWrite && !b.softDelete && (
+          <Link href={`/beneficiaries/${b.id}/add-center`}>
+            <Button label={t('addCenter')} icon="pi pi-building" severity="secondary" outlined />
+          </Link>
+        )}
         <Button
           label={t('notes')}
           icon={notesCtl.open ? 'pi pi-eye-slash' : 'pi pi-eye'}

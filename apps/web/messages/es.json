@@ -6224,7 +6224,8 @@
       "addNote": "Añadir nota",
       "notes": "Notas",
       "edit": "Editar",
-      "caseCode": "Código de caso"
+      "caseCode": "Código de caso",
+      "addCenter": "Añadir Centro"
     },
     "tabs": {
       "summary": "Resumen",
@@ -10754,6 +10755,28 @@
       "total": "Total",
       "log": "Registrar",
       "activityIdPlaceholder": "Id de actividad"
+    },
+    "addCenter": {
+      "modal": {
+        "title": "Inscribir en centro"
+      },
+      "page": {
+        "title": "Inscribir en centro"
+      },
+      "fields": {
+        "center": "Centro",
+        "centerPlaceholder": "Selecciona un centro…",
+        "enrollmentReason": "Motivo de inscripción",
+        "selectPlaceholder": "Seleccionar…",
+        "recommendedBy": "Recomendado por",
+        "recommendedByPlaceholder": "Nombre u organización",
+        "notes": "Notas",
+        "notesPlaceholder": "Notas adicionales…"
+      },
+      "submit": "Inscribir",
+      "saving": "Inscribiendo…",
+      "loadingCenters": "Cargando centros…",
+      "noCentersAvailable": "No hay centros disponibles (todos ya están activos)."
     }
   },
   "docTypes": {

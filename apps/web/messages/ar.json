@@ -8231,7 +8231,8 @@
       "addNote": "Add note",
       "notes": "Notes",
       "edit": "Edit",
-      "caseCode": "رمز الحالة"
+      "caseCode": "رمز الحالة",
+      "addCenter": "[TODO] Add Center"
     },
     "tabs": {
       "summary": "Summary",
@@ -10758,6 +10759,28 @@
       "total": "[TODO] Total",
       "log": "[TODO] Log",
       "activityIdPlaceholder": "[TODO] Activity id"
+    },
+    "addCenter": {
+      "modal": {
+        "title": "[TODO] Add Center enrollment"
+      },
+      "page": {
+        "title": "[TODO] Add Center enrollment"
+      },
+      "fields": {
+        "center": "[TODO] Center",
+        "centerPlaceholder": "[TODO] Select a center…",
+        "enrollmentReason": "[TODO] Enrollment reason",
+        "selectPlaceholder": "[TODO] Select…",
+        "recommendedBy": "[TODO] Recommended by",
+        "recommendedByPlaceholder": "[TODO] Name or organization",
+        "notes": "[TODO] Notes",
+        "notesPlaceholder": "[TODO] Any additional notes…"
+      },
+      "submit": "[TODO] Enroll",
+      "saving": "[TODO] Enrolling…",
+      "loadingCenters": "[TODO] Loading centers…",
+      "noCentersAvailable": "[TODO] No centers available (all are already active)."
     }
   },
   "docTypes": {

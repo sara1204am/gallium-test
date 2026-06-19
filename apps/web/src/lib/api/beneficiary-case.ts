@@ -80,8 +80,14 @@ const base = (id: string) => `/api/beneficiaries/${encodeURIComponent(id)}`;
 // Enrollments
 export const listEnrollments = (bid: string) =>
   api<{ rows: EnrollmentRow[] }>('GET', `${base(bid)}/enrollments`).then((r) => r.rows);
-export const enroll = (bid: string, centerId: string) =>
-  api<EnrollmentRow>('POST', `${base(bid)}/enrollments`, { centerId });
+export interface EnrollInput {
+  centerId: string;
+  enrollmentReasonCode?: string | null;
+  recommendedBy?: string | null;
+  notes?: string | null;
+}
+export const enroll = (bid: string, input: EnrollInput) =>
+  api<EnrollmentRow>('POST', `${base(bid)}/enrollments`, input);
 export const closeEnrollment = (bid: string, eid: string, reason?: string) =>
   api<EnrollmentRow>('PATCH', `${base(bid)}/enrollments/${eid}`, { action: 'close', reason });
 export const reenroll = (bid: string, eid: string) =>

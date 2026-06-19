@@ -69,7 +69,7 @@ export function EnrollmentsTab({ beneficiaryId, canWrite }: { beneficiaryId: str
             type="button"
             style={{ ...btn, background: 'var(--color-primary)', color: 'var(--color-primary-fg,#fff)' }}
             disabled={busy || !centerId.trim()}
-            onClick={() => run(async () => { await enroll(beneficiaryId, centerId.trim()); setCenterId(''); })}
+            onClick={() => run(async () => { await enroll(beneficiaryId, { centerId: centerId.trim() }); setCenterId(''); })}
           >
             {t('enrollments.enroll')}
           </button>

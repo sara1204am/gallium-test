@@ -1,0 +1,262 @@
+// AddCenterForm — chrome-agnostic body for the "Add Center" enrollment picker.
+//
+// Used by both the intercepting modal route
+//   @modal/(.)beneficiaries/[id]/add-center/page.tsx
+// and the full-page fallback
+//   beneficiaries/[id]/add-center/page.tsx
+//
+// The form lets a staff member:
+//   1. Pick a center from those available for the beneficiary's office
+//      (already-open enrollments are excluded from the options).
+//   2. Optionally supply: enrollment reason, recommended-by, notes.
+//   3. On success, the shell's `onDone` is called and the caller navigates to
+//      the enrollment tab for the newly created enrollment.
+'use client';
+
+import { useEffect, useId, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useLocale, useTranslations } from 'next-intl';
+import { useQuery } from '@tanstack/react-query';
+import { Button } from 'primereact/button';
+import { Dropdown } from 'primereact/dropdown';
+import { InputText } from 'primereact/inputtext';
+import { InputTextarea } from 'primereact/inputtextarea';
+import { useCatalogs } from '@/hooks/useCatalogs';
+import {
+  enroll,
+  listAvailableCenters,
+  listEnrollments,
+  type CenterInfo,
+  type ServiceInfo,
+} from '@/lib/api/beneficiary-case';
+
+// ── Types ──────────────────────────────────────────────────────────────────────
+
+interface CenterOption {
+  value: string; // center id
+  label: string;
+}
+
+interface ReasonOption {
+  value: string; // catalog item code
+  label: string;
+}
+
+// ── Props ──────────────────────────────────────────────────────────────────────
+
+export interface AddCenterFormProps {
+  beneficiaryId: string;
+  /** Called after a successful enrollment — the shell closes/navigates. */
+  onDone: () => void;
+  /** Propagates dirty state up to the shell's guard. */
+  onDirtyChange?: (dirty: boolean) => void;
+  /** Propagates saving state up to the shell footer's spinner. */
+  onSavingChange?: (saving: boolean) => void;
+  /** Form `id` so the shell's external Submit button can target it. */
+  formId?: string;
+}
+
+// ── Component ──────────────────────────────────────────────────────────────────
+
+export function AddCenterForm({
+  beneficiaryId,
+  onDone,
+  onDirtyChange,
+  onSavingChange,
+  formId,
+}: AddCenterFormProps) {
+  const t = useTranslations('case.addCenter');
+  const locale = useLocale();
+  const router = useRouter();
+
+  // ── Field state ──────────────────────────────────────────────────────────────
+  const [centerId, setCenterId] = useState('');
+  const [enrollmentReasonCode, setEnrollmentReasonCode] = useState<string | null>(null);
+  const [recommendedBy, setRecommendedBy] = useState('');
+  const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const isDirty = !!(centerId || enrollmentReasonCode || recommendedBy || notes);
+
+  // Propagate dirty + saving up to shell
+  useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
+  useEffect(() => { onSavingChange?.(saving); }, [saving, onSavingChange]);
+
+  // ── Data: available centers ───────────────────────────────────────────────────
+  const centersQuery = useQuery({
+    queryKey: ['available-centers', beneficiaryId],
+    queryFn: () => listAvailableCenters(beneficiaryId),
+    staleTime: 60_000,
+  });
+
+  // ── Data: existing open enrollments (to exclude already-enrolled centers) ────
+  const enrollmentsQuery = useQuery({
+    queryKey: ['enrollments', beneficiaryId],
+    queryFn: () => listEnrollments(beneficiaryId),
+    staleTime: 30_000,
+  });
+
+  // ── Data: ENROLLMENT_REASON catalog ─────────────────────────────────────────
+  const { byCode: catalogs, isLoading: catalogLoading } = useCatalogs(['ENROLLMENT_REASON']);
+
+  // ── Derived option lists ─────────────────────────────────────────────────────
+  const openCenterIds = useMemo(
+    () => new Set((enrollmentsQuery.data ?? []).filter((e) => e.status === 'open').map((e) => e.centerId)),
+    [enrollmentsQuery.data],
+  );
+
+  const centerOptions: CenterOption[] = useMemo(() => {
+    return (centersQuery.data ?? [])
+      .filter((c) => !openCenterIds.has(c.id))
+      .map((c) => {
+        const translations = c.nameTranslations as Record<string, string> | null;
+        const label = translations?.[locale] ?? c.name;
+        return { value: c.id, label };
+      });
+  }, [centersQuery.data, openCenterIds, locale]);
+
+  const reasonOptions: ReasonOption[] = useMemo(() => {
+    const items = catalogs['ENROLLMENT_REASON'] ?? [];
+    return items.map((it) => ({
+      value: it.code,
+      label: (it.labelTranslations as Record<string, string> | null)?.[locale] ?? it.label ?? it.code,
+    }));
+  }, [catalogs, locale]);
+
+  // ── IDs for label associations ───────────────────────────────────────────────
+  const centerSelectId = useId();
+  const reasonSelectId = useId();
+  const recommendedById = useId();
+  const notesId = useId();
+
+  // ── Submit ────────────────────────────────────────────────────────────────────
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!centerId) return;
+    setSaving(true);
+    setServerError(null);
+    try {
+      const row = await enroll(beneficiaryId, {
+        centerId,
+        enrollmentReasonCode: enrollmentReasonCode ?? null,
+        recommendedBy: recommendedBy.trim() || null,
+        notes: notes.trim() || null,
+      });
+      // Navigate to the enrollment tab of the new enrollment, then close.
+      router.push(`/beneficiaries/${beneficiaryId}?tab=enrollment_${row.id}`);
+      router.refresh();
+      onDone();
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : String(err));
+      setSaving(false);
+    }
+  };
+
+  const isLoading = centersQuery.isLoading || enrollmentsQuery.isLoading || catalogLoading;
+  const submitDisabled = saving || !centerId || isLoading;
+
+  return (
+    <form id={formId} onSubmit={handleSubmit} style={S.form}>
+      {/* Center picker */}
+      <div style={S.field}>
+        <label htmlFor={centerSelectId} style={S.label}>
+          {t('fields.center')}
+          <span style={S.required}> *</span>
+        </label>
+        {centersQuery.isLoading ? (
+          <p style={S.hint}>{t('loadingCenters')}</p>
+        ) : centerOptions.length === 0 && !centersQuery.isLoading ? (
+          <p style={S.hint}>{t('noCentersAvailable')}</p>
+        ) : (
+          <Dropdown
+            inputId={centerSelectId}
+            value={centerId || null}
+            options={centerOptions}
+            onChange={(e) => setCenterId(e.value as string)}
+            placeholder={t('fields.centerPlaceholder')}
+            style={{ width: '100%' }}
+            disabled={saving}
+          />
+        )}
+      </div>
+
+      {/* Enrollment reason */}
+      <div style={S.field}>
+        <label htmlFor={reasonSelectId} style={S.label}>
+          {t('fields.enrollmentReason')}
+        </label>
+        <Dropdown
+          inputId={reasonSelectId}
+          value={enrollmentReasonCode}
+          options={reasonOptions}
+          onChange={(e) => setEnrollmentReasonCode(e.value as string | null)}
+          placeholder={t('fields.selectPlaceholder')}
+          showClear
+          style={{ width: '100%' }}
+          disabled={saving || catalogLoading}
+        />
+      </div>
+
+      {/* Recommended by */}
+      <div style={S.field}>
+        <label htmlFor={recommendedById} style={S.label}>
+          {t('fields.recommendedBy')}
+        </label>
+        <InputText
+          id={recommendedById}
+          value={recommendedBy}
+          onChange={(e) => setRecommendedBy(e.target.value)}
+          placeholder={t('fields.recommendedByPlaceholder')}
+          style={{ width: '100%' }}
+          disabled={saving}
+        />
+      </div>
+
+      {/* Notes */}
+      <div style={S.field}>
+        <label htmlFor={notesId} style={S.label}>
+          {t('fields.notes')}
+        </label>
+        <InputTextarea
+          id={notesId}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder={t('fields.notesPlaceholder')}
+          rows={3}
+          style={{ width: '100%' }}
+          disabled={saving}
+          autoResize
+        />
+      </div>
+
+      {/* Server error */}
+      {serverError && <p style={S.error}>{serverError}</p>}
+
+      {/* Own submit button — only shown when the shell does NOT provide one (formId absent = full-page shell). */}
+      {!formId && (
+        <div style={S.actions}>
+          <Button
+            type="submit"
+            label={saving ? t('saving') : t('submit')}
+            icon="pi pi-plus"
+            loading={saving}
+            disabled={submitDisabled}
+          />
+        </div>
+      )}
+    </form>
+  );
+}
+
+// ── Styles ─────────────────────────────────────────────────────────────────────
+
+const S: Record<string, React.CSSProperties> = {
+  form: { display: 'flex', flexDirection: 'column', gap: 20, padding: '4px 0' },
+  field: { display: 'flex', flexDirection: 'column', gap: 6 },
+  label: { fontSize: 13, fontWeight: 600, color: 'var(--color-text)' },
+  required: { color: 'var(--color-danger, #dc2626)' },
+  hint: { margin: 0, fontSize: 13, color: 'var(--color-muted)' },
+  error: { margin: 0, fontSize: 13, color: 'var(--color-danger, #dc2626)' },
+  actions: { display: 'flex', justifyContent: 'flex-end', paddingTop: 8 },
+};
