@@ -271,7 +271,6 @@ export async function seedOutcomes(): Promise<void> {
       fieldName: 'overall_rating',
       indicatorId: INDICATOR_IDS.satisfaction_usefulness,
       scaleId: SCALE_IDS.LIKERT_1_5,
-      valueMap: null,
       updatedAt: nowEpoch(),
     },
     create: {
@@ -280,7 +279,6 @@ export async function seedOutcomes(): Promise<void> {
       fieldName: 'overall_rating',
       indicatorId: INDICATOR_IDS.satisfaction_usefulness,
       scaleId: SCALE_IDS.LIKERT_1_5,
-      valueMap: null,
       updatedAt: nowEpoch(),
     },
   });
@@ -293,7 +291,6 @@ export async function seedOutcomes(): Promise<void> {
       fieldName: 'risk',
       indicatorId: INDICATOR_IDS.overall_case_risk,
       scaleId: SCALE_IDS.RISK_LEVEL,
-      valueMap: null,
       updatedAt: nowEpoch(),
     },
     create: {
@@ -302,7 +299,6 @@ export async function seedOutcomes(): Promise<void> {
       fieldName: 'risk',
       indicatorId: INDICATOR_IDS.overall_case_risk,
       scaleId: SCALE_IDS.RISK_LEVEL,
-      valueMap: null,
       updatedAt: nowEpoch(),
     },
   });
