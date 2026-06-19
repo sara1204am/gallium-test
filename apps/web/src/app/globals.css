@@ -370,6 +370,10 @@ button {
 .ss-nav-item.is-active { background: var(--color-surface); color: var(--color-primary); font-weight: 600; box-shadow: inset 3px 0 0 var(--color-primary); }
 .ss-nav-item .pi { font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }
 .ss-content { flex: 1 1 auto; min-width: 0; padding: 28px 32px; }
+/* Center each section's content block so it isn't pinned left with dead space
+   on the right. Children carry their own max-width (e.g. .ss-pane, 520/460). */
+.ss-content > * { margin-inline: auto; }
+.ss-pane { max-width: 820px; }
 .ss-desc { margin: 0 0 22px; color: var(--color-muted); font-size: 13px; line-height: 1.5; max-width: 680px; }
 /* Two-column responsive grid for settings fields (collapses to one column). */
 .ss-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px; }

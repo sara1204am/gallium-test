@@ -53,7 +53,7 @@ export function SearchTabClient() {
   });
 
   return (
-    <div>
+    <div className="ss-pane">
       <p className="ss-desc">{t('description')}</p>
       <div className="ss-grid">
         <NumberField label={t('minChars')} value={minChars} onChange={setMinChars} min={1} max={10} />

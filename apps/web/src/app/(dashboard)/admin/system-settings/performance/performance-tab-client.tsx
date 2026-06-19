@@ -45,7 +45,7 @@ export function PerformanceTabClient() {
   });
 
   return (
-    <div>
+    <div className="ss-pane">
       <p className="ss-desc">{t('description')}</p>
       <div className="ss-grid">
         <NumberField label={t('catalogTtl')} hint={t('zeroDisables')} value={catalogTtl} onChange={setCatalogTtl} min={0} max={86400} suffix={t('seconds')} />
