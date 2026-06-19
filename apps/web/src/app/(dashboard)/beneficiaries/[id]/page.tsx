@@ -350,7 +350,7 @@ export default function BeneficiaryDetailPage() {
           {tab === 'enrollments' && <EnrollmentsTab beneficiaryId={id} canWrite={canWrite} onSelectEnrollment={(eid) => selectTab(`enrollment_${eid}`)} />}
           {tab === 'pathways' && <PathwaysTab beneficiaryId={id} canWrite={canWrite} />}
           {tab === 'requiredDocs' && <RequiredDocsTab beneficiaryId={id} />}
-          {tab === 'hours' && <HoursTab beneficiaryId={id} canWrite={canWrite} />}
+          {tab === 'hours' && <HoursTab beneficiaryId={id} beneficiaryName={name} canWrite={canWrite} />}
           {tab === 'donations' && <DonationsTab beneficiaryId={id} canWrite={canWrite} />}
           {tab.startsWith('enrollment_') && (() => {
             const eid = tab.slice('enrollment_'.length);
@@ -359,6 +359,7 @@ export default function BeneficiaryDetailPage() {
             return (
               <CenterTab
                 beneficiaryId={id}
+                beneficiaryName={name}
                 enrollmentId={eid}
                 enrollment={enr}
                 canWrite={canWrite}

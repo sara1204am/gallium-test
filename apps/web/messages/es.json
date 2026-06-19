@@ -6225,7 +6225,8 @@
       "notes": "Notas",
       "edit": "Editar",
       "caseCode": "Código de caso",
-      "addCenter": "Añadir Centro"
+      "addCenter": "Añadir Centro",
+      "logHours": "Registrar horas"
     },
     "tabs": {
       "summary": "Resumen",
@@ -10754,7 +10755,8 @@
       "indirect": "Indirectas",
       "total": "Total",
       "log": "Registrar",
-      "activityIdPlaceholder": "Id de actividad"
+      "activityIdPlaceholder": "Id de actividad",
+      "logActivity": "Registrar actividad"
     },
     "addCenter": {
       "modal": {

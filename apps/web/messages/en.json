@@ -5334,7 +5334,8 @@
       "notes": "Notes",
       "edit": "Edit",
       "caseCode": "Case code",
-      "addCenter": "Add Center"
+      "addCenter": "Add Center",
+      "logHours": "Log hours"
     },
     "tabs": {
       "summary": "Summary",
@@ -6368,7 +6369,8 @@
       "indirect": "Indirect",
       "total": "Total",
       "log": "Log",
-      "activityIdPlaceholder": "Activity id"
+      "activityIdPlaceholder": "Activity id",
+      "logActivity": "Log activity"
     },
     "addCenter": {
       "modal": {

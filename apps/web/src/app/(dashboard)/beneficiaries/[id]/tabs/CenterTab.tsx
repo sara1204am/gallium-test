@@ -12,12 +12,14 @@ import {
   type EnrollmentRow,
 } from '@/lib/api/beneficiary-case';
 import { useCatalogs } from '@/hooks/useCatalogs';
-import { LogCenterActivityForm } from '@/components/beneficiaries/LogCenterActivityForm';
+import { LogActivityDialog } from '@/components/beneficiaries/LogActivityDialog';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
 interface Props {
   beneficiaryId: string;
+  /** Display name used to pre-fill the locked beneficiary chip in LogActivityDialog. */
+  beneficiaryName?: string;
   enrollmentId: string;
   enrollment: EnrollmentRow;
   canWrite: boolean;
@@ -26,7 +28,7 @@ interface Props {
 
 // ── Component ──────────────────────────────────────────────────────────────────
 
-export function CenterTab({ beneficiaryId, enrollmentId, enrollment, canWrite, onChanged }: Props) {
+export function CenterTab({ beneficiaryId, beneficiaryName, enrollmentId, enrollment, canWrite, onChanged }: Props) {
   const t = useTranslations('case.centerTab');
   const locale = useLocale();
 
@@ -300,18 +302,17 @@ export function CenterTab({ beneficiaryId, enrollmentId, enrollment, canWrite, o
           )}
         </div>
 
-        {showLogForm && isOpen && canWrite && (
-          <LogCenterActivityForm
-            beneficiaryId={beneficiaryId}
-            enrollmentId={enrollmentId}
-            centerId={enrollment.centerId}
-            onLogged={() => {
-              setShowLogForm(false);
-              void reloadEvents();
-            }}
-            onCancel={() => setShowLogForm(false)}
-          />
-        )}
+        <LogActivityDialog
+          visible={showLogForm && isOpen && canWrite}
+          lockBeneficiary={{ id: beneficiaryId, name: beneficiaryName ?? beneficiaryId }}
+          lockCenterId={enrollment.centerId}
+          enrollmentId={enrollmentId}
+          onLogged={() => {
+            setShowLogForm(false);
+            void reloadEvents();
+          }}
+          onCancel={() => setShowLogForm(false)}
+        />
 
         {eventsError && (
           <p style={S.error}>{t('errorLoad', { detail: eventsError })}</p>

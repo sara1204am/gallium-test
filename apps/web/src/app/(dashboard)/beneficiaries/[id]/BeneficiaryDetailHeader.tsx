@@ -10,6 +10,7 @@ import { caseAction, getClosePreconditions, type ClosePreconditions } from '@/li
 import { BeneficiaryAvatar } from '@/components/beneficiaries/BeneficiaryAvatar';
 import { StatusBadge } from '@/components/beneficiaries/StatusBadge';
 import { TagChip } from '@/components/beneficiaries/TagChip';
+import { LogActivityDialog } from '@/components/beneficiaries/LogActivityDialog';
 import type { NotesController } from './notes/useNotesController';
 
 interface HeaderProps {
@@ -40,6 +41,7 @@ export function BeneficiaryDetailHeader({ beneficiary: b, notesCtl, canWrite, on
   const [pre, setPre] = useState<ClosePreconditions | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [showLogHours, setShowLogHours] = useState(false);
 
   const caseStatus = b.caseStatus ?? 'open';
 
@@ -111,6 +113,9 @@ export function BeneficiaryDetailHeader({ beneficiary: b, notesCtl, canWrite, on
           <span className="h-2 w-2 animate-pulse rounded-full bg-sky-500" />
           {t('live')}
         </span>
+        {canWrite && !b.softDelete && (
+          <Button label={t('logHours')} icon="pi pi-clock" severity="secondary" outlined onClick={() => setShowLogHours(true)} />
+        )}
         {canWrite && (
           <Button label={t('addNote')} icon="pi pi-bookmark" severity="secondary" outlined onClick={onAddNote} />
         )}
@@ -178,6 +183,15 @@ export function BeneficiaryDetailHeader({ beneficiary: b, notesCtl, canWrite, on
           </Link>
         )}
       </div>
+
+      <LogActivityDialog
+        visible={showLogHours}
+        lockBeneficiary={{ id: b.id, name }}
+        officeId={b.officeId ?? undefined}
+        onLogged={() => { setShowLogHours(false); router.refresh(); }}
+        onCancel={() => setShowLogHours(false)}
+        allowGroup={false}
+      />
     </div>
   );
 }
