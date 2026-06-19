@@ -33,6 +33,7 @@ import { enforce } from '../auth/acl';
 import { resolveOfficeScope } from '../auth/office-scope';
 import { assertBeneficiaryAccess } from './beneficiary-access';
 import { notificationQueue } from '../queues/notification.queue';
+import { extractMeasurementsForAssignment } from './outcome-extraction.service';
 
 function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
@@ -440,6 +441,14 @@ export async function submitForm(
     return { responseId, formStatus: newFormStatus };
   });
 
+  if (!assignment.approvalRequired) {
+    try {
+      await extractMeasurementsForAssignment(ctx, assignmentId);
+    } catch (err) {
+      ctx.logger.warn({ err, assignmentId }, 'outcome extraction failed');
+    }
+  }
+
   ctx.logger.info({ assignmentId, formStatus: result.formStatus }, 'beneficiary.form.submitted');
   return result;
 }
@@ -457,6 +466,8 @@ export async function approveForm(
       id: true,
       formStatus: true,
       approverRoles: true,
+      beneficiaryId: true,
+      formDefinitionId: true,
       beneficiary: { select: { officeId: true } },
     },
   });
@@ -495,6 +506,12 @@ export async function approveForm(
       data: { status: 'approved' },
     });
   });
+
+  try {
+    await extractMeasurementsForAssignment(ctx, assignmentId);
+  } catch (err) {
+    ctx.logger.warn({ err, assignmentId }, 'outcome extraction failed');
+  }
 
   ctx.logger.info({ assignmentId, approvedBy: userId, comment }, 'beneficiary.form.approved');
 }
