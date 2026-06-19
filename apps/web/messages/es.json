@@ -10883,7 +10883,12 @@
       "saving": "Registrando…",
       "cancel": "Cancelar",
       "duplicateWarning": "Posible duplicado: se encontró un evento similar para esta actividad en la misma fecha.",
-      "groupComingSoon": "Sesión grupal (próximamente)",
+      "groupSession": "Sesión grupal",
+      "groupSessionHint": "Centro y actividad basados en el primer beneficiario",
+      "groupBeneficiaries": "Beneficiarios",
+      "groupAddBeneficiaryPlaceholder": "Buscar y añadir beneficiario…",
+      "groupRemoveBeneficiary": "Eliminar {name}",
+      "groupCascadeNote": "Las opciones de centro y actividad se basan en el primer beneficiario (resaltado). El backend valida la inscripción de todos.",
       "loadingSpecialists": "Cargando especialistas…",
       "errorLoad": "No se pudo cargar los datos: {detail}"
     }

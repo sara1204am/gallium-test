@@ -13,8 +13,11 @@
  * - Hours: InputNumber.
  * - Delivery mode + location detail (direct only).
  * - Notes: InputTextarea.
- * - Find-similar advisory (non-blocking duplicate warning).
- * - Group mode: rendered as a disabled "coming soon" affordance (deferred to a follow-up).
+ * - Find-similar advisory (non-blocking duplicate warning, single mode only).
+ * - Group mode: when allowGroup=true a toggle appears. When ON, beneficiary becomes a
+ *   multi-chip selector and submit calls logActivityBatch(). Center/activity cascade is
+ *   driven off the FIRST selected beneficiary (pragmatic — backend validates enrollment).
+ *   hoursKind is locked to 'direct' for group sessions.
  */
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -31,7 +34,7 @@ import { MultiSelect } from 'primereact/multiselect';
 import { SelectButton } from 'primereact/selectbutton';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { useCatalogs } from '@/hooks/useCatalogs';
-import { searchBeneficiaries, type BeneficiarySearchHit } from '@/lib/api/beneficiary';
+import { searchBeneficiaries } from '@/lib/api/beneficiary';
 import { listAvailableCenters, listCenterActivities, type ActivityRow } from '@/lib/api/beneficiary-case';
 import {
   findSimilarActivity,
@@ -69,8 +72,10 @@ export interface LogActivityDialogProps {
   /** Called when the user cancels. */
   onCancel?: () => void;
   /**
-   * When true, a "Group session" affordance is shown (currently disabled —
-   * full multi-beneficiary mode is deferred to a follow-up task).
+   * When true, a "Group session" toggle is shown. Switching it ON enables
+   * multi-beneficiary mode: a multi-chip selector appears, kind is locked
+   * to 'direct', and submit calls logActivityBatch().
+   * Center/activity cascade drives off the first selected beneficiary.
    */
   allowGroup?: boolean;
 }
@@ -114,6 +119,10 @@ export function LogActivityDialog({
   const locale = useLocale();
   const { user } = useSession();
 
+  // ── Group session toggle ─────────────────────────────────────────────────────
+
+  const [groupMode, setGroupMode] = useState(false);
+
   // ── Form state ───────────────────────────────────────────────────────────────
 
   const [hoursKind, setHoursKind] = useState<'direct' | 'indirect'>('direct');
@@ -123,11 +132,20 @@ export function LogActivityDialog({
   const [beneficiarySuggestions, setBeneficiarySuggestions] = useState<BeneficiaryOption[]>([]);
   const [selectedBeneficiary, setSelectedBeneficiary] = useState<BeneficiaryOption | null>(null);
 
+  // Beneficiaries (group mode) — multi-chip array
+  const [groupBeneficiaries, setGroupBeneficiaries] = useState<BeneficiaryOption[]>([]);
+  const [groupBeneficiaryQuery, setGroupBeneficiaryQuery] = useState('');
+  const [groupBeneficiarySuggestions, setGroupBeneficiarySuggestions] = useState<BeneficiaryOption[]>([]);
+
   // Resolved ids
-  const beneficiaryId: string | null = lockBeneficiary?.id ?? selectedBeneficiary?.id ?? null;
+  // In group mode, cascade is driven off the first selected beneficiary.
+  const singleBeneficiaryId: string | null = lockBeneficiary?.id ?? selectedBeneficiary?.id ?? null;
+  const groupPivotId: string | null = groupBeneficiaries[0]?.id ?? null;
+  const beneficiaryId: string | null = groupMode ? groupPivotId : singleBeneficiaryId;
+
   const resolvedOfficeId: string | null =
     officeIdProp ??
-    selectedBeneficiary?.officeId ??
+    (groupMode ? groupBeneficiaries[0]?.officeId : selectedBeneficiary?.officeId) ??
     user?.officeIds?.[0] ??
     null;
 
@@ -157,17 +175,21 @@ export function LogActivityDialog({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Find-similar advisory
+  // Find-similar advisory (single mode only)
   const [duplicateWarning, setDuplicateWarning] = useState(false);
   const similarDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ── Reset on close ───────────────────────────────────────────────────────────
 
   const resetForm = useCallback(() => {
+    setGroupMode(false);
     setHoursKind('direct');
     setBeneficiaryQuery('');
     setBeneficiarySuggestions([]);
     setSelectedBeneficiary(null);
+    setGroupBeneficiaries([]);
+    setGroupBeneficiaryQuery('');
+    setGroupBeneficiarySuggestions([]);
     setCenterId(lockCenterId ?? null);
     setActivityId(null);
     setEventDate(new Date());
@@ -179,6 +201,13 @@ export function LogActivityDialog({
     setError(null);
     setDuplicateWarning(false);
   }, [lockCenterId]);
+
+  // Reset center+activity when group mode is toggled
+  useEffect(() => {
+    setCenterId(lockCenterId ?? null);
+    setActivityId(null);
+    setSpecialistIds([]);
+  }, [groupMode, lockCenterId]);
 
   // ── Data: available centers ──────────────────────────────────────────────────
 
@@ -281,34 +310,32 @@ export function LogActivityDialog({
     [t],
   );
 
-  // ── Beneficiary autocomplete ─────────────────────────────────────────────────
+  // ── Beneficiary autocomplete (shared logic) ──────────────────────────────────
 
-  const handleBeneficiaryComplete = useCallback(async (e: AutoCompleteCompleteEvent) => {
-    const q = e.query.trim();
-    if (q.length < 2) {
-      setBeneficiarySuggestions([]);
-      return;
-    }
+  const doSearchBeneficiaries = useCallback(async (q: string): Promise<BeneficiaryOption[]> => {
+    if (q.length < 2) return [];
     try {
       const hits = await searchBeneficiaries(q, 15);
-      setBeneficiarySuggestions(
-        hits.map((h) => ({
-          id: h.id,
-          officeId: h.officeId,
-          label: [h.firstName, h.lastName].filter(Boolean).join(' ') || h.email || h.id,
-        })),
-      );
+      return hits.map((h) => ({
+        id: h.id,
+        officeId: h.officeId,
+        label: [h.firstName, h.lastName].filter(Boolean).join(' ') || h.email || h.id,
+      }));
     } catch {
-      setBeneficiarySuggestions([]);
+      return [];
     }
   }, []);
+
+  // Single-mode handlers
+  const handleBeneficiaryComplete = useCallback(async (e: AutoCompleteCompleteEvent) => {
+    const results = await doSearchBeneficiaries(e.query.trim());
+    setBeneficiarySuggestions(results);
+  }, [doSearchBeneficiaries]);
 
   const handleBeneficiarySelect = useCallback(
     (item: BeneficiaryOption) => {
       setSelectedBeneficiary(item);
       // Reset center + activity when beneficiary changes.
-      // Preserve lockCenterId — it cannot be changed by the user and must stay in state
-      // so that activitiesByCenterQuery remains enabled after a beneficiary switch.
       setCenterId(lockCenterId ?? null);
       setActivityId(null);
       setSpecialistIds([]);
@@ -316,17 +343,65 @@ export function LogActivityDialog({
     [lockCenterId],
   );
 
-  // ── Find-similar advisory ────────────────────────────────────────────────────
+  // Group-mode handlers
+  const handleGroupBeneficiaryComplete = useCallback(async (e: AutoCompleteCompleteEvent) => {
+    const results = await doSearchBeneficiaries(e.query.trim());
+    // Exclude already-added beneficiaries
+    setGroupBeneficiarySuggestions(
+      results.filter((r) => !groupBeneficiaries.some((b) => b.id === r.id)),
+    );
+  }, [doSearchBeneficiaries, groupBeneficiaries]);
+
+  const handleGroupBeneficiaryAdd = useCallback(
+    (item: BeneficiaryOption) => {
+      setGroupBeneficiaries((prev) => {
+        if (prev.some((b) => b.id === item.id)) return prev;
+        const isFirst = prev.length === 0;
+        const next = [...prev, item];
+        // When first beneficiary added in group mode, reset cascade
+        if (isFirst) {
+          setCenterId(lockCenterId ?? null);
+          setActivityId(null);
+          setSpecialistIds([]);
+        }
+        return next;
+      });
+      setGroupBeneficiaryQuery('');
+      setGroupBeneficiarySuggestions([]);
+    },
+    [lockCenterId],
+  );
+
+  const handleGroupBeneficiaryRemove = useCallback(
+    (id: string) => {
+      setGroupBeneficiaries((prev) => {
+        const next = prev.filter((b) => b.id !== id);
+        // If we removed the pivot (first beneficiary), reset cascade
+        if (prev[0]?.id === id) {
+          setCenterId(lockCenterId ?? null);
+          setActivityId(null);
+        }
+        return next;
+      });
+    },
+    [lockCenterId],
+  );
+
+  // ── Find-similar advisory (single mode only) ─────────────────────────────────
 
   useEffect(() => {
-    if (!beneficiaryId || !activityId || hours === null || hours <= 0) {
+    if (groupMode) {
+      setDuplicateWarning(false);
+      return;
+    }
+    if (!singleBeneficiaryId || !activityId || hours === null || hours <= 0) {
       setDuplicateWarning(false);
       return;
     }
     if (similarDebounce.current) clearTimeout(similarDebounce.current);
     similarDebounce.current = setTimeout(async () => {
       try {
-        const rows = await findSimilarActivity(beneficiaryId, {
+        const rows = await findSimilarActivity(singleBeneficiaryId, {
           activityId,
           eventDate: eventDate.toISOString(),
           hours,
@@ -339,47 +414,82 @@ export function LogActivityDialog({
     return () => {
       if (similarDebounce.current) clearTimeout(similarDebounce.current);
     };
-  }, [beneficiaryId, activityId, hours, eventDate]);
+  }, [groupMode, singleBeneficiaryId, activityId, hours, eventDate]);
 
   // ── Submit ────────────────────────────────────────────────────────────────────
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!beneficiaryId || !activityId || hours === null || hours <= 0) return;
 
-    setSaving(true);
-    setError(null);
+    if (groupMode) {
+      if (groupBeneficiaries.length === 0 || !activityId || hours === null || hours <= 0) return;
 
-    try {
-      await logActivityEvent(beneficiaryId, {
-        activityId,
-        centerId: centerId ?? undefined,
-        specialistIds: specialistIds.length > 0 ? specialistIds : undefined,
-        hours,
-        hoursKind,
-        eventDate: eventDate.toISOString(),
-        notes: notes.trim() || undefined,
-        deliveryMode: hoursKind === 'direct' ? (deliveryMode ?? undefined) : undefined,
-        locationDetail: hoursKind === 'direct' ? (locationDetail.trim() || undefined) : undefined,
-      });
+      setSaving(true);
+      setError(null);
 
-      resetForm();
-      onLogged();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setSaving(false);
+      try {
+        await logActivityBatch({
+          beneficiaryIds: groupBeneficiaries.map((b) => b.id),
+          activityId,
+          centerId: centerId ?? undefined,
+          specialistIds: specialistIds.length > 0 ? specialistIds : undefined,
+          hours,
+          hoursKind: 'direct',
+          eventDate: eventDate.toISOString(),
+          notes: notes.trim() || undefined,
+          deliveryMode: deliveryMode ?? undefined,
+          locationDetail: locationDetail.trim() || undefined,
+        });
+
+        resetForm();
+        onLogged();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setSaving(false);
+      }
+    } else {
+      if (!singleBeneficiaryId || !activityId || hours === null || hours <= 0) return;
+
+      setSaving(true);
+      setError(null);
+
+      try {
+        await logActivityEvent(singleBeneficiaryId, {
+          activityId,
+          centerId: centerId ?? undefined,
+          specialistIds: specialistIds.length > 0 ? specialistIds : undefined,
+          hours,
+          hoursKind,
+          eventDate: eventDate.toISOString(),
+          notes: notes.trim() || undefined,
+          deliveryMode: hoursKind === 'direct' ? (deliveryMode ?? undefined) : undefined,
+          locationDetail: hoursKind === 'direct' ? (locationDetail.trim() || undefined) : undefined,
+        });
+
+        resetForm();
+        onLogged();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setSaving(false);
+      }
     }
   };
 
   // ── Derived ───────────────────────────────────────────────────────────────────
 
-  const submitDisabled =
-    saving || !beneficiaryId || !activityId || hours === null || hours <= 0;
+  const submitDisabled = groupMode
+    ? saving || groupBeneficiaries.length === 0 || !activityId || hours === null || hours <= 0
+    : saving || !singleBeneficiaryId || !activityId || hours === null || hours <= 0;
+
+  // In group mode, kind is locked to 'direct'.
+  const effectiveKind: 'direct' | 'indirect' = groupMode ? 'direct' : hoursKind;
 
   // ── Field IDs for a11y ────────────────────────────────────────────────────────
 
   const beneficiaryFieldId = useId();
+  const groupBeneficiaryFieldId = useId();
   const centerFieldId = useId();
   const activityFieldId = useId();
   const eventDateFieldId = useId();
@@ -429,58 +539,142 @@ export function LogActivityDialog({
     >
       <form id="log-activity-form" onSubmit={(e) => void handleSubmit(e)} style={S.form}>
 
-        {/* 1. Kind */}
-        <div style={S.field}>
-          <span style={S.label}>{t('kind')}</span>
-          <SelectButton
-            value={hoursKind}
-            options={kindOptions}
-            onChange={(e) => { if (e.value) setHoursKind(e.value as 'direct' | 'indirect'); }}
-            disabled={saving}
-          />
-        </div>
+        {/* Group session toggle */}
+        {allowGroup && !lockBeneficiary && (
+          <div style={S.groupToggleRow}>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={groupMode}
+              onClick={() => setGroupMode((v) => !v)}
+              disabled={saving}
+              style={{
+                ...S.groupToggleBtn,
+                background: groupMode ? 'var(--color-primary, #2563eb)' : 'var(--color-border, #e2e8f0)',
+              }}
+            >
+              <span
+                style={{
+                  ...S.groupToggleThumb,
+                  transform: groupMode ? 'translateX(16px)' : 'translateX(2px)',
+                }}
+              />
+            </button>
+            <span style={S.groupToggleLabel}>
+              <i className="pi pi-users" style={{ marginRight: 5 }} />
+              {t('groupSession')}
+            </span>
+            {groupMode && (
+              <span style={S.groupToggleHint}>{t('groupSessionHint')}</span>
+            )}
+          </div>
+        )}
 
-        {/* 2. Beneficiary */}
-        <div style={S.field}>
-          <label htmlFor={beneficiaryFieldId} style={S.label}>
-            {t('beneficiary')}<span style={S.required}> *</span>
-          </label>
-          {lockBeneficiary ? (
-            <div style={S.lockedChip}>
-              <i className="pi pi-user" style={{ marginRight: 6 }} />
-              {lockBeneficiary.name}
-            </div>
-          ) : (
+        {/* 1. Kind — hidden in group mode (locked to direct) */}
+        {!groupMode && (
+          <div style={S.field}>
+            <span style={S.label}>{t('kind')}</span>
+            <SelectButton
+              value={hoursKind}
+              options={kindOptions}
+              onChange={(e) => { if (e.value) setHoursKind(e.value as 'direct' | 'indirect'); }}
+              disabled={saving}
+            />
+          </div>
+        )}
+
+        {/* 2a. Beneficiary (single mode) */}
+        {!groupMode && (
+          <div style={S.field}>
+            <label htmlFor={beneficiaryFieldId} style={S.label}>
+              {t('beneficiary')}<span style={S.required}> *</span>
+            </label>
+            {lockBeneficiary ? (
+              <div style={S.lockedChip}>
+                <i className="pi pi-user" style={{ marginRight: 6 }} />
+                {lockBeneficiary.name}
+              </div>
+            ) : (
+              <AutoComplete
+                inputId={beneficiaryFieldId}
+                value={selectedBeneficiary ? selectedBeneficiary.label : beneficiaryQuery}
+                suggestions={beneficiarySuggestions}
+                field="label"
+                completeMethod={handleBeneficiaryComplete}
+                onChange={(e) => {
+                  const v = e.value as string | BeneficiaryOption;
+                  if (typeof v === 'string') {
+                    setBeneficiaryQuery(v);
+                    if (!v) setSelectedBeneficiary(null);
+                  } else {
+                    setBeneficiaryQuery(v.label);
+                  }
+                }}
+                onSelect={(e) => handleBeneficiarySelect(e.value as BeneficiaryOption)}
+                placeholder={t('beneficiaryPlaceholder')}
+                dropdown
+                disabled={saving}
+                style={{ width: '100%' }}
+                inputStyle={{ width: '100%' }}
+              />
+            )}
+          </div>
+        )}
+
+        {/* 2b. Beneficiaries (group mode) — multi-chip selector */}
+        {groupMode && (
+          <div style={S.field}>
+            <label htmlFor={groupBeneficiaryFieldId} style={S.label}>
+              {t('groupBeneficiaries')}<span style={S.required}> *</span>
+            </label>
+
+            {/* Chip list */}
+            {groupBeneficiaries.length > 0 && (
+              <div style={S.chipList}>
+                {groupBeneficiaries.map((b, idx) => (
+                  <span key={b.id} style={{ ...S.chip, ...(idx === 0 ? S.chipPivot : {}) }}>
+                    <i className="pi pi-user" style={{ marginRight: 4, fontSize: 11 }} />
+                    {b.label}
+                    <button
+                      type="button"
+                      onClick={() => handleGroupBeneficiaryRemove(b.id)}
+                      disabled={saving}
+                      style={S.chipRemove}
+                      aria-label={t('groupRemoveBeneficiary', { name: b.label })}
+                    >
+                      <i className="pi pi-times" style={{ fontSize: 10 }} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {/* Search to add */}
             <AutoComplete
-              inputId={beneficiaryFieldId}
-              value={selectedBeneficiary ? selectedBeneficiary.label : beneficiaryQuery}
-              suggestions={beneficiarySuggestions}
+              inputId={groupBeneficiaryFieldId}
+              value={groupBeneficiaryQuery}
+              suggestions={groupBeneficiarySuggestions}
               field="label"
-              completeMethod={handleBeneficiaryComplete}
+              completeMethod={handleGroupBeneficiaryComplete}
               onChange={(e) => {
                 const v = e.value as string | BeneficiaryOption;
                 if (typeof v === 'string') {
-                  setBeneficiaryQuery(v);
-                  if (!v) setSelectedBeneficiary(null);
-                } else {
-                  setBeneficiaryQuery(v.label);
+                  setGroupBeneficiaryQuery(v);
                 }
               }}
-              onSelect={(e) => handleBeneficiarySelect(e.value as BeneficiaryOption)}
-              placeholder={t('beneficiaryPlaceholder')}
+              onSelect={(e) => handleGroupBeneficiaryAdd(e.value as BeneficiaryOption)}
+              placeholder={t('groupAddBeneficiaryPlaceholder')}
               dropdown
               disabled={saving}
               style={{ width: '100%' }}
               inputStyle={{ width: '100%' }}
             />
-          )}
-        </div>
 
-        {/* Group session affordance (coming soon) */}
-        {allowGroup && (
-          <div style={S.groupSoon}>
-            <i className="pi pi-users" style={{ marginRight: 6, opacity: 0.5 }} />
-            <span style={{ opacity: 0.5 }}>{t('groupComingSoon')}</span>
+            {groupBeneficiaries.length > 0 && (
+              <p style={S.hint}>
+                {t('groupCascadeNote')}
+              </p>
+            )}
           </div>
         )}
 
@@ -585,8 +779,8 @@ export function LogActivityDialog({
           />
         </div>
 
-        {/* 8. Delivery mode + location detail (direct only) */}
-        {hoursKind === 'direct' && (
+        {/* 8. Delivery mode + location detail (direct / group mode) */}
+        {effectiveKind === 'direct' && (
           <>
             <div style={S.field}>
               <label htmlFor={deliveryModeFieldId} style={S.label}>
@@ -637,8 +831,8 @@ export function LogActivityDialog({
           />
         </div>
 
-        {/* Find-similar advisory */}
-        {duplicateWarning && (
+        {/* Find-similar advisory (single mode only) */}
+        {!groupMode && duplicateWarning && (
           <div style={S.warning}>
             <i className="pi pi-exclamation-triangle" style={{ marginRight: 6 }} />
             {t('duplicateWarning')}
@@ -683,13 +877,83 @@ const S: Record<string, React.CSSProperties> = {
     padding: '4px 12px',
     alignSelf: 'flex-start',
   },
-  groupSoon: {
+  groupToggleRow: {
     display: 'flex',
     alignItems: 'center',
-    fontSize: 12,
-    color: 'var(--color-muted)',
+    gap: 8,
     padding: '6px 0',
-    cursor: 'not-allowed',
+    borderBottom: '1px solid var(--color-border, #e2e8f0)',
+    marginBottom: 2,
+  },
+  groupToggleBtn: {
+    position: 'relative',
+    width: 36,
+    height: 20,
+    borderRadius: 10,
+    border: 'none',
+    cursor: 'pointer',
+    padding: 0,
+    flexShrink: 0,
+    transition: 'background 0.2s',
+  },
+  groupToggleThumb: {
+    position: 'absolute',
+    top: 2,
+    width: 16,
+    height: 16,
+    borderRadius: '50%',
+    background: '#fff',
+    boxShadow: '0 1px 3px rgba(0,0,0,0.25)',
+    transition: 'transform 0.2s',
+    display: 'block',
+  },
+  groupToggleLabel: {
+    fontSize: 13,
+    fontWeight: 600,
+    color: 'var(--color-fg-2, #334155)',
+  },
+  groupToggleHint: {
+    fontSize: 11,
+    color: 'var(--color-muted)',
+    marginLeft: 4,
+  },
+  chipList: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 4,
+  },
+  chip: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 4,
+    fontSize: 12,
+    fontWeight: 500,
+    color: 'var(--color-fg-2, #334155)',
+    background: 'var(--color-surface-2, #f1f5f9)',
+    border: '1px solid var(--color-border, #e2e8f0)',
+    borderRadius: 14,
+    padding: '3px 8px 3px 10px',
+  },
+  chipPivot: {
+    color: 'var(--color-primary, #2563eb)',
+    background: 'var(--color-primary-soft, #eff6ff)',
+    border: '1px solid var(--color-primary-border, #bfdbfe)',
+  },
+  chipRemove: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 16,
+    height: 16,
+    borderRadius: '50%',
+    border: 'none',
+    background: 'transparent',
+    cursor: 'pointer',
+    color: 'inherit',
+    opacity: 0.6,
+    padding: 0,
+    marginLeft: 2,
   },
   footerActions: { display: 'flex', gap: 8, justifyContent: 'flex-end' },
 };

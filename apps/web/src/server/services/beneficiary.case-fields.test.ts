@@ -42,11 +42,14 @@ vi.mock('../env', () => ({ env: { QUEUE_EMBED_BENEFICIARY_ENABLED: false } }));
 import * as acl from '../auth/acl';
 import * as repo from '../repositories/beneficiary.repository';
 import { allocateCaseCode } from './case-code';
-import { createBeneficiaryService } from './beneficiary.service';
+import { createBeneficiaryService, updateBeneficiaryService } from './beneficiary.service';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
 const txClient = {} as never;
+
+// user_office mock — by default returns a matching link (worker IS in office)
+const mockUserOfficeFindFirst = vi.fn().mockResolvedValue({ userId: 'wkr1' });
 
 function makeCtx() {
   return {
@@ -54,6 +57,7 @@ function makeCtx() {
     ip: '127.0.0.1',
     prisma: {
       $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(txClient)),
+      user_office: { findFirst: mockUserOfficeFindFirst },
     },
     prismaReplica: null,
     redis: {} as never,
@@ -104,7 +108,119 @@ beforeEach(() => {
   vi.mocked(repo.checkEmailExists).mockReset().mockResolvedValue(false);
   vi.mocked(repo.checkUsernameExists).mockReset().mockResolvedValue(false);
   vi.mocked(repo.createBeneficiary).mockReset().mockResolvedValue(fakeRow);
+  vi.mocked(repo.updateBeneficiary).mockReset().mockResolvedValue(fakeRow);
+  vi.mocked(repo.findBeneficiaryById).mockReset().mockResolvedValue(fakeRow);
   vi.mocked(allocateCaseCode).mockReset().mockResolvedValue('FOC-TST-0001');
+  // default: worker IS in office
+  mockUserOfficeFindFirst.mockReset().mockResolvedValue({ userId: 'wkr1' });
+});
+
+describe('createBeneficiaryService — assignedWorker office validation', () => {
+  it('rejects when assignedWorkerId is not in the beneficiary office', async () => {
+    // Simulate worker NOT found in office
+    mockUserOfficeFindFirst.mockResolvedValue(null);
+
+    const ctx = makeCtx();
+    await expect(
+      createBeneficiaryService(ctx, {
+        firstName: 'Ana',
+        lastName: 'Ruiz',
+        email: 'ana@test.com',
+        username: 'ana',
+        password: 'Admin123!',
+        officeId: 'office-1',
+        assignedWorkerId: 'wkr-other',
+      }),
+    ).rejects.toMatchObject({ code: 'assigned_worker_not_in_office' });
+  });
+
+  it('allows create when assignedWorkerId is in the beneficiary office', async () => {
+    // Default mock: worker IS in office
+    const ctx = makeCtx();
+    await expect(
+      createBeneficiaryService(ctx, {
+        firstName: 'Ana',
+        lastName: 'Ruiz',
+        email: 'ana@test.com',
+        username: 'ana',
+        password: 'Admin123!',
+        officeId: 'office-1',
+        assignedWorkerId: 'wkr1',
+      }),
+    ).resolves.toBeDefined();
+  });
+
+  it('skips office validation when assignedWorkerId is absent', async () => {
+    const ctx = makeCtx();
+    await expect(
+      createBeneficiaryService(ctx, {
+        firstName: 'Bob',
+        lastName: 'Smith',
+        email: 'bob@test.com',
+        username: 'bob',
+        password: 'Admin123!',
+        officeId: 'office-1',
+      }),
+    ).resolves.toBeDefined();
+    // user_office should never be queried
+    expect(mockUserOfficeFindFirst).not.toHaveBeenCalled();
+  });
+
+  it('skips office validation when no officeId is provided', async () => {
+    const ctx = makeCtx();
+    await expect(
+      createBeneficiaryService(ctx, {
+        firstName: 'Bob',
+        lastName: 'Smith',
+        email: 'bob@test.com',
+        username: 'bob',
+        password: 'Admin123!',
+        assignedWorkerId: 'wkr1',
+      }),
+    ).resolves.toBeDefined();
+    expect(mockUserOfficeFindFirst).not.toHaveBeenCalled();
+  });
+});
+
+describe('updateBeneficiaryService — assignedWorker office validation', () => {
+  it('rejects when assignedWorkerId is not in the effective office', async () => {
+    // fakeRow has officeId: null, so we set it via the existing mock
+    vi.mocked(repo.findBeneficiaryById).mockResolvedValue({
+      ...fakeRow,
+      officeId: 'office-1',
+    } as import('../repositories/beneficiary.repository').BeneficiaryRow);
+    mockUserOfficeFindFirst.mockResolvedValue(null);
+
+    const ctx = makeCtx();
+    await expect(
+      updateBeneficiaryService(ctx, 'b1', { assignedWorkerId: 'wkr-other' }),
+    ).rejects.toMatchObject({ code: 'assigned_worker_not_in_office' });
+  });
+
+  it('allows update when assignedWorkerId is in office', async () => {
+    vi.mocked(repo.findBeneficiaryById).mockResolvedValue({
+      ...fakeRow,
+      officeId: 'office-1',
+    } as import('../repositories/beneficiary.repository').BeneficiaryRow);
+
+    const ctx = makeCtx();
+    await expect(
+      updateBeneficiaryService(ctx, 'b1', { assignedWorkerId: 'wkr1' }),
+    ).resolves.toBeDefined();
+  });
+
+  it('skips validation when assignedWorkerId is not in input', async () => {
+    vi.mocked(repo.findBeneficiaryById).mockResolvedValue({
+      ...fakeRow,
+      officeId: 'office-1',
+    } as import('../repositories/beneficiary.repository').BeneficiaryRow);
+
+    const ctx = makeCtx();
+    await expect(
+      updateBeneficiaryService(ctx, 'b1', { firstName: 'NewName' }),
+    ).resolves.toBeDefined();
+    expect(mockUserOfficeFindFirst).not.toHaveBeenCalled();
+  });
 });
 
 describe('createBeneficiaryService — case fields', () => {

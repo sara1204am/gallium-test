@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Dropdown } from 'primereact/dropdown';
 import {
@@ -22,6 +22,7 @@ const btn: React.CSSProperties = {
 
 export function PathwaysTab({ beneficiaryId, canWrite }: { beneficiaryId: string; canWrite: boolean }) {
   const t = useTranslations('case.pathways');
+  const pathwayPickerId = useId();
 
   const [rows, setRows] = useState<EngagementRow[]>([]);
   const [allPathways, setAllPathways] = useState<OrgRow[]>([]);
@@ -90,7 +91,12 @@ export function PathwaysTab({ beneficiaryId, canWrite }: { beneficiaryId: string
 
       {canWrite && (
         <div style={{ display: 'flex', gap: 8, marginBottom: 12, alignItems: 'center' }}>
+          {/* Visually hidden label for screen readers — the Dropdown placeholder is not sufficient */}
+          <label htmlFor={pathwayPickerId} style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap' }}>
+            {t('pathwayPickerPlaceholder')}
+          </label>
           <Dropdown
+            inputId={pathwayPickerId}
             value={selectedPathwayId}
             onChange={(e) => setSelectedPathwayId(e.value as string | null)}
             options={pathwayOptions}

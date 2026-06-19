@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { RequestContext } from '../http/context';
-import { ForbiddenError, NotFoundError } from '../http/errors';
+import { BadRequestError, ForbiddenError, NotFoundError } from '../http/errors';
 import { enforce } from '../auth/acl';
 import { assertBeneficiaryAccess } from './beneficiary-access';
 import type { ActivityEventBatchInput, ActivityEventCreateInput } from '../http/schemas/docs-hours';
@@ -13,6 +13,34 @@ async function assertActivity(ctx: RequestContext, activityId: string) {
     select: { id: true },
   });
   if (!a) throw new NotFoundError('activity_not_found_or_inactive');
+}
+
+/**
+ * Validate that each specialist in `specialistIds` belongs to the beneficiary's
+ * office (via user_office). The creator (ctx.user?.id) is exempt — a supervisor
+ * in a parent office may log without being a direct office member.
+ * Skips validation when officeId is null/undefined (unscoped beneficiary).
+ */
+async function assertSpecialistsInOffice(
+  ctx: RequestContext,
+  specialistIds: string[],
+  officeId: string | null | undefined,
+): Promise<void> {
+  if (!officeId || specialistIds.length === 0) return;
+  const creatorId = ctx.user?.id;
+  // Non-creator specialists that need to be validated
+  const toCheck = specialistIds.filter((id) => id !== creatorId);
+  if (toCheck.length === 0) return;
+
+  const links = await ctx.prisma.user_office.findMany({
+    where: { userId: { in: toCheck }, officeId, softDelete: false },
+    select: { userId: true },
+  });
+  const inOffice = new Set(links.map((l) => l.userId));
+  const outOfOffice = toCheck.filter((id) => !inOffice.has(id));
+  if (outOfOffice.length > 0) {
+    throw new BadRequestError('specialist_not_in_office', { specialistIds: outOfOffice });
+  }
 }
 
 function eventData(beneficiaryId: string, input: ActivityEventCreateInput, ctx: RequestContext, sessionId: string | null) {
@@ -47,6 +75,13 @@ export async function logEventService(ctx: RequestContext, beneficiaryId: string
   await assertActivity(ctx, input.activityId);
 
   const unique = resolveSpecialistIds(input, ctx);
+
+  // Validate non-creator specialists belong to the beneficiary's office.
+  const bRow = await ctx.prisma.beneficiary.findUnique({
+    where: { id: beneficiaryId },
+    select: { officeId: true },
+  });
+  await assertSpecialistsInOffice(ctx, unique, bRow?.officeId);
 
   return ctx.prisma.$transaction(async (tx) => {
     const event = await tx.activity_event.create({
@@ -84,6 +119,17 @@ export async function logBatchService(ctx: RequestContext, input: ActivityEventB
 
   // Resolve specialist IDs once for the whole batch (creator = ctx.user.id)
   const unique = resolveSpecialistIds(rest as ActivityEventCreateInput, ctx);
+
+  // Validate non-creator specialists belong to each beneficiary's office.
+  // Fetch all beneficiary officeIds in one query, then validate per distinct office.
+  const bRows = await ctx.prisma.beneficiary.findMany({
+    where: { id: { in: beneficiaryIds } },
+    select: { id: true, officeId: true },
+  });
+  const officeIdsInBatch = [...new Set(bRows.map((b) => b.officeId).filter((id): id is string => !!id))];
+  for (const oid of officeIdsInBatch) {
+    await assertSpecialistsInOffice(ctx, unique, oid);
+  }
 
   await ctx.prisma.$transaction(async (tx) => {
     for (const bid of beneficiaryIds) {

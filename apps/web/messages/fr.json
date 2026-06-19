@@ -10887,9 +10887,14 @@
       "saving": "[TODO] Logging…",
       "cancel": "[TODO] Cancel",
       "duplicateWarning": "[TODO] Possible duplicate: a similar event was found for this activity on the same date.",
-      "groupComingSoon": "[TODO] Group session (coming soon)",
       "loadingSpecialists": "[TODO] Loading specialists…",
-      "errorLoad": "[TODO] Could not load data: {detail}"
+      "errorLoad": "[TODO] Could not load data: {detail}",
+      "groupSession": "[TODO] Group session",
+      "groupSessionHint": "[TODO] Center & activity based on first beneficiary",
+      "groupBeneficiaries": "[TODO] Beneficiaries",
+      "groupAddBeneficiaryPlaceholder": "[TODO] Search and add beneficiary…",
+      "groupRemoveBeneficiary": "[TODO] Remove {name}",
+      "groupCascadeNote": "[TODO] Center and activity options are based on the first (highlighted) beneficiary. The backend validates enrollment for all."
     }
   },
   "docTypes": {

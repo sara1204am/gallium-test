@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from 'primereact/button';
 import { useTranslations } from 'next-intl';
@@ -108,7 +107,8 @@ export function BeneficiaryDetailHeader({ beneficiary: b, notesCtl, canWrite, on
         )}
       </div>
 
-      <div className="flex shrink-0 flex-wrap gap-2">
+      {/* Action toolbar — wraps cleanly so the name column keeps room to breathe */}
+      <div className="flex shrink-0 flex-wrap items-center gap-2 md:max-w-[420px] lg:max-w-none">
         {caseStatus === 'open' && !b.softDelete && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-[12.5px] font-semibold text-sky-600" title={t('liveTitle')}>
             <span className="h-2 w-2 animate-pulse rounded-full bg-sky-500" />
@@ -121,10 +121,15 @@ export function BeneficiaryDetailHeader({ beneficiary: b, notesCtl, canWrite, on
         {canWrite && (
           <Button label={t('addNote')} icon="pi pi-bookmark" severity="secondary" outlined onClick={onAddNote} />
         )}
+        {/* Fix 2: replace <Link><Button/></Link> (invalid <a><button>) with router.push */}
         {canWrite && !b.softDelete && (
-          <Link href={`/beneficiaries/${b.id}/add-center`}>
-            <Button label={t('addCenter')} icon="pi pi-building" severity="secondary" outlined />
-          </Link>
+          <Button
+            label={t('addCenter')}
+            icon="pi pi-building"
+            severity="secondary"
+            outlined
+            onClick={() => router.push(`/beneficiaries/${b.id}/add-center`)}
+          />
         )}
         <Button
           label={t('notes')}
@@ -179,10 +184,13 @@ export function BeneficiaryDetailHeader({ beneficiary: b, notesCtl, canWrite, on
             )}
           </>
         )}
+        {/* Fix 2: replace <Link><Button/></Link> (invalid <a><button>) with router.push */}
         {!b.softDelete && (
-          <Link href={`/beneficiaries/${b.id}/edit`}>
-            <Button label={t('edit')} icon="pi pi-pencil" />
-          </Link>
+          <Button
+            label={t('edit')}
+            icon="pi pi-pencil"
+            onClick={() => router.push(`/beneficiaries/${b.id}/edit`)}
+          />
         )}
       </div>
 

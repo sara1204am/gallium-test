@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
@@ -77,6 +77,9 @@ export function CenterTab({ beneficiaryId, beneficiaryName, enrollmentId, enroll
     if (!item) return enrollment.closureReasonCode;
     return (item.labelTranslations as Record<string, string> | null)?.[locale] ?? item.label ?? item.code;
   }, [catalogs, enrollment.closureReasonCode, locale]);
+
+  // ── a11y ids ─────────────────────────────────────────────────────────────────
+  const closureReasonId = useId();
 
   // ── Action state ─────────────────────────────────────────────────────────────
   const [busy, setBusy] = useState(false);
@@ -243,8 +246,9 @@ export function CenterTab({ beneficiaryId, beneficiaryName, enrollmentId, enroll
               <p style={S.confirmTitle}>{t('confirmClose')}</p>
               <p style={{ ...S.confirmBody }}>{t('confirmCloseBody')}</p>
               <div style={S.field}>
-                <label style={S.fieldLabel}>{t('closureReasonLabel')}</label>
+                <label htmlFor={closureReasonId} style={S.fieldLabel}>{t('closureReasonLabel')}</label>
                 <Dropdown
+                  inputId={closureReasonId}
                   value={selectedClosureReason}
                   options={closureReasonOptions}
                   onChange={(e) => setSelectedClosureReason(e.value as string | null)}

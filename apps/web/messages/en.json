@@ -6501,7 +6501,12 @@
       "saving": "Logging…",
       "cancel": "Cancel",
       "duplicateWarning": "Possible duplicate: a similar event was found for this activity on the same date.",
-      "groupComingSoon": "Group session (coming soon)",
+      "groupSession": "Group session",
+      "groupSessionHint": "Center & activity based on first beneficiary",
+      "groupBeneficiaries": "Beneficiaries",
+      "groupAddBeneficiaryPlaceholder": "Search and add beneficiary…",
+      "groupRemoveBeneficiary": "Remove {name}",
+      "groupCascadeNote": "Center and activity options are based on the first (highlighted) beneficiary. The backend validates enrollment for all.",
       "loadingSpecialists": "Loading specialists…",
       "errorLoad": "Could not load data: {detail}"
     }

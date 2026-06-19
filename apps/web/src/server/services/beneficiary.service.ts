@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import type { RequestContext } from '../http/context';
 import { QC_TTL } from '../query-cache';
-import { ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
 import { enforce } from '../auth/acl';
 import { resolveOfficeScope, narrowOfficeScope } from '../auth/office-scope';
 import { createListService } from './_list/create-list-service';
@@ -75,6 +75,26 @@ export interface BeneficiaryUpdateInput {
   caseType?: string;
   assignedWorkerId?: string | null;
   referralDate?: string;
+}
+
+/**
+ * Assert that `assignedWorkerId` belongs to the beneficiary's office.
+ * Only runs when both values are non-null/undefined. Throws BadRequestError
+ * with code 'assigned_worker_not_in_office' otherwise.
+ * This is deliberately lenient: if officeId is absent we skip the check
+ * (beneficiaries without an office are not office-scoped).
+ */
+async function assertWorkerInOffice(
+  prisma: RequestContext['prisma'],
+  assignedWorkerId: string | null | undefined,
+  officeId: string | null | undefined,
+): Promise<void> {
+  if (!assignedWorkerId || !officeId) return;
+  const link = await prisma.user_office.findFirst({
+    where: { userId: assignedWorkerId, officeId, softDelete: false },
+    select: { userId: true },
+  });
+  if (!link) throw new BadRequestError('assigned_worker_not_in_office');
 }
 
 /** Trim + lowercase-dedupe free-form tags (T5: collapse duplicates/whitespace). */
@@ -235,6 +255,9 @@ export async function createBeneficiaryService(
     throw new ConflictError('username_taken');
   }
 
+  // Validate that the assigned worker belongs to the beneficiary's office.
+  await assertWorkerInOffice(ctx.prisma, input.assignedWorkerId, input.officeId);
+
   const passwordHash = await bcrypt.hash(input.password, 12);
   const birthDate = input.birthDate ? new Date(input.birthDate) : undefined;
 
@@ -294,6 +317,13 @@ export async function updateBeneficiaryService(
   // office outside its own scope.
   if (input.officeId && officeIds && !officeIds.includes(input.officeId)) {
     throw new ForbiddenError('beneficiary_office_reassign_denied');
+  }
+
+  // Validate that the assigned worker belongs to the beneficiary's (effective) office.
+  // The effective officeId is the incoming value if being changed, else the existing one.
+  if (input.assignedWorkerId !== undefined) {
+    const effectiveOfficeId = input.officeId !== undefined ? input.officeId : existing.officeId;
+    await assertWorkerInOffice(ctx.prisma, input.assignedWorkerId, effectiveOfficeId);
   }
 
   if (input.email && input.email !== existing.email) {
