@@ -691,9 +691,12 @@ const SAMPLE_FORMS: Array<{
     name: 'Feedback survey',
     description: 'Tell us how the platform is working for you.',
     // Demo approval-required form for the Casper Sub-C workflow.
-    // approverRoles uses 'editor' — a canonical seeded role held by editor@ga10.com.
+    // approverRoles uses 'admin' — the seeded role (held by admin@ga10.com) that has
+    // BOTH beneficiary read+write, so an approver can open the case and act on the
+    // FormsTab Approve/Reject buttons. (editor has write but not read, so an editor
+    // could only approve via the global /validations queue.)
     approvalRequired: true,
-    approverRoles: ['editor'],
+    approverRoles: ['admin'],
     fields: [
       {
         name: 'overall_rating',
