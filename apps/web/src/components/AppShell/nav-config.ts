@@ -63,7 +63,10 @@ export const NAV_CATEGORIES: NavCategory[] = [
     id: 'operations',
     labelKey: 'sections.operations',
     icon: 'pi pi-users',
-    items: [link('/beneficiaries', 'pi pi-users', 'items.beneficiaries')],
+    items: [
+      link('/beneficiaries', 'pi pi-users', 'items.beneficiaries'),
+      link('/log-hours', 'pi pi-clock', 'items.logHours'),
+    ],
   },
   {
     id: 'tools',

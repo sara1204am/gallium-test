@@ -4432,7 +4432,8 @@
       "docTypes": "Tipos de documento",
       "donationItems": "Artículos donables",
       "aiUsage": "Uso de IA",
-      "inbox": "Bandeja"
+      "inbox": "Bandeja",
+      "logHours": "Registrar horas"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -10970,6 +10971,22 @@
       "passkeyError": "No se pudo verificar con tu clave de acceso. Inténtalo de nuevo o usa tu contraseña.",
       "usePassword": "Usar contraseña",
       "usePasskey": "Usar clave de acceso"
+    }
+  },
+  "logHours": {
+    "title": "Registrar horas",
+    "logBtn": "+ Registrar horas",
+    "searchPlaceholder": "Buscar…",
+    "loadError": "No se pudieron cargar los eventos de actividad. Inténtalo de nuevo.",
+    "empty": "No se encontraron eventos de actividad. Registra tu primera sesión arriba.",
+    "col": {
+      "date": "Fecha / hora",
+      "kind": "Tipo",
+      "beneficiary": "Beneficiario",
+      "activity": "Actividad",
+      "center": "Centro",
+      "hours": "Horas",
+      "specialists": "Responsable(s)"
     }
   }
 }

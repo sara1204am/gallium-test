@@ -6155,7 +6155,8 @@
       "systemSettings": "System settings",
       "aiAgent": "AI Agent",
       "notifications": "Notifications",
-      "settings": "Settings"
+      "settings": "Settings",
+      "logHours": "Log hours"
     },
     "search": {
       "open": "Open search",
@@ -10901,6 +10902,22 @@
       "duplicateLang": "Duplicate language",
       "duplicateLangMsg": "This language already exists.",
       "exportReady": "Export ready"
+    }
+  },
+  "logHours": {
+    "title": "Log hours",
+    "logBtn": "+ Log hours",
+    "searchPlaceholder": "Search…",
+    "loadError": "Could not load activity events. Please try again.",
+    "empty": "No activity events found. Log your first session above.",
+    "col": {
+      "date": "Date / time",
+      "kind": "Kind",
+      "beneficiary": "Beneficiary",
+      "activity": "Activity",
+      "center": "Center",
+      "hours": "Hours",
+      "specialists": "Caseworker(s)"
     }
   }
 }

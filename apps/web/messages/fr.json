@@ -4724,7 +4724,8 @@
       "docTypes": "[TODO] Document types",
       "donationItems": "[TODO] Donation items",
       "aiUsage": "[TODO] AI usage",
-      "inbox": "[TODO] Inbox"
+      "inbox": "[TODO] Inbox",
+      "logHours": "[TODO] Log hours"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -10941,6 +10942,22 @@
       "passkeyError": "Impossible de vérifier avec votre clé d'accès. Réessayez ou utilisez votre mot de passe.",
       "usePassword": "Utiliser le mot de passe",
       "usePasskey": "Utiliser une clé d'accès"
+    }
+  },
+  "logHours": {
+    "title": "[TODO] Log hours",
+    "logBtn": "[TODO] + Log hours",
+    "searchPlaceholder": "[TODO] Search…",
+    "loadError": "[TODO] Could not load activity events.",
+    "empty": "[TODO] No activity events found.",
+    "col": {
+      "date": "[TODO] Date / time",
+      "kind": "[TODO] Kind",
+      "beneficiary": "[TODO] Beneficiary",
+      "activity": "[TODO] Activity",
+      "center": "[TODO] Center",
+      "hours": "[TODO] Hours",
+      "specialists": "[TODO] Caseworker(s)"
     }
   }
 }
