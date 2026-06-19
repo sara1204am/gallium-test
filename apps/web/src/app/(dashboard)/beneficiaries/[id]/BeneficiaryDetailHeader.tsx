@@ -109,10 +109,12 @@ export function BeneficiaryDetailHeader({ beneficiary: b, notesCtl, canWrite, on
       </div>
 
       <div className="flex shrink-0 flex-wrap gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-[12.5px] font-semibold text-sky-600" title={t('liveTitle')}>
-          <span className="h-2 w-2 animate-pulse rounded-full bg-sky-500" />
-          {t('live')}
-        </span>
+        {caseStatus === 'open' && !b.softDelete && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-2.5 py-1 text-[12.5px] font-semibold text-sky-600" title={t('liveTitle')}>
+            <span className="h-2 w-2 animate-pulse rounded-full bg-sky-500" />
+            {t('live')}
+          </span>
+        )}
         {canWrite && !b.softDelete && (
           <Button label={t('logHours')} icon="pi pi-clock" severity="secondary" outlined onClick={() => setShowLogHours(true)} />
         )}

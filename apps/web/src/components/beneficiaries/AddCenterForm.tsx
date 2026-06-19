@@ -146,6 +146,9 @@ export function AddCenterForm({
         recommendedBy: recommendedBy.trim() || null,
         notes: notes.trim() || null,
       });
+      // Clear dirty state before navigating so FormPageShell's unsaved-changes
+      // guard does not fire a window.confirm on the success path.
+      onDirtyChange?.(false);
       // Replace the modal/form route with the new center-tab URL so that the
       // user lands directly on the CenterTab workspace after enrollment.
       // Using router.replace (not push) avoids an extra back-stack entry, and

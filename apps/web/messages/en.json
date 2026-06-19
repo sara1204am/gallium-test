@@ -6353,7 +6353,6 @@
       "empty": "No donations recorded yet.",
       "record": "Record",
       "delete": "Delete",
-      "itemIdPlaceholder": "Donation item id",
       "notesPlaceholder": "Notes (optional)",
       "itemLabel": "Item",
       "itemPlaceholder": "Select an item…",
@@ -6381,7 +6380,6 @@
       "title": "Pathways",
       "empty": "No pathways yet.",
       "subscribe": "Subscribe to pathway",
-      "pathwayIdPlaceholder": "Pathway id",
       "close": "Close",
       "open": "Open",
       "closed": "Closed",
@@ -6413,8 +6411,6 @@
       "direct": "Direct",
       "indirect": "Indirect",
       "total": "Total",
-      "log": "Log",
-      "activityIdPlaceholder": "Activity id",
       "logActivity": "Log activity"
     },
     "addCenter": {
@@ -6467,23 +6463,7 @@
       "closing": "Closing…",
       "reenrolling": "Re-enrolling…",
       "addActivity": "+ Add activity",
-      "errorLoad": "Could not load activity feed: {detail}",
-      "logForm": {
-        "title": "Log activity",
-        "activity": "Activity",
-        "activityPlaceholder": "Select activity…",
-        "loadingActivities": "Loading activities…",
-        "noActivities": "No activities available for this enrollment.",
-        "hours": "Hours",
-        "kind": "Kind",
-        "kindDirect": "Direct",
-        "kindIndirect": "Indirect",
-        "notes": "Notes",
-        "notesPlaceholder": "Optional notes…",
-        "submit": "Log",
-        "saving": "Logging…",
-        "cancel": "Cancel"
-      }
+      "errorLoad": "Could not load activity feed: {detail}"
     },
     "enrollmentsOverview": {
       "title": "Center enrollments",

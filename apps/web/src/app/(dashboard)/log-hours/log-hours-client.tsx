@@ -30,6 +30,7 @@ function formatDate(iso: string): string {
 // ── Sub-renderers ──────────────────────────────────────────────────────────────
 
 function KindPill({ kind }: { kind: string }) {
+  const t = useTranslations('case.logActivityDialog');
   const direct = kind === 'direct';
   return (
     <span
@@ -42,10 +43,9 @@ function KindPill({ kind }: { kind: string }) {
         background: direct ? 'var(--color-primary-soft, #eff6ff)' : 'var(--color-warning-soft, #fffbeb)',
         color: direct ? 'var(--color-primary, #2563eb)' : 'var(--color-warning-fg, #92400e)',
         border: `1px solid ${direct ? 'var(--color-primary-border, #bfdbfe)' : 'var(--color-warning-border, #fcd34d)'}`,
-        textTransform: 'capitalize',
       }}
     >
-      {kind}
+      {direct ? t('kindDirect') : t('kindIndirect')}
     </span>
   );
 }

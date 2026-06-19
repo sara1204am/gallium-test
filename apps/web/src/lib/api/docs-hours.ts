@@ -69,6 +69,9 @@ export interface ActivityEventRow {
   hoursKind: string;
   eventDate: string;
   notes: string | null;
+  activityName?: string | null;
+  activityIcon?: string | null;
+  activityColor?: string | null;
 }
 export interface HoursSummary {
   direct: number;

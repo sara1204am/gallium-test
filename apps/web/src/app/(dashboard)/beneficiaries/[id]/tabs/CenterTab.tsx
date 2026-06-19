@@ -30,6 +30,7 @@ interface Props {
 
 export function CenterTab({ beneficiaryId, beneficiaryName, enrollmentId, enrollment, canWrite, onChanged }: Props) {
   const t = useTranslations('case.centerTab');
+  const tKind = useTranslations('case.logActivityDialog');
   const locale = useLocale();
 
   // ── Activity feed ────────────────────────────────────────────────────────────
@@ -342,7 +343,9 @@ export function CenterTab({ beneficiaryId, beneficiaryName, enrollmentId, enroll
                       </span>
                     </td>
                     <td style={{ ...S.td, textAlign: 'right' }}>{ev.hours}</td>
-                    <td style={{ ...S.td, color: 'var(--color-muted)' }}>{ev.hoursKind}</td>
+                    <td style={{ ...S.td, color: 'var(--color-muted)' }}>
+                      {ev.hoursKind === 'direct' ? tKind('kindDirect') : tKind('kindIndirect')}
+                    </td>
                   </tr>
                 ))}
               </tbody>

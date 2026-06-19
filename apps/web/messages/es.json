@@ -10762,7 +10762,6 @@
       "title": "Rutas",
       "empty": "Sin rutas todavía.",
       "subscribe": "Suscribir a ruta",
-      "pathwayIdPlaceholder": "Id de la ruta",
       "close": "Cerrar",
       "open": "Abierta",
       "closed": "Cerrada",
@@ -10794,8 +10793,6 @@
       "direct": "Directas",
       "indirect": "Indirectas",
       "total": "Total",
-      "log": "Registrar",
-      "activityIdPlaceholder": "Id de actividad",
       "logActivity": "Registrar actividad"
     },
     "addCenter": {
@@ -10848,23 +10845,7 @@
       "closing": "Cerrando…",
       "reenrolling": "Reinscribiendo…",
       "addActivity": "+ Añadir actividad",
-      "errorLoad": "No se pudo cargar la actividad: {detail}",
-      "logForm": {
-        "title": "Registrar actividad",
-        "activity": "Actividad",
-        "activityPlaceholder": "Seleccionar actividad…",
-        "loadingActivities": "Cargando actividades…",
-        "noActivities": "No hay actividades disponibles para esta inscripción.",
-        "hours": "Horas",
-        "kind": "Tipo",
-        "kindDirect": "Directa",
-        "kindIndirect": "Indirecta",
-        "notes": "Notas",
-        "notesPlaceholder": "Notas opcionales…",
-        "submit": "Registrar",
-        "saving": "Registrando…",
-        "cancel": "Cancelar"
-      }
+      "errorLoad": "No se pudo cargar la actividad: {detail}"
     },
     "enrollmentsOverview": {
       "title": "Inscripciones en centros",
@@ -10921,7 +10902,6 @@
       "empty": "Sin donaciones registradas todavía.",
       "record": "Registrar",
       "delete": "Eliminar",
-      "itemIdPlaceholder": "Id del artículo",
       "notesPlaceholder": "Notas (opcional)",
       "itemLabel": "Artículo",
       "itemPlaceholder": "Seleccionar artículo…",

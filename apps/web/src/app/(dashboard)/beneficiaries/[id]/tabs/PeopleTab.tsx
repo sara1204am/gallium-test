@@ -224,7 +224,7 @@ interface Props {
 export function PeopleTab({ beneficiaryId, canWrite }: Props) {
   const t = useTranslations('beneficiaries.people');
   const locale = useLocale();
-  const toast = useToast();
+  const { success: toastSuccess, error: toastError } = useToast();
 
   const [contacts, setContacts] = useState<Contact[] | null>(null);
   const [modalContact, setModalContact] = useState<Contact | null | undefined>(undefined);
@@ -253,10 +253,10 @@ export function PeopleTab({ beneficiaryId, canWrite }: Props) {
     try {
       setContacts(await listContacts(beneficiaryId));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('loadFailed'));
+      toastError(err instanceof Error ? err.message : t('loadFailed'));
       setContacts((prev) => prev ?? []);
     }
-  }, [beneficiaryId, toast, t]);
+  }, [beneficiaryId, toastError, t]);
 
   useEffect(() => {
     void reload();
@@ -266,10 +266,10 @@ export function PeopleTab({ beneficiaryId, canWrite }: Props) {
     if (!confirm(t('confirmDelete', { name: `${contact.firstName} ${contact.lastName}` }))) return;
     try {
       await deleteContact(beneficiaryId, contact.id);
-      toast.success(t('deleted'));
+      toastSuccess(t('deleted'));
       await reload();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('deleteFailed'));
+      toastError(err instanceof Error ? err.message : t('deleteFailed'));
     }
   };
 

@@ -107,11 +107,22 @@ export async function logBatchService(ctx: RequestContext, input: ActivityEventB
 
 export async function listEventsByBeneficiaryService(ctx: RequestContext, beneficiaryId: string) {
   await assertBeneficiaryAccess(ctx, beneficiaryId, 'read');
-  return ctx.prisma.activity_event.findMany({
+  const events = await ctx.prisma.activity_event.findMany({
     where: { beneficiaryId, softDelete: false },
     orderBy: { eventDate: 'desc' },
     take: 200,
+    include: {
+      activity: {
+        select: { name: true, icon: true, color: true },
+      },
+    },
   });
+  return events.map((e) => ({
+    ...e,
+    activityName: e.activity?.name ?? null,
+    activityIcon: e.activity?.icon ?? null,
+    activityColor: e.activity?.color ?? null,
+  }));
 }
 
 export async function hoursSummaryService(ctx: RequestContext, beneficiaryId: string) {

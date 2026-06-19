@@ -21,6 +21,7 @@ export function HoursTab({
   canWrite: boolean;
 }) {
   const t = useTranslations('case.hours');
+  const tKind = useTranslations('case.logActivityDialog');
   const [summary, setSummary] = useState<HoursSummary | null>(null);
   const [rows, setRows] = useState<ActivityEventRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -72,9 +73,11 @@ export function HoursTab({
         <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
           {rows.map((r) => (
             <li key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', border: '1px solid var(--color-border)', borderRadius: 6, fontSize: 13 }}>
-              <code style={{ flex: 1 }}>{r.activityId}</code>
+              <span style={{ flex: 1 }}>{r.activityName ?? r.activityId}</span>
               <span>{r.hours}h</span>
-              <span style={{ fontSize: 11, color: 'var(--color-muted)' }}>{r.hoursKind}</span>
+              <span style={{ fontSize: 11, color: 'var(--color-muted)' }}>
+                {r.hoursKind === 'direct' ? tKind('kindDirect') : tKind('kindIndirect')}
+              </span>
               <span style={{ fontSize: 11, color: 'var(--color-muted)' }}>{new Date(r.eventDate).toLocaleDateString()}</span>
             </li>
           ))}

@@ -10766,7 +10766,6 @@
       "title": "[TODO] Pathways",
       "empty": "[TODO] No pathways yet.",
       "subscribe": "[TODO] Subscribe to pathway",
-      "pathwayIdPlaceholder": "[TODO] Pathway id",
       "close": "[TODO] Close",
       "open": "[TODO] Open",
       "closed": "[TODO] Closed",
@@ -10798,8 +10797,6 @@
       "direct": "[TODO] Direct",
       "indirect": "[TODO] Indirect",
       "total": "[TODO] Total",
-      "log": "[TODO] Log",
-      "activityIdPlaceholder": "[TODO] Activity id",
       "logActivity": "[TODO] Log activity"
     },
     "addCenter": {
@@ -10852,23 +10849,7 @@
       "closing": "Wird beendet…",
       "reenrolling": "Wird wieder eingeschrieben…",
       "addActivity": "+ Aktivität hinzufügen",
-      "errorLoad": "Aktivitätsfeed konnte nicht geladen werden: {detail}",
-      "logForm": {
-        "title": "[TODO] Log activity",
-        "activity": "[TODO] Activity",
-        "activityPlaceholder": "[TODO] Select activity…",
-        "loadingActivities": "[TODO] Loading activities…",
-        "noActivities": "[TODO] No activities available for this enrollment.",
-        "hours": "[TODO] Hours",
-        "kind": "[TODO] Kind",
-        "kindDirect": "[TODO] Direct",
-        "kindIndirect": "[TODO] Indirect",
-        "notes": "[TODO] Notes",
-        "notesPlaceholder": "[TODO] Optional notes…",
-        "submit": "[TODO] Log",
-        "saving": "[TODO] Logging…",
-        "cancel": "[TODO] Cancel"
-      }
+      "errorLoad": "Aktivitätsfeed konnte nicht geladen werden: {detail}"
     },
     "enrollmentsOverview": {
       "title": "Zentrumseinschreibungen",
@@ -10925,7 +10906,6 @@
       "empty": "[TODO] No donations recorded yet.",
       "record": "[TODO] Record",
       "delete": "[TODO] Delete",
-      "itemIdPlaceholder": "[TODO] Donation item id",
       "notesPlaceholder": "[TODO] Notes (optional)",
       "itemLabel": "[TODO] Item",
       "itemPlaceholder": "[TODO] Select an item…",
