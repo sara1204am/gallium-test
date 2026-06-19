@@ -7,7 +7,10 @@ vi.mock('../auth/acl', () => ({ enforce: vi.fn().mockResolvedValue(true) }));
 const created: any[] = [];
 const txClient = {
   activity_event: { create: vi.fn().mockResolvedValue({ id: 'ev1' }) },
-  activity_event_specialist: { create: vi.fn((args: any) => { created.push(args.data); return Promise.resolve(args.data); }) },
+  activity_event_specialist: {
+    create: vi.fn((args: any) => { created.push(args.data); return Promise.resolve(args.data); }),
+    createMany: vi.fn().mockResolvedValue({ count: 1 }),
+  },
 };
 
 // user_office mock — controlled per test
@@ -38,6 +41,7 @@ describe('logEventService — multi-specialist', () => {
       created.push(args.data);
       return Promise.resolve(args.data);
     });
+    txClient.activity_event_specialist.createMany.mockResolvedValue({ count: 1 });
     // default: all specialists in office
     mockUserOfficeFindMany.mockResolvedValue([{ userId: 'u2' }]);
   });
@@ -59,6 +63,7 @@ describe('logEventService — specialist office validation', () => {
       created.push(args.data);
       return Promise.resolve(args.data);
     });
+    txClient.activity_event_specialist.createMany.mockResolvedValue({ count: 1 });
   });
 
   it('rejects when a non-creator specialist is not in the beneficiary office', async () => {
@@ -120,6 +125,7 @@ describe('logBatchService — specialist office validation', () => {
       created.push(args.data);
       return Promise.resolve(args.data);
     });
+    txClient.activity_event_specialist.createMany.mockResolvedValue({ count: 1 });
   });
 
   it('rejects batch when a non-creator specialist is not in office', async () => {

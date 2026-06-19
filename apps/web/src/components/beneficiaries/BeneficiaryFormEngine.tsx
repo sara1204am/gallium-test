@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FormField } from '@ga10/shared';
 import { Ga10Form } from '@/components/forms';
 import type { FormValues } from '@/components/forms';
@@ -51,6 +51,7 @@ const FORM_FIELD_NAMES = new Set(
 export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange, onSavingChange, formId }: BeneficiaryFormEngineProps) {
   const t = useTranslations('beneficiaries.form');
   const toast = useToast();
+  const qc = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [externalErrors, setExternalErrors] = useState<Record<string, string>>({});
   useEffect(() => { onSavingChange?.(saving); }, [saving, onSavingChange]);
@@ -200,6 +201,11 @@ export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange
         await updateBeneficiary(id as string, payload);
       }
       toast.success(mode === 'create' ? t('createdToast') : t('updatedToast'));
+      // Invalidate the beneficiary list so the DataBrowser refetches immediately
+      // instead of serving stale TanStack Query cache for up to 30 s (the global
+      // staleTime). Both modal and full-page paths call onDone() which navigates
+      // back to the list; without this the list shows the pre-mutation snapshot.
+      void qc.invalidateQueries({ queryKey: ['beneficiaries', 'list'] });
       // Let open detail surfaces (e.g. the History timeline) refresh themselves
       // even though the edit happened in a separate modal route.
       if (typeof window !== 'undefined' && mode === 'edit' && id) {

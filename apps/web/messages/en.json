@@ -11141,6 +11141,30 @@
           "label": "Label",
           "rank": "Rank",
           "isNA": "N/A"
+        },
+        "actions": {
+          "add": "Add option"
+        },
+        "dialog": {
+          "titleCreate": "Create option",
+          "titleEdit": "Edit option"
+        },
+        "fields": {
+          "code": "Code",
+          "label": "Label",
+          "rank": "Rank",
+          "rankPlaceholder": "Optional numeric rank",
+          "sortOrder": "Sort order",
+          "isNA": "Not applicable (N/A)"
+        },
+        "confirm": {
+          "deleteTitle": "Delete option",
+          "deleteMessage": "Delete option \"{code}\"? This cannot be undone."
+        },
+        "toast": {
+          "created": "Option created.",
+          "updated": "Option updated.",
+          "deleted": "Option deleted."
         }
       }
     }

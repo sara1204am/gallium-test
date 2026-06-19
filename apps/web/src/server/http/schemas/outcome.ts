@@ -62,3 +62,31 @@ export type IndicatorCreateInput = z.infer<typeof indicatorCreateSchema>;
 export type IndicatorUpdateInput = z.infer<typeof indicatorUpdateSchema>;
 export type BindingCreateInput = z.infer<typeof bindingCreateSchema>;
 export type BindingUpdateInput = z.infer<typeof bindingUpdateSchema>;
+
+// ── Scale option schemas ───────────────────────────────────────────────────────
+
+const SCALE_OPTION_CODE_REGEX = /^[A-Za-z0-9_-]{1,40}$/;
+
+export const scaleOptionCreateSchema = z
+  .object({
+    code: z.string().regex(SCALE_OPTION_CODE_REGEX),
+    label: z.string().min(1).max(150),
+    labelTranslations: z.record(z.string()).optional().nullable(),
+    rank: z.coerce.number().optional().nullable(),
+    isNA: z.boolean().optional().default(false),
+    sortOrder: z.coerce.number().int().min(0),
+  })
+  .strict();
+
+export const scaleOptionUpdateSchema = z
+  .object({
+    label: z.string().min(1).max(150).optional(),
+    labelTranslations: z.record(z.string()).optional().nullable(),
+    rank: z.coerce.number().optional().nullable(),
+    isNA: z.boolean().optional(),
+    sortOrder: z.coerce.number().int().min(0).optional(),
+  })
+  .strict();
+
+export type ScaleOptionCreateInput = z.infer<typeof scaleOptionCreateSchema>;
+export type ScaleOptionUpdateInput = z.infer<typeof scaleOptionUpdateSchema>;

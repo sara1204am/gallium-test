@@ -11214,6 +11214,30 @@
           "label": "[TODO] Label",
           "rank": "[TODO] Rank",
           "isNA": "[TODO] N/A"
+        },
+        "actions": {
+          "add": "[TODO] Add option"
+        },
+        "dialog": {
+          "titleCreate": "[TODO] Create option",
+          "titleEdit": "[TODO] Edit option"
+        },
+        "fields": {
+          "code": "[TODO] Code",
+          "label": "[TODO] Label",
+          "rank": "[TODO] Rank",
+          "rankPlaceholder": "[TODO] Optional numeric rank",
+          "sortOrder": "[TODO] Sort order",
+          "isNA": "[TODO] Not applicable (N/A)"
+        },
+        "confirm": {
+          "deleteTitle": "[TODO] Delete option",
+          "deleteMessage": "[TODO] Delete option \"{code}\"? This cannot be undone."
+        },
+        "toast": {
+          "created": "[TODO] Option created.",
+          "updated": "[TODO] Option updated.",
+          "deleted": "[TODO] Option deleted."
         }
       }
     }

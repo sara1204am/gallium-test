@@ -11210,6 +11210,30 @@
           "label": "Etiqueta",
           "rank": "Rango",
           "isNA": "N/A"
+        },
+        "actions": {
+          "add": "Añadir opción"
+        },
+        "dialog": {
+          "titleCreate": "Crear opción",
+          "titleEdit": "Editar opción"
+        },
+        "fields": {
+          "code": "Código",
+          "label": "Etiqueta",
+          "rank": "Rango",
+          "rankPlaceholder": "Rango numérico (opcional)",
+          "sortOrder": "Orden",
+          "isNA": "No aplica (N/A)"
+        },
+        "confirm": {
+          "deleteTitle": "Eliminar opción",
+          "deleteMessage": "¿Eliminar la opción \"{code}\"? Esta acción no se puede deshacer."
+        },
+        "toast": {
+          "created": "Opción creada.",
+          "updated": "Opción actualizada.",
+          "deleted": "Opción eliminada."
         }
       }
     }

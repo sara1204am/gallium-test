@@ -87,6 +87,23 @@ export interface BeneficiarySummaryItem {
   count: number;
 }
 
+export interface ScaleOptionCreateBody {
+  code: string;
+  label: string;
+  labelTranslations?: Record<string, string> | null;
+  rank?: number | null;
+  isNA?: boolean;
+  sortOrder: number;
+}
+
+export interface ScaleOptionUpdateBody {
+  label?: string;
+  labelTranslations?: Record<string, string> | null;
+  rank?: number | null;
+  isNA?: boolean;
+  sortOrder?: number;
+}
+
 export interface IndicatorCreateBody {
   code: string;
   name: string;
@@ -131,6 +148,17 @@ async function api<T>(method: string, url: string, body?: unknown): Promise<T> {
   }
   return (await res.json()) as T;
 }
+
+// ── Scale options ─────────────────────────────────────────────────────────────
+
+export const createScaleOption = (scaleId: string, body: ScaleOptionCreateBody) =>
+  api<ScaleOptionRow>('POST', `/api/admin/measurement-scales/${scaleId}/options`, body);
+
+export const updateScaleOption = (scaleId: string, optionId: string, body: ScaleOptionUpdateBody) =>
+  api<ScaleOptionRow>('PUT', `/api/admin/measurement-scales/${scaleId}/options/${optionId}`, body);
+
+export const deleteScaleOption = (scaleId: string, optionId: string) =>
+  api<{ ok: true }>('DELETE', `/api/admin/measurement-scales/${scaleId}/options/${optionId}`);
 
 // ── Indicators ────────────────────────────────────────────────────────────────
 

@@ -109,6 +109,80 @@ export async function findScaleById(
   return row as (ScaleRow & { options: ScaleOptionRow[] }) | null;
 }
 
+// ── Scale options ─────────────────────────────────────────────────────────────
+
+export interface ScaleOptionCreateData {
+  scaleId: string;
+  code: string;
+  label: string;
+  labelTranslations?: Prisma.NullableJsonNullValueInput | Prisma.InputJsonValue;
+  rank?: number | null;
+  isNA?: boolean;
+  sortOrder: number;
+}
+
+export interface ScaleOptionUpdateData {
+  label?: string;
+  labelTranslations?: Prisma.NullableJsonNullValueInput | Prisma.InputJsonValue;
+  rank?: number | null;
+  isNA?: boolean;
+  sortOrder?: number;
+}
+
+export function findScaleOptionById(
+  tx: Tx,
+  id: string,
+): Promise<ScaleOptionRow | null> {
+  return tx.scale_option.findFirst({
+    where: { id, softDelete: false },
+  }) as Promise<ScaleOptionRow | null>;
+}
+
+export async function checkScaleOptionCodeExists(
+  tx: Tx,
+  scaleId: string,
+  code: string,
+  excludeId?: string,
+): Promise<boolean> {
+  const row = await tx.scale_option.findFirst({
+    where: {
+      scaleId,
+      code,
+      softDelete: false,
+      ...(excludeId ? { NOT: { id: excludeId } } : {}),
+    },
+    select: { id: true },
+  });
+  return row !== null;
+}
+
+export function createScaleOption(
+  tx: Tx,
+  data: ScaleOptionCreateData,
+): Promise<ScaleOptionRow> {
+  return tx.scale_option.create({
+    data: { ...data, updatedAt: nowEpoch() },
+  }) as Promise<ScaleOptionRow>;
+}
+
+export function updateScaleOption(
+  tx: Tx,
+  id: string,
+  data: ScaleOptionUpdateData,
+): Promise<ScaleOptionRow> {
+  return tx.scale_option.update({
+    where: { id },
+    data: { ...data, updatedAt: nowEpoch() },
+  }) as Promise<ScaleOptionRow>;
+}
+
+export function softDeleteScaleOption(tx: Tx, id: string): Promise<ScaleOptionRow> {
+  return tx.scale_option.update({
+    where: { id },
+    data: { softDelete: true, updatedAt: nowEpoch() },
+  }) as Promise<ScaleOptionRow>;
+}
+
 // ── Indicators ────────────────────────────────────────────────────────────────
 
 export async function listIndicators(

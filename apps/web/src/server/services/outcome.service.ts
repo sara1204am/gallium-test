@@ -5,6 +5,7 @@
 //   - CRUD on indicators/bindings: outcome:* write/read enforced via ACL.
 //   - Beneficiary measurements: assertBeneficiaryAccess (office-scoped).
 
+import { Prisma } from '@prisma/client';
 import type { RequestContext } from '../http/context';
 import { ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
 import { enforce } from '../auth/acl';
@@ -15,6 +16,8 @@ import type {
   IndicatorUpdateInput,
   BindingCreateInput,
   BindingUpdateInput,
+  ScaleOptionCreateInput,
+  ScaleOptionUpdateInput,
 } from '../http/schemas/outcome';
 
 // ── DTOs ─────────────────────────────────────────────────────────────────────
@@ -315,6 +318,63 @@ export async function getScaleService(ctx: RequestContext, id: string) {
   const row = await repo.findScaleById(ctx.prisma, id);
   if (!row) throw new NotFoundError('scale_not_found');
   return row;
+}
+
+// ── Scale option CRUD ─────────────────────────────────────────────────────────
+
+export async function createScaleOptionService(
+  ctx: RequestContext,
+  scaleId: string,
+  input: ScaleOptionCreateInput,
+) {
+  await requireOutcomeWrite(ctx);
+  const scale = await repo.findScaleById(ctx.prisma, scaleId);
+  if (!scale) throw new NotFoundError('scale_not_found');
+  if (await repo.checkScaleOptionCodeExists(ctx.prisma, scaleId, input.code)) {
+    throw new ConflictError('scale_option_code_taken');
+  }
+  return repo.createScaleOption(ctx.prisma, {
+    scaleId,
+    code: input.code,
+    label: input.label,
+    ...(input.labelTranslations !== undefined
+      ? { labelTranslations: (input.labelTranslations ?? Prisma.DbNull) as Prisma.NullableJsonNullValueInput | Prisma.InputJsonValue }
+      : {}),
+    rank: input.rank ?? null,
+    isNA: input.isNA ?? false,
+    sortOrder: input.sortOrder,
+  });
+}
+
+export async function updateScaleOptionService(
+  ctx: RequestContext,
+  scaleId: string,
+  optionId: string,
+  input: ScaleOptionUpdateInput,
+) {
+  await requireOutcomeWrite(ctx);
+  const existing = await repo.findScaleOptionById(ctx.prisma, optionId);
+  if (!existing || existing.scaleId !== scaleId) throw new NotFoundError('scale_option_not_found');
+  return repo.updateScaleOption(ctx.prisma, optionId, {
+    label: input.label,
+    ...(input.labelTranslations !== undefined
+      ? { labelTranslations: (input.labelTranslations ?? Prisma.DbNull) as Prisma.NullableJsonNullValueInput | Prisma.InputJsonValue }
+      : {}),
+    rank: input.rank ?? null,
+    isNA: input.isNA,
+    sortOrder: input.sortOrder,
+  });
+}
+
+export async function deleteScaleOptionService(
+  ctx: RequestContext,
+  scaleId: string,
+  optionId: string,
+) {
+  await requireOutcomeWrite(ctx);
+  const existing = await repo.findScaleOptionById(ctx.prisma, optionId);
+  if (!existing || existing.scaleId !== scaleId) throw new NotFoundError('scale_option_not_found');
+  return repo.softDeleteScaleOption(ctx.prisma, optionId);
 }
 
 // ── Binding CRUD ──────────────────────────────────────────────────────────────

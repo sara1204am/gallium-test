@@ -140,9 +140,13 @@ export async function logBatchService(ctx: RequestContext, input: ActivityEventB
         },
       });
 
-      for (let i = 0; i < unique.length; i++) {
-        await tx.activity_event_specialist.create({
-          data: { activityEventId: event.id, userId: unique[i]!, isCreator: i === 0 },
+      if (unique.length > 0) {
+        await tx.activity_event_specialist.createMany({
+          data: unique.map((userId, i) => ({
+            activityEventId: event.id,
+            userId,
+            isCreator: i === 0,
+          })),
         });
       }
     }

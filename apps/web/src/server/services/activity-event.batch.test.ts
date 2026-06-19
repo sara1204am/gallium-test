@@ -20,7 +20,7 @@ import { logBatchService } from './activity-event.service';
 
 const txClient = {
   activity_event: { create: vi.fn().mockResolvedValue({ id: 'ev1' }) },
-  activity_event_specialist: { create: vi.fn().mockResolvedValue({}) },
+  activity_event_specialist: { createMany: vi.fn().mockResolvedValue({ count: 1 }) },
 };
 
 function makeCtx() {
@@ -49,7 +49,7 @@ describe('logBatchService — per-beneficiary access guard (IDOR fix)', () => {
     vi.clearAllMocks();
     mockAssertBeneficiaryAccess.mockResolvedValue(undefined);
     txClient.activity_event.create.mockResolvedValue({ id: 'ev1' });
-    txClient.activity_event_specialist.create.mockResolvedValue({});
+    txClient.activity_event_specialist.createMany.mockResolvedValue({ count: 1 });
   });
 
   it('calls assertBeneficiaryAccess for every beneficiaryId with write action', async () => {
