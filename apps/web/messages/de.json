@@ -10810,7 +10810,23 @@
       "closing": "Wird beendet…",
       "reenrolling": "Wird wieder eingeschrieben…",
       "addActivity": "+ Aktivität hinzufügen",
-      "errorLoad": "Aktivitätsfeed konnte nicht geladen werden: {detail}"
+      "errorLoad": "Aktivitätsfeed konnte nicht geladen werden: {detail}",
+      "logForm": {
+        "title": "[TODO] Log activity",
+        "activity": "[TODO] Activity",
+        "activityPlaceholder": "[TODO] Select activity…",
+        "loadingActivities": "[TODO] Loading activities…",
+        "noActivities": "[TODO] No activities available for this enrollment.",
+        "hours": "[TODO] Hours",
+        "kind": "[TODO] Kind",
+        "kindDirect": "[TODO] Direct",
+        "kindIndirect": "[TODO] Indirect",
+        "notes": "[TODO] Notes",
+        "notesPlaceholder": "[TODO] Optional notes…",
+        "submit": "[TODO] Log",
+        "saving": "[TODO] Logging…",
+        "cancel": "[TODO] Cancel"
+      }
     },
     "enrollmentsOverview": {
       "title": "Zentrumseinschreibungen",

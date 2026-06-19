@@ -6420,7 +6420,23 @@
       "closing": "Closing…",
       "reenrolling": "Re-enrolling…",
       "addActivity": "+ Add activity",
-      "errorLoad": "Could not load activity feed: {detail}"
+      "errorLoad": "Could not load activity feed: {detail}",
+      "logForm": {
+        "title": "Log activity",
+        "activity": "Activity",
+        "activityPlaceholder": "Select activity…",
+        "loadingActivities": "Loading activities…",
+        "noActivities": "No activities available for this enrollment.",
+        "hours": "Hours",
+        "kind": "Kind",
+        "kindDirect": "Direct",
+        "kindIndirect": "Indirect",
+        "notes": "Notes",
+        "notesPlaceholder": "Optional notes…",
+        "submit": "Log",
+        "saving": "Logging…",
+        "cancel": "Cancel"
+      }
     },
     "enrollmentsOverview": {
       "title": "Center enrollments",

@@ -12,6 +12,7 @@ import {
   type EnrollmentRow,
 } from '@/lib/api/beneficiary-case';
 import { useCatalogs } from '@/hooks/useCatalogs';
+import { LogCenterActivityForm } from '@/components/beneficiaries/LogCenterActivityForm';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -79,6 +80,7 @@ export function CenterTab({ beneficiaryId, enrollmentId, enrollment, canWrite, o
   const [actionError, setActionError] = useState<string | null>(null);
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [selectedClosureReason, setSelectedClosureReason] = useState<string | null>(null);
+  const [showLogForm, setShowLogForm] = useState(false);
 
   const handleClose = async () => {
     setBusy(true);
@@ -287,18 +289,29 @@ export function CenterTab({ beneficiaryId, enrollmentId, enrollment, canWrite, o
       <div style={S.section}>
         <div style={S.activityHeader}>
           <p style={S.sectionLabel}>{t('activity')}</p>
-          {/* Task 4 will wire up the Add Activity dialog — placeholder slot */}
-          {canWrite && (
+          {canWrite && isOpen && !showLogForm && (
             <button
               type="button"
               style={S.addActivityBtn}
-              disabled
-              title="Add activity — coming in Task 4"
+              onClick={() => setShowLogForm(true)}
             >
               {t('addActivity')}
             </button>
           )}
         </div>
+
+        {showLogForm && isOpen && canWrite && (
+          <LogCenterActivityForm
+            beneficiaryId={beneficiaryId}
+            enrollmentId={enrollmentId}
+            centerId={enrollment.centerId}
+            onLogged={() => {
+              setShowLogForm(false);
+              void reloadEvents();
+            }}
+            onCancel={() => setShowLogForm(false)}
+          />
+        )}
 
         {eventsError && (
           <p style={S.error}>{t('errorLoad', { detail: eventsError })}</p>
@@ -412,11 +425,10 @@ const S: Record<string, React.CSSProperties> = {
   addActivityBtn: {
     padding: '4px 10px',
     borderRadius: 6,
-    border: '1px solid var(--color-border)',
+    border: '1px solid var(--color-primary)',
     fontSize: 12,
     fontWeight: 500,
-    cursor: 'not-allowed',
-    opacity: 0.45,
+    cursor: 'pointer',
     background: 'transparent',
     color: 'var(--color-primary)',
   },

@@ -10810,7 +10810,23 @@
       "closing": "Clôture…",
       "reenrolling": "Réinscription…",
       "addActivity": "+ Ajouter une activité",
-      "errorLoad": "Impossible de charger l'activité: {detail}"
+      "errorLoad": "Impossible de charger l'activité: {detail}",
+      "logForm": {
+        "title": "[TODO] Log activity",
+        "activity": "[TODO] Activity",
+        "activityPlaceholder": "[TODO] Select activity…",
+        "loadingActivities": "[TODO] Loading activities…",
+        "noActivities": "[TODO] No activities available for this enrollment.",
+        "hours": "[TODO] Hours",
+        "kind": "[TODO] Kind",
+        "kindDirect": "[TODO] Direct",
+        "kindIndirect": "[TODO] Indirect",
+        "notes": "[TODO] Notes",
+        "notesPlaceholder": "[TODO] Optional notes…",
+        "submit": "[TODO] Log",
+        "saving": "[TODO] Logging…",
+        "cancel": "[TODO] Cancel"
+      }
     },
     "enrollmentsOverview": {
       "title": "Inscriptions aux centres",

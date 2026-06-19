@@ -10806,7 +10806,23 @@
       "closing": "Cerrando…",
       "reenrolling": "Reinscribiendo…",
       "addActivity": "+ Añadir actividad",
-      "errorLoad": "No se pudo cargar la actividad: {detail}"
+      "errorLoad": "No se pudo cargar la actividad: {detail}",
+      "logForm": {
+        "title": "Registrar actividad",
+        "activity": "Actividad",
+        "activityPlaceholder": "Seleccionar actividad…",
+        "loadingActivities": "Cargando actividades…",
+        "noActivities": "No hay actividades disponibles para esta inscripción.",
+        "hours": "Horas",
+        "kind": "Tipo",
+        "kindDirect": "Directa",
+        "kindIndirect": "Indirecta",
+        "notes": "Notas",
+        "notesPlaceholder": "Notas opcionales…",
+        "submit": "Registrar",
+        "saving": "Registrando…",
+        "cancel": "Cancelar"
+      }
     },
     "enrollmentsOverview": {
       "title": "Inscripciones en centros",
