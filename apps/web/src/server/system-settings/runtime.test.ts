@@ -19,7 +19,7 @@ describe('runtimeValue', () => {
 
   it('returns the stored value when present', () => {
     expect(runtimeValue({ search_max_limit: 200 }, 'search_max_limit')).toBe(200);
-    expect(runtimeValue({ default_phone_region: 'ES' }, 'default_phone_region')).toBe('ES');
+    expect(runtimeValue({ cache_search_ttl: 99 }, 'cache_search_ttl')).toBe(99);
   });
 });
 

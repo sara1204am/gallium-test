@@ -47,12 +47,12 @@ export const SYSTEM_SETTING_KEYS = [
   'cache_ttl_beneficiary',
   'cache_catalog_client_max_age_ms',
   'cache_search_ttl',
-  // Localization — only the phone region ships now. Date/time/timezone FORMATS
-  // (loc_date_format/loc_time_format/loc_timezone) are DEFERRED: they require the
-  // risky datetime.ts→Intl SSR/ICU refactor (§6bis R2), kept out of this commit.
-  'default_phone_region',
-  // NOTE: the Access section (token TTLs + idle) is DEFERRED — it requires
-  // refactoring the auth core (jwt.ts) and is intentionally not wired here.
+  // Localization — date/time formats + timezone (consumed by lib/format/datetime.ts).
+  'loc_date_format',
+  'loc_time_format',
+  'loc_timezone',
+  // NOTE: Access (token TTLs + idle) is DEFERRED (auth-core refactor). The
+  // Localization phone region was removed: no live consumer.
 ] as const;
 
 export const DEFAULT_PLATFORM_NAME = 'Gallium' as const;
@@ -156,6 +156,9 @@ export const DEFAULT_THEME_CUSTOM = {
 export const FONT_FAMILY_IDS = ['system', 'inter', 'lato', 'roboto', 'poppins', 'noto'] as const;
 export type FontFamilyId = (typeof FONT_FAMILY_IDS)[number];
 
+export const DATE_FORMATS = ['dmy', 'mdy', 'iso', 'long'] as const;
+export const TIME_FORMATS = ['24h', '12h'] as const;
+
 export const RUNTIME_DEFAULTS = {
   // Uploads — MB (consumers convert to bytes).
   upload_max_bytes_branding: 2, //  = UPLOAD_MAX_BYTES (2 MB)
@@ -177,9 +180,12 @@ export const RUNTIME_DEFAULTS = {
   cache_ttl_beneficiary: 30, //     QC_TTL.beneficiary
   cache_catalog_client_max_age_ms: 604_800_000, // 7d (CATALOG_MAX_AGE)
   cache_search_ttl: 45, //          search-cache TTL_SECONDS
-  // Localization — phone region only (date/time/timezone FORMATS deferred).
-  default_phone_region: 'BO', //    replaces hardcoded 'ES'
-  // NOTE: Access (token TTLs + idle) is DEFERRED — needs an auth-core refactor.
+  // Localization — defaults reproduce current behavior (long date / 24h / UTC).
+  loc_date_format: 'long',
+  loc_time_format: '24h',
+  loc_timezone: 'UTC',
+  // NOTE: Access (token TTLs + idle) is DEFERRED (auth-core refactor). The
+  // Localization phone region was removed (no live consumer).
 } as const satisfies Record<string, string | number | boolean>;
 
 export type RuntimeSettingKey = keyof typeof RUNTIME_DEFAULTS;

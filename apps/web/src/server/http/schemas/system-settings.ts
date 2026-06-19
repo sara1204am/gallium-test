@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import {
   BRANDING_PRESETS,
+  DATE_FORMATS,
   FONT_FAMILY_IDS,
   LOCALES,
+  TIME_FORMATS,
   LOGIN_LAYOUTS,
   PORTAL_LOGIN_LAYOUTS,
   THEME_IDS,
@@ -139,14 +141,24 @@ export const performanceUpdateSchema = z
   .strict();
 export type PerformanceUpdateInput = z.infer<typeof performanceUpdateSchema>;
 
+// IANA timezone: accepted iff the runtime ICU can construct a formatter for it.
+const ianaTimezone = z.string().min(1).max(64).refine((tz) => {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}, 'invalid_timezone');
+
 export const localizationUpdateSchema = z
   .object({
-    // Only the phone region ships now. Date/time/timezone FORMATS are DEFERRED
-    // (they need the datetime.ts→Intl SSR/ICU refactor, §6bis R2).
-    default_phone_region: z.string().regex(/^[A-Z]{2}$/, 'iso_country'),
+    loc_date_format: z.enum(DATE_FORMATS),
+    loc_time_format: z.enum(TIME_FORMATS),
+    loc_timezone: ianaTimezone,
   })
   .strict();
 export type LocalizationUpdateInput = z.infer<typeof localizationUpdateSchema>;
 
-// NOTE: the Access section (token TTLs + idle) is DEFERRED — wiring it requires
-// an auth-core refactor (jwt.ts), so its schema is intentionally omitted here.
+// NOTE: Access (token TTLs + idle) is DEFERRED — wiring it requires an auth-core
+// refactor (jwt.ts), and the Localization phone region was removed (no consumer).

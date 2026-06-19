@@ -1,8 +1,8 @@
 # System settings module (`/admin/system-settings`)
 
-Superadmin-only platform-wide configuration, backed by the `system_setting` key/value table. Nine tabs: **themes · language · branding · login** (the original UI keys) plus the runtime-settings tabs **uploads · search · ux · performance · region** (waves A/B, added 2026-06-19). (There is no `consent` tab — the older AGENTS.md claimed one; it never shipped.) Designed 2026-05-28 (`docs/superpowers/specs/2026-05-28-system-settings-design.md`); the runtime-settings extension is `docs/superpowers/plans/2026-06-18-system-settings-improvements.md`.
+Superadmin-only platform-wide configuration, backed by the `system_setting` key/value table. Nine tabs: **themes · language · branding · login** (the original UI keys) plus the runtime-settings tabs **formats · uploads · search · ux · performance** (waves A/B, added 2026-06-19). (There is no `consent` tab — the older AGENTS.md claimed one; it never shipped. A `region`/`default_phone_region` tab was added then removed — no live consumer; the slot is now the `formats` tab for date/time/timezone.) Designed 2026-05-28 (`docs/superpowers/specs/2026-05-28-system-settings-design.md`); the runtime-settings extension is `docs/superpowers/plans/2026-06-18-system-settings-improvements.md`.
 
-**Two kinds of setting:** (1) the original UI-rendered keys (themes/branding/login/locale), read into Providers at render; (2) **runtime settings** read on the server per request via `getRuntimeSettings()`/`getRuntimeValue()` (`src/server/system-settings/runtime.ts`) — upload/search/cache limits, etc. Each runtime key has a code default in `RUNTIME_DEFAULTS` (`constants.ts`); a missing row reproduces current behavior. Deferred (not shipped here): token/idle (auth-core refactor) and the date/time/timezone format refactor.
+**Two kinds of setting:** (1) the original UI-rendered keys (themes/branding/login/locale), read into Providers at render; (2) **runtime settings** read on the server per request via `getRuntimeSettings()`/`getRuntimeValue()` (`src/server/system-settings/runtime.ts`) — upload/search/cache limits, date/time formats, etc. Each runtime key has a code default in `RUNTIME_DEFAULTS` (`constants.ts`); a missing row reproduces current behavior. The `formats` tab (`loc_date_format`/`loc_time_format`/`loc_timezone`) drives `lib/format/datetime.ts` (numeric ICU parts for SSR/client parity) via the app-global `lib/format/datetime-config.ts`, set on both server (`app/layout.tsx`) and client (`Providers.tsx`); `i18n/request.ts` also reads `loc_timezone` and the saved `default_locale` as the instance default. Deferred (not shipped here): token/idle (auth-core refactor).
 
 ## Layout
 
@@ -10,7 +10,7 @@ Superadmin-only platform-wide configuration, backed by the `system_setting` key/
 system-settings/
 ├── layout.tsx                RSC: super_admin gate (verifies 'super_admin' role from JWT via `isSuperAdmin(claims.roles)`, calls notFound() otherwise) + breadcrumb + title + <TabBar/>
 ├── page.tsx                  RSC: redirects to /admin/system-settings/themes
-├── tab-bar.tsx               'use client': 9 tabs (themes | language | branding | login | uploads | search | ux | performance | region)
+├── tab-bar.tsx               'use client': 8 tabs (themes | language | branding | login | uploads | search | ux | performance)
 ├── _components/              presentational units, scoped under `.ss-*` classes:
 │   ├── ActionBar.tsx         Save/Discard/Saving button group (shared across tabs)
 │   ├── ColorField.tsx        Color input + hex display
@@ -39,8 +39,7 @@ system-settings/
 ├── uploads/                  Upload size limits (branding/DMS/avatar MB)
 ├── search/                   Search + pagination + export limits (page_size/client-cache persisted; live apply via Provider injection is pending)
 ├── ux/                       Font family + UI transitions + external-avatar toggle (persisted; live apply via Provider injection pending)
-├── performance/              Cache TTLs (catalog/beneficiary server TTLs wired; client catalog max-age persisted, apply pending)
-└── region/                   default_phone_region (forward-looking — phone-format utils have no live callers yet)
+└── performance/              Cache TTLs (catalog/beneficiary server TTLs wired; client catalog max-age persisted, apply pending)
        each runtime tab: page.tsx + <tab>-tab-client.tsx (useQuery ['system-settings'] → NumberField/ToggleSwitch → putSection)
 ```
 

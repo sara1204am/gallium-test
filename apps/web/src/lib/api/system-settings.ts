@@ -58,7 +58,9 @@ export interface AdminRuntime {
   cache_ttl_beneficiary: number;
   cache_catalog_client_max_age_ms: number;
   cache_search_ttl: number;
-  default_phone_region: string;
+  loc_date_format: string;
+  loc_time_format: string;
+  loc_timezone: string;
 }
 
 export interface AdminAllSettings {

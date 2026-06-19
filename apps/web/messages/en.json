@@ -4618,7 +4618,29 @@
         "search": "Search & Data",
         "ux": "UX",
         "performance": "Performance",
-        "region": "Region"
+        "formats": "Date & time"
+      },
+      "formats": {
+        "description": "How dates and times are shown across the app. Applies on the next reload.",
+        "dateFormat": "Date format",
+        "dateFormats": {
+          "dmy": "Day/Month/Year (02/06/2026)",
+          "mdy": "Month/Day/Year (06/02/2026)",
+          "iso": "ISO (2026-06-02)",
+          "long": "Long (02 Jun 2026)"
+        },
+        "timeFormat": "Time format",
+        "timeFormats": {
+          "24h": "24-hour (14:30)",
+          "12h": "12-hour (02:30 PM)"
+        },
+        "timezone": "Timezone",
+        "timezoneHint": "IANA timezone name, e.g. UTC, America/La_Paz, Europe/Madrid.",
+        "invalidTz": "Unknown timezone.",
+        "preview": "Preview",
+        "save": "Save formats",
+        "saving": "Saving…",
+        "saved": "Formats saved"
       },
       "uploads": {
         "description": "Maximum file sizes for uploads. Limits are defaults; specific callers may set their own.",
@@ -4679,15 +4701,6 @@
         "save": "Save performance settings",
         "saving": "Saving…",
         "saved": "Performance settings saved"
-      },
-      "region": {
-        "description": "Regional defaults for the platform.",
-        "phoneRegion": "Default phone region",
-        "phoneRegionHint": "Two-letter ISO country code (e.g. BO) used when a phone number has no country prefix.",
-        "invalid": "Enter a two-letter ISO country code.",
-        "save": "Save region",
-        "saving": "Saving…",
-        "saved": "Region saved"
       },
       "themes": {
         "title": "Default theme",

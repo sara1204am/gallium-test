@@ -277,9 +277,10 @@ export async function putLanguage(
       after: { default_locale: input.locale },
     });
   });
+  // invalidateCache() clears `system:settings:v1`, the same snapshot
+  // `i18n/request.ts` reads for the instance default locale + timezone, so the
+  // new locale takes effect on the next request (no separate i18n key needed).
   await invalidateCache();
-  // i18n cache invalidation (request.ts uses 60s TTL via redis key set by middleware)
-  await redis.del('i18n:default_locale').catch(() => null);
   return { locale: input.locale };
 }
 

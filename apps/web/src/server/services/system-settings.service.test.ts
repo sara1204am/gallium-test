@@ -109,7 +109,7 @@ describe('putThemes', () => {
 });
 
 describe('putLanguage', () => {
-  it('upserts locale and invalidates i18n', async () => {
+  it('upserts locale and invalidates the shared settings cache', async () => {
     findManyMock.mockResolvedValue([]);
     upsertMock.mockResolvedValue(undefined);
     await putLanguage(ctx, [ROLES.SUPER_ADMIN], 'u1', { locale: 'fr' });
@@ -118,7 +118,9 @@ describe('putLanguage', () => {
       create: { key: 'default_locale', value: 'fr', updatedBy: 'u1' },
       update: { value: 'fr', updatedBy: 'u1' },
     });
-    expect(redis.del).toHaveBeenCalledWith('i18n:default_locale');
+    // request.ts now reads the locale from `system:settings:v1`; clearing that
+    // key (not a dead `i18n:default_locale`) is what propagates the change.
+    expect(redis.del).toHaveBeenCalledWith('system:settings:v1');
   });
 });
 

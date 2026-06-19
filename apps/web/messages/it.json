@@ -3441,7 +3441,7 @@
         "search": "[TODO] Search & Data",
         "ux": "[TODO] UX",
         "performance": "[TODO] Performance",
-        "region": "[TODO] Region"
+        "formats": "Data e ora"
       },
       "themes": {
         "title": "Default theme",
@@ -3634,14 +3634,27 @@
         "saving": "[TODO] Saving…",
         "saved": "[TODO] Performance settings saved"
       },
-      "region": {
-        "description": "[TODO] Regional defaults for the platform.",
-        "phoneRegion": "[TODO] Default phone region",
-        "phoneRegionHint": "[TODO] Two-letter ISO country code (e.g. BO) used when a phone number has no country prefix.",
-        "invalid": "[TODO] Enter a two-letter ISO country code.",
-        "save": "[TODO] Save region",
-        "saving": "[TODO] Saving…",
-        "saved": "[TODO] Region saved"
+      "formats": {
+        "description": "Come vengono mostrate date e ore in tutta l'app. Si applica al prossimo ricaricamento.",
+        "dateFormat": "Formato data",
+        "dateFormats": {
+          "dmy": "Giorno/Mese/Anno (02/06/2026)",
+          "mdy": "Mese/Giorno/Anno (06/02/2026)",
+          "iso": "ISO (2026-06-02)",
+          "long": "Esteso (02 giu 2026)"
+        },
+        "timeFormat": "Formato ora",
+        "timeFormats": {
+          "24h": "24 ore (14:30)",
+          "12h": "12 ore (02:30 PM)"
+        },
+        "timezone": "Fuso orario",
+        "timezoneHint": "Nome del fuso orario IANA, ad es. UTC, America/La_Paz, Europe/Madrid.",
+        "invalidTz": "Fuso orario sconosciuto.",
+        "preview": "Anteprima",
+        "save": "Salva formati",
+        "saving": "Salvataggio…",
+        "saved": "Formati salvati"
       }
     },
     "users": {

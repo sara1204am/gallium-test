@@ -3441,7 +3441,7 @@
         "search": "[TODO] Search & Data",
         "ux": "[TODO] UX",
         "performance": "[TODO] Performance",
-        "region": "[TODO] Region"
+        "formats": "التاريخ والوقت"
       },
       "themes": {
         "title": "Default theme",
@@ -3634,14 +3634,27 @@
         "saving": "[TODO] Saving…",
         "saved": "[TODO] Performance settings saved"
       },
-      "region": {
-        "description": "[TODO] Regional defaults for the platform.",
-        "phoneRegion": "[TODO] Default phone region",
-        "phoneRegionHint": "[TODO] Two-letter ISO country code (e.g. BO) used when a phone number has no country prefix.",
-        "invalid": "[TODO] Enter a two-letter ISO country code.",
-        "save": "[TODO] Save region",
-        "saving": "[TODO] Saving…",
-        "saved": "[TODO] Region saved"
+      "formats": {
+        "description": "كيفية عرض التواريخ والأوقات في جميع أنحاء التطبيق. يُطبَّق عند إعادة التحميل التالية.",
+        "dateFormat": "تنسيق التاريخ",
+        "dateFormats": {
+          "dmy": "يوم/شهر/سنة (02/06/2026)",
+          "mdy": "شهر/يوم/سنة (06/02/2026)",
+          "iso": "ISO (2026-06-02)",
+          "long": "مطوّل (02 يونيو 2026)"
+        },
+        "timeFormat": "تنسيق الوقت",
+        "timeFormats": {
+          "24h": "24 ساعة (14:30)",
+          "12h": "12 ساعة (02:30 م)"
+        },
+        "timezone": "المنطقة الزمنية",
+        "timezoneHint": "اسم المنطقة الزمنية وفق IANA، مثل UTC أو America/La_Paz أو Europe/Madrid.",
+        "invalidTz": "منطقة زمنية غير معروفة.",
+        "preview": "معاينة",
+        "save": "حفظ التنسيقات",
+        "saving": "جارٍ الحفظ…",
+        "saved": "تم حفظ التنسيقات"
       }
     },
     "users": {

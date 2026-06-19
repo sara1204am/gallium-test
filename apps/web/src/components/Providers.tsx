@@ -7,6 +7,7 @@ import { PrimeReactProvider } from 'primereact/api';
 import { AICapabilityProvider } from '@/context/AICapabilityContext';
 import { ToastProvider } from '@/context/ToastContext';
 import { UxSettingsProvider } from '@/context/UxSettingsContext';
+import { setDateTimeConfig, type DateFormat, type TimeFormat } from '@/lib/format/datetime-config';
 import { CatalogCacheSync } from './CatalogCacheSync';
 import { CommandPalette } from './CommandPalette';
 import { ConfirmActionProvider } from './ConfirmActionDialog';
@@ -33,6 +34,9 @@ interface ProvidersProps {
   pageSizeDefault?: number;
   pageSizeMax?: number;
   catalogMaxAgeMs?: number;
+  locDateFormat?: string;
+  locTimeFormat?: string;
+  locTimezone?: string;
 }
 
 // Kept in sync with FONT_FAMILIES (server constants); inlined to respect the
@@ -58,7 +62,18 @@ export function Providers({
   pageSizeDefault = 25,
   pageSizeMax = 100,
   catalogMaxAgeMs = 604_800_000,
+  locDateFormat = 'long',
+  locTimeFormat = '24h',
+  locTimezone = 'UTC',
 }: ProvidersProps) {
+  // Date/time format config (D4): set synchronously here so SSR and the first
+  // client render — both run this body with the same injected value — agree, and
+  // `lib/format/datetime` produces byte-identical output (no hydration mismatch).
+  setDateTimeConfig({
+    dateFormat: locDateFormat as DateFormat,
+    timeFormat: locTimeFormat as TimeFormat,
+    timeZone: locTimezone,
+  });
   // Apply-on-reload (D4): font + transitions are pure CSS (no flash, SSR-rendered);
   // avatar + page-size flow through UxSettingsContext. The 'system' font keeps the
   // app's current default (no override).

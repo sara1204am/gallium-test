@@ -3441,7 +3441,7 @@
         "search": "[TODO] Search & Data",
         "ux": "[TODO] UX",
         "performance": "[TODO] Performance",
-        "region": "[TODO] Region"
+        "formats": "Datum & Uhrzeit"
       },
       "themes": {
         "title": "Default theme",
@@ -3634,14 +3634,27 @@
         "saving": "[TODO] Saving…",
         "saved": "[TODO] Performance settings saved"
       },
-      "region": {
-        "description": "[TODO] Regional defaults for the platform.",
-        "phoneRegion": "[TODO] Default phone region",
-        "phoneRegionHint": "[TODO] Two-letter ISO country code (e.g. BO) used when a phone number has no country prefix.",
-        "invalid": "[TODO] Enter a two-letter ISO country code.",
-        "save": "[TODO] Save region",
-        "saving": "[TODO] Saving…",
-        "saved": "[TODO] Region saved"
+      "formats": {
+        "description": "Wie Datum und Uhrzeit in der gesamten App angezeigt werden. Wird beim nächsten Neuladen angewendet.",
+        "dateFormat": "Datumsformat",
+        "dateFormats": {
+          "dmy": "Tag/Monat/Jahr (02/06/2026)",
+          "mdy": "Monat/Tag/Jahr (06/02/2026)",
+          "iso": "ISO (2026-06-02)",
+          "long": "Lang (02 Jun 2026)"
+        },
+        "timeFormat": "Zeitformat",
+        "timeFormats": {
+          "24h": "24-Stunden (14:30)",
+          "12h": "12-Stunden (02:30 PM)"
+        },
+        "timezone": "Zeitzone",
+        "timezoneHint": "IANA-Zeitzonenname, z. B. UTC, America/La_Paz, Europe/Madrid.",
+        "invalidTz": "Unbekannte Zeitzone.",
+        "preview": "Vorschau",
+        "save": "Formate speichern",
+        "saving": "Speichern…",
+        "saved": "Formate gespeichert"
       }
     },
     "users": {

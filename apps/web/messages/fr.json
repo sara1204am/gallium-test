@@ -3441,7 +3441,7 @@
         "search": "[TODO] Search & Data",
         "ux": "[TODO] UX",
         "performance": "[TODO] Performance",
-        "region": "[TODO] Region"
+        "formats": "Date et heure"
       },
       "themes": {
         "title": "Default theme",
@@ -3634,14 +3634,27 @@
         "saving": "[TODO] Saving…",
         "saved": "[TODO] Performance settings saved"
       },
-      "region": {
-        "description": "[TODO] Regional defaults for the platform.",
-        "phoneRegion": "[TODO] Default phone region",
-        "phoneRegionHint": "[TODO] Two-letter ISO country code (e.g. BO) used when a phone number has no country prefix.",
-        "invalid": "[TODO] Enter a two-letter ISO country code.",
-        "save": "[TODO] Save region",
-        "saving": "[TODO] Saving…",
-        "saved": "[TODO] Region saved"
+      "formats": {
+        "description": "Comment les dates et heures sont affichées dans toute l'application. Appliqué au prochain rechargement.",
+        "dateFormat": "Format de date",
+        "dateFormats": {
+          "dmy": "Jour/Mois/Année (02/06/2026)",
+          "mdy": "Mois/Jour/Année (06/02/2026)",
+          "iso": "ISO (2026-06-02)",
+          "long": "Long (02 juin 2026)"
+        },
+        "timeFormat": "Format d'heure",
+        "timeFormats": {
+          "24h": "24 heures (14:30)",
+          "12h": "12 heures (02:30 PM)"
+        },
+        "timezone": "Fuseau horaire",
+        "timezoneHint": "Nom de fuseau horaire IANA, p. ex. UTC, America/La_Paz, Europe/Madrid.",
+        "invalidTz": "Fuseau horaire inconnu.",
+        "preview": "Aperçu",
+        "save": "Enregistrer les formats",
+        "saving": "Enregistrement…",
+        "saved": "Formats enregistrés"
       }
     },
     "users": {
