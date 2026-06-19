@@ -129,6 +129,9 @@ export function ValidationsClient() {
       return result.rows;
     },
     staleTime: 30_000,
+    // Refetch every time the page is visited so a freshly-submitted form
+    // appears without a hard reload — fixes Finding 3.
+    refetchOnMount: 'always',
   });
 
   const rows: PendingValidationRow[] = data ?? [];

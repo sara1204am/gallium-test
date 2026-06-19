@@ -374,7 +374,7 @@ export async function submitForm(
       beneficiaryId: true,
       formDefinitionId: true,
       approvalRequired: true,
-      // formStatus may be 'rejected' — allow re-submission
+      formStatus: true,
     },
   });
   if (!assignment) throw new NotFoundError('assignment_not_found');
@@ -414,13 +414,22 @@ export async function submitForm(
       responseId = created.id;
     }
 
-    const assignmentUpdate: Prisma.beneficiary_form_assignmentUpdateInput = {
+    // Use UncheckedUpdateInput so we can set `approvedBy` (raw FK) to null when
+    // clearing a stale rejection — UpdateInput only exposes it via the relation.
+    const assignmentUpdate: Prisma.beneficiary_form_assignmentUncheckedUpdateInput = {
       formStatus: newFormStatus,
     };
     if (!assignment.approvalRequired) {
       // Auto-approve path: mark the assignment completed immediately.
       assignmentUpdate.status = 'completed';
       assignmentUpdate.completedAt = new Date();
+    }
+    // Re-submission from a rejected state: clear the stale rejection reason and
+    // any previously-set approver fields so the row is consistent — fixes Finding 4.
+    if (assignment.formStatus === 'rejected') {
+      assignmentUpdate.rejectionReason = null;
+      assignmentUpdate.approvedBy = null;
+      assignmentUpdate.approvedAt = null;
     }
 
     await tx.beneficiary_form_assignment.update({

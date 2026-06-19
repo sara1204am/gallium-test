@@ -63,7 +63,11 @@ export function FormFillModal({
 
   useEffect(() => {
     let cancelled = false;
-    resolveForm(formDefinitionId, { recordModel: 'beneficiary', recordId: beneficiaryId })
+    // Use the assignment as the record so the resolver finds the saved
+    // form_response (stored with recordModel='beneficiary_form_assignment',
+    // recordId=assignmentId). This pre-fills draft / pending_approval /
+    // rejected responses when the modal is (re-)opened — fixes Finding 1.
+    resolveForm(formDefinitionId, { recordModel: 'beneficiary_form_assignment', recordId: assignmentId })
       .then((p) => {
         if (cancelled) return;
         setState({
@@ -75,13 +79,16 @@ export function FormFillModal({
       })
       .catch(() => { if (!cancelled) setState({ phase: 'error' }); });
     return () => { cancelled = true; };
-  }, [formDefinitionId, beneficiaryId]);
+  }, [formDefinitionId, assignmentId]);
 
   const onSaveDraft = async (values: FormValues) => {
     setSavingDraft(true);
     try {
       await saveFormDraft(beneficiaryId, assignmentId, values);
       toast.success(t('draftSaved'));
+      // Refresh the FormsTab list so the "Draft" status badge appears without a
+      // full page reload — fixes Finding 2.
+      onSaved();
     } catch {
       toast.error(t('saveFailed'));
     } finally {

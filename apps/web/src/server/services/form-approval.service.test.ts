@@ -280,6 +280,46 @@ describe('submitForm', () => {
     // Should flip back to pending_approval, not throw
     expect(result.formStatus).toBe('pending_approval');
   });
+
+  it('clears rejectionReason (and approvedBy/approvedAt) when re-submitting a rejected assignment', async () => {
+    // We verify this by running submitForm with a fresh tx mock whose
+    // beneficiary_form_assignment.update we can inspect directly.
+    const txAssignmentUpdate = vi.fn().mockResolvedValue({});
+    const txMock = {
+      form_response: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue({ id: 'resp-1' }),
+        update: vi.fn().mockResolvedValue({ id: 'resp-1' }),
+        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+      beneficiary_form_assignment: { update: txAssignmentUpdate },
+    };
+
+    const ctx = makeCtx();
+    // Override $transaction to use our instrumented txMock.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    vi.mocked(ctx.prisma.$transaction).mockImplementationOnce((fn: any) => fn(txMock) as Promise<unknown>);
+    vi.mocked(ctx.prisma.beneficiary_form_assignment.findUnique).mockResolvedValue({
+      id: 'a1',
+      beneficiaryId: 'b1',
+      formDefinitionId: 'fd1',
+      approvalRequired: true,
+      formStatus: 'rejected',
+    } as never);
+
+    const result = await submitForm(ctx, 'a1', { q1: 'revised answer' });
+
+    expect(result.formStatus).toBe('pending_approval');
+
+    // The assignment update inside the transaction must null out the stale fields.
+    expect(txAssignmentUpdate).toHaveBeenCalledOnce();
+    const firstCall = txAssignmentUpdate.mock.calls[0] as [{ data: Record<string, unknown> }] | undefined;
+    const updateArg = firstCall?.[0];
+    expect(updateArg).toBeDefined();
+    expect(updateArg?.data.rejectionReason).toBeNull();
+    expect(updateArg?.data.approvedBy).toBeNull();
+    expect(updateArg?.data.approvedAt).toBeNull();
+  });
 });
 
 // ─── approveForm ─────────────────────────────────────────────────────────────
