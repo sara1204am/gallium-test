@@ -195,3 +195,18 @@ export async function deleteBeneficiary(id: string): Promise<{ ok: boolean }> {
 export async function restoreBeneficiary(id: string): Promise<{ ok: boolean }> {
   return call(`/api/beneficiaries/${encodeURIComponent(id)}/restore`, { method: 'POST', body: '{}' }, { csrf: true });
 }
+
+export interface BeneficiarySearchHit {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  officeId: string | null;
+}
+
+/** Typeahead search over beneficiary name/email. Uses /api/beneficiaries/search. */
+export async function searchBeneficiaries(q: string, limit = 20): Promise<BeneficiarySearchHit[]> {
+  const qs = new URLSearchParams({ q, limit: String(limit) });
+  const { rows } = await call<{ rows: BeneficiarySearchHit[] }>(`/api/beneficiaries/search?${qs}`, { method: 'GET' });
+  return rows;
+}

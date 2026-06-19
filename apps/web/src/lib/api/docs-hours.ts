@@ -82,10 +82,21 @@ export const requiredDocsByBeneficiary = (bid: string) =>
 export const listActivityEvents = (bid: string) =>
   api<{ rows: ActivityEventRow[] }>('GET', `${b(bid)}/activity-events`).then((r) => r.rows);
 export const hoursSummary = (bid: string) => api<HoursSummary>('GET', `${b(bid)}/activity-events/summary`);
-export const logActivityEvent = (
-  bid: string,
-  input: { activityId: string; hours: number; hoursKind: 'direct' | 'indirect'; centerId?: string; notes?: string },
-) => api<ActivityEventRow>('POST', `${b(bid)}/activity-events`, input);
+export interface LogActivityEventInput {
+  activityId: string;
+  hours: number;
+  hoursKind: 'direct' | 'indirect';
+  centerId?: string;
+  serviceId?: string;
+  specialistIds?: string[];
+  eventDate?: string;
+  notes?: string;
+  deliveryMode?: string;
+  locationDetail?: string;
+}
+
+export const logActivityEvent = (bid: string, input: LogActivityEventInput) =>
+  api<ActivityEventRow>('POST', `${b(bid)}/activity-events`, input);
 
 // ── Slice 3 additions ────────────────────────────────────────────────────────
 
@@ -156,3 +167,11 @@ export const listMyActivityEvents = (opts?: { limit?: number }) => {
   const query = qs.toString() ? `?${qs}` : '';
   return api<{ rows: SpecialistEventRow[] }>('GET', `/api/activity-events${query}`).then((r) => r.rows);
 };
+
+export interface LogActivityBatchInput extends LogActivityEventInput {
+  beneficiaryIds: string[];
+}
+
+/** Log the same activity event for multiple beneficiaries (group session). */
+export const logActivityBatch = (input: LogActivityBatchInput) =>
+  api<{ ids: string[] }>('POST', '/api/admin/activity-events/batch', input);
