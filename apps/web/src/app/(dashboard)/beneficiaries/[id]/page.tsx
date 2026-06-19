@@ -31,16 +31,18 @@ import { PathwaysTab } from './tabs/PathwaysTab';
 import { RequiredDocsTab } from './tabs/RequiredDocsTab';
 import { HoursTab } from './tabs/HoursTab';
 import { DonationsTab } from './tabs/DonationsTab';
+import { PeopleTab } from './tabs/PeopleTab';
 import type { NoteColor } from '@/lib/api/beneficiary-detail';
 import './beneficiary-detail.css';
 
-const TABS = ['summary', 'notes', 'forms', 'documents', 'alerts', 'reports', 'history', 'enrollments', 'pathways', 'requiredDocs', 'hours', 'donations'] as const;
+const TABS = ['summary', 'people', 'notes', 'forms', 'documents', 'alerts', 'reports', 'history', 'enrollments', 'pathways', 'requiredDocs', 'hours', 'donations'] as const;
 type StaticTab = (typeof TABS)[number];
 // Dynamic per-center tab keys are `enrollment_<uuid>`
 type Tab = StaticTab | `enrollment_${string}`;
 
 const TAB_ICON: Record<StaticTab, string> = {
   summary: 'pi pi-file',
+  people: 'pi pi-users',
   notes: 'pi pi-bookmark',
   forms: 'pi pi-clipboard',
   documents: 'pi pi-folder',
@@ -340,7 +342,8 @@ export default function BeneficiaryDetailPage() {
         </nav>
 
         <div className="min-w-0">
-          {tab === 'summary' && <SummaryTab beneficiary={row} />}
+          {tab === 'summary' && <SummaryTab beneficiary={row} beneficiaryId={id} onNavigateToHistory={() => selectTab('history')} />}
+          {tab === 'people' && <PeopleTab beneficiaryId={id} canWrite={canWrite} />}
           {tab === 'notes' && <NotesTab ctl={notesCtl} beneficiaryId={id} officeName={row.office?.name ?? null} canWrite={canWrite} />}
           {tab === 'forms' && <FormsTab beneficiaryId={id} />}
           {tab === 'documents' && <DocumentsTab beneficiaryId={id} />}

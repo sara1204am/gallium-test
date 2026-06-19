@@ -6241,7 +6241,8 @@
       "pathways": "Rutas",
       "requiredDocs": "Docs requeridos",
       "hours": "Horas",
-      "donations": "Donaciones"
+      "donations": "Donaciones",
+      "people": "Personas"
     },
     "summary": {
       "firstName": "Nombre",
@@ -6263,7 +6264,12 @@
       "completenessSub": "{filled} de {total} campos completados",
       "maritalStatus": "Estado civil",
       "educationLevel": "Nivel educativo",
-      "country": "País"
+      "country": "País",
+      "primaryContact": "Contacto principal",
+      "activityTitle": "Actividad reciente",
+      "activityViewAll": "Ver todo",
+      "activityEmpty": "Sin actividad reciente.",
+      "system": "Sistema"
     },
     "notes": {
       "addTitle": "Añadir nota",
@@ -6494,6 +6500,37 @@
           "delete": "desasignó un formulario"
         }
       }
+    },
+    "people": {
+      "title": "Personas y contactos",
+      "desc": "Familiares, tutores y otros contactos vinculados a este beneficiario.",
+      "add": "Añadir persona",
+      "addTitle": "Añadir contacto",
+      "editTitle": "Editar contacto",
+      "firstName": "Nombre",
+      "lastName": "Apellido",
+      "relationship": "Relación",
+      "selectRelationship": "Seleccionar relación…",
+      "primaryContact": "Contacto principal",
+      "phone": "Teléfono",
+      "email": "Correo electrónico",
+      "notes": "Notas",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "created": "Contacto añadido",
+      "updated": "Contacto actualizado",
+      "deleted": "Contacto eliminado",
+      "saveFailed": "Error al guardar contacto",
+      "deleteFailed": "Error al eliminar contacto",
+      "loadFailed": "Error al cargar contactos",
+      "confirmDelete": "¿Eliminar {name}? Esta acción no se puede deshacer.",
+      "primaryBadge": "Principal",
+      "emptyTitle": "Sin contactos aún",
+      "emptyDesc": "Añade familiares, tutores o contactos de emergencia.",
+      "editAriaLabel": "Editar {name}",
+      "deleteAriaLabel": "Eliminar {name}",
+      "loading": "Cargando…"
     }
   },
   "offices": {
@@ -10728,7 +10765,9 @@
       "pathwayIdPlaceholder": "Id de la ruta",
       "close": "Cerrar",
       "open": "Abierta",
-      "closed": "Cerrada"
+      "closed": "Cerrada",
+      "pathwayPickerPlaceholder": "Seleccionar una ruta…",
+      "pathwayFilterPlaceholder": "Buscar rutas…"
     },
     "lifecycle": {
       "status": "Estado del caso",
@@ -10883,7 +10922,12 @@
       "record": "Registrar",
       "delete": "Eliminar",
       "itemIdPlaceholder": "Id del artículo",
-      "notesPlaceholder": "Notas (opcional)"
+      "notesPlaceholder": "Notas (opcional)",
+      "itemLabel": "Artículo",
+      "itemPlaceholder": "Seleccionar artículo…",
+      "itemFilterPlaceholder": "Buscar artículos…",
+      "qtyLabel": "Cantidad",
+      "notesLabel": "Notas"
     }
   },
   "aiUsage": {

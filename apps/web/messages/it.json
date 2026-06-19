@@ -8233,7 +8233,8 @@
       "notes": "Notes",
       "edit": "Edit",
       "caseCode": "Codice caso",
-      "addCenter": "[TODO] Add Center"
+      "addCenter": "[TODO] Add Center",
+      "logHours": "[TODO] Log hours"
     },
     "tabs": {
       "summary": "Summary",
@@ -8247,7 +8248,8 @@
       "pathways": "[TODO] Pathways",
       "requiredDocs": "[TODO] Required docs",
       "hours": "[TODO] Hours",
-      "donations": "[TODO] Donations"
+      "donations": "[TODO] Donations",
+      "people": "[TODO] People"
     },
     "summary": {
       "firstName": "First name",
@@ -8269,7 +8271,12 @@
       "completenessSub": "{filled} of {total} fields completed",
       "maritalStatus": "Marital status",
       "educationLevel": "Education level",
-      "country": "Country"
+      "country": "Country",
+      "primaryContact": "[TODO] Primary contact",
+      "activityTitle": "[TODO] Recent activity",
+      "activityViewAll": "[TODO] View all",
+      "activityEmpty": "[TODO] No recent activity.",
+      "system": "[TODO] System"
     },
     "notes": {
       "addTitle": "Add note",
@@ -8503,6 +8510,37 @@
         "scheduledAt": "[TODO] Scheduled",
         "tags": "[TODO] Tags"
       }
+    },
+    "people": {
+      "title": "[TODO] People & contacts",
+      "desc": "[TODO] Family members, guardians, and other contacts linked to this beneficiary.",
+      "add": "[TODO] Add person",
+      "addTitle": "[TODO] Add contact",
+      "editTitle": "[TODO] Edit contact",
+      "firstName": "[TODO] First name",
+      "lastName": "[TODO] Last name",
+      "relationship": "[TODO] Relationship",
+      "selectRelationship": "[TODO] Select relationship…",
+      "primaryContact": "[TODO] Primary contact",
+      "phone": "[TODO] Phone",
+      "email": "[TODO] Email",
+      "notes": "[TODO] Notes",
+      "cancel": "[TODO] Cancel",
+      "save": "[TODO] Save",
+      "saving": "[TODO] Saving…",
+      "created": "[TODO] Contact added",
+      "updated": "[TODO] Contact updated",
+      "deleted": "[TODO] Contact deleted",
+      "saveFailed": "[TODO] Failed to save contact",
+      "deleteFailed": "[TODO] Failed to delete contact",
+      "loadFailed": "[TODO] Failed to load contacts",
+      "confirmDelete": "[TODO] Delete {name}? This cannot be undone.",
+      "primaryBadge": "[TODO] Primary",
+      "emptyTitle": "[TODO] No contacts yet",
+      "emptyDesc": "[TODO] Add family members, guardians, or emergency contacts.",
+      "editAriaLabel": "[TODO] Edit {name}",
+      "deleteAriaLabel": "[TODO] Delete {name}",
+      "loading": "[TODO] Loading…"
     }
   },
   "offices": {
@@ -10731,7 +10769,9 @@
       "pathwayIdPlaceholder": "[TODO] Pathway id",
       "close": "[TODO] Close",
       "open": "[TODO] Open",
-      "closed": "[TODO] Closed"
+      "closed": "[TODO] Closed",
+      "pathwayPickerPlaceholder": "[TODO] Select a pathway…",
+      "pathwayFilterPlaceholder": "[TODO] Search pathways…"
     },
     "lifecycle": {
       "status": "[TODO] Case status",
@@ -10759,7 +10799,8 @@
       "indirect": "[TODO] Indirect",
       "total": "[TODO] Total",
       "log": "[TODO] Log",
-      "activityIdPlaceholder": "[TODO] Activity id"
+      "activityIdPlaceholder": "[TODO] Activity id",
+      "logActivity": "[TODO] Log activity"
     },
     "addCenter": {
       "modal": {
@@ -10837,6 +10878,37 @@
       "statusClosed": "Chiusa",
       "enrolledOn": "Iscritto il",
       "viewDetails": "Vedi dettagli"
+    },
+    "logActivityDialog": {
+      "title": "[TODO] Log activity",
+      "beneficiary": "[TODO] Beneficiary",
+      "beneficiaryPlaceholder": "[TODO] Search beneficiary…",
+      "center": "[TODO] Center",
+      "centerPlaceholder": "[TODO] Select center…",
+      "activity": "[TODO] Activity",
+      "activityPlaceholder": "[TODO] Select activity…",
+      "loadingActivities": "[TODO] Loading activities…",
+      "noActivities": "[TODO] No activities available.",
+      "kind": "[TODO] Kind",
+      "kindDirect": "[TODO] Direct",
+      "kindIndirect": "[TODO] Indirect",
+      "eventDate": "[TODO] Date / time",
+      "specialists": "[TODO] Specialists",
+      "specialistsPlaceholder": "[TODO] Select specialists…",
+      "hours": "[TODO] Hours",
+      "deliveryMode": "[TODO] Delivery mode",
+      "deliveryModePlaceholder": "[TODO] Select mode…",
+      "locationDetail": "[TODO] Location detail",
+      "locationDetailPlaceholder": "[TODO] e.g. Room 3, Home visit…",
+      "notes": "[TODO] Notes",
+      "notesPlaceholder": "[TODO] Optional notes…",
+      "submit": "[TODO] Log activity",
+      "saving": "[TODO] Logging…",
+      "cancel": "[TODO] Cancel",
+      "duplicateWarning": "[TODO] Possible duplicate: a similar event was found for this activity on the same date.",
+      "groupComingSoon": "[TODO] Group session (coming soon)",
+      "loadingSpecialists": "[TODO] Loading specialists…",
+      "errorLoad": "[TODO] Could not load data: {detail}"
     }
   },
   "docTypes": {
@@ -10854,7 +10926,12 @@
       "record": "[TODO] Record",
       "delete": "[TODO] Delete",
       "itemIdPlaceholder": "[TODO] Donation item id",
-      "notesPlaceholder": "[TODO] Notes (optional)"
+      "notesPlaceholder": "[TODO] Notes (optional)",
+      "itemLabel": "[TODO] Item",
+      "itemPlaceholder": "[TODO] Select an item…",
+      "itemFilterPlaceholder": "[TODO] Search items…",
+      "qtyLabel": "[TODO] Quantity",
+      "notesLabel": "[TODO] Notes"
     }
   },
   "aiUsage": {

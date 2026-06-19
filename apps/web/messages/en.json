@@ -5349,7 +5349,8 @@
       "pathways": "Pathways",
       "requiredDocs": "Required docs",
       "hours": "Hours",
-      "donations": "Donations"
+      "donations": "Donations",
+      "people": "People"
     },
     "summary": {
       "firstName": "First name",
@@ -5371,7 +5372,12 @@
       "completenessSub": "{filled} of {total} fields completed",
       "maritalStatus": "Marital status",
       "educationLevel": "Education level",
-      "country": "Country"
+      "country": "Country",
+      "primaryContact": "Primary contact",
+      "activityTitle": "Recent activity",
+      "activityViewAll": "View all",
+      "activityEmpty": "No recent activity.",
+      "system": "System"
     },
     "notes": {
       "addTitle": "Add note",
@@ -5602,6 +5608,37 @@
           "delete": "unassigned a form"
         }
       }
+    },
+    "people": {
+      "title": "People & contacts",
+      "desc": "Family members, guardians, and other contacts linked to this beneficiary.",
+      "add": "Add person",
+      "addTitle": "Add contact",
+      "editTitle": "Edit contact",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "relationship": "Relationship",
+      "selectRelationship": "Select relationship…",
+      "primaryContact": "Primary contact",
+      "phone": "Phone",
+      "email": "Email",
+      "notes": "Notes",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving…",
+      "created": "Contact added",
+      "updated": "Contact updated",
+      "deleted": "Contact deleted",
+      "saveFailed": "Failed to save contact",
+      "deleteFailed": "Failed to delete contact",
+      "loadFailed": "Failed to load contacts",
+      "confirmDelete": "Delete {name}? This cannot be undone.",
+      "primaryBadge": "Primary",
+      "emptyTitle": "No contacts yet",
+      "emptyDesc": "Add family members, guardians, or emergency contacts.",
+      "editAriaLabel": "Edit {name}",
+      "deleteAriaLabel": "Delete {name}",
+      "loading": "Loading…"
     }
   },
   "offices": {
@@ -6317,7 +6354,12 @@
       "record": "Record",
       "delete": "Delete",
       "itemIdPlaceholder": "Donation item id",
-      "notesPlaceholder": "Notes (optional)"
+      "notesPlaceholder": "Notes (optional)",
+      "itemLabel": "Item",
+      "itemPlaceholder": "Select an item…",
+      "itemFilterPlaceholder": "Search items…",
+      "qtyLabel": "Quantity",
+      "notesLabel": "Notes"
     }
   },
   "case": {
@@ -6342,7 +6384,9 @@
       "pathwayIdPlaceholder": "Pathway id",
       "close": "Close",
       "open": "Open",
-      "closed": "Closed"
+      "closed": "Closed",
+      "pathwayPickerPlaceholder": "Select a pathway…",
+      "pathwayFilterPlaceholder": "Search pathways…"
     },
     "lifecycle": {
       "status": "Case status",
