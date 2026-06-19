@@ -48,6 +48,7 @@ export const BENEFICIARY_FORM_FIELDS: FormField[] = [
   { name: 'caseType', type: 'select', label: 'Case type', catalog: { catalog: 'CASE_TYPE' } },
   { name: 'assignedWorkerId', type: 'select', label: 'Assigned worker', catalog: { catalog: 'ASSIGNED_WORKER' } },
   { name: 'referralDate', type: 'date', label: 'Referral date' },
+  { name: 'riskLevelCt', type: 'select', label: 'Risk level', catalog: { catalog: 'RISK_LEVEL' } },
   // caseCode is intentionally omitted: field.disabled is not wired in the
   // renderer (only dynamic disabledIf/blocks are). caseCode will be shown
   // read-only in the header/summary (Slice 1 Task 5).

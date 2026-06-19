@@ -50,6 +50,7 @@ export interface BeneficiaryCreateInput {
   caseType?: string;
   assignedWorkerId?: string | null;
   referralDate?: string;
+  riskLevelCt?: string;
 }
 
 export interface BeneficiaryUpdateInput {
@@ -75,6 +76,7 @@ export interface BeneficiaryUpdateInput {
   caseType?: string;
   assignedWorkerId?: string | null;
   referralDate?: string;
+  riskLevelCt?: string;
 }
 
 /**
@@ -286,6 +288,7 @@ export async function createBeneficiaryService(
       caseType: input.caseType,
       assignedWorkerId: input.assignedWorkerId ?? null,
       referralDate: input.referralDate ? new Date(input.referralDate) : null,
+      riskLevelCt: input.riskLevelCt,
     });
   });
 
@@ -363,6 +366,7 @@ export async function updateBeneficiaryService(
     caseType: input.caseType,
     assignedWorkerId: input.assignedWorkerId,
     referralDate: input.referralDate ? new Date(input.referralDate) : undefined,
+    riskLevelCt: input.riskLevelCt,
   });
 
   ctx.logger.info({ id, changes: Object.keys(input) }, 'beneficiary.update');

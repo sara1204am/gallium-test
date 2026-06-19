@@ -60,6 +60,7 @@ export interface BeneficiaryRow {
   caseType?: string | null;
   assignedWorkerId?: string | null;
   referralDate?: string | null;
+  riskLevelCt?: string | null;
   createdAt: string | null;
   softDelete: boolean | null;
   office: { id: string; name: string | null; code: string } | null;
@@ -137,6 +138,7 @@ export interface BeneficiaryCreateInput {
   caseType?: string;
   assignedWorkerId?: string | null;
   referralDate?: string;
+  riskLevelCt?: string;
 }
 
 export async function createBeneficiary(input: BeneficiaryCreateInput): Promise<BeneficiaryRow> {
@@ -172,6 +174,7 @@ export interface BeneficiaryUpdateInput {
   caseType?: string;
   assignedWorkerId?: string | null;
   referralDate?: string;
+  riskLevelCt?: string;
 }
 
 export async function updateBeneficiary(id: string, input: BeneficiaryUpdateInput): Promise<BeneficiaryRow> {

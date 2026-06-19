@@ -131,6 +131,7 @@ export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange
       teacherCt: r.teacherCt ?? '', birthDate: r.birthDate ? r.birthDate.slice(0, 10) : '', officeId: r.officeId ?? '',
       caseType: r.caseType ?? '', assignedWorkerId: r.assignedWorkerId ?? '',
       referralDate: r.referralDate ? r.referralDate.slice(0, 10) : '',
+      riskLevelCt: r.riskLevelCt ?? '',
       profilePhoto: r.profilePhotoDmsId ? { dmsId: r.profilePhotoDmsId, url: d.photoUrl } : null,
     };
   }, [mode, prefill, detailQuery.data]);
@@ -183,6 +184,7 @@ export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange
         caseType: strOrUndef(values.caseType),
         assignedWorkerId: strOrUndef(values.assignedWorkerId) ?? null,
         referralDate: strOrUndef(values.referralDate),
+        riskLevelCt: strOrUndef(values.riskLevelCt),
         profilePhotoDmsId: photo?.dmsId,
       };
       if (mode === 'create') {

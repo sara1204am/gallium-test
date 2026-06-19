@@ -4434,7 +4434,9 @@
       "aiUsage": "Uso de IA",
       "inbox": "Bandeja",
       "logHours": "Registrar horas",
-      "validations": "Validaciones"
+      "validations": "Validaciones",
+      "indicators": "Indicadores",
+      "measurementScales": "Escalas de medición"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -6243,7 +6245,8 @@
       "requiredDocs": "Docs requeridos",
       "hours": "Horas",
       "donations": "Donaciones",
-      "people": "Personas"
+      "people": "Personas",
+      "outcomes": "Resultados"
     },
     "summary": {
       "firstName": "Nombre",
@@ -6555,6 +6558,31 @@
       "editAriaLabel": "Editar {name}",
       "deleteAriaLabel": "Eliminar {name}",
       "loading": "Cargando…"
+    },
+    "outcomes": {
+      "title": "Resultados",
+      "desc": "Resultados de medición registrados a lo largo del tiempo",
+      "loading": "Cargando…",
+      "emptyTitle": "Sin resultados registrados",
+      "emptyDesc": "Los resultados aparecen cuando se aprueba un formulario con indicadores vinculados",
+      "riskLabel": "Nivel de riesgo",
+      "tableTitle": "Resumen de indicadores",
+      "tableColIndicator": "Indicador",
+      "tableColLatestValue": "Último valor",
+      "tableColDate": "Fecha",
+      "tableColCount": "Lecturas",
+      "chartTitle": "Tendencia",
+      "chartNoData": "Sin datos de tendencia para este indicador",
+      "selectIndicatorPlaceholder": "Selecciona un indicador",
+      "indicatorLabel": "Indicador"
+    },
+    "risk": {
+      "none": "Sin riesgo",
+      "low": "Bajo",
+      "medium": "Medio",
+      "high": "Alto",
+      "critical": "Crítico",
+      "risk": "Riesgo"
     }
   },
   "offices": {
@@ -11070,6 +11098,119 @@
       "reasonRequired": "El motivo es obligatorio.",
       "cancel": "Cancelar",
       "confirm": "Rechazar"
+    }
+  },
+  "outcomes": {
+    "common": {
+      "active": "Activo",
+      "inactive": "Inactivo",
+      "add": "Añadir",
+      "create": "Crear",
+      "save": "Guardar",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "cancel": "Cancelar",
+      "back": "Volver",
+      "loading": "Cargando…",
+      "notFound": "No encontrado"
+    },
+    "indicators": {
+      "title": "Indicadores",
+      "description": "Indicadores de resultado medidos en escalas y vinculados a campos de formulario.",
+      "empty": "No se encontraron indicadores.",
+      "columns": {
+        "code": "Código",
+        "name": "Nombre",
+        "domain": "Dominio",
+        "scale": "Escala",
+        "status": "Estado"
+      },
+      "fields": {
+        "code": "Código",
+        "name": "Nombre",
+        "domain": "Dominio",
+        "domainPlaceholder": "Opcional (ej. familia, seguridad)",
+        "scale": "Escala por defecto",
+        "scalePlaceholder": "Selecciona una escala…"
+      },
+      "actions": {
+        "create": "Nuevo indicador"
+      },
+      "dialog": {
+        "titleCreate": "Crear indicador",
+        "titleEdit": "Editar indicador"
+      },
+      "confirm": {
+        "deleteTitle": "Eliminar indicador",
+        "deleteMessage": "¿Eliminar {name}? Esta acción no se puede deshacer."
+      },
+      "toast": {
+        "created": "Indicador creado.",
+        "updated": "Indicador actualizado.",
+        "deleted": "Indicador eliminado."
+      }
+    },
+    "bindings": {
+      "title": "Vínculos de campo",
+      "empty": "Sin vínculos de campo.",
+      "columns": {
+        "form": "Formulario",
+        "fieldName": "Campo",
+        "scale": "Escala",
+        "valueMap": "Mapa de valores"
+      },
+      "fields": {
+        "formDefinition": "Formulario",
+        "formDefinitionPlaceholder": "Selecciona un formulario…",
+        "formDefinitionIdPlaceholder": "ID de definición de formulario",
+        "fieldName": "Nombre del campo",
+        "fieldNamePlaceholder": "ej. overall_rating",
+        "scale": "Escala",
+        "valueMap": "Mapa de valores",
+        "valueMapHint": "(opcional)",
+        "valueMapPlaceholder": "{\"A\":\"1\",\"B\":\"2\"}"
+      },
+      "actions": {
+        "add": "Añadir vínculo"
+      },
+      "dialog": {
+        "title": "Añadir vínculo de campo"
+      },
+      "confirm": {
+        "deleteTitle": "Eliminar vínculo",
+        "deleteMessage": "¿Eliminar el vínculo del campo \"{field}\"?"
+      },
+      "errors": {
+        "invalidValueMap": "El mapa de valores no es JSON válido."
+      },
+      "toast": {
+        "created": "Vínculo añadido.",
+        "deleted": "Vínculo eliminado."
+      }
+    },
+    "scales": {
+      "title": "Escalas de medición",
+      "description": "Las escalas definen las opciones de respuesta para medir los indicadores de resultado.",
+      "empty": "No se encontraron escalas.",
+      "columns": {
+        "code": "Código",
+        "name": "Nombre",
+        "kind": "Tipo"
+      },
+      "fields": {
+        "kind": "Tipo"
+      },
+      "options": {
+        "title": "Opciones de escala",
+        "empty": "Sin opciones definidas.",
+        "columns": {
+          "sortOrder": "Orden",
+          "code": "Código",
+          "label": "Etiqueta",
+          "rank": "Rango",
+          "isNA": "N/A"
+        }
+      }
     }
   }
 }

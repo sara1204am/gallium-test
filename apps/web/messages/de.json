@@ -4726,7 +4726,9 @@
       "aiUsage": "[TODO] AI usage",
       "inbox": "[TODO] Inbox",
       "logHours": "[TODO] Log hours",
-      "validations": "[TODO] Validations"
+      "validations": "[TODO] Validations",
+      "indicators": "[TODO] Indicators",
+      "measurementScales": "[TODO] Measurement scales"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -8250,7 +8252,8 @@
       "requiredDocs": "[TODO] Required docs",
       "hours": "[TODO] Hours",
       "donations": "[TODO] Donations",
-      "people": "[TODO] People"
+      "people": "[TODO] People",
+      "outcomes": "[TODO] Outcomes"
     },
     "summary": {
       "firstName": "First name",
@@ -8565,6 +8568,31 @@
       "editAriaLabel": "[TODO] Edit {name}",
       "deleteAriaLabel": "[TODO] Delete {name}",
       "loading": "[TODO] Loading…"
+    },
+    "outcomes": {
+      "title": "[TODO] Outcomes",
+      "desc": "[TODO] Measurement results tracked over time",
+      "loading": "[TODO] Loading…",
+      "emptyTitle": "[TODO] No outcomes recorded",
+      "emptyDesc": "[TODO] Outcomes appear once a form with indicator bindings is approved",
+      "riskLabel": "[TODO] Risk level",
+      "tableTitle": "[TODO] Indicator summary",
+      "tableColIndicator": "[TODO] Indicator",
+      "tableColLatestValue": "[TODO] Latest value",
+      "tableColDate": "[TODO] Date",
+      "tableColCount": "[TODO] Readings",
+      "chartTitle": "[TODO] Trend",
+      "chartNoData": "[TODO] No trend data for this indicator",
+      "selectIndicatorPlaceholder": "[TODO] Select an indicator",
+      "indicatorLabel": "[TODO] Indicator"
+    },
+    "risk": {
+      "none": "[TODO] None",
+      "low": "[TODO] Low",
+      "medium": "[TODO] Medium",
+      "high": "[TODO] High",
+      "critical": "[TODO] Critical",
+      "risk": "[TODO] Risk"
     }
   },
   "offices": {
@@ -11074,6 +11102,119 @@
       "reasonRequired": "[TODO] A reason is required.",
       "cancel": "[TODO] Cancel",
       "confirm": "[TODO] Reject"
+    }
+  },
+  "outcomes": {
+    "common": {
+      "active": "[TODO] Active",
+      "inactive": "[TODO] Inactive",
+      "add": "[TODO] Add",
+      "create": "[TODO] Create",
+      "save": "[TODO] Save",
+      "edit": "[TODO] Edit",
+      "delete": "[TODO] Delete",
+      "cancel": "[TODO] Cancel",
+      "back": "[TODO] Back",
+      "loading": "[TODO] Loading…",
+      "notFound": "[TODO] Not found"
+    },
+    "indicators": {
+      "title": "[TODO] Indicators",
+      "description": "[TODO] Outcome indicators measured on scales and bound to form fields.",
+      "empty": "[TODO] No indicators found.",
+      "columns": {
+        "code": "[TODO] Code",
+        "name": "[TODO] Name",
+        "domain": "[TODO] Domain",
+        "scale": "[TODO] Scale",
+        "status": "[TODO] Status"
+      },
+      "fields": {
+        "code": "[TODO] Code",
+        "name": "[TODO] Name",
+        "domain": "[TODO] Domain",
+        "domainPlaceholder": "[TODO] Optional (e.g. family, safety)",
+        "scale": "[TODO] Default scale",
+        "scalePlaceholder": "[TODO] Select a scale…"
+      },
+      "actions": {
+        "create": "[TODO] New indicator"
+      },
+      "dialog": {
+        "titleCreate": "[TODO] Create indicator",
+        "titleEdit": "[TODO] Edit indicator"
+      },
+      "confirm": {
+        "deleteTitle": "[TODO] Delete indicator",
+        "deleteMessage": "[TODO] Delete {name}? This cannot be undone."
+      },
+      "toast": {
+        "created": "[TODO] Indicator created.",
+        "updated": "[TODO] Indicator updated.",
+        "deleted": "[TODO] Indicator deleted."
+      }
+    },
+    "bindings": {
+      "title": "[TODO] Field bindings",
+      "empty": "[TODO] No field bindings yet.",
+      "columns": {
+        "form": "[TODO] Form",
+        "fieldName": "[TODO] Field",
+        "scale": "[TODO] Scale",
+        "valueMap": "[TODO] Value map"
+      },
+      "fields": {
+        "formDefinition": "[TODO] Form",
+        "formDefinitionPlaceholder": "[TODO] Select a form…",
+        "formDefinitionIdPlaceholder": "[TODO] Form definition ID",
+        "fieldName": "[TODO] Field name",
+        "fieldNamePlaceholder": "[TODO] e.g. overall_rating",
+        "scale": "[TODO] Scale",
+        "valueMap": "[TODO] Value map",
+        "valueMapHint": "[TODO] (optional)",
+        "valueMapPlaceholder": "[TODO] {\"A\":\"1\",\"B\":\"2\"}"
+      },
+      "actions": {
+        "add": "[TODO] Add binding"
+      },
+      "dialog": {
+        "title": "[TODO] Add field binding"
+      },
+      "confirm": {
+        "deleteTitle": "[TODO] Remove binding",
+        "deleteMessage": "[TODO] Remove binding for field \"{field}\"?"
+      },
+      "errors": {
+        "invalidValueMap": "[TODO] Value map is not valid JSON."
+      },
+      "toast": {
+        "created": "[TODO] Binding added.",
+        "deleted": "[TODO] Binding removed."
+      }
+    },
+    "scales": {
+      "title": "[TODO] Measurement scales",
+      "description": "[TODO] Scales define the response options used to measure outcome indicators.",
+      "empty": "[TODO] No scales found.",
+      "columns": {
+        "code": "[TODO] Code",
+        "name": "[TODO] Name",
+        "kind": "[TODO] Kind"
+      },
+      "fields": {
+        "kind": "[TODO] Kind"
+      },
+      "options": {
+        "title": "[TODO] Scale options",
+        "empty": "[TODO] No options defined.",
+        "columns": {
+          "sortOrder": "[TODO] Order",
+          "code": "[TODO] Code",
+          "label": "[TODO] Label",
+          "rank": "[TODO] Rank",
+          "isNA": "[TODO] N/A"
+        }
+      }
     }
   }
 }

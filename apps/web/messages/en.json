@@ -5350,7 +5350,8 @@
       "requiredDocs": "Required docs",
       "hours": "Hours",
       "donations": "Donations",
-      "people": "People"
+      "people": "People",
+      "outcomes": "Outcomes"
     },
     "summary": {
       "firstName": "First name",
@@ -5662,6 +5663,31 @@
       "editAriaLabel": "Edit {name}",
       "deleteAriaLabel": "Delete {name}",
       "loading": "Loading…"
+    },
+    "outcomes": {
+      "title": "Outcomes",
+      "desc": "Measurement results tracked over time",
+      "loading": "Loading…",
+      "emptyTitle": "No outcomes recorded",
+      "emptyDesc": "Outcomes appear once a form with indicator bindings is approved",
+      "riskLabel": "Risk level",
+      "tableTitle": "Indicator summary",
+      "tableColIndicator": "Indicator",
+      "tableColLatestValue": "Latest value",
+      "tableColDate": "Date",
+      "tableColCount": "Readings",
+      "chartTitle": "Trend",
+      "chartNoData": "No trend data for this indicator",
+      "selectIndicatorPlaceholder": "Select an indicator",
+      "indicatorLabel": "Indicator"
+    },
+    "risk": {
+      "none": "None",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical",
+      "risk": "Risk"
     }
   },
   "offices": {
@@ -6217,7 +6243,9 @@
       "notifications": "Notifications",
       "settings": "Settings",
       "logHours": "Log hours",
-      "validations": "Validations"
+      "validations": "Validations",
+      "indicators": "Indicators",
+      "measurementScales": "Measurement scales"
     },
     "search": {
       "open": "Open search",
@@ -11001,6 +11029,119 @@
       "reasonRequired": "A reason is required.",
       "cancel": "Cancel",
       "confirm": "Reject"
+    }
+  },
+  "outcomes": {
+    "common": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "add": "Add",
+      "create": "Create",
+      "save": "Save",
+      "edit": "Edit",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "back": "Back",
+      "loading": "Loading…",
+      "notFound": "Not found"
+    },
+    "indicators": {
+      "title": "Indicators",
+      "description": "Outcome indicators measured on scales and bound to form fields.",
+      "empty": "No indicators found.",
+      "columns": {
+        "code": "Code",
+        "name": "Name",
+        "domain": "Domain",
+        "scale": "Scale",
+        "status": "Status"
+      },
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "domain": "Domain",
+        "domainPlaceholder": "Optional (e.g. family, safety)",
+        "scale": "Default scale",
+        "scalePlaceholder": "Select a scale…"
+      },
+      "actions": {
+        "create": "New indicator"
+      },
+      "dialog": {
+        "titleCreate": "Create indicator",
+        "titleEdit": "Edit indicator"
+      },
+      "confirm": {
+        "deleteTitle": "Delete indicator",
+        "deleteMessage": "Delete {name}? This cannot be undone."
+      },
+      "toast": {
+        "created": "Indicator created.",
+        "updated": "Indicator updated.",
+        "deleted": "Indicator deleted."
+      }
+    },
+    "bindings": {
+      "title": "Field bindings",
+      "empty": "No field bindings yet.",
+      "columns": {
+        "form": "Form",
+        "fieldName": "Field",
+        "scale": "Scale",
+        "valueMap": "Value map"
+      },
+      "fields": {
+        "formDefinition": "Form",
+        "formDefinitionPlaceholder": "Select a form…",
+        "formDefinitionIdPlaceholder": "Form definition ID",
+        "fieldName": "Field name",
+        "fieldNamePlaceholder": "e.g. overall_rating",
+        "scale": "Scale",
+        "valueMap": "Value map",
+        "valueMapHint": "(optional)",
+        "valueMapPlaceholder": "{\"A\":\"1\",\"B\":\"2\"}"
+      },
+      "actions": {
+        "add": "Add binding"
+      },
+      "dialog": {
+        "title": "Add field binding"
+      },
+      "confirm": {
+        "deleteTitle": "Remove binding",
+        "deleteMessage": "Remove binding for field \"{field}\"?"
+      },
+      "errors": {
+        "invalidValueMap": "Value map is not valid JSON."
+      },
+      "toast": {
+        "created": "Binding added.",
+        "deleted": "Binding removed."
+      }
+    },
+    "scales": {
+      "title": "Measurement scales",
+      "description": "Scales define the response options used to measure outcome indicators.",
+      "empty": "No scales found.",
+      "columns": {
+        "code": "Code",
+        "name": "Name",
+        "kind": "Kind"
+      },
+      "fields": {
+        "kind": "Kind"
+      },
+      "options": {
+        "title": "Scale options",
+        "empty": "No options defined.",
+        "columns": {
+          "sortOrder": "Order",
+          "code": "Code",
+          "label": "Label",
+          "rank": "Rank",
+          "isNA": "N/A"
+        }
+      }
     }
   }
 }

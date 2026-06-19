@@ -32,10 +32,11 @@ import { RequiredDocsTab } from './tabs/RequiredDocsTab';
 import { HoursTab } from './tabs/HoursTab';
 import { DonationsTab } from './tabs/DonationsTab';
 import { PeopleTab } from './tabs/PeopleTab';
+import { OutcomesTab } from './tabs/OutcomesTab';
 import type { NoteColor } from '@/lib/api/beneficiary-detail';
 import './beneficiary-detail.css';
 
-const TABS = ['summary', 'people', 'notes', 'forms', 'documents', 'alerts', 'reports', 'history', 'enrollments', 'pathways', 'requiredDocs', 'hours', 'donations'] as const;
+const TABS = ['summary', 'people', 'notes', 'forms', 'documents', 'alerts', 'reports', 'history', 'enrollments', 'pathways', 'requiredDocs', 'hours', 'donations', 'outcomes'] as const;
 type StaticTab = (typeof TABS)[number];
 // Dynamic per-center tab keys are `enrollment_<uuid>`
 type Tab = StaticTab | `enrollment_${string}`;
@@ -54,6 +55,7 @@ const TAB_ICON: Record<StaticTab, string> = {
   requiredDocs: 'pi pi-check-square',
   hours: 'pi pi-clock',
   donations: 'pi pi-gift',
+  outcomes: 'pi pi-chart-line',
 };
 
 export default function BeneficiaryDetailPage() {
@@ -355,6 +357,7 @@ export default function BeneficiaryDetailPage() {
           {tab === 'requiredDocs' && <RequiredDocsTab beneficiaryId={id} />}
           {tab === 'hours' && <HoursTab beneficiaryId={id} beneficiaryName={name} canWrite={canWrite} />}
           {tab === 'donations' && <DonationsTab beneficiaryId={id} canWrite={canWrite} />}
+          {tab === 'outcomes' && <OutcomesTab beneficiaryId={id} riskLevelCt={row?.riskLevelCt} />}
           {tab.startsWith('enrollment_') && (() => {
             const eid = tab.slice('enrollment_'.length);
             const enr = enrollments.find((e) => e.id === eid);

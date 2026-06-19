@@ -30,6 +30,7 @@ const baseFields = {
   caseType: z.string().max(50).optional(),
   assignedWorkerId: z.string().max(50).optional().nullable(),
   referralDate: optionalDate,
+  riskLevelCt: z.string().max(50).optional(),
 };
 
 export const beneficiaryCreateSchema = z

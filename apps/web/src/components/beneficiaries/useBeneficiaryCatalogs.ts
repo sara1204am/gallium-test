@@ -14,6 +14,7 @@ export const BENEFICIARY_CATALOG_CODES = [
   'EDUCATION_LEVEL',
   'COUNTRY',
   'CASE_TYPE',
+  'RISK_LEVEL',
 ] as const;
 export type BeneficiaryCatalogCode = (typeof BENEFICIARY_CATALOG_CODES)[number];
 

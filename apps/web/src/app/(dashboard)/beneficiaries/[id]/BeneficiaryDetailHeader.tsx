@@ -4,6 +4,22 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from 'primereact/button';
 import { useTranslations } from 'next-intl';
+
+type RiskLevel = 'none' | 'low' | 'medium' | 'high' | 'critical';
+
+function getRiskClasses(level: string): string {
+  switch (level) {
+    case 'low': return 'bg-green-100 text-green-800';
+    case 'medium': return 'bg-amber-100 text-amber-800';
+    case 'high': return 'bg-orange-100 text-orange-800';
+    case 'critical': return 'bg-red-100 text-red-800';
+    default: return 'bg-slate-100 text-slate-600';
+  }
+}
+
+function isRiskLevel(v: string): v is RiskLevel {
+  return ['none', 'low', 'medium', 'high', 'critical'].includes(v);
+}
 import type { BeneficiaryRow } from '@/lib/api/beneficiary';
 import { caseAction, getClosePreconditions, type ClosePreconditions } from '@/lib/api/beneficiary-case';
 import { BeneficiaryAvatar } from '@/components/beneficiaries/BeneficiaryAvatar';
@@ -33,6 +49,7 @@ function ageFrom(birthDate: string | null): number | null {
 export function BeneficiaryDetailHeader({ beneficiary: b, notesCtl, canWrite, onAddNote }: HeaderProps) {
   const t = useTranslations('beneficiaries.detail');
   const tCase = useTranslations('case');
+  const tRisk = useTranslations('beneficiaries.risk');
   const router = useRouter();
   const name = [b.firstName, b.lastName].filter(Boolean).join(' ') || b.username || b.id;
   const age = ageFrom(b.birthDate);
@@ -94,6 +111,12 @@ export function BeneficiaryDetailHeader({ beneficiary: b, notesCtl, canWrite, on
             <span className="inline-flex items-center gap-1.5">
               <i className="pi pi-tag text-xs" />
               <span className="font-mono text-[12.5px]">{t('caseCode')}: {b.caseCode}</span>
+            </span>
+          )}
+          {b.riskLevelCt && (
+            <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${getRiskClasses(b.riskLevelCt)}`}>
+              <i className="pi pi-shield text-[10px]" aria-hidden />
+              {tRisk('risk')}: {tRisk(isRiskLevel(b.riskLevelCt) ? b.riskLevelCt : 'none')}
             </span>
           )}
         </div>

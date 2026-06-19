@@ -99,6 +99,7 @@ const fakeRow = {
   addressCountryCt: null,
   tags: [],
   profilePhotoDmsId: null,
+  riskLevelCt: null,
 } as import('../repositories/beneficiary.repository').BeneficiaryRow;
 
 // ── Tests ─────────────────────────────────────────────────────────────────────

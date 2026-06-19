@@ -77,6 +77,7 @@ const DEFAULT_SELECT = {
   caseType: true,
   assignedWorkerId: true,
   referralDate: true,
+  riskLevelCt: true,
   createdAt: true,
   softDelete: true,
   office: { select: { id: true, name: true, code: true } },
@@ -107,6 +108,7 @@ export type BeneficiaryRow = {
   caseType: string | null;
   assignedWorkerId: string | null;
   referralDate: Date | null;
+  riskLevelCt: string | null;
   createdAt: Date | null;
   softDelete: boolean | null;
   office: { id: string; name: string | null; code: string } | null;
@@ -361,6 +363,7 @@ export async function createBeneficiary(
     caseType?: string;
     assignedWorkerId?: string | null;
     referralDate?: Date | null;
+    riskLevelCt?: string;
   },
 ): Promise<BeneficiaryRow> {
   return prisma.beneficiary.create({
@@ -387,6 +390,7 @@ export async function createBeneficiary(
       ...(data.caseType !== undefined && { caseType: data.caseType }),
       ...(data.assignedWorkerId !== undefined && { assignedWorkerId: data.assignedWorkerId }),
       ...(data.referralDate !== undefined && { referralDate: data.referralDate }),
+      ...(data.riskLevelCt !== undefined && { riskLevelCt: data.riskLevelCt }),
       status: 'active',
       updatedAt: Date.now(),
     },
@@ -420,6 +424,7 @@ export async function updateBeneficiary(
     caseType: string;
     assignedWorkerId: string | null;
     referralDate: Date;
+    riskLevelCt: string;
   }>,
 ): Promise<BeneficiaryRow> {
   return prisma.beneficiary.update({
@@ -447,6 +452,7 @@ export async function updateBeneficiary(
       ...(data.caseType !== undefined && { caseType: data.caseType }),
       ...(data.assignedWorkerId !== undefined && { assignedWorkerId: data.assignedWorkerId }),
       ...(data.referralDate !== undefined && { referralDate: data.referralDate }),
+      ...(data.riskLevelCt !== undefined && { riskLevelCt: data.riskLevelCt }),
       updatedAt: Date.now(),
     },
     select: DEFAULT_SELECT,
