@@ -8,6 +8,9 @@ export interface IndicatorRow {
   nameTranslations: unknown;
   domain: string | null;
   scaleId: string;
+  /** Resolved from the measurement_scale join; prefer scaleName, fall back to scaleCode, then scaleId. */
+  scaleCode?: string;
+  scaleName?: string;
   status: boolean;
 }
 

@@ -216,6 +216,8 @@ export function OutcomesTab({ beneficiaryId, riskLevelCt }: Props) {
             <div className="mb-3 flex flex-wrap items-center gap-3">
               <h3 className="m-0 text-[15px] font-semibold">{t('chartTitle')}</h3>
               <Dropdown
+                inputId="outcomes-indicator-select"
+                aria-label={t('selectIndicatorPlaceholder')}
                 value={selectedIndicatorId}
                 onChange={(e) => setSelectedIndicatorId(e.value as string | null)}
                 options={indicatorOptions}

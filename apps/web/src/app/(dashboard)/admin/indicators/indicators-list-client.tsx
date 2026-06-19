@@ -152,8 +152,17 @@ export function IndicatorsListClient() {
     [t, tCommon, deleteMut],
   );
 
-  const scaleCodeFor = useCallback(
-    (scaleId: string) => scales.find((s) => s.id === scaleId)?.code ?? scaleId,
+  /** Render the scale column: "CODE — Name" if both present; else code; else scaleId fallback. */
+  const scaleDisplayFor = useCallback(
+    (row: IndicatorRow) => {
+      // Prefer server-side resolved fields (scaleCode/scaleName on the row itself)
+      const code = row.scaleCode ?? scales.find((s) => s.id === row.scaleId)?.code;
+      const name = row.scaleName ?? scales.find((s) => s.id === row.scaleId)?.name;
+      if (code && name) return `${code} — ${name}`;
+      if (code) return code;
+      if (name) return name;
+      return row.scaleId;
+    },
     [scales],
   );
 
@@ -204,8 +213,8 @@ export function IndicatorsListClient() {
         <Column
           field="scaleId"
           header={t('columns.scale')}
-          body={(row: IndicatorRow) => scaleCodeFor(row.scaleId)}
-          style={{ width: 160 }}
+          body={(row: IndicatorRow) => scaleDisplayFor(row)}
+          style={{ width: 200 }}
         />
         <Column
           field="status"

@@ -30,6 +30,9 @@ export interface IndicatorRow {
   nameTranslations: unknown;
   domain: string | null;
   scaleId: string;
+  /** Populated when the indicator is fetched via listIndicators (which includes the scale join). */
+  scaleCode?: string;
+  scaleName?: string;
   status: boolean;
   softDelete: boolean;
   createdAt: Date | null;
@@ -124,12 +127,21 @@ export async function listIndicators(
       orderBy: { name: 'asc' },
       take: params.limit + 1,
       ...(params.cursor ? { cursor: { id: params.cursor }, skip: 1 } : {}),
+      include: { scale: { select: { code: true, name: true } } },
     }),
     tx.indicator.count({ where }),
   ]);
   let nextCursor: string | undefined;
   if (rows.length > params.limit) nextCursor = rows.pop()!.id;
-  return { rows: rows as IndicatorRow[], nextCursor, total };
+  return {
+    rows: rows.map((r) => ({
+      ...(r as unknown as IndicatorRow),
+      scaleCode: r.scale?.code,
+      scaleName: r.scale?.name,
+    })),
+    nextCursor,
+    total,
+  };
 }
 
 export function findIndicatorById(tx: Tx, id: string): Promise<IndicatorRow | null> {

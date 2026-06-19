@@ -28,6 +28,8 @@ function makeCtx() {
     user: { id: 'u1', roles: ['editor'], officeIds: ['o1'] },
     prisma: {
       activity: { findFirst: vi.fn().mockResolvedValue({ id: 'a1' }) },
+      // office-scope validation: beneficiaries have no officeId → specialist check is skipped
+      beneficiary: { findMany: vi.fn().mockResolvedValue([]) },
       $transaction: vi.fn().mockImplementation(async (fn: (tx: typeof txClient) => Promise<unknown>) => fn(txClient)),
     },
   } as unknown as Parameters<typeof logBatchService>[0];

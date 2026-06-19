@@ -132,8 +132,9 @@ export function AlertsTab({ beneficiaryId, officeId, officeName }: AlertsTabProp
         <InputText value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} className="mb-3 w-full" placeholder={t('titlePlaceholder')} />
         <label className="mb-1.5 block text-[13px] font-semibold">{t('messageLabel')}</label>
         <InputTextarea value={form.content} onChange={(e) => setForm((f) => ({ ...f, content: e.target.value }))} rows={4} className="mb-3 w-full" placeholder={t('messagePlaceholder')} />
-        <label className="mb-1.5 block text-[13px] font-semibold">{t('priorityLabel')}</label>
+        <label htmlFor="alert-priority" className="mb-1.5 block text-[13px] font-semibold">{t('priorityLabel')}</label>
         <Dropdown
+          inputId="alert-priority"
           value={form.priority}
           onChange={(e) => setForm((f) => ({ ...f, priority: e.value as number }))}
           options={[{ label: t('high'), value: 3 }, { label: t('medium'), value: 2 }, { label: t('low'), value: 1 }]}

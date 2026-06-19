@@ -257,8 +257,9 @@ export function FormsTab({ beneficiaryId }: { beneficiaryId: string }) {
         }
       >
         <p className="mb-3 text-sm text-[var(--color-muted)]">{t('assignHint')}</p>
-        <label className="mb-1.5 block text-[13px] font-semibold">{t('selectForm')}</label>
+        <label htmlFor="assign-form-select" className="mb-1.5 block text-[13px] font-semibold">{t('selectForm')}</label>
         <Dropdown
+          inputId="assign-form-select"
           value={selectedForm}
           options={assignable}
           optionLabel="name"

@@ -175,8 +175,9 @@ export default function BeneficiaryFormsPage() {
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <label style={{ fontSize: 12, color: 'var(--color-muted)' }}>{tInt('assignForm')}</label>
+          <label htmlFor="forms-page-assign-form" style={{ fontSize: 12, color: 'var(--color-muted)' }}>{tInt('assignForm')}</label>
           <Dropdown
+            inputId="forms-page-assign-form"
             value={selectedForm}
             options={assignable}
             optionLabel="name"
