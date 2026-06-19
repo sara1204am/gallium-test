@@ -776,7 +776,7 @@ async function seedForms(): Promise<void> {
       where: { id: form.id },
       update: {
         approvalRequired: form.approvalRequired ?? false,
-        approverRoles: (form.approverRoles ?? null) as InputJsonValue | null,
+        approverRoles: form.approverRoles ? (form.approverRoles as InputJsonValue) : undefined,
         updatedAt: Date.now(),
       },
       create: {
@@ -787,7 +787,7 @@ async function seedForms(): Promise<void> {
         fields: form.fields as InputJsonValue[],
         status: 'active',
         approvalRequired: form.approvalRequired ?? false,
-        approverRoles: (form.approverRoles ?? null) as InputJsonValue | null,
+        approverRoles: form.approverRoles ? (form.approverRoles as InputJsonValue) : undefined,
         updatedAt: Date.now(),
       },
     });
