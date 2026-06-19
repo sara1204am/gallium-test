@@ -11425,6 +11425,29 @@
         "activity": "Actividad",
         "outcomes": "Resultados"
       }
+    },
+    "enums": {
+      "risk": {
+        "notAssessed": "Sin valorar",
+        "none": "Sin riesgo",
+        "low": "Bajo",
+        "medium": "Medio",
+        "high": "Alto",
+        "critical": "Crítico"
+      },
+      "formStatus": {
+        "draft": "Borrador",
+        "pendingApproval": "Pendiente de aprobación",
+        "approved": "Aprobado",
+        "rejected": "Rechazado",
+        "notStarted": "No iniciado"
+      },
+      "caseStatus": {
+        "open": "Abierto",
+        "closed": "Cerrado",
+        "archived": "Archivado",
+        "none": "(sin estado)"
+      }
     }
   }
 }

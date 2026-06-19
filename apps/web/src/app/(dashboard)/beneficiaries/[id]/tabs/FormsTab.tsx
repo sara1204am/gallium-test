@@ -1,6 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
 import { Dropdown } from 'primereact/dropdown';
@@ -21,6 +24,20 @@ import {
   unassignAssignment,
 } from '@/lib/api/beneficiary-detail';
 import { FormFillModal } from './FormFillModal';
+
+// ── Form schemas ───────────────────────────────────────────────────────────────
+
+const assignFormSchema = z.object({
+  formDefinitionId: z.string().min(1),
+  dueAt: z.date().nullable().optional(),
+});
+
+const rejectFormSchema = z.object({
+  reason: z.string().min(1),
+});
+
+type AssignFormValues = z.infer<typeof assignFormSchema>;
+type RejectFormValues = z.infer<typeof rejectFormSchema>;
 
 // ─── Status badge styles ──────────────────────────────────────────────────────
 
@@ -45,20 +62,41 @@ export function FormsTab({ beneficiaryId }: { beneficiaryId: string }) {
   const [items, setItems] = useState<FormAssignment[] | null>(null);
   const [assignable, setAssignable] = useState<AssignableForm[]>([]);
   const [assigning, setAssigning] = useState(false);
-  const [selectedForm, setSelectedForm] = useState<string | null>(null);
-  const [dueAt, setDueAt] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmUnassign, setConfirmUnassign] = useState<FormAssignment | null>(null);
   const [fillTarget, setFillTarget] = useState<FormAssignment | null>(null);
 
   // Reject dialog state
   const [rejectTarget, setRejectTarget] = useState<FormAssignment | null>(null);
-  const [rejectReason, setRejectReason] = useState('');
   const [rejectBusy, setRejectBusy] = useState(false);
 
   // Approve busy tracking per assignment
   const approveBusyRef = useRef<Set<string>>(new Set());
   const [approvingId, setApprovingId] = useState<string | null>(null);
+
+  // ── Assign form (RHF) ────────────────────────────────────────────────────────
+  const {
+    control: assignControl,
+    handleSubmit: handleAssignSubmit,
+    reset: resetAssignForm,
+    formState: { isValid: assignIsValid },
+  } = useForm<AssignFormValues>({
+    resolver: zodResolver(assignFormSchema),
+    defaultValues: { formDefinitionId: '', dueAt: null },
+    mode: 'onChange',
+  });
+
+  // ── Reject form (RHF) ────────────────────────────────────────────────────────
+  const {
+    control: rejectControl,
+    handleSubmit: handleRejectSubmit,
+    reset: resetRejectForm,
+    formState: { isValid: rejectIsValid },
+  } = useForm<RejectFormValues>({
+    resolver: zodResolver(rejectFormSchema),
+    defaultValues: { reason: '' },
+    mode: 'onChange',
+  });
 
   const load = useCallback(() => {
     listBeneficiaryForms(beneficiaryId)
@@ -67,14 +105,15 @@ export function FormsTab({ beneficiaryId }: { beneficiaryId: string }) {
   }, [beneficiaryId]);
   useEffect(() => { load(); }, [load]);
 
-  const doAssign = async () => {
-    if (!selectedForm) return;
+  const doAssign = async (values: AssignFormValues) => {
     setBusy(true);
     try {
-      await assignForm(beneficiaryId, { formDefinitionId: selectedForm, dueAt: dueAt ? dueAt.toISOString() : null });
+      await assignForm(beneficiaryId, {
+        formDefinitionId: values.formDefinitionId,
+        dueAt: values.dueAt ? values.dueAt.toISOString() : null,
+      });
       setAssigning(false);
-      setSelectedForm(null);
-      setDueAt(null);
+      resetAssignForm();
       toast.success(t('assigned'));
       load();
     } catch {
@@ -123,17 +162,17 @@ export function FormsTab({ beneficiaryId }: { beneficiaryId: string }) {
 
   const openRejectDialog = (a: FormAssignment) => {
     setRejectTarget(a);
-    setRejectReason('');
+    resetRejectForm({ reason: '' });
   };
 
-  const doReject = async () => {
-    if (!rejectTarget || !rejectReason.trim()) return;
+  const doReject = async (values: RejectFormValues) => {
+    if (!rejectTarget) return;
     setRejectBusy(true);
     try {
-      await rejectFormAssignment(beneficiaryId, rejectTarget.id, rejectReason.trim());
+      await rejectFormAssignment(beneficiaryId, rejectTarget.id, values.reason.trim());
       toast.success(t('approval.rejected'));
       setRejectTarget(null);
-      setRejectReason('');
+      resetRejectForm();
       load();
     } catch {
       toast.error(t('actionFailed'));
@@ -245,33 +284,53 @@ export function FormsTab({ beneficiaryId }: { beneficiaryId: string }) {
       {/* Assign modal — static footer, scrollable content. */}
       <Dialog
         visible={assigning}
-        onHide={() => setAssigning(false)}
+        onHide={() => { setAssigning(false); resetAssignForm(); }}
         header={t('assignTitle')}
         style={{ width: '32rem' }}
         breakpoints={{ '640px': '95vw' }}
         footer={
           <div className="flex justify-end gap-2">
-            <Button label={t('cancel')} severity="secondary" outlined onClick={() => setAssigning(false)} disabled={busy} />
-            <Button label={t('assign')} icon="pi pi-plus" loading={busy} disabled={!selectedForm} onClick={doAssign} />
+            <Button label={t('cancel')} severity="secondary" outlined onClick={() => { setAssigning(false); resetAssignForm(); }} disabled={busy} />
+            <Button label={t('assign')} icon="pi pi-plus" form="assign-form-dialog" type="submit" loading={busy} disabled={!assignIsValid} />
           </div>
         }
       >
-        <p className="mb-3 text-sm text-[var(--color-muted)]">{t('assignHint')}</p>
-        <label htmlFor="assign-form-select" className="mb-1.5 block text-[13px] font-semibold">{t('selectForm')}</label>
-        <Dropdown
-          inputId="assign-form-select"
-          value={selectedForm}
-          options={assignable}
-          optionLabel="name"
-          optionValue="id"
-          onChange={(e) => setSelectedForm(e.value as string)}
-          placeholder={t('selectFormPlaceholder')}
-          filter
-          emptyMessage={t('noPublished')}
-          className="mb-4 w-full"
-        />
-        <label className="mb-1.5 block text-[13px] font-semibold">{t('dueDate')}</label>
-        <Calendar value={dueAt} onChange={(e) => setDueAt((e.value as Date) ?? null)} showIcon dateFormat="yy-mm-dd" className="w-full" />
+        <form id="assign-form-dialog" onSubmit={(e) => { void handleAssignSubmit(doAssign)(e); }}>
+          <p className="mb-3 text-sm text-[var(--color-muted)]">{t('assignHint')}</p>
+          <label htmlFor="assign-form-select" className="mb-1.5 block text-[13px] font-semibold">{t('selectForm')}</label>
+          <Controller
+            name="formDefinitionId"
+            control={assignControl}
+            render={({ field }) => (
+              <Dropdown
+                inputId="assign-form-select"
+                value={field.value || null}
+                options={assignable}
+                optionLabel="name"
+                optionValue="id"
+                onChange={(e) => field.onChange(e.value as string)}
+                placeholder={t('selectFormPlaceholder')}
+                filter
+                emptyMessage={t('noPublished')}
+                className="mb-4 w-full"
+              />
+            )}
+          />
+          <label className="mb-1.5 block text-[13px] font-semibold">{t('dueDate')}</label>
+          <Controller
+            name="dueAt"
+            control={assignControl}
+            render={({ field }) => (
+              <Calendar
+                value={field.value ?? null}
+                onChange={(e) => field.onChange((e.value as Date) ?? null)}
+                showIcon
+                dateFormat="yy-mm-dd"
+                className="w-full"
+              />
+            )}
+          />
+        </form>
       </Dialog>
 
       {/* Unassign confirm — static footer. */}
@@ -296,35 +355,44 @@ export function FormsTab({ beneficiaryId }: { beneficiaryId: string }) {
       {/* Reject dialog — requires a written reason. */}
       <Dialog
         visible={!!rejectTarget}
-        onHide={() => setRejectTarget(null)}
+        onHide={() => { setRejectTarget(null); resetRejectForm(); }}
         header={t('approval.rejectTitle')}
         style={{ width: '30rem' }}
         breakpoints={{ '640px': '95vw' }}
         footer={
           <div className="flex justify-end gap-2">
-            <Button label={t('cancel')} severity="secondary" outlined onClick={() => setRejectTarget(null)} disabled={rejectBusy} />
+            <Button label={t('cancel')} severity="secondary" outlined onClick={() => { setRejectTarget(null); resetRejectForm(); }} disabled={rejectBusy} />
             <Button
               label={t('approval.reject')}
               severity="danger"
               icon="pi pi-times"
+              form="reject-form-dialog"
+              type="submit"
               loading={rejectBusy}
-              disabled={!rejectReason.trim()}
-              onClick={doReject}
+              disabled={!rejectIsValid}
             />
           </div>
         }
       >
-        <p className="mb-3 text-sm text-[var(--color-muted)]">{t('approval.rejectHint')}</p>
-        <label className="mb-1.5 block text-[13px] font-semibold">{t('approval.reasonLabel')}</label>
-        <InputTextarea
-          value={rejectReason}
-          onChange={(e) => setRejectReason(e.target.value)}
-          rows={3}
-          autoResize
-          className="w-full"
-          placeholder={t('approval.reasonPlaceholder')}
-          autoFocus
-        />
+        <form id="reject-form-dialog" onSubmit={(e) => { void handleRejectSubmit(doReject)(e); }}>
+          <p className="mb-3 text-sm text-[var(--color-muted)]">{t('approval.rejectHint')}</p>
+          <label className="mb-1.5 block text-[13px] font-semibold">{t('approval.reasonLabel')}</label>
+          <Controller
+            name="reason"
+            control={rejectControl}
+            render={({ field }) => (
+              <InputTextarea
+                value={field.value}
+                onChange={(e) => field.onChange(e.target.value)}
+                rows={3}
+                autoResize
+                className="w-full"
+                placeholder={t('approval.reasonPlaceholder')}
+                autoFocus
+              />
+            )}
+          />
+        </form>
       </Dialog>
 
       {fillTarget && (

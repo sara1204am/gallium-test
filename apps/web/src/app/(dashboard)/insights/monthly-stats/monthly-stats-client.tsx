@@ -13,7 +13,7 @@
  * this component provides @media print rules that hide the app chrome.
  */
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import { Calendar } from 'primereact/calendar';
@@ -29,6 +29,7 @@ import {
   fetchAgeGenderDistribution,
   fetchMonthlyStats,
 } from '@/lib/api/analytics';
+import { localizeChart } from '../_lib/localize-labels';
 
 // ── Print styles ───────────────────────────────────────────────────────────────
 const PRINT_STYLES = `
@@ -224,6 +225,7 @@ function AgeGenderTable({ data, isLoading, isError, col, errorMsg, emptyMsg }: A
 
 export function MonthlyStatsClient() {
   const t = useTranslations('insights.monthlyStats');
+  const tEnums = useTranslations('insights.enums');
   const [month, setMonth] = useState<Nullable<Date>>(prevMonth());
 
   const selectedYear = month ? month.getFullYear() : new Date().getFullYear();
@@ -235,7 +237,7 @@ export function MonthlyStatsClient() {
     staleTime: 60_000,
   });
 
-  const casesByStatus = useQuery<ChartData>({
+  const casesByStatusQuery = useQuery<ChartData>({
     queryKey: ['insights', 'cases-by-status'],
     queryFn: () => fetchCasesByStatus(),
     staleTime: 60_000,
@@ -252,6 +254,16 @@ export function MonthlyStatsClient() {
     queryFn: () => fetchAgeGenderDistribution(),
     staleTime: 60_000,
   });
+
+  // Translate fixed-enum case status labels (open/closed/archived/(none)) to the user's locale.
+  const localizedCasesByStatus = useMemo(
+    () =>
+      casesByStatusQuery.data
+        ? localizeChart(casesByStatusQuery.data, 'caseStatus', tEnums)
+        : undefined,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [casesByStatusQuery.data],
+  );
 
   const col = {
     status: t('col.status'),
@@ -328,9 +340,9 @@ export function MonthlyStatsClient() {
         <div className="print-section">
           <SectionHeader label={t('sectionCasesByStatus')} />
           <ChartDataTable
-            data={casesByStatus.data}
-            isLoading={casesByStatus.isLoading}
-            isError={casesByStatus.isError}
+            data={localizedCasesByStatus}
+            isLoading={casesByStatusQuery.isLoading}
+            isError={casesByStatusQuery.isError}
             col1Header={col.status}
             col2Header={col.count}
             errorMsg={loadError}

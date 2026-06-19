@@ -11429,6 +11429,29 @@
         "activity": "[TODO] Activity",
         "outcomes": "[TODO] Outcomes"
       }
+    },
+    "enums": {
+      "risk": {
+        "notAssessed": "[TODO] Not assessed",
+        "none": "[TODO] None",
+        "low": "[TODO] Low",
+        "medium": "[TODO] Medium",
+        "high": "[TODO] High",
+        "critical": "[TODO] Critical"
+      },
+      "formStatus": {
+        "draft": "[TODO] Draft",
+        "pendingApproval": "[TODO] Pending approval",
+        "approved": "[TODO] Approved",
+        "rejected": "[TODO] Rejected",
+        "notStarted": "[TODO] Not started"
+      },
+      "caseStatus": {
+        "open": "[TODO] Open",
+        "closed": "[TODO] Closed",
+        "archived": "[TODO] Archived",
+        "none": "[TODO] (none)"
+      }
     }
   }
 }

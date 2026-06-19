@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -41,6 +41,7 @@ export function IndicatorsListClient() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<IndicatorRow | null>(null);
   const [toast, setToast] = useState<{ message: string; error?: boolean } | null>(null);
+  const confirmOpenRef = useRef(false);
 
   const { data: indicatorsData, isLoading } = useQuery({
     queryKey: ['admin', 'indicators'],
@@ -139,6 +140,8 @@ export function IndicatorsListClient() {
 
   const confirmDelete = useCallback(
     (row: IndicatorRow) => {
+      if (confirmOpenRef.current) return;
+      confirmOpenRef.current = true;
       confirmDialog({
         message: t('confirm.deleteMessage', { name: row.name }),
         header: t('confirm.deleteTitle'),
@@ -146,7 +149,16 @@ export function IndicatorsListClient() {
         acceptClassName: 'p-button-danger',
         acceptLabel: tCommon('delete'),
         rejectLabel: tCommon('cancel'),
-        accept: () => deleteMut.mutate(row.id),
+        accept: () => {
+          confirmOpenRef.current = false;
+          deleteMut.mutate(row.id);
+        },
+        reject: () => {
+          confirmOpenRef.current = false;
+        },
+        onHide: () => {
+          confirmOpenRef.current = false;
+        },
       });
     },
     [t, tCommon, deleteMut],

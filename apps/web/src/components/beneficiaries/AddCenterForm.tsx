@@ -18,6 +18,9 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
@@ -30,6 +33,17 @@ import {
   type CenterInfo,
   type ServiceInfo,
 } from '@/lib/api/beneficiary-case';
+
+// ── Schema ─────────────────────────────────────────────────────────────────────
+
+const addCenterSchema = z.object({
+  centerId: z.string().min(1),
+  enrollmentReasonCode: z.string().nullable().optional(),
+  recommendedBy: z.string().max(255).optional(),
+  notes: z.string().max(20000).optional(),
+});
+
+type AddCenterFormValues = z.infer<typeof addCenterSchema>;
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -72,15 +86,24 @@ export function AddCenterForm({
   const locale = useLocale();
   const router = useRouter();
 
-  // ── Field state ──────────────────────────────────────────────────────────────
-  const [centerId, setCenterId] = useState('');
-  const [enrollmentReasonCode, setEnrollmentReasonCode] = useState<string | null>(null);
-  const [recommendedBy, setRecommendedBy] = useState('');
-  const [notes, setNotes] = useState('');
+  // ── Form ─────────────────────────────────────────────────────────────────────
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const isDirty = !!(centerId || enrollmentReasonCode || recommendedBy || notes);
+  const {
+    control,
+    handleSubmit,
+    formState: { isDirty, isValid },
+  } = useForm<AddCenterFormValues>({
+    resolver: zodResolver(addCenterSchema),
+    defaultValues: {
+      centerId: '',
+      enrollmentReasonCode: null,
+      recommendedBy: '',
+      notes: '',
+    },
+    mode: 'onChange',
+  });
 
   // Propagate dirty + saving up to shell
   useEffect(() => { onDirtyChange?.(isDirty); }, [isDirty, onDirtyChange]);
@@ -134,17 +157,15 @@ export function AddCenterForm({
   const notesId = useId();
 
   // ── Submit ────────────────────────────────────────────────────────────────────
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!centerId) return;
+  const onSubmit = async (values: AddCenterFormValues) => {
     setSaving(true);
     setServerError(null);
     try {
       const row = await enroll(beneficiaryId, {
-        centerId,
-        enrollmentReasonCode: enrollmentReasonCode ?? null,
-        recommendedBy: recommendedBy.trim() || null,
-        notes: notes.trim() || null,
+        centerId: values.centerId,
+        enrollmentReasonCode: values.enrollmentReasonCode ?? null,
+        recommendedBy: values.recommendedBy?.trim() || null,
+        notes: values.notes?.trim() || null,
       });
       // Clear dirty state before navigating so FormPageShell's unsaved-changes
       // guard does not fire a window.confirm on the success path.
@@ -164,10 +185,10 @@ export function AddCenterForm({
   };
 
   const isLoading = centersQuery.isLoading || enrollmentsQuery.isLoading || catalogLoading;
-  const submitDisabled = saving || !centerId || isLoading;
+  const submitDisabled = saving || !isValid || isLoading;
 
   return (
-    <form id={formId} onSubmit={handleSubmit} style={S.form}>
+    <form id={formId} onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} style={S.form}>
       {/* Center picker */}
       <div style={S.field}>
         <label htmlFor={centerSelectId} style={S.label}>
@@ -179,14 +200,20 @@ export function AddCenterForm({
         ) : centerOptions.length === 0 && !centersQuery.isLoading ? (
           <p style={S.hint}>{t('noCentersAvailable')}</p>
         ) : (
-          <Dropdown
-            inputId={centerSelectId}
-            value={centerId || null}
-            options={centerOptions}
-            onChange={(e) => setCenterId(e.value as string)}
-            placeholder={t('fields.centerPlaceholder')}
-            style={{ width: '100%' }}
-            disabled={saving}
+          <Controller
+            name="centerId"
+            control={control}
+            render={({ field }) => (
+              <Dropdown
+                inputId={centerSelectId}
+                value={field.value || null}
+                options={centerOptions}
+                onChange={(e) => field.onChange(e.value as string)}
+                placeholder={t('fields.centerPlaceholder')}
+                style={{ width: '100%' }}
+                disabled={saving}
+              />
+            )}
           />
         )}
       </div>
@@ -196,15 +223,21 @@ export function AddCenterForm({
         <label htmlFor={reasonSelectId} style={S.label}>
           {t('fields.enrollmentReason')}
         </label>
-        <Dropdown
-          inputId={reasonSelectId}
-          value={enrollmentReasonCode}
-          options={reasonOptions}
-          onChange={(e) => setEnrollmentReasonCode(e.value as string | null)}
-          placeholder={t('fields.selectPlaceholder')}
-          showClear
-          style={{ width: '100%' }}
-          disabled={saving || catalogLoading}
+        <Controller
+          name="enrollmentReasonCode"
+          control={control}
+          render={({ field }) => (
+            <Dropdown
+              inputId={reasonSelectId}
+              value={field.value}
+              options={reasonOptions}
+              onChange={(e) => field.onChange(e.value as string | null)}
+              placeholder={t('fields.selectPlaceholder')}
+              showClear
+              style={{ width: '100%' }}
+              disabled={saving || catalogLoading}
+            />
+          )}
         />
       </div>
 
@@ -213,13 +246,19 @@ export function AddCenterForm({
         <label htmlFor={recommendedById} style={S.label}>
           {t('fields.recommendedBy')}
         </label>
-        <InputText
-          id={recommendedById}
-          value={recommendedBy}
-          onChange={(e) => setRecommendedBy(e.target.value)}
-          placeholder={t('fields.recommendedByPlaceholder')}
-          style={{ width: '100%' }}
-          disabled={saving}
+        <Controller
+          name="recommendedBy"
+          control={control}
+          render={({ field }) => (
+            <InputText
+              id={recommendedById}
+              value={field.value ?? ''}
+              onChange={(e) => field.onChange(e.target.value)}
+              placeholder={t('fields.recommendedByPlaceholder')}
+              style={{ width: '100%' }}
+              disabled={saving}
+            />
+          )}
         />
       </div>
 
@@ -228,15 +267,21 @@ export function AddCenterForm({
         <label htmlFor={notesId} style={S.label}>
           {t('fields.notes')}
         </label>
-        <InputTextarea
-          id={notesId}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder={t('fields.notesPlaceholder')}
-          rows={3}
-          style={{ width: '100%' }}
-          disabled={saving}
-          autoResize
+        <Controller
+          name="notes"
+          control={control}
+          render={({ field }) => (
+            <InputTextarea
+              id={notesId}
+              value={field.value ?? ''}
+              onChange={(e) => field.onChange(e.target.value)}
+              placeholder={t('fields.notesPlaceholder')}
+              rows={3}
+              style={{ width: '100%' }}
+              disabled={saving}
+              autoResize
+            />
+          )}
         />
       </div>
 

@@ -10,6 +10,7 @@ import { Chart as ChartJS, registerables } from 'chart.js';
 import type { ChartData } from '@ga10/shared';
 import type { CaseKpisDto } from '@/lib/api/analytics';
 import { fetchFormStatusBreakdown, fetchCaseKpis } from '@/lib/api/analytics';
+import { localizeChart } from '../_lib/localize-labels';
 
 ChartJS.register(...registerables);
 
@@ -66,6 +67,7 @@ function buildDoughnutCfg(cd: ChartData) {
 
 export function FormsCompletionClient() {
   const t = useTranslations('insights.formsCompletion');
+  const tEnums = useTranslations('insights.enums');
 
   const breakdownQuery = useQuery<ChartData>({
     queryKey: ['insights', 'form-status-breakdown'],
@@ -79,18 +81,28 @@ export function FormsCompletionClient() {
     staleTime: 60_000,
   });
 
-  const doughnutCfg = useMemo(
-    () => (breakdownQuery.data ? buildDoughnutCfg(breakdownQuery.data) : null),
+  // Translate fixed-enum form status labels returned by the server in English.
+  const localizedBreakdown = useMemo(
+    () =>
+      breakdownQuery.data
+        ? localizeChart(breakdownQuery.data, 'formStatus', tEnums)
+        : undefined,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [breakdownQuery.data],
+  );
+
+  const doughnutCfg = useMemo(
+    () => (localizedBreakdown ? buildDoughnutCfg(localizedBreakdown) : null),
+    [localizedBreakdown],
   );
 
   const tableRows = useMemo(
     () =>
-      breakdownQuery.data?.labels?.map((label, i) => ({
+      localizedBreakdown?.labels?.map((label, i) => ({
         label,
-        value: breakdownQuery.data!.values[i] ?? 0,
+        value: localizedBreakdown.values[i] ?? 0,
       })) ?? [],
-    [breakdownQuery.data],
+    [localizedBreakdown],
   );
 
   const kpiValues = useMemo(() => {

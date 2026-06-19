@@ -11356,6 +11356,29 @@
         "activity": "Activity",
         "outcomes": "Outcomes"
       }
+    },
+    "enums": {
+      "risk": {
+        "notAssessed": "Not assessed",
+        "none": "None",
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "critical": "Critical"
+      },
+      "formStatus": {
+        "draft": "Draft",
+        "pendingApproval": "Pending approval",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "notStarted": "Not started"
+      },
+      "caseStatus": {
+        "open": "Open",
+        "closed": "Closed",
+        "archived": "Archived",
+        "none": "(none)"
+      }
     }
   }
 }
