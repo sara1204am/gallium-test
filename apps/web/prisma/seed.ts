@@ -669,6 +669,8 @@ const SAMPLE_FORMS: Array<{
   slug: string;
   name: string;
   description: string;
+  approvalRequired?: boolean;
+  approverRoles?: string[];
   fields: Array<Record<string, unknown>>;
 }> = [
   {
@@ -688,6 +690,10 @@ const SAMPLE_FORMS: Array<{
     slug: 'feedback-survey',
     name: 'Feedback survey',
     description: 'Tell us how the platform is working for you.',
+    // Demo approval-required form for the Casper Sub-C workflow.
+    // approverRoles uses 'editor' — a canonical seeded role held by editor@ga10.com.
+    approvalRequired: true,
+    approverRoles: ['editor'],
     fields: [
       {
         name: 'overall_rating',
@@ -768,7 +774,11 @@ async function seedForms(): Promise<void> {
   for (const form of SAMPLE_FORMS) {
     await prisma.form_definition.upsert({
       where: { id: form.id },
-      update: { updatedAt: Date.now() },
+      update: {
+        approvalRequired: form.approvalRequired ?? false,
+        approverRoles: (form.approverRoles ?? null) as InputJsonValue | null,
+        updatedAt: Date.now(),
+      },
       create: {
         id: form.id,
         slug: form.slug,
@@ -776,6 +786,8 @@ async function seedForms(): Promise<void> {
         description: form.description,
         fields: form.fields as InputJsonValue[],
         status: 'active',
+        approvalRequired: form.approvalRequired ?? false,
+        approverRoles: (form.approverRoles ?? null) as InputJsonValue | null,
         updatedAt: Date.now(),
       },
     });

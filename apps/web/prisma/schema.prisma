@@ -93,6 +93,7 @@ model user {
   receivedMessages         internal_message[]         @relation("MessageTo")
   assignedBeneficiaries    beneficiary[]              @relation("BeneficiaryAssignedWorker")
   activityEventParticipations activity_event_specialist[]
+  formsApproved               beneficiary_form_assignment[] @relation("FormApprovers")
 
   @@unique([username, email], map: "username_email")
   @@unique([email], map: "email")
@@ -461,18 +462,22 @@ model dms_log {
 // schema_draft, marketplace, assignment, placements) is Tier 2+.
 
 model form_definition {
-  id          String   @id @default(uuid()) @db.VarChar(50)
-  slug        String   @unique @db.VarChar(100)
-  name        String   @db.VarChar(150)
-  description String?  @db.Text
-  version     Int      @default(1)
-  fields      Json
+  id              String   @id @default(uuid()) @db.VarChar(50)
+  slug            String   @unique @db.VarChar(100)
+  name            String   @db.VarChar(150)
+  description     String?  @db.Text
+  version         Int      @default(1)
+  fields          Json
   /// Per-form base appearance tokens { accent?, surface?, radius?, fontFamily? } (REQUIREMENTS R7).
-  appearance  Json?
-  status      String   @default("active") @db.VarChar(20)
-  softDelete  Boolean? @default(false) @map("soft_delete")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt   Float    @default(10) @map("updated_at")
+  appearance      Json?
+  status          String   @default("active") @db.VarChar(20)
+  softDelete      Boolean? @default(false) @map("soft_delete")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt       Float    @default(10) @map("updated_at")
+  /// Whether submissions of this form require approval before they are considered complete.
+  approvalRequired Boolean  @default(false) @map("approval_required")
+  /// JSON array of role names whose holders may approve submissions (e.g. ["editor"]).
+  approverRoles   Json?    @map("approver_roles")
 
   responses              form_response[]
   marketplaceListings    form_marketplace[]
@@ -761,13 +766,27 @@ model beneficiary_form_assignment {
   completedAt      DateTime? @map("completed_at") @db.Timestamp(0)
   status           String    @default("pending") @db.VarChar(30)
   note             String?   @db.Text
+  /// Approval-workflow status: draft | pending_approval | approved | rejected (NULL = no workflow yet).
+  formStatus       String?   @map("form_status") @db.VarChar(30)
+  /// Denormalised copy of form_definition.approvalRequired at assignment time.
+  approvalRequired Boolean   @default(false) @map("approval_required")
+  /// Denormalised copy of form_definition.approverRoles at assignment time.
+  approverRoles    Json?     @map("approver_roles")
+  /// ID of the user who approved or rejected this assignment.
+  approvedBy       String?   @map("approved_by") @db.VarChar(50)
+  /// Timestamp when the assignment was approved or rejected.
+  approvedAt       DateTime? @map("approved_at") @db.Timestamp(0)
+  /// Reason provided when the submission was rejected.
+  rejectionReason  String?   @map("rejection_reason") @db.Text
 
   beneficiary    beneficiary     @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
   formDefinition form_definition @relation(fields: [formDefinitionId], references: [id], onDelete: Restrict)
+  approver       user?           @relation("FormApprovers", fields: [approvedBy], references: [id], onDelete: SetNull)
 
   @@index([beneficiaryId], map: "beneficiary_form_assignment_beneficiary_idx")
   @@index([formDefinitionId], map: "beneficiary_form_assignment_form_idx")
   @@index([status, dueAt], map: "beneficiary_form_assignment_status_due_idx")
+  @@index([formStatus], map: "beneficiary_form_assignment_form_status_idx")
   @@map("beneficiary_form_assignment")
 }
 
