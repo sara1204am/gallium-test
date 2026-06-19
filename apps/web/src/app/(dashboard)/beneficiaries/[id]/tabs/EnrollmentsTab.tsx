@@ -1,35 +1,27 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import {
-  closeEnrollment,
-  enroll,
-  listEnrollments,
-  reenroll,
-  type EnrollmentRow,
-} from '@/lib/api/beneficiary-case';
+import Link from 'next/link';
+import { useLocale, useTranslations } from 'next-intl';
+import { listEnrollments, type EnrollmentRow } from '@/lib/api/beneficiary-case';
 
-const btn: React.CSSProperties = {
-  border: '1px solid var(--color-border)',
-  borderRadius: 6,
-  padding: '4px 10px',
-  fontSize: 12,
-  cursor: 'pointer',
-  background: 'transparent',
-};
+interface Props {
+  beneficiaryId: string;
+  canWrite: boolean;
+  /** Called when the user clicks a row to navigate to its center tab. */
+  onSelectEnrollment: (enrollmentId: string) => void;
+}
 
-export function EnrollmentsTab({ beneficiaryId, canWrite }: { beneficiaryId: string; canWrite: boolean }) {
-  const t = useTranslations('case');
+export function EnrollmentsTab({ beneficiaryId, canWrite, onSelectEnrollment }: Props) {
+  const t = useTranslations('case.enrollmentsOverview');
+  const locale = useLocale();
   const [rows, setRows] = useState<EnrollmentRow[]>([]);
-  const [centerId, setCenterId] = useState('');
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     try {
-      const e = await listEnrollments(beneficiaryId);
-      setRows(e);
+      const data = await listEnrollments(beneficiaryId);
+      setRows(data);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -40,66 +32,127 @@ export function EnrollmentsTab({ beneficiaryId, canWrite }: { beneficiaryId: str
     void reload();
   }, [reload]);
 
-  const run = async (fn: () => Promise<unknown>) => {
-    setBusy(true);
-    try {
-      await fn();
-      await reload();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <div>
-      <h3 style={{ fontSize: 15, fontWeight: 600, margin: '8px 0' }}>{t('enrollments.title')}</h3>
-      {error && <p style={{ color: '#b91c1c', fontSize: 13 }}>{error}</p>}
+    <div style={S.root}>
+      <div style={S.titleRow}>
+        <h3 style={S.title}>{t('title')}</h3>
+        {canWrite && (
+          <Link href={`/beneficiaries/${beneficiaryId}/add-center`} style={S.addBtn}>
+            <i className="pi pi-plus" aria-hidden style={{ fontSize: 12 }} />
+            {t('addCenter')}
+          </Link>
+        )}
+      </div>
 
-      {canWrite && (
-        <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-          <input
-            value={centerId}
-            onChange={(e) => setCenterId(e.target.value)}
-            placeholder={t('enrollments.centerIdPlaceholder')}
-            style={{ flex: 1, padding: '6px 10px', border: '1px solid var(--color-border)', borderRadius: 6, fontSize: 13 }}
-          />
-          <button
-            type="button"
-            style={{ ...btn, background: 'var(--color-primary)', color: 'var(--color-primary-fg,#fff)' }}
-            disabled={busy || !centerId.trim()}
-            onClick={() => run(async () => { await enroll(beneficiaryId, { centerId: centerId.trim() }); setCenterId(''); })}
-          >
-            {t('enrollments.enroll')}
-          </button>
-        </div>
-      )}
+      {error && <p style={S.error}>{error}</p>}
 
       {rows.length === 0 ? (
-        <p style={{ fontSize: 13, color: 'var(--color-muted)' }}>{t('enrollments.empty')}</p>
+        <p style={S.empty}>{t('empty')}</p>
       ) : (
-        <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {rows.map((r) => (
-            <li key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', border: '1px solid var(--color-border)', borderRadius: 6, fontSize: 13, opacity: r.status === 'open' ? 1 : 0.55 }}>
-              <code style={{ flex: 1 }}>{r.centerId}</code>
-              <span style={{ fontSize: 11, color: 'var(--color-muted)' }}>
-                {r.status === 'open' ? t('enrollments.open') : t('enrollments.closed')}
-              </span>
-              {canWrite && r.status === 'open' && (
-                <button type="button" style={btn} disabled={busy} onClick={() => run(() => closeEnrollment(beneficiaryId, r.id))}>
-                  {t('enrollments.close')}
-                </button>
-              )}
-              {canWrite && r.status === 'closed' && (
-                <button type="button" style={btn} disabled={busy} onClick={() => run(() => reenroll(beneficiaryId, r.id))}>
-                  {t('enrollments.reenroll')}
-                </button>
-              )}
-            </li>
-          ))}
+        <ul style={S.list}>
+          {rows.map((r) => {
+            const centerName =
+              (r.center.nameTranslations as Record<string, string> | null)?.[locale] ??
+              r.center.name;
+            const isOpen = r.status === 'open';
+
+            return (
+              <li key={r.id} style={{ ...S.item, opacity: isOpen ? 1 : 0.65 }}>
+                <div style={S.itemLeft}>
+                  {r.center.icon && (
+                    <i
+                      className={r.center.icon}
+                      aria-hidden
+                      style={{ color: r.center.color ?? 'var(--color-primary)', fontSize: 16 }}
+                    />
+                  )}
+                  <div style={S.itemMeta}>
+                    <span style={S.centerName}>{centerName}</span>
+                    <span style={S.enrolledOn}>
+                      {t('enrolledOn')} {new Date(r.enrolledAt).toLocaleDateString(locale)}
+                    </span>
+                  </div>
+                </div>
+                <div style={S.itemRight}>
+                  <span
+                    style={{
+                      ...S.statusPill,
+                      background: isOpen ? 'var(--color-success-soft,#dcfce7)' : 'var(--color-surface-3,#f1f5f9)',
+                      color: isOpen ? 'var(--color-success,#16a34a)' : 'var(--color-muted)',
+                    }}
+                  >
+                    {isOpen ? t('statusOpen') : t('statusClosed')}
+                  </span>
+                  <button
+                    type="button"
+                    style={S.viewBtn}
+                    onClick={() => onSelectEnrollment(r.id)}
+                  >
+                    {t('viewDetails')} →
+                  </button>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
   );
 }
+
+// ── Styles ─────────────────────────────────────────────────────────────────────
+
+const S: Record<string, React.CSSProperties> = {
+  root: { display: 'flex', flexDirection: 'column', gap: 14 },
+  titleRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  title: { margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--color-fg,#0f172a)' },
+  addBtn: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 6,
+    padding: '5px 12px',
+    borderRadius: 6,
+    border: '1px solid var(--color-primary)',
+    background: 'transparent',
+    color: 'var(--color-primary)',
+    fontSize: 13,
+    fontWeight: 600,
+    textDecoration: 'none',
+    cursor: 'pointer',
+  },
+  error: { margin: 0, fontSize: 13, color: 'var(--color-danger,#dc2626)' },
+  empty: { margin: 0, fontSize: 13, color: 'var(--color-muted)' },
+  list: { listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 8 },
+  item: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    padding: '10px 14px',
+    border: '1px solid var(--color-border)',
+    borderRadius: 8,
+    background: 'var(--color-surface,#fff)',
+  },
+  itemLeft: { display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 },
+  itemMeta: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 },
+  centerName: { fontSize: 14, fontWeight: 600, color: 'var(--color-fg,#0f172a)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+  enrolledOn: { fontSize: 12, color: 'var(--color-muted)' },
+  itemRight: { display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 },
+  statusPill: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    padding: '2px 8px',
+    borderRadius: 99,
+    fontSize: 11,
+    fontWeight: 600,
+  },
+  viewBtn: {
+    background: 'none',
+    border: 'none',
+    padding: '2px 4px',
+    cursor: 'pointer',
+    fontSize: 12,
+    color: 'var(--color-primary)',
+    fontWeight: 600,
+  },
+};

@@ -7,11 +7,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { useToast } from '@/context/ToastContext';
 import { ApiError } from '@/lib/api/client';
 import { type BeneficiaryRow, getBeneficiary, restoreBeneficiary } from '@/lib/api/beneficiary';
+import { listEnrollments, type EnrollmentRow } from '@/lib/api/beneficiary-case';
 import { trackRecentItem } from '@/hooks/useRecentItems';
 import { BeneficiaryDetailHeader } from './BeneficiaryDetailHeader';
 import { useNotesController } from './notes/useNotesController';
@@ -25,6 +26,7 @@ import { AlertsTab } from './tabs/AlertsTab';
 import { ReportsTab } from './tabs/ReportsTab';
 import { HistoryTab } from './tabs/HistoryTab';
 import { EnrollmentsTab } from './tabs/EnrollmentsTab';
+import { CenterTab } from './tabs/CenterTab';
 import { PathwaysTab } from './tabs/PathwaysTab';
 import { RequiredDocsTab } from './tabs/RequiredDocsTab';
 import { HoursTab } from './tabs/HoursTab';
@@ -33,9 +35,11 @@ import type { NoteColor } from '@/lib/api/beneficiary-detail';
 import './beneficiary-detail.css';
 
 const TABS = ['summary', 'notes', 'forms', 'documents', 'alerts', 'reports', 'history', 'enrollments', 'pathways', 'requiredDocs', 'hours', 'donations'] as const;
-type Tab = (typeof TABS)[number];
+type StaticTab = (typeof TABS)[number];
+// Dynamic per-center tab keys are `enrollment_<uuid>`
+type Tab = StaticTab | `enrollment_${string}`;
 
-const TAB_ICON: Record<Tab, string> = {
+const TAB_ICON: Record<StaticTab, string> = {
   summary: 'pi pi-file',
   notes: 'pi pi-bookmark',
   forms: 'pi pi-clipboard',
@@ -56,6 +60,7 @@ export default function BeneficiaryDetailPage() {
   const searchParams = useSearchParams();
   const t = useTranslations('beneficiaries.detail');
   const tTabs = useTranslations('beneficiaries.tabs');
+  const locale = useLocale();
   const toast = useToast();
 
   const [row, setRow] = useState<BeneficiaryRow | null>(null);
@@ -63,8 +68,40 @@ export default function BeneficiaryDetailPage() {
   const [restoring, setRestoring] = useState(false);
   const [quickNote, setQuickNote] = useState(false);
 
-  const initialTab = (searchParams.get('tab') as Tab) ?? 'summary';
-  const [tab, setTab] = useState<Tab>(TABS.includes(initialTab) ? initialTab : 'summary');
+  // Enrollments — fetched here so dynamic tabs can be built
+  const [enrollments, setEnrollments] = useState<EnrollmentRow[]>([]);
+
+  const reloadEnrollments = useCallback(async () => {
+    try {
+      const rows = await listEnrollments(id);
+      setEnrollments(rows);
+    } catch {
+      // non-fatal: tabs just won't render
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void reloadEnrollments();
+  }, [reloadEnrollments]);
+
+  // Derive the set of valid enrollment tab keys from current enrollments
+  const enrollmentTabKeys = useMemo(
+    () => new Set(enrollments.map((e) => `enrollment_${e.id}` as const)),
+    [enrollments],
+  );
+
+  // Tab init — accept enrollment_* keys that exist in current enrollment set
+  const rawTab = searchParams.get('tab') ?? 'summary';
+  const isValidTab = (key: string): key is Tab =>
+    (TABS as readonly string[]).includes(key) || enrollmentTabKeys.has(key as `enrollment_${string}`);
+
+  const [tab, setTab] = useState<Tab>(isValidTab(rawTab) ? rawTab : 'summary');
+
+  // Keep tab valid when enrollments load (e.g. page loads with tab=enrollment_x in URL)
+  useEffect(() => {
+    if (!isValidTab(tab)) setTab('enrollments');
+    // biome-ignore lint/correctness/useExhaustiveDependencies: only recheck when enrollment keys change
+  }, [enrollmentTabKeys]);
 
   const canWrite = !!row && !row.softDelete;
   const notesCtl = useNotesController(id, canWrite);
@@ -103,6 +140,15 @@ export default function BeneficiaryDetailPage() {
     params.set('tab', next);
     router.replace(`/beneficiaries/${id}?${params.toString()}`, { scroll: false });
   }, [id, router, searchParams]);
+
+  // Helpers for per-center dynamic tabs
+  const getCenterTabLabel = useCallback(
+    (enrollment: EnrollmentRow): string => {
+      const translations = enrollment.center.nameTranslations as Record<string, string> | null;
+      return translations?.[locale] ?? enrollment.center.name;
+    },
+    [locale],
+  );
 
   const onRestore = async () => {
     setRestoring(true);
@@ -172,6 +218,28 @@ export default function BeneficiaryDetailPage() {
             <i className={TAB_ICON[id2]} aria-hidden />{tTabs(id2)}
           </button>
         ))}
+        {/* Dynamic per-center tabs */}
+        {enrollments.map((enr) => {
+          const key = `enrollment_${enr.id}` as const;
+          const isClosed = enr.status !== 'open';
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => selectTab(key)}
+              className={`inline-flex h-[38px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[13.5px] font-semibold ${
+                tab === key
+                  ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white'
+                  : isClosed
+                    ? 'border-[var(--color-border)] bg-white text-[var(--color-muted)] opacity-60'
+                    : 'border-[var(--color-border)] bg-white text-[var(--color-fg-2,#334155)]'
+              }`}
+            >
+              <i className={enr.center.icon ?? 'pi pi-building'} aria-hidden />
+              {getCenterTabLabel(enr)}
+            </button>
+          );
+        })}
       </div>
 
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[212px_1fr]">
@@ -193,6 +261,34 @@ export default function BeneficiaryDetailPage() {
               )}
             </button>
           ))}
+          {/* Dynamic per-center tabs in rail */}
+          {enrollments.length > 0 && (
+            <div className="my-1 border-t border-[var(--color-border)]" />
+          )}
+          {enrollments.map((enr) => {
+            const key = `enrollment_${enr.id}` as const;
+            const isClosed = enr.status !== 'open';
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => selectTab(key)}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${
+                  tab === key
+                    ? 'bg-[var(--color-primary-soft,#eff4ff)] font-semibold text-[var(--color-primary)]'
+                    : isClosed
+                      ? 'text-[var(--color-muted)] opacity-60 hover:bg-[var(--color-surface-3,#f1f5f9)]'
+                      : 'text-[var(--color-fg-2,#334155)] hover:bg-[var(--color-surface-3,#f1f5f9)]'
+                }`}
+              >
+                <i className={enr.center.icon ?? 'pi pi-building'} aria-hidden />
+                <span className="truncate">{getCenterTabLabel(enr)}</span>
+                {isClosed && (
+                  <span className="ml-auto text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted)]">✕</span>
+                )}
+              </button>
+            );
+          })}
         </nav>
 
         <div className="min-w-0">
@@ -203,11 +299,25 @@ export default function BeneficiaryDetailPage() {
           {tab === 'alerts' && <AlertsTab beneficiaryId={id} officeId={row.officeId} officeName={row.office?.name ?? null} />}
           {tab === 'reports' && <ReportsTab beneficiaryId={id} />}
           {tab === 'history' && <HistoryTab beneficiaryId={id} />}
-          {tab === 'enrollments' && <EnrollmentsTab beneficiaryId={id} canWrite={canWrite} />}
+          {tab === 'enrollments' && <EnrollmentsTab beneficiaryId={id} canWrite={canWrite} onSelectEnrollment={(eid) => selectTab(`enrollment_${eid}`)} />}
           {tab === 'pathways' && <PathwaysTab beneficiaryId={id} canWrite={canWrite} />}
           {tab === 'requiredDocs' && <RequiredDocsTab beneficiaryId={id} />}
           {tab === 'hours' && <HoursTab beneficiaryId={id} canWrite={canWrite} />}
           {tab === 'donations' && <DonationsTab beneficiaryId={id} canWrite={canWrite} />}
+          {tab.startsWith('enrollment_') && (() => {
+            const eid = tab.slice('enrollment_'.length);
+            const enr = enrollments.find((e) => e.id === eid);
+            if (!enr) return <EnrollmentsTab beneficiaryId={id} canWrite={canWrite} onSelectEnrollment={(e) => selectTab(`enrollment_${e}`)} />;
+            return (
+              <CenterTab
+                beneficiaryId={id}
+                enrollmentId={eid}
+                enrollment={enr}
+                canWrite={canWrite}
+                onChanged={reloadEnrollments}
+              />
+            );
+          })()}
         </div>
       </div>
 

@@ -143,10 +143,14 @@ export function AddCenterForm({
         recommendedBy: recommendedBy.trim() || null,
         notes: notes.trim() || null,
       });
-      // Navigate to the enrollment tab of the new enrollment, then close.
-      router.push(`/beneficiaries/${beneficiaryId}?tab=enrollment_${row.id}`);
+      // Replace the modal/form route with the new center-tab URL so that the
+      // user lands directly on the CenterTab workspace after enrollment.
+      // Using router.replace (not push) avoids an extra back-stack entry, and
+      // calling router.refresh() tells Next.js to re-fetch the page without a
+      // full reload — this works for both the intercepting modal path and the
+      // full-page fallback path.
+      router.replace(`/beneficiaries/${beneficiaryId}?tab=enrollment_${row.id}`);
       router.refresh();
-      onDone();
     } catch (err) {
       setServerError(err instanceof Error ? err.message : String(err));
       setSaving(false);
