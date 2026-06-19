@@ -253,6 +253,42 @@ export async function trendByDay(
   return rows.map((r) => ({ date: r.date.toISOString().slice(0, 10), count: Number(r.count) }));
 }
 
+/** Group beneficiary counts by riskLevelCt (for the risk-distribution pie chart). */
+export async function groupByRiskLevel(
+  prisma: PrismaClient,
+  opts: { officeIds?: string[] } = {},
+): Promise<Array<{ riskLevelCt: string | null; count: number }>> {
+  const rows = (await prisma.beneficiary.groupBy({
+    by: ['riskLevelCt'],
+    where: {
+      softDelete: false,
+      ...(opts.officeIds ? { officeId: { in: opts.officeIds } } : {}),
+    },
+    _count: { _all: true },
+  })) as unknown as Array<{ riskLevelCt: string | null; _count: { _all: number } }>;
+  return rows.map((r) => ({ riskLevelCt: r.riskLevelCt, count: r._count._all }));
+}
+
+/** Group beneficiary counts by officeId AND riskLevelCt (for the risk-by-office stacked chart). */
+export async function groupByOfficeRisk(
+  prisma: PrismaClient,
+  opts: { officeIds?: string[] } = {},
+): Promise<Array<{ officeId: string | null; riskLevelCt: string | null; count: number }>> {
+  const rows = (await prisma.beneficiary.groupBy({
+    by: ['officeId', 'riskLevelCt'],
+    where: {
+      softDelete: false,
+      ...(opts.officeIds ? { officeId: { in: opts.officeIds } } : {}),
+    },
+    _count: { _all: true },
+  })) as unknown as Array<{
+    officeId: string | null;
+    riskLevelCt: string | null;
+    _count: { _all: number };
+  }>;
+  return rows.map((r) => ({ officeId: r.officeId, riskLevelCt: r.riskLevelCt, count: r._count._all }));
+}
+
 /**
  * Form-completion rate over beneficiary form assignments = completed / total.
  * Scoped via the related `beneficiary.officeId IN officeIds`. Returns the raw
