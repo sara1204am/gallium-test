@@ -4728,7 +4728,8 @@
       "logHours": "[TODO] Log hours",
       "validations": "[TODO] Validations",
       "indicators": "[TODO] Indicators",
-      "measurementScales": "[TODO] Measurement scales"
+      "measurementScales": "[TODO] Measurement scales",
+      "insights": "[TODO] Insights"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -11214,6 +11215,186 @@
           "rank": "[TODO] Rank",
           "isNA": "[TODO] N/A"
         }
+      }
+    }
+  },
+  "insights": {
+    "nav": "[TODO] Insights",
+    "caseloadSnapshot": {
+      "title": "[TODO] Caseload Snapshot",
+      "loadError": "[TODO] Could not load caseload data.",
+      "kpi": {
+        "totalActive": "[TODO] Total Active",
+        "idle14": "[TODO] Idle ≥ 14 days",
+        "idle30": "[TODO] Idle ≥ 30 days"
+      },
+      "col": {
+        "name": "[TODO] Name",
+        "office": "[TODO] Office",
+        "center": "[TODO] Center",
+        "lastActivity": "[TODO] Last Activity",
+        "idleDays": "[TODO] Idle Days",
+        "status": "[TODO] Status"
+      },
+      "status": {
+        "active": "[TODO] Active",
+        "idle14": "[TODO] Idle 14d+",
+        "idle30": "[TODO] Idle 30d+",
+        "noActivity": "[TODO] No activity"
+      },
+      "empty": "[TODO] No active cases found."
+    },
+    "activeByServiceOffice": {
+      "title": "[TODO] Active by Service & Office",
+      "loadError": "[TODO] Could not load chart data.",
+      "serviceTitle": "[TODO] Enrollments by Service",
+      "officeTitle": "[TODO] Cases per Office",
+      "col": {
+        "label": "[TODO] Label",
+        "count": "[TODO] Count"
+      },
+      "empty": "[TODO] No data available."
+    },
+    "enrollmentFlow": {
+      "title": "[TODO] Enrollment Flow",
+      "loadError": "[TODO] Could not load enrollment trend data.",
+      "kpi": {
+        "totalIntakes": "[TODO] Total Intakes",
+        "totalFinalized": "[TODO] Total Finalized"
+      },
+      "intakesLabel": "[TODO] New intakes (12 weeks)",
+      "finalizedLabel": "[TODO] Forms finalized (12 weeks)",
+      "empty": "[TODO] No trend data available."
+    },
+    "formsCompletion": {
+      "title": "[TODO] Forms Completion",
+      "loadError": "[TODO] Could not load forms data.",
+      "kpi": {
+        "pending": "[TODO] Pending Validation",
+        "finalizedThisWeek": "[TODO] Finalized This Week",
+        "avgDays": "[TODO] Avg. Days to Finalize",
+        "completionRate": "[TODO] Completion Rate"
+      },
+      "col": {
+        "status": "[TODO] Status",
+        "count": "[TODO] Count"
+      },
+      "empty": "[TODO] No form data available."
+    },
+    "ageGender": {
+      "title": "[TODO] Age & Gender Distribution",
+      "loadError": "[TODO] Could not load distribution data.",
+      "kpi": {
+        "total": "[TODO] Total",
+        "male": "[TODO] Male",
+        "female": "[TODO] Female",
+        "other": "[TODO] Other / Unknown"
+      },
+      "male": "[TODO] Male",
+      "female": "[TODO] Female",
+      "pyramidTitle": "[TODO] Age–Gender Pyramid",
+      "col": {
+        "ageGroup": "[TODO] Age Group",
+        "male": "[TODO] Male",
+        "female": "[TODO] Female",
+        "other": "[TODO] Other",
+        "total": "[TODO] Total"
+      },
+      "empty": "[TODO] No demographic data available."
+    },
+    "recentActivity": {
+      "title": "[TODO] Recent Team Activity",
+      "loadError": "[TODO] Could not load activity feed.",
+      "col": {
+        "when": "[TODO] When",
+        "actor": "[TODO] Actor",
+        "module": "[TODO] Module",
+        "action": "[TODO] Action",
+        "target": "[TODO] Target"
+      },
+      "empty": "[TODO] No recent activity found."
+    },
+    "monthlyStats": {
+      "title": "[TODO] Monthly Statistics",
+      "description": "[TODO] Case, enrollment, activity hours and demographics summary for a selected month",
+      "pickMonth": "[TODO] Select month",
+      "printBtn": "[TODO] Print / PDF",
+      "sectionCasesByStatus": "[TODO] Cases by status",
+      "sectionEnrollments": "[TODO] Enrollments by service",
+      "sectionActivityHours": "[TODO] Activity hours trend",
+      "sectionDemographics": "[TODO] Age & gender distribution",
+      "col": {
+        "status": "[TODO] Status",
+        "count": "[TODO] Count",
+        "service": "[TODO] Service",
+        "enrollments": "[TODO] Enrollments",
+        "week": "[TODO] Week",
+        "hours": "[TODO] Hours",
+        "ageGroup": "[TODO] Age group",
+        "gender": "[TODO] Gender"
+      },
+      "empty": "[TODO] No data available for the selected month.",
+      "loadError": "[TODO] Failed to load monthly statistics."
+    },
+    "outcomeTrend": {
+      "title": "[TODO] Outcome Trend",
+      "description": "[TODO] Quarterly average progression for a selected outcome indicator",
+      "pickIndicator": "[TODO] Select indicator",
+      "noIndicatorSelected": "[TODO] Select an indicator to view its progression over time.",
+      "chartTitle": "[TODO] Quarterly average",
+      "col": {
+        "quarter": "[TODO] Quarter",
+        "avgValue": "[TODO] Average value"
+      },
+      "empty": "[TODO] No measurement data found for this indicator.",
+      "loadError": "[TODO] Failed to load outcome trend data."
+    },
+    "outcomeChange": {
+      "title": "[TODO] Outcome Change by Indicator",
+      "description": "[TODO] Average delta (improvement or decline) per indicator across all beneficiaries",
+      "chartTitle": "[TODO] Avg. change per indicator",
+      "col": {
+        "indicator": "[TODO] Indicator",
+        "avgDelta": "[TODO] Avg. delta",
+        "beneficiaries": "[TODO] Beneficiaries"
+      },
+      "empty": "[TODO] No outcome change data available.",
+      "loadError": "[TODO] Failed to load outcome change data."
+    },
+    "riskByOffice": {
+      "title": "[TODO] Risk by Office",
+      "description": "[TODO] Stacked distribution of beneficiary risk levels per office",
+      "chartTitle": "[TODO] Risk level distribution by office",
+      "col": {
+        "office": "[TODO] Office",
+        "total": "[TODO] Total",
+        "none": "[TODO] None",
+        "low": "[TODO] Low",
+        "medium": "[TODO] Medium",
+        "high": "[TODO] High",
+        "critical": "[TODO] Critical"
+      },
+      "empty": "[TODO] No risk data available.",
+      "loadError": "[TODO] Failed to load risk-by-office data."
+    },
+    "pathwayEngagement": {
+      "title": "[TODO] Pathway Engagement",
+      "description": "[TODO] Number of active engagements per intervention pathway",
+      "chartTitle": "[TODO] Engagements by pathway",
+      "col": {
+        "pathway": "[TODO] Pathway",
+        "engagements": "[TODO] Engagements"
+      },
+      "empty": "[TODO] No pathway engagement data available.",
+      "loadError": "[TODO] Failed to load pathway engagement data."
+    },
+    "index": {
+      "title": "[TODO] Insights & reports",
+      "subtitle": "[TODO] Pre-built case-management and outcome reports.",
+      "groups": {
+        "cases": "[TODO] Cases",
+        "activity": "[TODO] Activity",
+        "outcomes": "[TODO] Outcomes"
       }
     }
   }

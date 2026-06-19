@@ -6245,7 +6245,8 @@
       "logHours": "Log hours",
       "validations": "Validations",
       "indicators": "Indicators",
-      "measurementScales": "Measurement scales"
+      "measurementScales": "Measurement scales",
+      "insights": "Insights"
     },
     "search": {
       "open": "Open search",
@@ -11141,6 +11142,186 @@
           "rank": "Rank",
           "isNA": "N/A"
         }
+      }
+    }
+  },
+  "insights": {
+    "nav": "Insights",
+    "caseloadSnapshot": {
+      "title": "Caseload Snapshot",
+      "loadError": "Could not load caseload data.",
+      "kpi": {
+        "totalActive": "Total Active",
+        "idle14": "Idle ≥ 14 days",
+        "idle30": "Idle ≥ 30 days"
+      },
+      "col": {
+        "name": "Name",
+        "office": "Office",
+        "center": "Center",
+        "lastActivity": "Last Activity",
+        "idleDays": "Idle Days",
+        "status": "Status"
+      },
+      "status": {
+        "active": "Active",
+        "idle14": "Idle 14d+",
+        "idle30": "Idle 30d+",
+        "noActivity": "No activity"
+      },
+      "empty": "No active cases found."
+    },
+    "activeByServiceOffice": {
+      "title": "Active by Service & Office",
+      "loadError": "Could not load chart data.",
+      "serviceTitle": "Enrollments by Service",
+      "officeTitle": "Cases per Office",
+      "col": {
+        "label": "Label",
+        "count": "Count"
+      },
+      "empty": "No data available."
+    },
+    "enrollmentFlow": {
+      "title": "Enrollment Flow",
+      "loadError": "Could not load enrollment trend data.",
+      "kpi": {
+        "totalIntakes": "Total Intakes",
+        "totalFinalized": "Total Finalized"
+      },
+      "intakesLabel": "New intakes (12 weeks)",
+      "finalizedLabel": "Forms finalized (12 weeks)",
+      "empty": "No trend data available."
+    },
+    "formsCompletion": {
+      "title": "Forms Completion",
+      "loadError": "Could not load forms data.",
+      "kpi": {
+        "pending": "Pending Validation",
+        "finalizedThisWeek": "Finalized This Week",
+        "avgDays": "Avg. Days to Finalize",
+        "completionRate": "Completion Rate"
+      },
+      "col": {
+        "status": "Status",
+        "count": "Count"
+      },
+      "empty": "No form data available."
+    },
+    "ageGender": {
+      "title": "Age & Gender Distribution",
+      "loadError": "Could not load distribution data.",
+      "kpi": {
+        "total": "Total",
+        "male": "Male",
+        "female": "Female",
+        "other": "Other / Unknown"
+      },
+      "male": "Male",
+      "female": "Female",
+      "pyramidTitle": "Age–Gender Pyramid",
+      "col": {
+        "ageGroup": "Age Group",
+        "male": "Male",
+        "female": "Female",
+        "other": "Other",
+        "total": "Total"
+      },
+      "empty": "No demographic data available."
+    },
+    "recentActivity": {
+      "title": "Recent Team Activity",
+      "loadError": "Could not load activity feed.",
+      "col": {
+        "when": "When",
+        "actor": "Actor",
+        "module": "Module",
+        "action": "Action",
+        "target": "Target"
+      },
+      "empty": "No recent activity found."
+    },
+    "monthlyStats": {
+      "title": "Monthly Statistics",
+      "description": "Case, enrollment, activity hours and demographics summary for a selected month",
+      "pickMonth": "Select month",
+      "printBtn": "Print / PDF",
+      "sectionCasesByStatus": "Cases by status",
+      "sectionEnrollments": "Enrollments by service",
+      "sectionActivityHours": "Activity hours trend",
+      "sectionDemographics": "Age & gender distribution",
+      "col": {
+        "status": "Status",
+        "count": "Count",
+        "service": "Service",
+        "enrollments": "Enrollments",
+        "week": "Week",
+        "hours": "Hours",
+        "ageGroup": "Age group",
+        "gender": "Gender"
+      },
+      "empty": "No data available for the selected month.",
+      "loadError": "Failed to load monthly statistics."
+    },
+    "outcomeTrend": {
+      "title": "Outcome Trend",
+      "description": "Quarterly average progression for a selected outcome indicator",
+      "pickIndicator": "Select indicator",
+      "noIndicatorSelected": "Select an indicator to view its progression over time.",
+      "chartTitle": "Quarterly average",
+      "col": {
+        "quarter": "Quarter",
+        "avgValue": "Average value"
+      },
+      "empty": "No measurement data found for this indicator.",
+      "loadError": "Failed to load outcome trend data."
+    },
+    "outcomeChange": {
+      "title": "Outcome Change by Indicator",
+      "description": "Average delta (improvement or decline) per indicator across all beneficiaries",
+      "chartTitle": "Avg. change per indicator",
+      "col": {
+        "indicator": "Indicator",
+        "avgDelta": "Avg. delta",
+        "beneficiaries": "Beneficiaries"
+      },
+      "empty": "No outcome change data available.",
+      "loadError": "Failed to load outcome change data."
+    },
+    "riskByOffice": {
+      "title": "Risk by Office",
+      "description": "Stacked distribution of beneficiary risk levels per office",
+      "chartTitle": "Risk level distribution by office",
+      "col": {
+        "office": "Office",
+        "total": "Total",
+        "none": "None",
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "critical": "Critical"
+      },
+      "empty": "No risk data available.",
+      "loadError": "Failed to load risk-by-office data."
+    },
+    "pathwayEngagement": {
+      "title": "Pathway Engagement",
+      "description": "Number of active engagements per intervention pathway",
+      "chartTitle": "Engagements by pathway",
+      "col": {
+        "pathway": "Pathway",
+        "engagements": "Engagements"
+      },
+      "empty": "No pathway engagement data available.",
+      "loadError": "Failed to load pathway engagement data."
+    },
+    "index": {
+      "title": "Insights & reports",
+      "subtitle": "Pre-built case-management and outcome reports.",
+      "groups": {
+        "cases": "Cases",
+        "activity": "Activity",
+        "outcomes": "Outcomes"
       }
     }
   }

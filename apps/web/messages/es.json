@@ -4436,7 +4436,8 @@
       "logHours": "Registrar horas",
       "validations": "Validaciones",
       "indicators": "Indicadores",
-      "measurementScales": "Escalas de medición"
+      "measurementScales": "Escalas de medición",
+      "insights": "Análisis"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -11210,6 +11211,186 @@
           "rank": "Rango",
           "isNA": "N/A"
         }
+      }
+    }
+  },
+  "insights": {
+    "nav": "Informes",
+    "caseloadSnapshot": {
+      "title": "Instantánea de casos",
+      "loadError": "No se pudieron cargar los datos de casos.",
+      "kpi": {
+        "totalActive": "Total activos",
+        "idle14": "Inactivos ≥ 14 días",
+        "idle30": "Inactivos ≥ 30 días"
+      },
+      "col": {
+        "name": "Nombre",
+        "office": "Oficina",
+        "center": "Centro",
+        "lastActivity": "Última actividad",
+        "idleDays": "Días inactivo",
+        "status": "Estado"
+      },
+      "status": {
+        "active": "Activo",
+        "idle14": "Inactivo 14d+",
+        "idle30": "Inactivo 30d+",
+        "noActivity": "Sin actividad"
+      },
+      "empty": "No se encontraron casos activos."
+    },
+    "activeByServiceOffice": {
+      "title": "Activos por servicio y oficina",
+      "loadError": "No se pudieron cargar los datos del gráfico.",
+      "serviceTitle": "Inscripciones por servicio",
+      "officeTitle": "Casos por oficina",
+      "col": {
+        "label": "Etiqueta",
+        "count": "Cantidad"
+      },
+      "empty": "No hay datos disponibles."
+    },
+    "enrollmentFlow": {
+      "title": "Flujo de inscripciones",
+      "loadError": "No se pudieron cargar los datos de tendencia.",
+      "kpi": {
+        "totalIntakes": "Total de ingresos",
+        "totalFinalized": "Total finalizados"
+      },
+      "intakesLabel": "Nuevos ingresos (12 semanas)",
+      "finalizedLabel": "Formularios finalizados (12 semanas)",
+      "empty": "No hay datos de tendencia disponibles."
+    },
+    "formsCompletion": {
+      "title": "Finalización de formularios",
+      "loadError": "No se pudieron cargar los datos de formularios.",
+      "kpi": {
+        "pending": "Pendiente de validación",
+        "finalizedThisWeek": "Finalizados esta semana",
+        "avgDays": "Promedio de días para finalizar",
+        "completionRate": "Tasa de finalización"
+      },
+      "col": {
+        "status": "Estado",
+        "count": "Cantidad"
+      },
+      "empty": "No hay datos de formularios disponibles."
+    },
+    "ageGender": {
+      "title": "Distribución por edad y género",
+      "loadError": "No se pudieron cargar los datos de distribución.",
+      "kpi": {
+        "total": "Total",
+        "male": "Masculino",
+        "female": "Femenino",
+        "other": "Otro / Desconocido"
+      },
+      "male": "Masculino",
+      "female": "Femenino",
+      "pyramidTitle": "Pirámide edad–género",
+      "col": {
+        "ageGroup": "Grupo de edad",
+        "male": "Masculino",
+        "female": "Femenino",
+        "other": "Otro",
+        "total": "Total"
+      },
+      "empty": "No hay datos demográficos disponibles."
+    },
+    "recentActivity": {
+      "title": "Actividad reciente del equipo",
+      "loadError": "No se pudo cargar el feed de actividad.",
+      "col": {
+        "when": "Cuándo",
+        "actor": "Actor",
+        "module": "Módulo",
+        "action": "Acción",
+        "target": "Objetivo"
+      },
+      "empty": "No se encontró actividad reciente."
+    },
+    "monthlyStats": {
+      "title": "Estadísticas mensuales",
+      "description": "Resumen de casos, inscripciones, horas de actividad y demografía para un mes seleccionado",
+      "pickMonth": "Seleccionar mes",
+      "printBtn": "Imprimir / PDF",
+      "sectionCasesByStatus": "Casos por estado",
+      "sectionEnrollments": "Inscripciones por servicio",
+      "sectionActivityHours": "Tendencia de horas de actividad",
+      "sectionDemographics": "Distribución por edad y género",
+      "col": {
+        "status": "Estado",
+        "count": "Cantidad",
+        "service": "Servicio",
+        "enrollments": "Inscripciones",
+        "week": "Semana",
+        "hours": "Horas",
+        "ageGroup": "Grupo de edad",
+        "gender": "Género"
+      },
+      "empty": "No hay datos disponibles para el mes seleccionado.",
+      "loadError": "Error al cargar las estadísticas mensuales."
+    },
+    "outcomeTrend": {
+      "title": "Tendencia de resultados",
+      "description": "Progresión trimestral del promedio para un indicador de resultado seleccionado",
+      "pickIndicator": "Seleccionar indicador",
+      "noIndicatorSelected": "Seleccione un indicador para ver su progresión en el tiempo.",
+      "chartTitle": "Promedio trimestral",
+      "col": {
+        "quarter": "Trimestre",
+        "avgValue": "Valor promedio"
+      },
+      "empty": "No se encontraron datos de medición para este indicador.",
+      "loadError": "Error al cargar los datos de tendencia de resultados."
+    },
+    "outcomeChange": {
+      "title": "Cambio de resultados por indicador",
+      "description": "Delta promedio (mejora o deterioro) por indicador en todos los beneficiarios",
+      "chartTitle": "Cambio promedio por indicador",
+      "col": {
+        "indicator": "Indicador",
+        "avgDelta": "Delta prom.",
+        "beneficiaries": "Beneficiarios"
+      },
+      "empty": "No hay datos de cambio de resultados disponibles.",
+      "loadError": "Error al cargar los datos de cambio de resultados."
+    },
+    "riskByOffice": {
+      "title": "Riesgo por oficina",
+      "description": "Distribución apilada de niveles de riesgo de los beneficiarios por oficina",
+      "chartTitle": "Distribución de nivel de riesgo por oficina",
+      "col": {
+        "office": "Oficina",
+        "total": "Total",
+        "none": "Sin nivel",
+        "low": "Bajo",
+        "medium": "Medio",
+        "high": "Alto",
+        "critical": "Crítico"
+      },
+      "empty": "No hay datos de riesgo disponibles.",
+      "loadError": "Error al cargar los datos de riesgo por oficina."
+    },
+    "pathwayEngagement": {
+      "title": "Participación en rutas",
+      "description": "Número de compromisos activos por ruta de intervención",
+      "chartTitle": "Compromisos por ruta",
+      "col": {
+        "pathway": "Ruta",
+        "engagements": "Compromisos"
+      },
+      "empty": "No hay datos de participación en rutas disponibles.",
+      "loadError": "Error al cargar los datos de participación en rutas."
+    },
+    "index": {
+      "title": "Análisis e informes",
+      "subtitle": "Informes predefinidos de gestión de casos y resultados.",
+      "groups": {
+        "cases": "Casos",
+        "activity": "Actividad",
+        "outcomes": "Resultados"
       }
     }
   }
