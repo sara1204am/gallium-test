@@ -101,6 +101,12 @@ model user {
   // Performance — admin user listing.
   @@index([softDelete, createdAt(sort: Desc)], map: "user_soft_delete_created_at_idx")
   @@index([status], map: "user_status_idx")
+  // Quick-search trigram indexes (ILIKE accel). Originally raw SQL; declared here
+  // so Prisma's shadow-diff stops generating DROPs on every migration.
+  @@index([email(ops: raw("gin_trgm_ops"))], type: Gin, map: "user_email_trgm_idx")
+  @@index([firstName(ops: raw("gin_trgm_ops"))], type: Gin, map: "user_first_name_trgm_idx")
+  @@index([lastName(ops: raw("gin_trgm_ops"))], type: Gin, map: "user_last_name_trgm_idx")
+  @@index([username(ops: raw("gin_trgm_ops"))], type: Gin, map: "user_username_trgm_idx")
 }
 
 enum OfficeType {
@@ -149,6 +155,8 @@ model office {
 
   @@unique([code])
   @@index([typeId], map: "office_type_id")
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "office_name_trgm_idx")
+  @@index([code(ops: raw("gin_trgm_ops"))], type: Gin, map: "office_code_trgm_idx")
 }
 
 model user_office {
@@ -407,6 +415,7 @@ model dms {
   @@index([categoryCt], map: "dms_category_ct_idx")
   @@index([parseStatus], map: "dms_parse_status_idx")
   @@index([officeId], map: "dms_office_id_idx")
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "dms_name_trgm_idx")
 }
 
 // Per-document file revision history. A new row is created (scan_status=PENDING)
@@ -489,6 +498,8 @@ model form_definition {
   pivotDataSource        form_pivot_data_source?
 
   @@index([status], map: "form_definition_status_idx")
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "form_definition_name_trgm_idx")
+  @@index([slug(ops: raw("gin_trgm_ops"))], type: Gin, map: "form_definition_slug_trgm_idx")
 }
 
 // ─── Form Marketplace (Tier 3 Wave 4) ────────────────────────────────────────
@@ -1067,6 +1078,10 @@ model beneficiary {
   // Covering index: WHERE officeId = ? ORDER BY createdAt DESC LIMIT n → index-only scan.
   @@index([officeId, createdAt(sort: Desc)], map: "beneficiary_office_created_at_idx")
   @@index([assignedWorkerId], map: "beneficiary_assigned_worker_idx")
+  @@index([firstName(ops: raw("gin_trgm_ops"))], type: Gin, map: "beneficiary_first_name_trgm_idx")
+  @@index([lastName(ops: raw("gin_trgm_ops"))], type: Gin, map: "beneficiary_last_name_trgm_idx")
+  @@index([email(ops: raw("gin_trgm_ops"))], type: Gin, map: "beneficiary_email_trgm_idx")
+  @@index([username(ops: raw("gin_trgm_ops"))], type: Gin, map: "beneficiary_username_trgm_idx")
 }
 
 // ─── Beneficiary notes (N1) ──────────────────────────────────────────────────
@@ -3105,6 +3120,8 @@ model ReportTemplate {
   @@index([isPublished])
   @@index([lifecycleStatus])
   @@index([sourceTemplateId])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "report_template_v2_name_trgm_idx")
+  @@index([slug(ops: raw("gin_trgm_ops"))], type: Gin, map: "report_template_v2_slug_trgm_idx")
   @@map("report_template_v2")
 }
 
