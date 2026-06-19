@@ -66,6 +66,7 @@ export const NAV_CATEGORIES: NavCategory[] = [
     items: [
       link('/beneficiaries', 'pi pi-users', 'items.beneficiaries'),
       link('/log-hours', 'pi pi-clock', 'items.logHours'),
+      link('/validations', 'pi pi-check-square', 'items.validations'),
     ],
   },
   {

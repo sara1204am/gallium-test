@@ -5460,7 +5460,30 @@
       "saved": "Response saved",
       "saveFailed": "Could not save the response.",
       "loadFailed": "Could not load the form.",
-      "openPublic": "Open public link"
+      "openPublic": "Open public link",
+      "approval": {
+        "status": {
+          "draft": "Draft",
+          "pending_approval": "Pending approval",
+          "approved": "Approved",
+          "rejected": "Rejected"
+        },
+        "approve": "Approve",
+        "reject": "Reject",
+        "approved": "Response approved",
+        "rejected": "Response rejected",
+        "rejectTitle": "Reject response",
+        "rejectHint": "Please provide a reason for rejection. The submitter will be notified.",
+        "reasonLabel": "Reason",
+        "reasonPlaceholder": "Explain why this response is being rejected…",
+        "approvedBy": "Approved by {name}",
+        "rejectedReason": "Rejected: {reason}"
+      },
+      "draftSaved": "Draft saved",
+      "saveDraft": "Save draft",
+      "submitForApproval": "Submit for approval",
+      "sentForApproval": "Sent for validation",
+      "close": "Close"
     },
     "docs": {
       "title": "Documents",
@@ -6193,7 +6216,8 @@
       "aiAgent": "AI Agent",
       "notifications": "Notifications",
       "settings": "Settings",
-      "logHours": "Log hours"
+      "logHours": "Log hours",
+      "validations": "Validations"
     },
     "search": {
       "open": "Open search",
@@ -10947,6 +10971,36 @@
       "center": "Center",
       "hours": "Hours",
       "specialists": "Caseworker(s)"
+    }
+  },
+  "validations": {
+    "title": "Validations",
+    "loadError": "Failed to load pending validations.",
+    "empty": "No forms pending validation.",
+    "col": {
+      "beneficiary": "Beneficiary",
+      "form": "Form",
+      "submittedAt": "Submitted",
+      "submittedBy": "Submitted by",
+      "actions": "Actions"
+    },
+    "action": {
+      "approve": "Approve",
+      "reject": "Reject"
+    },
+    "toast": {
+      "approved": "Form approved.",
+      "approveFailed": "Could not approve the form.",
+      "rejected": "Form rejected.",
+      "rejectFailed": "Could not reject the form."
+    },
+    "rejectDialog": {
+      "title": "Reject form",
+      "reasonLabel": "Reason (required)",
+      "reasonPlaceholder": "Enter a reason for rejection…",
+      "reasonRequired": "A reason is required.",
+      "cancel": "Cancel",
+      "confirm": "Reject"
     }
   }
 }

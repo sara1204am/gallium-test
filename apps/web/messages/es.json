@@ -4433,7 +4433,8 @@
       "donationItems": "Artículos donables",
       "aiUsage": "Uso de IA",
       "inbox": "Bandeja",
-      "logHours": "Registrar horas"
+      "logHours": "Registrar horas",
+      "validations": "Validaciones"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -6352,7 +6353,30 @@
       "saved": "Respuesta guardada",
       "saveFailed": "No se pudo guardar la respuesta.",
       "loadFailed": "No se pudo cargar el formulario.",
-      "openPublic": "Abrir enlace público"
+      "openPublic": "Abrir enlace público",
+      "approval": {
+        "status": {
+          "draft": "Borrador",
+          "pending_approval": "Pendiente de aprobación",
+          "approved": "Aprobado",
+          "rejected": "Rechazado"
+        },
+        "approve": "Aprobar",
+        "reject": "Rechazar",
+        "approved": "Respuesta aprobada",
+        "rejected": "Respuesta rechazada",
+        "rejectTitle": "Rechazar respuesta",
+        "rejectHint": "Indica el motivo del rechazo. Se notificará al solicitante.",
+        "reasonLabel": "Motivo",
+        "reasonPlaceholder": "Explica por qué se rechaza esta respuesta…",
+        "approvedBy": "Aprobado por {name}",
+        "rejectedReason": "Rechazado: {reason}"
+      },
+      "draftSaved": "Borrador guardado",
+      "saveDraft": "Guardar borrador",
+      "submitForApproval": "Enviar para aprobación",
+      "sentForApproval": "Enviado para validación",
+      "close": "Cerrar"
     },
     "docs": {
       "title": "Documentos",
@@ -11016,6 +11040,36 @@
       "center": "Centro",
       "hours": "Horas",
       "specialists": "Responsable(s)"
+    }
+  },
+  "validations": {
+    "title": "Validaciones",
+    "loadError": "Error al cargar las validaciones pendientes.",
+    "empty": "No hay formularios pendientes de validación.",
+    "col": {
+      "beneficiary": "Beneficiario",
+      "form": "Formulario",
+      "submittedAt": "Fecha de envío",
+      "submittedBy": "Enviado por",
+      "actions": "Acciones"
+    },
+    "action": {
+      "approve": "Aprobar",
+      "reject": "Rechazar"
+    },
+    "toast": {
+      "approved": "Formulario aprobado.",
+      "approveFailed": "No se pudo aprobar el formulario.",
+      "rejected": "Formulario rechazado.",
+      "rejectFailed": "No se pudo rechazar el formulario."
+    },
+    "rejectDialog": {
+      "title": "Rechazar formulario",
+      "reasonLabel": "Motivo (obligatorio)",
+      "reasonPlaceholder": "Introduzca el motivo del rechazo…",
+      "reasonRequired": "El motivo es obligatorio.",
+      "cancel": "Cancelar",
+      "confirm": "Rechazar"
     }
   }
 }

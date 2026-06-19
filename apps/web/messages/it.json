@@ -4725,7 +4725,8 @@
       "donationItems": "[TODO] Donation items",
       "aiUsage": "[TODO] AI usage",
       "inbox": "[TODO] Inbox",
-      "logHours": "[TODO] Log hours"
+      "logHours": "[TODO] Log hours",
+      "validations": "[TODO] Validations"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -8359,7 +8360,30 @@
       "saved": "Response saved",
       "saveFailed": "Could not save the response.",
       "loadFailed": "Could not load the form.",
-      "openPublic": "Open public link"
+      "openPublic": "Open public link",
+      "approval": {
+        "status": {
+          "draft": "[TODO] Draft",
+          "pending_approval": "[TODO] Pending approval",
+          "approved": "[TODO] Approved",
+          "rejected": "[TODO] Rejected"
+        },
+        "approve": "[TODO] Approve",
+        "reject": "[TODO] Reject",
+        "approved": "[TODO] Response approved",
+        "rejected": "[TODO] Response rejected",
+        "rejectTitle": "[TODO] Reject response",
+        "rejectHint": "[TODO] Please provide a reason for rejection. The submitter will be notified.",
+        "reasonLabel": "[TODO] Reason",
+        "reasonPlaceholder": "[TODO] Explain why this response is being rejected…",
+        "approvedBy": "[TODO] Approved by {name}",
+        "rejectedReason": "[TODO] Rejected: {reason}"
+      },
+      "draftSaved": "[TODO] Draft saved",
+      "saveDraft": "[TODO] Save draft",
+      "submitForApproval": "[TODO] Submit for approval",
+      "sentForApproval": "[TODO] Sent for validation",
+      "close": "[TODO] Close"
     },
     "docs": {
       "title": "Documents",
@@ -11020,6 +11044,36 @@
       "center": "[TODO] Center",
       "hours": "[TODO] Hours",
       "specialists": "[TODO] Caseworker(s)"
+    }
+  },
+  "validations": {
+    "title": "[TODO] Validations",
+    "loadError": "[TODO] Failed to load pending validations.",
+    "empty": "[TODO] No forms pending validation.",
+    "col": {
+      "beneficiary": "[TODO] Beneficiary",
+      "form": "[TODO] Form",
+      "submittedAt": "[TODO] Submitted",
+      "submittedBy": "[TODO] Submitted by",
+      "actions": "[TODO] Actions"
+    },
+    "action": {
+      "approve": "[TODO] Approve",
+      "reject": "[TODO] Reject"
+    },
+    "toast": {
+      "approved": "[TODO] Form approved.",
+      "approveFailed": "[TODO] Could not approve the form.",
+      "rejected": "[TODO] Form rejected.",
+      "rejectFailed": "[TODO] Could not reject the form."
+    },
+    "rejectDialog": {
+      "title": "[TODO] Reject form",
+      "reasonLabel": "[TODO] Reason (required)",
+      "reasonPlaceholder": "[TODO] Enter a reason for rejection…",
+      "reasonRequired": "[TODO] A reason is required.",
+      "cancel": "[TODO] Cancel",
+      "confirm": "[TODO] Reject"
     }
   }
 }
