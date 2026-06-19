@@ -265,6 +265,19 @@ describe('computeAvgImprovement', () => {
     // No ≥2 readings under SCALE_ORD for the same beneficiary
     expect(computeAvgImprovement(rows, 'SCALE_ORD')).toBeNull();
   });
+
+  it('pools across all ordinal scales when no scaleCode given (regression: the KPI passed no real scaleCode)', () => {
+    const rows = [
+      // b1 on LIKERT: +2
+      makeRow({ beneficiaryId: 'b1', scaleCode: 'LIKERT_1_5', valueNum: 2, measuredOn: new Date('2026-01-01') }),
+      makeRow({ beneficiaryId: 'b1', scaleCode: 'LIKERT_1_5', valueNum: 4, measuredOn: new Date('2026-03-01') }),
+      // b1 on PROF (same beneficiary, different scale → separate group): +1, NOT pooled with LIKERT
+      makeRow({ beneficiaryId: 'b1', scaleCode: 'PROF_1_5', valueNum: 3, measuredOn: new Date('2026-01-01') }),
+      makeRow({ beneficiaryId: 'b1', scaleCode: 'PROF_1_5', valueNum: 4, measuredOn: new Date('2026-03-01') }),
+    ];
+    // two groups (+2, +1) → mean 1.5; not null (the old sentinel 'ordinal' filtered everything out)
+    expect(computeAvgImprovement(rows)).toBe(1.5);
+  });
 });
 
 describe('computeChangeByIndicator', () => {

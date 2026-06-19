@@ -48,6 +48,12 @@ import {
 } from '../repositories/outcome-analytics.repository';
 import type { ChartData, KpiData } from '@ga10/shared';
 
+// Wellbeing/outcome ordinal scales used for "improvement" / "change" metrics.
+// RISK_LEVEL is ordinal too but is EXCLUDED here: lower = better (inverted
+// polarity) and risk is not an outcome-improvement — it has its own widgets
+// (risk distribution / trend / by-office).
+const OUTCOME_SCALE_CODES = ['PROF_1_5', 'LIKERT_1_5'] as const;
+
 // ── Auth helpers ──────────────────────────────────────────────────────────────
 
 async function requireCaseRead(ctx: RequestContext): Promise<void> {
@@ -172,18 +178,24 @@ export function computeIdleDays(lastDate: Date | null, now: Date): number | null
  */
 export function computeAvgImprovement(
   rows: MeasurementRollupRow[],
-  scaleCode: string,
+  scaleCode?: string,
 ): number | null {
-  // Filter to the requested scaleCode and ordinal kind only.
+  // Ordinal scales only (deltas are meaningless on categorical/count scales).
+  // When a scaleCode is given, restrict to it; otherwise pool across all
+  // ordinal scales — but NEVER pool different scales of the same indicator
+  // (the group key includes scaleCode below).
   const ordinalRows = rows.filter(
-    (r) => r.scaleCode === scaleCode && r.scaleKind === 'ordinal' && r.valueNum != null,
+    (r) =>
+      r.scaleKind === 'ordinal' &&
+      r.valueNum != null &&
+      (scaleCode == null || r.scaleCode === scaleCode),
   );
 
-  // Group by beneficiaryId+indicatorId — latest and earliest reading.
+  // Group by beneficiaryId+indicatorId+scaleCode — latest and earliest reading.
   type Entry = { earliest: MeasurementRollupRow; latest: MeasurementRollupRow };
   const groups = new Map<string, Entry>();
   for (const r of ordinalRows) {
-    const key = `${r.beneficiaryId}::${r.indicatorId}`;
+    const key = `${r.beneficiaryId}::${r.indicatorId}::${r.scaleCode}`;
     const existing = groups.get(key);
     if (!existing) {
       groups.set(key, { earliest: r, latest: r });
@@ -409,7 +421,8 @@ export async function riskDistribution(ctx: RequestContext): Promise<ChartData> 
   const rows = await groupByRiskLevel(ctx.prisma, { officeIds: scope });
   const sorted = [...rows].sort((a, b) => b.count - a.count);
   return {
-    labels: sorted.map((r) => r.riskLevelCt ?? '(none)'),
+    // null risk = no assessment yet; keep it distinct from the 'none' level.
+    labels: sorted.map((r) => r.riskLevelCt ?? 'not_assessed'),
     values: sorted.map((r) => r.count),
     chartType: 'pie',
   };
@@ -439,7 +452,7 @@ export async function riskByOffice(ctx: RequestContext): Promise<RiskByOfficeDto
   for (const r of rows) {
     const key = r.officeId ?? null;
     const entry = grouped.get(key) ?? {};
-    entry[r.riskLevelCt ?? '(none)'] = (entry[r.riskLevelCt ?? '(none)'] ?? 0) + r.count;
+    entry[r.riskLevelCt ?? 'not_assessed'] = (entry[r.riskLevelCt ?? 'not_assessed'] ?? 0) + r.count;
     grouped.set(key, entry);
   }
 
@@ -480,10 +493,11 @@ export async function avgOutcomeImprovement(
   const scope = await resolveOfficeScope(ctx, 'outcome:*');
   const rows = await measurementsForRollup(ctx.prisma, {
     officeIds: scope,
+    scaleCodes: [...OUTCOME_SCALE_CODES],
     ...(opts.indicatorCode ? { indicatorCode: opts.indicatorCode } : {}),
   });
-  const sc = opts.scaleCode ?? 'ordinal'; // caller passes the actual scaleCode
-  const avg = computeAvgImprovement(rows, sc);
+  // No scaleCode → pool across all ordinal scales (still grouped per scale).
+  const avg = computeAvgImprovement(rows, opts.scaleCode);
   const value = avg != null ? avg : 0;
   return {
     value: avg != null ? `${value > 0 ? '+' : ''}${value}` : '—',
@@ -498,7 +512,10 @@ export async function avgOutcomeImprovement(
 export async function outcomeChangeByIndicator(ctx: RequestContext): Promise<ChartData> {
   await requireOutcomeRead(ctx);
   const scope = await resolveOfficeScope(ctx, 'outcome:*');
-  const rows = await measurementsForRollup(ctx.prisma, { officeIds: scope });
+  const rows = await measurementsForRollup(ctx.prisma, {
+    officeIds: scope,
+    scaleCodes: [...OUTCOME_SCALE_CODES],
+  });
   const changes = computeChangeByIndicator(rows);
   return {
     labels: changes.map((c) => c.indicatorCode),
