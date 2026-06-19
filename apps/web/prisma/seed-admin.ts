@@ -23,6 +23,22 @@ function defaultDashboardLayout(): InputJsonValue {
   ].map((w) => ({ id: randomUUID(), type: w.type, title: '', size: w.size, config: {} })) as InputJsonValue;
 }
 
+// Casper Sub-project E: a pre-built case-management + outcomes dashboard.
+function caseManagementLayout(): InputJsonValue {
+  return [
+    { type: 'kpi.casesActive', size: 'S' },
+    { type: 'kpi.enrollmentsActive', size: 'S' },
+    { type: 'kpi.formsPendingValidation', size: 'S' },
+    { type: 'kpi.avgOutcomeImprovement', size: 'S' },
+    { type: 'chart.casesByStatus', size: 'M' },
+    { type: 'chart.riskDistribution', size: 'M' },
+    { type: 'chart.enrollmentsByService', size: 'M' },
+    { type: 'chart.outcomeChangeByIndicator', size: 'L' },
+    { type: 'chart.riskTrend', size: 'M' },
+    { type: 'chart.newIntakesTrend', size: 'L' },
+  ].map((w) => ({ id: randomUUID(), type: w.type, title: '', size: w.size, config: {} })) as InputJsonValue;
+}
+
 // ─── Bug reports (4 child models) ─────────────────────────────────────────────
 export async function seedBugReports(): Promise<void> {
   await prisma.bug_report.deleteMany({ where: { id: { startsWith: 'seed-bug-' } } });
@@ -152,6 +168,28 @@ export async function seedDashboards(): Promise<void> {
         id, userId, name: 'Default dashboard', icon: 'pi pi-th-large', isDefault: true, sortOrder: 10,
         config: DEFAULT_DASHBOARD_CONFIG as unknown as InputJsonValue,
         layout: defaultDashboardLayout(),
+        updatedAt: Date.now() / 1000,
+      },
+    });
+  }
+
+  // Casper Sub-project E: seed a pre-built "Case management" dashboard for the
+  // staff roles that work cases (admin + editor).
+  const caseDashUserIds = [UR.admin, UR.editor];
+  for (let i = 0; i < caseDashUserIds.length; i++) {
+    const userId = caseDashUserIds[i]!;
+    const id = `seed-dash-case-${i.toString().padStart(2, '0')}-000000000000`.slice(0, 50);
+    await prisma.dashboard.upsert({
+      where: { id },
+      update: {
+        name: 'Case management', sortOrder: 20,
+        config: DEFAULT_DASHBOARD_CONFIG as unknown as InputJsonValue,
+        layout: caseManagementLayout(),
+      },
+      create: {
+        id, userId, name: 'Case management', icon: 'pi pi-briefcase', isDefault: false, sortOrder: 20,
+        config: DEFAULT_DASHBOARD_CONFIG as unknown as InputJsonValue,
+        layout: caseManagementLayout(),
         updatedAt: Date.now() / 1000,
       },
     });

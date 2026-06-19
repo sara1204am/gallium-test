@@ -26,9 +26,9 @@ export type DashboardDensity = 'compact' | 'comfortable';
 export type WidgetKind = 'kpi' | 'list' | 'chart' | 'feed' | 'custom';
 
 /**
- * The 14 catalog widget types (Appendix C) plus `custom` for AI-generated
- * widgets. This is the `WidgetInstance.type` discriminant and the
- * widget-data `source` key.
+ * The 14 catalog widget types (Appendix C) plus Casper case-management widgets
+ * and `custom` for AI-generated widgets. This is the `WidgetInstance.type`
+ * discriminant and the widget-data `source` key.
  */
 export type WidgetType =
   | 'kpi.beneficiaries'
@@ -36,6 +36,11 @@ export type WidgetType =
   | 'kpi.library'
   | 'kpi.notifications'
   | 'kpi.formCompletion'
+  // Casper case-management KPIs (sub-project E2)
+  | 'kpi.casesActive'
+  | 'kpi.enrollmentsActive'
+  | 'kpi.formsPendingValidation'
+  | 'kpi.avgOutcomeImprovement'
   | 'list.recentDocuments'
   | 'list.recentBeneficiaries'
   | 'list.topViewed'
@@ -44,6 +49,16 @@ export type WidgetType =
   | 'chart.beneficiariesByOffice'
   | 'chart.beneficiariesByStatus'
   | 'chart.beneficiaryTrend'
+  // Casper case-management charts (sub-project E2)
+  | 'chart.casesByStatus'
+  | 'chart.enrollmentsByService'
+  | 'chart.casesByOffice'
+  | 'chart.riskDistribution'
+  | 'chart.riskTrend'
+  | 'chart.outcomeChangeByIndicator'
+  | 'chart.engagementsByPathway'
+  | 'chart.newIntakesTrend'
+  | 'chart.formsFinalizedTrend'
   | 'feed.activity'
   | 'custom';
 
