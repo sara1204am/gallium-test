@@ -303,13 +303,18 @@ export function LogActivityDialog({
     }
   }, []);
 
-  const handleBeneficiarySelect = useCallback((item: BeneficiaryOption) => {
-    setSelectedBeneficiary(item);
-    // Reset center + activity when beneficiary changes
-    setCenterId(null);
-    setActivityId(null);
-    setSpecialistIds([]);
-  }, []);
+  const handleBeneficiarySelect = useCallback(
+    (item: BeneficiaryOption) => {
+      setSelectedBeneficiary(item);
+      // Reset center + activity when beneficiary changes.
+      // Preserve lockCenterId — it cannot be changed by the user and must stay in state
+      // so that activitiesByCenterQuery remains enabled after a beneficiary switch.
+      setCenterId(lockCenterId ?? null);
+      setActivityId(null);
+      setSpecialistIds([]);
+    },
+    [lockCenterId],
+  );
 
   // ── Find-similar advisory ────────────────────────────────────────────────────
 
