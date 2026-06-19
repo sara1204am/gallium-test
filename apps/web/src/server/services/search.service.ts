@@ -28,7 +28,9 @@ export async function globalSemanticSearch(
 
   // Over-fetch: the index is global, so we authorize each hit below and need
   // headroom for the ones we drop.
-  const wanted = input.limit;
+  // The route handler clamps `limit` to the configurable default/cap before
+  // calling this; the `?? 20` is just a type-safety fallback for direct callers.
+  const wanted = input.limit ?? 20;
   const hits = await semanticSearch(
     ctx.prisma,
     {

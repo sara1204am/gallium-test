@@ -1,6 +1,8 @@
 # System settings module (`/admin/system-settings`)
 
-Superadmin-only platform-wide configuration. Five tabs (Themes, Language, Branding, Login, Consent) backed by the `system_setting` key/value table. Designed 2026-05-28; see `docs/superpowers/specs/2026-05-28-system-settings-design.md` + `docs/superpowers/plans/2026-05-28-system-settings{,-part2}.md` for the full design and rationale.
+Superadmin-only platform-wide configuration, backed by the `system_setting` key/value table. Nine tabs: **themes · language · branding · login** (the original UI keys) plus the runtime-settings tabs **uploads · search · ux · performance · region** (waves A/B, added 2026-06-19). (There is no `consent` tab — the older AGENTS.md claimed one; it never shipped.) Designed 2026-05-28 (`docs/superpowers/specs/2026-05-28-system-settings-design.md`); the runtime-settings extension is `docs/superpowers/plans/2026-06-18-system-settings-improvements.md`.
+
+**Two kinds of setting:** (1) the original UI-rendered keys (themes/branding/login/locale), read into Providers at render; (2) **runtime settings** read on the server per request via `getRuntimeSettings()`/`getRuntimeValue()` (`src/server/system-settings/runtime.ts`) — upload/search/cache limits, etc. Each runtime key has a code default in `RUNTIME_DEFAULTS` (`constants.ts`); a missing row reproduces current behavior. Deferred (not shipped here): token/idle (auth-core refactor) and the date/time/timezone format refactor.
 
 ## Layout
 
@@ -8,7 +10,7 @@ Superadmin-only platform-wide configuration. Five tabs (Themes, Language, Brandi
 system-settings/
 ├── layout.tsx                RSC: super_admin gate (verifies 'super_admin' role from JWT via `isSuperAdmin(claims.roles)`, calls notFound() otherwise) + breadcrumb + title + <TabBar/>
 ├── page.tsx                  RSC: redirects to /admin/system-settings/themes
-├── tab-bar.tsx               'use client': 5 tabs (themes | language | branding | login | consent)
+├── tab-bar.tsx               'use client': 9 tabs (themes | language | branding | login | uploads | search | ux | performance | region)
 ├── _components/              presentational units, scoped under `.ss-*` classes:
 │   ├── ActionBar.tsx         Save/Discard/Saving button group (shared across tabs)
 │   ├── ColorField.tsx        Color input + hex display
@@ -34,11 +36,15 @@ system-settings/
 │   ├── login-tab-client.tsx
 │   ├── layout-card.tsx
 │   └── login-preview.tsx
-└── consent/                  Consent screen card/banner/accent/border/font styling
-    ├── page.tsx
-    ├── consent-tab-client.tsx
-    └── consent-preview.tsx
+├── uploads/                  Upload size limits (branding/DMS/avatar MB)
+├── search/                   Search + pagination + export limits (page_size/client-cache persisted; live apply via Provider injection is pending)
+├── ux/                       Font family + UI transitions + external-avatar toggle (persisted; live apply via Provider injection pending)
+├── performance/              Cache TTLs (catalog/beneficiary server TTLs wired; client catalog max-age persisted, apply pending)
+└── region/                   default_phone_region (forward-looking — phone-format utils have no live callers yet)
+       each runtime tab: page.tsx + <tab>-tab-client.tsx (useQuery ['system-settings'] → NumberField/ToggleSwitch → putSection)
 ```
+
+> **Wired vs persisted (2026-06-19):** server-read keys are fully wired — uploads (`upload.ts`/`dms.service.ts`/`user-profile.service.ts`), search (`search/route.ts` clamp = the 50/100 bug fix), cache TTLs (`catalog.service`/`createListService` `ttlSettingKey`/`search-cache`), `export_row_cap`. Client-applied keys (ux ×3, page_size ×2, `cache_catalog_client_max_age_ms`) are persisted + audited + editable but their **live application via SSR layout→Providers (D4) is the remaining step**.
 
 ## Backend
 
@@ -46,8 +52,10 @@ system-settings/
 - API: `app/api/admin/system-settings/[section]/route.ts` — `GET` / `PUT` per section (themes, language, branding, login, consent); each `PUT` is Zod-validated by `server/http/schemas/system-settings.ts` and delegates to `put*` service functions.
 - API: `app/api/admin/system-settings/upload/route.ts` — `POST` (multipart, `field` from a Zod enum) + `DELETE` (by key). On favicon upload, enqueues `enqueueFaviconResize` in the `system-settings` BullMQ queue.
 - Layering (Controller→Service→Repository):
-  - `server/services/system-settings.service.ts` — `getAllSystemSettings`, `putThemes`, `putLanguage`, `putBranding`, `putLogin`. All writes are wrapped in `prisma.$transaction` with `systemSettingAudit` (see audit log below).
-  - `server/repositories/system-settings.repository.ts` — typed read/write by `SYSTEM_SETTING_KEYS` constant.
+  - `server/services/system-settings.service.ts` — `getAllSystemSettings` (now includes a `runtime` block), `putThemes/putLanguage/putBranding/putLogin/putPortal`, and `putRuntimeSection` (generic for uploads/search/ux/performance/localization). **Every `put*` wraps its upserts in `prisma.$transaction` and writes an audit row** (`auditSettingChange`, see Audit below).
+  - `server/repositories/system-setting.repository.ts` — `findAllSettings`/`findSetting`/`upsertSystemSetting`, typed by `SYSTEM_SETTING_KEYS`. (File name is singular `system-setting`.)
+  - `server/system-settings/runtime.ts` — `loadRawSettings`/`getRuntimeSettings`/`getRuntimeValue` (shared `system:settings:v1` cache; fallback to `RUNTIME_DEFAULTS`).
+  - `server/system-settings/audit.ts` — `auditSettingChange` (writes `entity_audit_log`).
   - `server/system-settings/upload.ts` — `uploadSystemAsset` (MIME whitelist, max bytes, sanitized filename, file-type magic check via `file-type`, `isomorphic-dompurify` for SVG), `deleteSystemAsset`.
   - `server/system-settings/constants.ts` — `SYSTEM_SETTING_KEYS` (canonical key list) + `UPLOAD_ALLOWED_MIMES` + `UPLOAD_MAX_BYTES` + `UploadField` type.
   - `server/queues/system-settings.queue.ts` — favicon resize producer (consumed by `apps/worker/src/jobs/favicon-resize.job.ts`).
@@ -63,8 +71,8 @@ system-settings/
 
 ## Audit
 
-- Every `put*` writes a `systemSettingAudit` row (actor = `claims.sub`, before/after JSON, `at` timestamp).
-- Audit list endpoint: `app/api/admin/system-settings/audit/route.ts` (superadmin only).
+- Every `put*` writes one **`entity_audit_log`** row INSIDE its `$transaction` (so audit + change commit atomically): `model='system_setting'`, `entityId=<section>`, `operation='update'`, `userId=claims.sub`, `diffJson={ section, before, after }`. Helper: `server/system-settings/audit.ts`.
+- There is no dedicated audit endpoint — rows surface via the generic entity-log admin views (`/admin/audit`). (`system_setting` is intentionally NOT in the Prisma audit extension's `AUDITED_MODELS`: its `upsert`/`key`-PK don't fit that path, so the service audits explicitly.)
 
 ## Conventions
 

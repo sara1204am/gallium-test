@@ -40,12 +40,34 @@ export interface AdminPortal {
   overlayText: string;
   showSignup: boolean;
 }
+/** The runtime settings (waves A/B-cache) resolved to value-or-default. */
+export interface AdminRuntime {
+  upload_max_bytes_branding: number;
+  upload_max_bytes_dms: number;
+  upload_max_avatar_size: number;
+  search_min_chars: number;
+  search_default_limit: number;
+  search_max_limit: number;
+  page_size_default: number;
+  page_size_max: number;
+  export_row_cap: number;
+  ux_font_family: string;
+  ux_enable_transitions: boolean;
+  ux_disable_external_avatars: boolean;
+  cache_ttl_catalog: number;
+  cache_ttl_beneficiary: number;
+  cache_catalog_client_max_age_ms: number;
+  cache_search_ttl: number;
+  default_phone_region: string;
+}
+
 export interface AdminAllSettings {
   themes: AdminThemes;
   language: AdminLanguage;
   branding: AdminBranding;
   login: AdminLogin;
   portal: AdminPortal;
+  runtime: AdminRuntime;
 }
 
 export async function fetchAllSettings(): Promise<AdminAllSettings> {
@@ -53,7 +75,17 @@ export async function fetchAllSettings(): Promise<AdminAllSettings> {
 }
 
 export async function putSection<T>(
-  section: 'themes' | 'language' | 'branding' | 'login' | 'portal',
+  section:
+    | 'themes'
+    | 'language'
+    | 'branding'
+    | 'login'
+    | 'portal'
+    | 'uploads'
+    | 'search'
+    | 'ux'
+    | 'performance'
+    | 'localization',
   body: unknown,
 ): Promise<T> {
   return call<T>(`/api/admin/system-settings/${section}`, {

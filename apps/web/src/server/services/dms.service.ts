@@ -28,6 +28,7 @@ import {
   type ListOpts,
 } from '../repositories/dms.repository';
 import { storage } from '../storage';
+import { getRuntimeValue } from '../system-settings/runtime';
 import { embedDmsChunkQueue } from '../queues/embed-dms-chunk.queue';
 import { env } from '../env';
 
@@ -184,7 +185,12 @@ export async function getDownloadUrl(
 // ─── Write path: init + confirm ──────────────────────────────────────────────
 
 const UPLOAD_TTL_SEC = 5 * 60;
-const MAX_BYTES = 100 * 1024 * 1024; // per .claude/rules/storage.md
+const MB = 1024 * 1024;
+// Configurable DMS upload cap (D8): defaults to 100 MB (.claude/rules/storage.md)
+// when `upload_max_bytes_dms` is unset.
+async function dmsMaxBytes(ctx: RequestContext): Promise<number> {
+  return (await getRuntimeValue(ctx, 'upload_max_bytes_dms')) * MB;
+}
 const ALLOWED_MIME_PREFIXES = ['application/', 'image/', 'text/', 'audio/', 'video/'];
 
 export interface InitUploadInput {
@@ -219,8 +225,9 @@ export async function initUpload(
 ): Promise<InitUploadResult> {
   await requireWrite(roles);
 
-  if (input.fileSize > MAX_BYTES) {
-    throw new ValidationError({ file_size: ['exceeds 100MB limit'] });
+  const maxBytes = await dmsMaxBytes(ctx);
+  if (input.fileSize > maxBytes) {
+    throw new ValidationError({ file_size: [`exceeds ${Math.floor(maxBytes / MB)}MB limit`] });
   }
   if (input.fileSize <= 0) {
     throw new ValidationError({ file_size: ['must be positive'] });
@@ -466,8 +473,9 @@ export async function initVersionUpload(
 ): Promise<InitVersionUploadResult> {
   await requireWrite(roles);
 
-  if (input.fileSize > MAX_BYTES) {
-    throw new ValidationError({ file_size: ['exceeds 100MB limit'] });
+  const maxBytes = await dmsMaxBytes(ctx);
+  if (input.fileSize > maxBytes) {
+    throw new ValidationError({ file_size: [`exceeds ${Math.floor(maxBytes / MB)}MB limit`] });
   }
   if (input.fileSize <= 0) {
     throw new ValidationError({ file_size: ['must be positive'] });

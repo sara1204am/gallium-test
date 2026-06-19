@@ -30,8 +30,14 @@ vi.mock('../storage', () => ({
 
 const findManyMock = vi.fn();
 const upsertMock = vi.fn();
+const auditCreateMock = vi.fn();
+// Mirror Prisma's interactive transaction: run the callback with the same mock
+// client as the `tx` so the upserts + audit write are observable on these mocks.
+const txMock = vi.fn((fn: (tx: unknown) => Promise<unknown>) => fn(prisma));
 const prisma = {
   system_setting: { findMany: findManyMock, findUnique: vi.fn(), upsert: upsertMock },
+  entity_audit_log: { create: auditCreateMock },
+  $transaction: txMock,
 } as unknown as import('../http/context').RequestContext['prisma'];
 
 const ctx = { prisma } as unknown as import('../http/context').RequestContext;
@@ -48,6 +54,8 @@ import { redis } from '../redis';
 beforeEach(() => {
   findManyMock.mockReset();
   upsertMock.mockReset();
+  auditCreateMock.mockReset();
+  txMock.mockClear();
   vi.mocked(redis.del).mockClear();
   vi.mocked(redis.publish).mockClear();
   vi.mocked(redis.get).mockReset();
@@ -195,5 +203,45 @@ describe('putPortal', () => {
       where: { key: 'portal_show_signup' },
       update: { value: false, updatedBy: 'u1' },
     });
+  });
+});
+
+describe('atomicity + audit (D2/D7)', () => {
+  it('wraps the writes in a $transaction and audits the section change', async () => {
+    findManyMock.mockResolvedValue([]);
+    upsertMock.mockResolvedValue(undefined);
+    auditCreateMock.mockResolvedValue(undefined);
+    await putThemes(ctx, [ROLES.SUPER_ADMIN], 'u1', { defaultId: 'ocean', mode: 'dark' });
+    expect(txMock).toHaveBeenCalledTimes(1);
+    expect(auditCreateMock).toHaveBeenCalledTimes(1);
+    expect(auditCreateMock.mock.calls[0]![0]).toMatchObject({
+      data: {
+        model: 'system_setting',
+        entityId: 'themes',
+        operation: 'update',
+        userId: 'u1',
+      },
+    });
+  });
+
+  it('records before→after in the audit diff', async () => {
+    findManyMock.mockResolvedValue([{ key: 'default_locale', value: 'es' }]);
+    upsertMock.mockResolvedValue(undefined);
+    auditCreateMock.mockResolvedValue(undefined);
+    await putLanguage(ctx, [ROLES.SUPER_ADMIN], 'u1', { locale: 'fr' });
+    expect(auditCreateMock.mock.calls[0]![0].data.diffJson).toMatchObject({
+      section: 'language',
+      before: { default_locale: 'es' },
+      after: { default_locale: 'fr' },
+    });
+  });
+
+  it('does not invalidate the cache when a write in the transaction fails (rollback)', async () => {
+    findManyMock.mockResolvedValue([]);
+    upsertMock.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('db down'));
+    await expect(
+      putThemes(ctx, [ROLES.SUPER_ADMIN], 'u1', { defaultId: 'ocean', mode: 'dark' }),
+    ).rejects.toThrow('db down');
+    expect(redis.del).not.toHaveBeenCalledWith('system:settings:v1');
   });
 });

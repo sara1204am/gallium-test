@@ -5,6 +5,9 @@ import { enforce } from '../auth/acl';
 import { findAllSettings, upsertSystemSetting } from '../repositories/system-setting.repository';
 import { storage } from '../storage';
 import { redis } from '../redis';
+import { loadRawSettings, runtimeValue } from '../system-settings/runtime';
+import { auditSettingChange } from '../system-settings/audit';
+import { RUNTIME_DEFAULTS, type RuntimeSettingKey } from '../system-settings/constants';
 import type {
   BrandingUpdateInput,
   LanguageUpdateInput,
@@ -22,7 +25,6 @@ import {
   DEFAULT_PORTAL_FLAGS,
   DEFAULT_THEME_CUSTOM,
   REDIS_CACHE_KEY,
-  REDIS_CACHE_TTL_SECONDS,
   type LocaleCode,
   type LoginLayout,
   type BrandingPreset,
@@ -71,12 +73,16 @@ export interface PortalDto {
   overlayText: string;
   showSignup: boolean;
 }
+/** The 27 runtime settings, each resolved to its stored value or code default. */
+export type RuntimeSettingsDto = { [K in RuntimeSettingKey]: (typeof RUNTIME_DEFAULTS)[K] };
+
 export interface AllSettingsDto {
   themes: ThemesDto;
   language: LanguageDto;
   branding: BrandingDto;
   login: LoginDto;
   portal: PortalDto;
+  runtime: RuntimeSettingsDto;
 }
 
 // ─── Internal cache ──────────────────────────────────────────────────────────
@@ -84,23 +90,23 @@ export interface AllSettingsDto {
 type RawSettings = Partial<Record<SystemSettingKey, Prisma.JsonValue>>;
 
 async function loadRaw(ctx: RequestContext): Promise<RawSettings> {
-  // During `next build` (the root layout's generateMetadata runs while
-  // prerendering static pages such as /_not-found) neither Redis nor Postgres
-  // is reachable. Skip the round-trip and fall back to defaults so the build
-  // can't hang on an offline-queued command or crash — real values are loaded
-  // at request time.
-  if (process.env.NEXT_PHASE === 'phase-production-build') return {};
-  const cached = await redis.get(REDIS_CACHE_KEY).catch(() => null);
-  if (cached) {
-    try { return JSON.parse(cached) as RawSettings; } catch { /* fall through */ }
-  }
-  const raw = await findAllSettings(ctx.prisma);
-  await redis.set(REDIS_CACHE_KEY, JSON.stringify(raw), 'EX', REDIS_CACHE_TTL_SECONDS).catch(() => null);
-  return raw;
+  // Shares the exact cache read (and the `system:settings:v1` key) with the
+  // runtime reader (`getRuntimeSettings`) so the UI DTO and server-side
+  // consumers never observe a divergent snapshot (D3 — one cache, no 2nd layer).
+  return (await loadRawSettings(ctx)) as RawSettings;
 }
 
 function s(raw: RawSettings, key: SystemSettingKey): unknown {
   return raw[key] ?? null;
+}
+
+/** Snapshot the prior values of `keys` for an audit diff (D7). */
+function pickKeys(raw: RawSettings, keys: SystemSettingKey[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const k of keys) {
+    if (raw[k] !== undefined && raw[k] !== null) out[k] = raw[k];
+  }
+  return out;
 }
 
 // ─── Storage key → URL resolution ────────────────────────────────────────────
@@ -179,7 +185,16 @@ export async function getAllSystemSettings(ctx: RequestContext): Promise<AllSett
     showSignup: (s(raw, 'portal_show_signup') as boolean | null) ?? DEFAULT_PORTAL_FLAGS.showSignup,
   };
 
-  return { themes, language, branding, login, portal };
+  return { themes, language, branding, login, portal, runtime: buildRuntime(raw) };
+}
+
+/** Resolve all runtime keys (stored value or code default, D8) for the UI. */
+function buildRuntime(raw: RawSettings): RuntimeSettingsDto {
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(RUNTIME_DEFAULTS) as RuntimeSettingKey[]) {
+    out[key] = runtimeValue(raw as Record<string, unknown>, key);
+  }
+  return out as RuntimeSettingsDto;
 }
 
 export async function getSystemBranding(ctx: RequestContext): Promise<BrandingDto> {
@@ -221,11 +236,24 @@ export async function putThemes(
   input: ThemesUpdateInput,
 ): Promise<ThemesDto> {
   await requireSuperadmin(roles);
-  await upsertSystemSetting(ctx.prisma, 'theme_default', input.defaultId, userId);
-  await upsertSystemSetting(ctx.prisma, 'theme_mode', input.mode, userId);
-  if (input.customColors) {
-    await upsertSystemSetting(ctx.prisma, 'theme_custom', input.customColors, userId);
-  }
+  await ctx.prisma.$transaction(async (tx) => {
+    const before = await findAllSettings(tx);
+    await upsertSystemSetting(tx, 'theme_default', input.defaultId, userId);
+    await upsertSystemSetting(tx, 'theme_mode', input.mode, userId);
+    if (input.customColors) {
+      await upsertSystemSetting(tx, 'theme_custom', input.customColors, userId);
+    }
+    await auditSettingChange(tx, {
+      section: 'themes',
+      userId,
+      before: pickKeys(before, ['theme_default', 'theme_mode', 'theme_custom']),
+      after: {
+        theme_default: input.defaultId,
+        theme_mode: input.mode,
+        ...(input.customColors ? { theme_custom: input.customColors } : {}),
+      },
+    });
+  });
   await invalidateCache();
   const all = await getAllSystemSettings(ctx);
   await redis.publish(PUBSUB_CHANNEL_THEME, JSON.stringify(all.themes)).catch(() => null);
@@ -239,7 +267,16 @@ export async function putLanguage(
   input: LanguageUpdateInput,
 ): Promise<LanguageDto> {
   await requireSuperadmin(roles);
-  await upsertSystemSetting(ctx.prisma, 'default_locale', input.locale, userId);
+  await ctx.prisma.$transaction(async (tx) => {
+    const before = await findAllSettings(tx);
+    await upsertSystemSetting(tx, 'default_locale', input.locale, userId);
+    await auditSettingChange(tx, {
+      section: 'language',
+      userId,
+      before: pickKeys(before, ['default_locale']),
+      after: { default_locale: input.locale },
+    });
+  });
   await invalidateCache();
   // i18n cache invalidation (request.ts uses 60s TTL via redis key set by middleware)
   await redis.del('i18n:default_locale').catch(() => null);
@@ -260,15 +297,34 @@ export async function putBranding(
   input: BrandingUpdateInput,
 ): Promise<BrandingDto> {
   await requireSuperadmin(roles);
-  await upsertSystemSetting(ctx.prisma, 'branding_logo_h', jsonOrNull(input.logoHKey), userId);
-  await upsertSystemSetting(ctx.prisma, 'branding_logo_v', jsonOrNull(input.logoVKey), userId);
-  await upsertSystemSetting(ctx.prisma, 'branding_favicon', jsonOrNull(input.faviconKey), userId);
-  await upsertSystemSetting(ctx.prisma, 'branding_preset', jsonOrNull(input.presetId), userId);
-  await upsertSystemSetting(ctx.prisma, 'platform_name', input.platformName, userId);
-  if (!input.faviconKey) {
-    // AI: any allowed because Prisma's InputJsonValue doesn't include JsonNull but the DB accepts it
-    await upsertSystemSetting(ctx.prisma, 'branding_favicon_sizes', Prisma.JsonNull as unknown as Prisma.InputJsonValue, userId);
-  }
+  await ctx.prisma.$transaction(async (tx) => {
+    const before = await findAllSettings(tx);
+    await upsertSystemSetting(tx, 'branding_logo_h', jsonOrNull(input.logoHKey), userId);
+    await upsertSystemSetting(tx, 'branding_logo_v', jsonOrNull(input.logoVKey), userId);
+    await upsertSystemSetting(tx, 'branding_favicon', jsonOrNull(input.faviconKey), userId);
+    await upsertSystemSetting(tx, 'branding_preset', jsonOrNull(input.presetId), userId);
+    await upsertSystemSetting(tx, 'platform_name', input.platformName, userId);
+    if (!input.faviconKey) {
+      // AI: any allowed because Prisma's InputJsonValue doesn't include JsonNull but the DB accepts it
+      await upsertSystemSetting(tx, 'branding_favicon_sizes', Prisma.JsonNull as unknown as Prisma.InputJsonValue, userId);
+    }
+    await auditSettingChange(tx, {
+      section: 'branding',
+      userId,
+      before: pickKeys(before, [
+        'branding_logo_h', 'branding_logo_v', 'branding_favicon',
+        'branding_preset', 'platform_name', 'branding_favicon_sizes',
+      ]),
+      after: {
+        branding_logo_h: input.logoHKey,
+        branding_logo_v: input.logoVKey,
+        branding_favicon: input.faviconKey,
+        branding_preset: input.presetId,
+        platform_name: input.platformName,
+        ...(input.faviconKey ? {} : { branding_favicon_sizes: null }),
+      },
+    });
+  });
   await invalidateCache();
   return getSystemBranding(ctx);
 }
@@ -280,14 +336,35 @@ export async function putLogin(
   input: LoginUpdateInput,
 ): Promise<LoginDto> {
   await requireSuperadmin(roles);
-  await upsertSystemSetting(ctx.prisma, 'login_layout', input.layout, userId);
-  await upsertSystemSetting(ctx.prisma, 'login_solid_color', input.solidColor, userId);
-  await upsertSystemSetting(ctx.prisma, 'login_overlay_text', input.overlayText, userId);
-  await upsertSystemSetting(ctx.prisma, 'login_images', input.imageKeys, userId);
-  await upsertSystemSetting(ctx.prisma, 'login_show_passkey', input.showPasskey, userId);
-  await upsertSystemSetting(ctx.prisma, 'login_show_forgot', input.showForgot, userId);
-  await upsertSystemSetting(ctx.prisma, 'login_show_remember', input.showRemember, userId);
-  await upsertSystemSetting(ctx.prisma, 'login_show_beneficiary', input.showBeneficiary, userId);
+  await ctx.prisma.$transaction(async (tx) => {
+    const before = await findAllSettings(tx);
+    await upsertSystemSetting(tx, 'login_layout', input.layout, userId);
+    await upsertSystemSetting(tx, 'login_solid_color', input.solidColor, userId);
+    await upsertSystemSetting(tx, 'login_overlay_text', input.overlayText, userId);
+    await upsertSystemSetting(tx, 'login_images', input.imageKeys, userId);
+    await upsertSystemSetting(tx, 'login_show_passkey', input.showPasskey, userId);
+    await upsertSystemSetting(tx, 'login_show_forgot', input.showForgot, userId);
+    await upsertSystemSetting(tx, 'login_show_remember', input.showRemember, userId);
+    await upsertSystemSetting(tx, 'login_show_beneficiary', input.showBeneficiary, userId);
+    await auditSettingChange(tx, {
+      section: 'login',
+      userId,
+      before: pickKeys(before, [
+        'login_layout', 'login_solid_color', 'login_overlay_text', 'login_images',
+        'login_show_passkey', 'login_show_forgot', 'login_show_remember', 'login_show_beneficiary',
+      ]),
+      after: {
+        login_layout: input.layout,
+        login_solid_color: input.solidColor,
+        login_overlay_text: input.overlayText,
+        login_images: input.imageKeys,
+        login_show_passkey: input.showPasskey,
+        login_show_forgot: input.showForgot,
+        login_show_remember: input.showRemember,
+        login_show_beneficiary: input.showBeneficiary,
+      },
+    });
+  });
   await invalidateCache();
   return getSystemLoginConfig(ctx);
 }
@@ -299,14 +376,62 @@ export async function putPortal(
   input: PortalUpdateInput,
 ): Promise<PortalDto> {
   await requireSuperadmin(roles);
-  await upsertSystemSetting(ctx.prisma, 'portal_layout', input.layout, userId);
-  await upsertSystemSetting(ctx.prisma, 'portal_brand_gradient_from', input.gradientFrom, userId);
-  await upsertSystemSetting(ctx.prisma, 'portal_brand_gradient_to', input.gradientTo, userId);
-  await upsertSystemSetting(ctx.prisma, 'portal_brand_image', input.imageKeys, userId);
-  await upsertSystemSetting(ctx.prisma, 'portal_brand_overlay_text', input.overlayText, userId);
-  await upsertSystemSetting(ctx.prisma, 'portal_show_signup', input.showSignup, userId);
+  await ctx.prisma.$transaction(async (tx) => {
+    const before = await findAllSettings(tx);
+    await upsertSystemSetting(tx, 'portal_layout', input.layout, userId);
+    await upsertSystemSetting(tx, 'portal_brand_gradient_from', input.gradientFrom, userId);
+    await upsertSystemSetting(tx, 'portal_brand_gradient_to', input.gradientTo, userId);
+    await upsertSystemSetting(tx, 'portal_brand_image', input.imageKeys, userId);
+    await upsertSystemSetting(tx, 'portal_brand_overlay_text', input.overlayText, userId);
+    await upsertSystemSetting(tx, 'portal_show_signup', input.showSignup, userId);
+    await auditSettingChange(tx, {
+      section: 'portal',
+      userId,
+      before: pickKeys(before, [
+        'portal_layout', 'portal_brand_gradient_from', 'portal_brand_gradient_to',
+        'portal_brand_image', 'portal_brand_overlay_text', 'portal_show_signup',
+      ]),
+      after: {
+        portal_layout: input.layout,
+        portal_brand_gradient_from: input.gradientFrom,
+        portal_brand_gradient_to: input.gradientTo,
+        portal_brand_image: input.imageKeys,
+        portal_brand_overlay_text: input.overlayText,
+        portal_show_signup: input.showSignup,
+      },
+    });
+  });
   await invalidateCache();
   return getSystemPortalConfig(ctx);
+}
+
+// ─── Runtime sections (waves A/B/C) ──────────────────────────────────────────
+// Flat key→value sections (uploads, search, ux, performance, localization,
+// access). Each Zod field name IS its `system_setting` key, so we upsert them
+// directly — wrapped in `$transaction` + audited (D2/D7), then invalidated.
+export async function putRuntimeSection<T extends Record<string, string | number | boolean>>(
+  ctx: RequestContext,
+  roles: string[],
+  userId: string,
+  section: string,
+  input: T,
+): Promise<T> {
+  await requireSuperadmin(roles);
+  const keys = Object.keys(input) as SystemSettingKey[];
+  await ctx.prisma.$transaction(async (tx) => {
+    const before = await findAllSettings(tx);
+    for (const key of keys) {
+      await upsertSystemSetting(tx, key, input[key] as Prisma.InputJsonValue, userId);
+    }
+    await auditSettingChange(tx, {
+      section,
+      userId,
+      before: pickKeys(before, keys),
+      after: input,
+    });
+  });
+  await invalidateCache();
+  return input;
 }
 
 export async function setFaviconSizes(

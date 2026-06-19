@@ -7,8 +7,13 @@ import {
   type CountryCode,
 } from 'libphonenumber-js';
 
-/** Default region used when no country code prefix is present. */
-const DEFAULT_REGION: CountryCode = 'ES';
+/**
+ * Default region used when no country code prefix is present and the caller
+ * passes no `region`. Mirrors the `default_phone_region` system setting's
+ * default (BO). The per-call `region` argument always prevails; a ctx-aware
+ * server caller should pass `getRuntimeValue(ctx, 'default_phone_region')`.
+ */
+const DEFAULT_REGION: CountryCode = 'BO';
 
 /** Returns `true` if the string is a plausibly valid phone number. */
 export function isValidPhone(raw: string, region: CountryCode = DEFAULT_REGION): boolean {
