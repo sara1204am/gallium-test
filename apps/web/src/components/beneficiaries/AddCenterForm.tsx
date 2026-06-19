@@ -9,8 +9,9 @@
 //   1. Pick a center from those available for the beneficiary's office
 //      (already-open enrollments are excluded from the options).
 //   2. Optionally supply: enrollment reason, recommended-by, notes.
-//   3. On success, the shell's `onDone` is called and the caller navigates to
-//      the enrollment tab for the newly created enrollment.
+//   3. On success, does router.replace → /beneficiaries/<id>?tab=enrollment_<newId>
+//      so the user lands directly on the new center tab. The shell's `onDone`
+//      prop is NOT called on the success path (navigation replaces the route).
 'use client';
 
 import { useEffect, useId, useMemo, useState } from 'react';
@@ -46,7 +47,9 @@ interface ReasonOption {
 
 export interface AddCenterFormProps {
   beneficiaryId: string;
-  /** Called after a successful enrollment — the shell closes/navigates. */
+  /** Reserved for shell teardown (e.g. closing a modal on cancel/error).
+   *  NOTE: NOT called on the success path — on success the form navigates via
+   *  router.replace to the new center tab, which unmounts the modal naturally. */
   onDone: () => void;
   /** Propagates dirty state up to the shell's guard. */
   onDirtyChange?: (dirty: boolean) => void;

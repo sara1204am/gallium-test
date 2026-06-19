@@ -4,7 +4,7 @@
 // account management moved off this page in the redesign).
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -70,13 +70,19 @@ export default function BeneficiaryDetailPage() {
 
   // Enrollments — fetched here so dynamic tabs can be built
   const [enrollments, setEnrollments] = useState<EnrollmentRow[]>([]);
+  // Tracks whether the initial enrollment fetch has completed at least once.
+  // Used to prevent the correction effect from bouncing a valid-but-not-yet-
+  // loaded enrollment key to 'enrollments' before the first fetch finishes.
+  const enrollmentsLoadedRef = useRef(false);
 
   const reloadEnrollments = useCallback(async () => {
     try {
       const rows = await listEnrollments(id);
+      enrollmentsLoadedRef.current = true;
       setEnrollments(rows);
     } catch {
       // non-fatal: tabs just won't render
+      enrollmentsLoadedRef.current = true;
     }
   }, [id]);
 
@@ -97,10 +103,52 @@ export default function BeneficiaryDetailPage() {
 
   const [tab, setTab] = useState<Tab>(isValidTab(rawTab) ? rawTab : 'summary');
 
-  // Keep tab valid when enrollments load (e.g. page loads with tab=enrollment_x in URL)
+  // Ref tracking the last enrollment_* key for which we already fired a reload,
+  // so we don't enter a fetch loop if the key is still absent after loading.
+  const pendingEnrollmentTabRef = useRef<string | null>(null);
+
+  // Sync ?tab= URL param → tab state on every soft navigation.
+  //
+  // Three cases:
+  //  1. rawTab is a known static or enrollment key → select it immediately.
+  //  2. rawTab is an enrollment_* key not yet in enrollmentTabKeys → trigger a
+  //     reload so the new enrollment appears; once enrollments update, either
+  //     this effect re-runs (enrollmentTabKeys is NOT a dep — rawTab drives it)
+  //     or the correction effect below picks it up.
+  //  3. rawTab is neither — ignore (correction effect handles fallback).
+  //
+  // Loop-guard: pendingEnrollmentTabRef tracks the key we most recently
+  // requested a reload for. We only call reloadEnrollments once per unique key.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: intentionally keyed on rawTab + enrollmentTabKeys; reloadEnrollments is stable
   useEffect(() => {
-    if (!isValidTab(tab)) setTab('enrollments');
-    // biome-ignore lint/correctness/useExhaustiveDependencies: only recheck when enrollment keys change
+    if (isValidTab(rawTab)) {
+      // Key is known right now — select it.
+      pendingEnrollmentTabRef.current = null;
+      setTab(rawTab);
+    } else if (rawTab.startsWith('enrollment_') && pendingEnrollmentTabRef.current !== rawTab) {
+      // Unknown enrollment tab — fetch enrollments so it can become known.
+      // Guard: only fire once per distinct pending key.
+      pendingEnrollmentTabRef.current = rawTab;
+      void reloadEnrollments();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rawTab, enrollmentTabKeys]);
+
+  // After enrollments reload, if the pending rawTab is now valid, select it.
+  // Also falls back to 'enrollments' for genuinely invalid keys — but ONLY
+  // after enrollments have actually loaded, so we never bounce prematurely.
+  useEffect(() => {
+    if (!enrollmentsLoadedRef.current) return;
+    if (!isValidTab(tab)) {
+      // The active tab is invalid even after enrollments loaded → fall back.
+      // If rawTab is now valid (the reload brought the key in), prefer rawTab.
+      if (isValidTab(rawTab)) {
+        setTab(rawTab);
+      } else {
+        setTab('enrollments');
+      }
+    }
+    // biome-ignore lint/correctness/useExhaustiveDependencies: only recheck when enrollment keys change; rawTab read is intentional
   }, [enrollmentTabKeys]);
 
   const canWrite = !!row && !row.softDelete;
