@@ -496,6 +496,7 @@ model form_definition {
   exportJobs             form_export_job[]
   profileConfigs         form_profile_config[]
   pivotDataSource        form_pivot_data_source?
+  indicatorBindings      indicator_field_binding[]
 
   @@index([status], map: "form_definition_status_idx")
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "form_definition_name_trgm_idx")
@@ -1027,6 +1028,11 @@ model beneficiary {
   addressPostalCode     String?   @map("address_postal_code") @db.VarChar(20)
   addressCountryCt      String?   @map("address_country_ct") @db.VarChar(50)
 
+  // ── Outcome measurement (Sub-project D) ──
+  // Denormalized current risk level from latest overall_case_risk measurement.
+  // Manually editable AND auto-synced by the extraction hook on form approval.
+  riskLevelCt     String?   @map("risk_level_ct") @db.VarChar(50)
+
   // ── Case lifecycle (migración legacy Casper) ──
   // Distinto de `status` (ciclo del portal). Estado de caso: open | closed | archived.
   caseStatus      String?   @default("open") @map("case_status") @db.VarChar(20)
@@ -1051,6 +1057,7 @@ model beneficiary {
   donations       donation[]
   assignedWorker  user?            @relation("BeneficiaryAssignedWorker", fields: [assignedWorkerId], references: [id], onDelete: SetNull)
   contacts        beneficiary_contact[]
+  measurements    measurement[]
 
   // ── Portal v2 relations ──
   emergencyContacts  portal_emergency_contact[]
@@ -1078,6 +1085,7 @@ model beneficiary {
   // Covering index: WHERE officeId = ? ORDER BY createdAt DESC LIMIT n → index-only scan.
   @@index([officeId, createdAt(sort: Desc)], map: "beneficiary_office_created_at_idx")
   @@index([assignedWorkerId], map: "beneficiary_assigned_worker_idx")
+  @@index([riskLevelCt], map: "beneficiary_risk_level_ct_idx")
   @@index([firstName(ops: raw("gin_trgm_ops"))], type: Gin, map: "beneficiary_first_name_trgm_idx")
   @@index([lastName(ops: raw("gin_trgm_ops"))], type: Gin, map: "beneficiary_last_name_trgm_idx")
   @@index([email(ops: raw("gin_trgm_ops"))], type: Gin, map: "beneficiary_email_trgm_idx")
@@ -3813,4 +3821,135 @@ model internal_message {
   @@index([toUserId, archived, readAt])
   @@index([fromUserId])
   @@map("internal_message")
+}
+
+// ─── Outcome measurement domain (Casper Sub-project D) ───────────────────────
+
+/// Measurement scale — defines the value universe for an indicator (e.g. PROF_1_5, RISK_LEVEL).
+model measurement_scale {
+  id               String  @id @default(uuid()) @db.VarChar(50)
+  createdAt        DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt        Float   @default(10) @map("updated_at")
+  softDelete       Boolean @default(false) @map("soft_delete")
+  /// Stable upper-snake code, e.g. PROF_1_5 / RISK_LEVEL.
+  code             String  @unique @db.VarChar(40)
+  name             String  @db.VarChar(150)
+  nameTranslations Json?   @map("name_translations")
+  /// ordinal | categorical | count. Only ordinal values are pooled in numeric analytics.
+  kind             String  @db.VarChar(20)
+
+  options      scale_option[]
+  indicators   indicator[]
+  bindings     indicator_field_binding[]
+  measurements measurement[]
+
+  @@map("measurement_scale")
+}
+
+/// One option on a measurement scale (e.g. rank 3 = "Good" on PROF_1_5).
+model scale_option {
+  id               String  @id @default(uuid()) @db.VarChar(50)
+  createdAt        DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt        Float   @default(10) @map("updated_at")
+  softDelete       Boolean @default(false) @map("soft_delete")
+  scaleId          String  @map("scale_id") @db.VarChar(50)
+  /// Stable code stored in measurements (e.g. '3', 'high', 'na').
+  code             String  @db.VarChar(40)
+  label            String  @db.VarChar(150)
+  labelTranslations Json?  @map("label_translations")
+  /// Numeric rank used for analytics; null for N/A options.
+  rank             Float?
+  /// True for the "not applicable" option — valueNum set to null on extraction.
+  isNA             Boolean @default(false) @map("is_na")
+  sortOrder        Int     @map("sort_order")
+
+  scale measurement_scale @relation(fields: [scaleId], references: [id], onDelete: Cascade)
+
+  @@unique([scaleId, code])
+  @@index([scaleId])
+  @@map("scale_option")
+}
+
+/// Outcome indicator — the thing being measured (e.g. family_housing, overall_case_risk).
+model indicator {
+  id               String  @id @default(uuid()) @db.VarChar(50)
+  createdAt        DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt        Float   @default(10) @map("updated_at")
+  softDelete       Boolean @default(false) @map("soft_delete")
+  /// Stable lower-snake code, globally unique.
+  code             String  @unique @db.VarChar(80)
+  name             String  @db.VarChar(150)
+  nameTranslations Json?   @map("name_translations")
+  /// Logical grouping for dashboards (e.g. safety_risk, participant_outcomes).
+  domain           String? @db.VarChar(80)
+  /// Default scale for this indicator (can be overridden per form-binding).
+  scaleId          String  @map("scale_id") @db.VarChar(50)
+  status           Boolean @default(true)
+
+  scale    measurement_scale        @relation(fields: [scaleId], references: [id])
+  bindings indicator_field_binding[]
+  measurements measurement[]
+
+  @@map("indicator")
+}
+
+/// Binds a form field to an indicator + scale for extraction on approval.
+model indicator_field_binding {
+  id               String  @id @default(uuid()) @db.VarChar(50)
+  createdAt        DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt        Float   @default(10) @map("updated_at")
+  softDelete       Boolean @default(false) @map("soft_delete")
+  formDefinitionId String  @map("form_definition_id") @db.VarChar(50)
+  /// FormField.name — the field whose submitted value maps to the indicator.
+  fieldName        String  @map("field_name") @db.VarChar(120)
+  indicatorId      String  @map("indicator_id") @db.VarChar(50)
+  /// Scale used in THIS form (may differ from indicator's default scale).
+  scaleId          String  @map("scale_id") @db.VarChar(50)
+  /// Optional {rawValue: scaleOptionCode} remap for non-matching option codes.
+  valueMap         Json?   @map("value_map")
+
+  formDefinition form_definition  @relation(fields: [formDefinitionId], references: [id], onDelete: Cascade)
+  indicator      indicator        @relation(fields: [indicatorId], references: [id])
+  scale          measurement_scale @relation(fields: [scaleId], references: [id])
+
+  @@unique([formDefinitionId, fieldName])
+  @@index([indicatorId])
+  @@index([formDefinitionId])
+  @@map("indicator_field_binding")
+}
+
+/// Append-only fact table — one row per (beneficiary, indicator, form-approval).
+/// Rebuilt idempotently from form_response by keying on sourceResponseId.
+model measurement {
+  id                    String    @id @default(uuid()) @db.VarChar(50)
+  createdAt             DateTime? @default(now()) @map("created_at") @db.Timestamp(0)
+  updatedAt             Float     @default(10) @map("updated_at")
+  softDelete            Boolean   @default(false) @map("soft_delete")
+  indicatorId           String    @map("indicator_id") @db.VarChar(50)
+  beneficiaryId         String    @map("beneficiary_id") @db.VarChar(50)
+  /// Denormalized from beneficiary at extraction time (avoids joins in analytics).
+  officeId              String?   @map("office_id") @db.VarChar(50)
+  scaleId               String    @map("scale_id") @db.VarChar(50)
+  /// Numeric rank of the selected option; null if N/A or non-ordinal scale.
+  valueNum              Float?    @map("value_num")
+  /// Raw scale-option code stored verbatim (e.g. 'high', '3').
+  valueCode             String?   @map("value_code") @db.VarChar(40)
+  /// Time-series key: response.completedAt ?? response.submittedAt ?? now().
+  measuredOn            DateTime  @map("measured_on") @db.Timestamp(0)
+  /// FK to the form_response that produced this row (idempotency key).
+  sourceResponseId      String?   @map("source_response_id") @db.VarChar(50)
+  sourceAssignmentId    String?   @map("source_assignment_id") @db.VarChar(50)
+  sourceFieldName       String    @map("source_field_name") @db.VarChar(120)
+  sourceFormDefinitionId String?  @map("source_form_definition_id") @db.VarChar(100)
+
+  indicator   indicator        @relation(fields: [indicatorId], references: [id])
+  beneficiary beneficiary      @relation(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+  scale       measurement_scale @relation(fields: [scaleId], references: [id])
+
+  @@index([indicatorId])
+  @@index([beneficiaryId])
+  @@index([officeId])
+  @@index([sourceResponseId])
+  @@index([beneficiaryId, indicatorId])
+  @@map("measurement")
 }

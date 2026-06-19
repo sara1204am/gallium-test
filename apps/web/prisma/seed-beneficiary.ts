@@ -190,6 +190,21 @@ const BENEFICIARY_CATALOGS: Array<{
       { code: 'online', en: 'Online', es: 'En línea' },
     ],
   },
+  {
+    // Outcome measurement (Sub-project D) — risk level catalog.
+    // Codes mirror RISK_LEVEL scale option codes so riskLevelCt resolves to labels.
+    id: 'seed-cat-risk-level-0000000000000',
+    code: 'RISK_LEVEL',
+    name: 'Risk level',
+    description: 'Beneficiary case risk level (Casper Sub-project D).',
+    items: [
+      { code: 'none',     en: 'None',     es: 'Ninguno' },
+      { code: 'low',      en: 'Low',      es: 'Bajo'    },
+      { code: 'medium',   en: 'Medium',   es: 'Medio'   },
+      { code: 'high',     en: 'High',     es: 'Alto'    },
+      { code: 'critical', en: 'Critical', es: 'Crítico' },
+    ],
+  },
 ];
 
 export async function seedBeneficiaryCatalogs(): Promise<void> {

@@ -45,6 +45,7 @@ import { ADMIN_USER_ID, HQ_OFFICE_ID, DMS_DEF_GENERAL_ID, PrismaClient, type Inp
 import { seedSystemViews } from './seed-system-views';
 import { seedAddressBookExtras, seedConsentAcceptances, seedUserPrefs } from './seed-user-extras';
 import { seedUsersRoles } from './seed-users-roles';
+import { seedOutcomes } from './seed-outcomes';
 
 const prisma = new PrismaClient();
 
@@ -78,6 +79,12 @@ const CASBIN_POLICIES: Array<[string, string, string]> = [
   ['role:admin', 'pathway:*', 'admin'],
   ['role:admin', 'pathway:*', 'write'],
   ['role:admin', 'pathway:*', 'read'],
+  // Outcome measurement (Sub-project D)
+  ['role:admin', 'outcome:*', 'admin'],
+  ['role:admin', 'outcome:*', 'write'],
+  ['role:admin', 'outcome:*', 'read'],
+  ['role:editor', 'outcome:*', 'read'],
+  ['role:viewer', 'outcome:*', 'read'],
   ['role:admin', 'donation:*', 'admin'],
   ['role:admin', 'donation:*', 'write'],
   ['role:admin', 'donation:*', 'read'],
@@ -715,6 +722,20 @@ const SAMPLE_FORMS: Array<{
       { name: 'started_on', type: 'date', label: 'When did you start using it?' },
       { name: 'comment', type: 'textarea', label: 'Comments', help: 'Optional — anything you want us to know.' },
       { name: 'contact_back', type: 'checkbox', label: 'Yes, the team can contact me about my feedback.' },
+      // Outcome measurement (Sub-project D): bound to overall_case_risk indicator via RISK_LEVEL scale.
+      {
+        name: 'risk',
+        type: 'select',
+        label: 'Case risk level',
+        required: false,
+        options: [
+          { value: 'none',     label: 'None'     },
+          { value: 'low',      label: 'Low'      },
+          { value: 'medium',   label: 'Medium'   },
+          { value: 'high',     label: 'High'     },
+          { value: 'critical', label: 'Critical' },
+        ],
+      },
     ],
   },
   {
@@ -778,6 +799,7 @@ async function seedForms(): Promise<void> {
     await prisma.form_definition.upsert({
       where: { id: form.id },
       update: {
+        fields: form.fields as InputJsonValue[],
         approvalRequired: form.approvalRequired ?? false,
         approverRoles: form.approverRoles ? (form.approverRoles as InputJsonValue) : undefined,
         updatedAt: Date.now(),
@@ -897,6 +919,7 @@ async function main(): Promise<void> {
   await seedAiSettings();
   await seedMonitoringLogs();
   await seedAddressBookExtras();
+  await seedOutcomes();
 }
 
 main()
