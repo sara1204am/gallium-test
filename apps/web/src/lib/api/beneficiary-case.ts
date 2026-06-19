@@ -26,13 +26,38 @@ async function api<T>(method: string, url: string, body?: unknown): Promise<T> {
   return (await res.json()) as T;
 }
 
+export interface CenterInfo {
+  id: string;
+  code: string;
+  name: string;
+  nameTranslations: unknown;
+  icon: string | null;
+  color: string | null;
+}
+
+export interface ServiceInfo {
+  id: string;
+  code: string;
+  name: string;
+  nameTranslations: unknown;
+  icon: string | null;
+  color: string | null;
+}
+
 export interface EnrollmentRow {
   id: string;
   centerId: string;
   status: string;
+  enrolledAt: string;
+  enrolledBy: string | null;
+  closedAt: string | null;
+  closeReason: string | null;
+  enrollmentReasonCode: string | null;
+  closureReasonCode: string | null;
   recommendedBy: string | null;
   notes: string | null;
-  enrolledAt: string;
+  center: CenterInfo;
+  services: ServiceInfo[];
 }
 
 export interface EngagementRow {
@@ -74,3 +99,36 @@ export const closeEngagement = (bid: string, gid: string) =>
 export const getClosePreconditions = (bid: string) => api<ClosePreconditions>('GET', `${base(bid)}/case`);
 export const caseAction = (bid: string, action: 'close' | 'reopen' | 'archive' | 'unarchive', reason?: string) =>
   api<{ id: string; caseStatus: string }>('POST', `${base(bid)}/case`, { action, reason });
+
+// Center catalog
+export interface ActivityRow {
+  id: string;
+  code: string;
+  name: string;
+  nameTranslations: unknown;
+  icon: string | null;
+  color: string | null;
+  serviceId: string;
+  serviceName: string;
+}
+
+export interface EnrollmentEventRow {
+  id: string;
+  activityId: string;
+  centerId: string | null;
+  serviceId: string | null;
+  hours: string;
+  hoursKind: string;
+  eventDate: string;
+  notes: string | null;
+  activity: { name: string; icon: string | null; color: string | null };
+}
+
+export const listAvailableCenters = (bid: string) =>
+  api<{ rows: (CenterInfo & { services: ServiceInfo[] })[] }>('GET', `${base(bid)}/available-centers`).then((r) => r.rows);
+
+export const listCenterActivities = (bid: string, eid: string) =>
+  api<{ rows: ActivityRow[] }>('GET', `${base(bid)}/enrollments/${encodeURIComponent(eid)}/activities`).then((r) => r.rows);
+
+export const listEnrollmentEvents = (bid: string, eid: string) =>
+  api<{ rows: EnrollmentEventRow[] }>('GET', `${base(bid)}/enrollments/${encodeURIComponent(eid)}/events`).then((r) => r.rows);

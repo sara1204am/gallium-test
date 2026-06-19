@@ -125,6 +125,32 @@ export async function hoursSummaryService(ctx: RequestContext, beneficiaryId: st
   return summary;
 }
 
+/** Eventos de actividad filtrados por el centro de una inscripción específica. */
+export async function listEventsByEnrollmentService(
+  ctx: RequestContext,
+  beneficiaryId: string,
+  enrollmentId: string,
+) {
+  await assertBeneficiaryAccess(ctx, beneficiaryId, 'read');
+
+  const enrollment = await ctx.prisma.center_enrollment.findFirst({
+    where: { id: enrollmentId, beneficiaryId, softDelete: false },
+    select: { centerId: true },
+  });
+  if (!enrollment) throw new NotFoundError('enrollment_not_found');
+
+  return ctx.prisma.activity_event.findMany({
+    where: { beneficiaryId, centerId: enrollment.centerId, softDelete: false },
+    orderBy: { eventDate: 'desc' },
+    take: 200,
+    include: {
+      activity: {
+        select: { name: true, icon: true, color: true },
+      },
+    },
+  });
+}
+
 /** Eventos potencialmente duplicados: misma actividad ±30min y ±0.25h. */
 export async function findSimilarService(
   ctx: RequestContext,
