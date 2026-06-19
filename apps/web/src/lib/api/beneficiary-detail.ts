@@ -139,6 +139,15 @@ export interface FormAssignment {
   dueAt: string | null;
   completedAt: string | null;
   status: string;
+  // Sub-project C — approval workflow
+  formStatus: string | null;
+  approvalRequired: boolean;
+  approverRoles: string[];
+  approvedBy: string | null;
+  approvedAt: string | null;
+  rejectionReason: string | null;
+  approverName: string | null;
+  canApprove: boolean;
 }
 
 export interface AssignableForm {
@@ -196,6 +205,88 @@ export async function submitBeneficiaryFormResponse(
     { method: 'POST', body: JSON.stringify({ values }) },
     { csrf: true },
   );
+}
+
+// ─── Sub-project C: approval workflow client helpers ─────────────────────────
+
+/** Save a draft (upserts the assignment's form_response). */
+export async function saveFormDraft(
+  beneficiaryId: string,
+  assignmentId: string,
+  values: Record<string, unknown>,
+): Promise<{ responseId: string }> {
+  return call(
+    `${base(beneficiaryId)}/forms/${encodeURIComponent(assignmentId)}/draft`,
+    { method: 'POST', body: JSON.stringify({ values }) },
+    { csrf: true },
+  );
+}
+
+/**
+ * Submit a form. If the assignment requires approval the response transitions
+ * to pending_approval; otherwise it auto-approves and the assignment completes.
+ */
+export async function submitFormApproval(
+  beneficiaryId: string,
+  assignmentId: string,
+  values: Record<string, unknown>,
+): Promise<{ responseId: string; formStatus: string }> {
+  return call(
+    `${base(beneficiaryId)}/forms/${encodeURIComponent(assignmentId)}/submit`,
+    { method: 'POST', body: JSON.stringify({ values }) },
+    { csrf: true },
+  );
+}
+
+/** Approve a pending-approval assignment. Only callable by eligible approvers. */
+export async function approveFormAssignment(
+  beneficiaryId: string,
+  assignmentId: string,
+  comment?: string,
+): Promise<{ ok: boolean }> {
+  return call(
+    `${base(beneficiaryId)}/forms/${encodeURIComponent(assignmentId)}/approve`,
+    { method: 'POST', body: JSON.stringify({ comment }) },
+    { csrf: true },
+  );
+}
+
+/** Reject a pending-approval assignment with a required reason. */
+export async function rejectFormAssignment(
+  beneficiaryId: string,
+  assignmentId: string,
+  reason: string,
+): Promise<{ ok: boolean }> {
+  return call(
+    `${base(beneficiaryId)}/forms/${encodeURIComponent(assignmentId)}/reject`,
+    { method: 'POST', body: JSON.stringify({ reason }) },
+    { csrf: true },
+  );
+}
+
+// ─── Pending validations ──────────────────────────────────────────────────────
+
+export interface PendingValidationRow {
+  assignmentId: string;
+  beneficiary: {
+    id: string;
+    firstName: string | null;
+    lastName: string | null;
+    caseCode: string | null;
+  };
+  formName: string;
+  submittedAt: string;
+  submittedBy: string | null;
+}
+
+/** Returns assignments in pending_approval state that the current user can approve. */
+export async function listPendingValidations(
+  opts: { limit?: number } = {},
+): Promise<{ rows: PendingValidationRow[] }> {
+  const params = new URLSearchParams();
+  if (opts.limit !== undefined) params.set('limit', String(opts.limit));
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  return call(`/api/forms/pending-validation${qs}`, { method: 'GET' });
 }
 
 // ─── History (consolidated audit timeline) ───────────────────────────────────
