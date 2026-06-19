@@ -3443,6 +3443,14 @@
         "performance": "[TODO] Performance",
         "formats": "Datum & Uhrzeit"
       },
+      "domains": {
+        "appearance": "Darstellung",
+        "access": "Zugriff",
+        "localization": "Lokalisierung",
+        "performance": "Leistung",
+        "data": "Daten & Suche",
+        "files": "Dateien"
+      },
       "themes": {
         "title": "Default theme",
         "loading": "Loading…",

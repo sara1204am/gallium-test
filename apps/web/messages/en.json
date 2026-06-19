@@ -4620,6 +4620,14 @@
         "performance": "Performance",
         "formats": "Date & time"
       },
+      "domains": {
+        "appearance": "Appearance",
+        "access": "Access",
+        "localization": "Localization",
+        "performance": "Performance",
+        "data": "Data & Search",
+        "files": "Files"
+      },
       "formats": {
         "description": "How dates and times are shown across the app. Applies on the next reload.",
         "dateFormat": "Date format",

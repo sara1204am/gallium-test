@@ -83,12 +83,14 @@ async function criticalViolations(page: Page) {
 
 // ─── axe per tab ──────────────────────────────────────────────────────────────
 
+// 6-domain model (§7): each domain page composes its settings as cards.
 const TABS = [
-  { name: 'themes', path: '/admin/system-settings/themes' },
-  { name: 'language', path: '/admin/system-settings/language' },
-  { name: 'branding', path: '/admin/system-settings/branding' },
-  { name: 'login', path: '/admin/system-settings/login' },
-  { name: 'consent', path: '/admin/system-settings/consent' },
+  { name: 'appearance', path: '/admin/system-settings/appearance' },
+  { name: 'access', path: '/admin/system-settings/access' },
+  { name: 'localization', path: '/admin/system-settings/localization' },
+  { name: 'performance', path: '/admin/system-settings/performance' },
+  { name: 'data', path: '/admin/system-settings/data' },
+  { name: 'files', path: '/admin/system-settings/files' },
 ] as const;
 
 test.describe('System Settings — axe accessibility per tab', () => {
@@ -144,7 +146,7 @@ test.describe('System Settings — TabBar keyboard navigation', () => {
     }
 
     await mockApi(page);
-    await page.goto('/admin/system-settings/themes');
+    await page.goto('/admin/system-settings/appearance');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     if (!page.url().includes('system-settings')) {
       test.skip(true, 'system-settings route not reachable');
@@ -152,21 +154,21 @@ test.describe('System Settings — TabBar keyboard navigation', () => {
       return;
     }
 
-    // Focus the first tab link and verify keyboard movement
-    // The TabBar renders 5 <a> links: themes, language, branding, login, consent
+    // Focus the first domain link and verify keyboard movement
+    // The nav renders 6 <a> links: appearance, access, localization, performance, data, files
     const tabLinks = page.locator('a[href*="/admin/system-settings/"]');
     const count = await tabLinks.count();
     expect(count).toBeGreaterThanOrEqual(2);
 
-    // Focus the first tab link
+    // Focus the first domain link
     await tabLinks.first().focus();
     const firstFocused = await page.evaluate(() => document.activeElement?.textContent?.trim());
-    expect(firstFocused).toMatch(/themes|temas/i);
+    expect(firstFocused).toMatch(/appearance|apariencia/i);
 
     // Tab to next
     await page.keyboard.press('Tab');
     const secondFocused = await page.evaluate(() => document.activeElement?.textContent?.trim());
-    expect(secondFocused).toMatch(/language|idioma/i);
+    expect(secondFocused).toMatch(/access|acceso/i);
 
     await page.close();
   });
@@ -183,7 +185,7 @@ test.describe('System Settings — TabBar keyboard navigation', () => {
     }
 
     await mockApi(page);
-    await page.goto('/admin/system-settings/themes');
+    await page.goto('/admin/system-settings/appearance');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     if (!page.url().includes('system-settings')) {
       test.skip(true, 'system-settings route not reachable');
@@ -191,15 +193,15 @@ test.describe('System Settings — TabBar keyboard navigation', () => {
       return;
     }
 
-    // Find the Language tab link and activate it via keyboard
-    const languageLink = page.locator('a[href*="system-settings/language"]');
-    await expect(languageLink).toBeVisible({ timeout: 10_000 });
-    await languageLink.focus();
+    // Find the Localization domain link and activate it via keyboard
+    const localizationLink = page.locator('a[href*="system-settings/localization"]');
+    await expect(localizationLink).toBeVisible({ timeout: 10_000 });
+    await localizationLink.focus();
     await page.keyboard.press('Enter');
 
-    // Should navigate to /language
-    await page.waitForURL('**/system-settings/language', { timeout: 8_000 });
-    await expect(page).toHaveURL(/system-settings\/language/);
+    // Should navigate to /localization
+    await page.waitForURL('**/system-settings/localization', { timeout: 8_000 });
+    await expect(page).toHaveURL(/system-settings\/localization/);
 
     await page.close();
   });
@@ -220,7 +222,7 @@ test.describe('System Settings — LocaleDropdown ESC behaviour', () => {
     }
 
     await mockApi(page);
-    await page.goto('/admin/system-settings/language');
+    await page.goto('/admin/system-settings/localization');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     if (!page.url().includes('system-settings')) {
       test.skip(true, 'system-settings route not reachable');
@@ -261,7 +263,7 @@ test.describe('System Settings — LocaleDropdown ESC behaviour', () => {
     }
 
     await mockApi(page);
-    await page.goto('/admin/system-settings/language');
+    await page.goto('/admin/system-settings/localization');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     if (!page.url().includes('system-settings')) {
       test.skip(true, 'system-settings route not reachable');

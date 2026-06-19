@@ -1,6 +1,6 @@
 # System settings module (`/admin/system-settings`)
 
-Superadmin-only platform-wide configuration, backed by the `system_setting` key/value table. Nine tabs: **themes · language · branding · login** (the original UI keys) plus the runtime-settings tabs **formats · uploads · search · ux · performance** (waves A/B, added 2026-06-19). (There is no `consent` tab — the older AGENTS.md claimed one; it never shipped. A `region`/`default_phone_region` tab was added then removed — no live consumer; the slot is now the `formats` tab for date/time/timezone.) Designed 2026-05-28 (`docs/superpowers/specs/2026-05-28-system-settings-design.md`); the runtime-settings extension is `docs/superpowers/plans/2026-06-18-system-settings-improvements.md`.
+Superadmin-only platform-wide configuration, backed by the `system_setting` key/value table. The nav is **6 functional DOMAINS** (§7 of the improvements plan), each domain page composing its settings as **cards**: **appearance** (themes · branding · ux) · **access** (login+portal) · **localization** (language · formats) · **performance** (cache TTLs) · **data** (search/pagination/export) · **files** (upload limits). Domains are top-level routes; the per-setting client components live in their original folders (`themes/`, `branding/`, …) and are imported into the domain pages. (There is no `consent` tab — the older AGENTS.md claimed one; it never shipped. A `region`/`default_phone_region` tab was added then removed — no live consumer; date/time/timezone is now the `formats` card under localization.) Designed 2026-05-28 (`docs/superpowers/specs/2026-05-28-system-settings-design.md`); the runtime-settings extension is `docs/superpowers/plans/2026-06-18-system-settings-improvements.md`.
 
 **Two kinds of setting:** (1) the original UI-rendered keys (themes/branding/login/locale), read into Providers at render; (2) **runtime settings** read on the server per request via `getRuntimeSettings()`/`getRuntimeValue()` (`src/server/system-settings/runtime.ts`) — upload/search/cache limits, date/time formats, etc. Each runtime key has a code default in `RUNTIME_DEFAULTS` (`constants.ts`); a missing row reproduces current behavior. The `formats` tab (`loc_date_format`/`loc_time_format`/`loc_timezone`) drives `lib/format/datetime.ts` (numeric ICU parts for SSR/client parity) via the app-global `lib/format/datetime-config.ts`, set on both server (`app/layout.tsx`) and client (`Providers.tsx`); `i18n/request.ts` also reads `loc_timezone` and the saved `default_locale` as the instance default. Deferred (not shipped here): token/idle (auth-core refactor).
 
@@ -8,39 +8,39 @@ Superadmin-only platform-wide configuration, backed by the `system_setting` key/
 
 ```
 system-settings/
-├── layout.tsx                RSC: super_admin gate (verifies 'super_admin' role from JWT via `isSuperAdmin(claims.roles)`, calls notFound() otherwise) + breadcrumb + title + <TabBar/>
-├── page.tsx                  RSC: redirects to /admin/system-settings/themes
-├── tab-bar.tsx               'use client': 8 tabs (themes | language | branding | login | uploads | search | ux | performance)
+├── layout.tsx                RSC: super_admin gate (verifies 'super_admin' role from JWT via `isSuperAdmin(claims.roles)`, calls notFound() otherwise) + breadcrumb + title + <SettingsNav/>
+├── page.tsx                  RSC: redirects to /admin/system-settings/appearance
+├── tab-bar.tsx               'use client' SettingsNav: 6 domains (appearance | access | localization | performance | data | files)
+│
+│  ── DOMAIN ROUTES (RSC; each renders <SettingsCard> wrappers composing the client components below) ──
+├── appearance/page.tsx       cards: themes · branding · ux
+├── access/page.tsx           card: login (LoginTabClient has internal Staff/Portal sub-tabs)
+├── localization/page.tsx     cards: language · formats
+├── performance/page.tsx      card: performance (+ holds performance-tab-client.tsx)
+├── data/page.tsx             card: search
+├── files/page.tsx            card: uploads
+│
 ├── _components/              presentational units, scoped under `.ss-*` classes:
-│   ├── ActionBar.tsx         Save/Discard/Saving button group (shared across tabs)
+│   ├── SettingsCard.tsx      titled card wrapper for a setting group inside a domain page (§7)
+│   ├── ActionBar.tsx         Save/Discard/Saving button group (one per card)
 │   ├── ColorField.tsx        Color input + hex display
 │   ├── FieldLabel.tsx        Label + helper text
+│   ├── NumberField.tsx       Numeric input with min/max (runtime-limit cards)
 │   ├── SuperadminBadge.tsx   Header badge "Superadmin only"
 │   ├── ToggleSwitch.tsx      On/off switch
 │   └── UploadZone.tsx        Drag-and-drop + click-to-pick file zone
-├── themes/                   Default theme picker + Custom colors editor (light/dark tokens, Reset to Default)
-│   ├── page.tsx
-│   ├── themes-tab-client.tsx
-│   └── theme-card.tsx
-├── language/                 Default system locale (users can override in their preferences)
-│   ├── page.tsx
-│   ├── language-tab-client.tsx
-│   └── locale-dropdown.tsx
-├── branding/                 Platform name + horizontal/vertical logos + favicon + preset logos
-│   ├── page.tsx
-│   ├── branding-tab-client.tsx
-│   ├── favicon-size-preview.tsx
-│   └── preset-logo-card.tsx
-├── login/                    Login screen layout (split/fullbg/solid) + background images + overlay text
-│   ├── page.tsx
-│   ├── login-tab-client.tsx
-│   ├── layout-card.tsx
-│   └── login-preview.tsx
-├── uploads/                  Upload size limits (branding/DMS/avatar MB)
-├── search/                   Search + pagination + export limits (page_size/client-cache persisted; live apply via Provider injection is pending)
-├── ux/                       Font family + UI transitions + external-avatar toggle (persisted; live apply via Provider injection pending)
-└── performance/              Cache TTLs (catalog/beneficiary server TTLs wired; client catalog max-age persisted, apply pending)
-       each runtime tab: page.tsx + <tab>-tab-client.tsx (useQuery ['system-settings'] → NumberField/ToggleSwitch → putSection)
+│
+│  ── CLIENT COMPONENTS (no page.tsx; imported by the domain routes above) ──
+├── themes/themes-tab-client.tsx + theme-card.tsx
+├── language/language-tab-client.tsx + locale-dropdown.tsx
+├── formats/formats-tab-client.tsx          date/time/timezone + live preview
+├── branding/branding-tab-client.tsx + favicon-size-preview.tsx + preset-logo-card.tsx
+├── login/login-tab-client.tsx + layout-card.tsx + login-preview.tsx + _portal-section.tsx + Portal*.tsx
+├── uploads/uploads-tab-client.tsx          Upload size limits (branding/DMS/avatar MB)
+├── search/search-tab-client.tsx            Search + pagination + export limits
+├── ux/ux-tab-client.tsx                     Font family + UI transitions + external-avatar toggle
+└── performance/performance-tab-client.tsx  Cache TTLs (server + client catalog max-age + search cache)
+       each client: useQuery ['system-settings'] → NumberField/ToggleSwitch/select → putSection
 ```
 
 > **Wired vs persisted (2026-06-19):** server-read keys are fully wired — uploads (`upload.ts`/`dms.service.ts`/`user-profile.service.ts`), search (`search/route.ts` clamp = the 50/100 bug fix), cache TTLs (`catalog.service`/`createListService` `ttlSettingKey`/`search-cache`), `export_row_cap`. Client-applied keys (ux ×3, page_size ×2, `cache_catalog_client_max_age_ms`) are persisted + audited + editable but their **live application via SSR layout→Providers (D4) is the remaining step**.
@@ -75,7 +75,7 @@ system-settings/
 
 ## Conventions
 
-- **i18n namespace:** `adminPages.systemSettings` (`metaTitle`, `breadcrumb`, `title`, `subtitle`, `superadminBadge`, `tabs.{themes,language,branding,login,consent}`, plus per-tab sub-namespaces). Run `pnpm --filter @ga10/web i18n:sync` after adding keys.
+- **i18n namespace:** `adminPages.systemSettings` (`metaTitle`, `breadcrumb`, `title`, `subtitle`, `superadminBadge`, `domains.{appearance,access,localization,performance,data,files}` (nav labels), `tabs.{themes,language,formats,branding,login,uploads,search,ux,performance}` (reused as card titles), plus per-setting sub-namespaces). Run `pnpm --filter @ga10/web i18n:sync` after adding keys.
 - **Auth:** this module is **superadmin-only**. The layout calls `notFound()` (not 403) on non-superadmin — by design, to avoid disclosing existence. The grid card on `/admin` is the only public-surface entry; it is shown to every authenticated admin, but clicking through to a non-superadmin hits `notFound()`.
 - **No-store on client fetches:** the polish commits `fddbbab` / `c46545a` set `cache: 'no-store'` on the client branding/theme fetchers, so the superadmin sees their own writes immediately.
 - **Favicon resize:** upload returns the raw key; the favicon variant generation (32×32, 192×192, 512×512) is async via the `system-settings` BullMQ queue. The UI shows the resized URLs once `branding_favicon_sizes` is updated.
