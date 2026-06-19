@@ -13,9 +13,11 @@ export async function listContactsService(ctx: RequestContext, beneficiaryId: st
 
 export async function createContactService(ctx: RequestContext, beneficiaryId: string, input: ContactUpsertInput) {
   await assertBeneficiaryAccess(ctx, beneficiaryId, 'write');
-  const row = await repo.create(ctx.prisma, beneficiaryId, input, ctx.user?.id ?? null);
-  if (row.primaryContact) await repo.clearOtherPrimaries(ctx.prisma, beneficiaryId, row.id);
-  return row;
+  return ctx.prisma.$transaction(async (tx) => {
+    const row = await repo.create(tx, beneficiaryId, input, ctx.user?.id ?? null);
+    if (row.primaryContact) await repo.clearOtherPrimaries(tx, beneficiaryId, row.id);
+    return row;
+  });
 }
 
 async function assertContactInBeneficiary(ctx: RequestContext, beneficiaryId: string, contactId: string) {
@@ -32,9 +34,11 @@ export async function updateContactService(
 ) {
   await assertBeneficiaryAccess(ctx, beneficiaryId, 'write');
   await assertContactInBeneficiary(ctx, beneficiaryId, contactId);
-  const row = await repo.update(ctx.prisma, contactId, input);
-  if (row.primaryContact) await repo.clearOtherPrimaries(ctx.prisma, beneficiaryId, row.id);
-  return row;
+  return ctx.prisma.$transaction(async (tx) => {
+    const row = await repo.update(tx, contactId, input);
+    if (row.primaryContact) await repo.clearOtherPrimaries(tx, beneficiaryId, row.id);
+    return row;
+  });
 }
 
 export async function deleteContactService(ctx: RequestContext, beneficiaryId: string, contactId: string) {

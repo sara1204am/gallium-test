@@ -2,10 +2,13 @@
 // selected as the assignedWorker on a beneficiary case.
 //
 // Authorization: caller must have beneficiary write permission (same guard used
-// by all beneficiary sub-resource services).
+// by all beneficiary sub-resource services). The requested officeId is also
+// validated against the caller's office scope to prevent IDOR — scoped callers
+// may only query offices within their reachable set; admins may query any.
 import type { RequestContext } from '../http/context';
 import { ForbiddenError } from '../http/errors';
 import { enforce } from '../auth/acl';
+import { resolveOfficeScope } from '../auth/office-scope';
 
 export interface AssignableWorkerRow {
   id: string;
@@ -18,6 +21,15 @@ export async function listAssignableWorkersService(
 ): Promise<AssignableWorkerRow[]> {
   if (!(await enforce(ctx.user?.roles ?? [], 'beneficiary:*', 'write'))) {
     throw new ForbiddenError('beneficiary_write_denied');
+  }
+
+  // Validate the requested officeId is within the caller's scope.
+  // resolveOfficeScope returns undefined for admins (unrestricted) — they may
+  // query any office. For scoped callers it returns the reachable office id set;
+  // if the requested id is not in that set, reject as forbidden.
+  const scope = await resolveOfficeScope(ctx, 'beneficiary:*');
+  if (scope !== undefined && !scope.includes(officeId)) {
+    throw new ForbiddenError('office_out_of_scope');
   }
 
   // Query active, non-deleted users linked to the given office via the
@@ -45,6 +57,7 @@ export async function listAssignableWorkersService(
       { user: { firstName: 'asc' } },
       { user: { lastName: 'asc' } },
     ],
+    take: 500,
   });
 
   return links

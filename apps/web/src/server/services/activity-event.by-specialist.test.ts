@@ -180,4 +180,31 @@ describe('listEventsBySpecialistService', () => {
 
     expect(result).toEqual([]);
   });
+
+  it('throws ForbiddenError when ctx.user is present but id is undefined (null-caller guard)', async () => {
+    const prisma = makePrisma();
+    // Simulate an authenticated-looking context where user.id is somehow undefined
+    const ctx = {
+      ...makeCtx(prisma),
+      user: { id: undefined, email: 'x@x.com', roles: ['editor'], officeIds: [] },
+    };
+
+    await expect(
+      listEventsBySpecialistService(ctx as never),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+
+    expect(prisma.activity_event.findMany).not.toHaveBeenCalled();
+  });
+
+  it('throws ForbiddenError when ctx.user is null entirely (unauthenticated)', async () => {
+    const prisma = makePrisma();
+    const ctx = { ...makeCtx(prisma), user: null };
+
+    // enforce mock returns true, but callerId guard fires first after the acl check
+    await expect(
+      listEventsBySpecialistService(ctx as never),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+
+    expect(prisma.activity_event.findMany).not.toHaveBeenCalled();
+  });
 });

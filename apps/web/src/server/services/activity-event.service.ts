@@ -76,6 +76,12 @@ export async function logBatchService(ctx: RequestContext, input: ActivityEventB
   const sessionId = randomUUID();
   const { beneficiaryIds, ...rest } = input;
 
+  // Verify caller can access each beneficiary before writing any events (IDOR guard).
+  // assertBeneficiaryAccess throws 404/403 for out-of-scope ids — same as logEventService.
+  for (const bid of beneficiaryIds) {
+    await assertBeneficiaryAccess(ctx, bid, 'write');
+  }
+
   // Resolve specialist IDs once for the whole batch (creator = ctx.user.id)
   const unique = resolveSpecialistIds(rest as ActivityEventCreateInput, ctx);
 
@@ -174,6 +180,7 @@ export async function listEventsBySpecialistService(
   }
 
   const callerId = ctx.user?.id;
+  if (!callerId) throw new ForbiddenError('unauthenticated');
   const rawLimit = opts?.limit ?? 200;
   const take = Math.min(rawLimit, 500);
 
