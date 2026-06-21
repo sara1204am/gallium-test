@@ -46,6 +46,7 @@ import { seedSystemViews } from './seed-system-views';
 import { seedAddressBookExtras, seedConsentAcceptances, seedUserPrefs } from './seed-user-extras';
 import { seedUsersRoles } from './seed-users-roles';
 import { seedOutcomes } from './seed-outcomes';
+import { seedCasperDemo } from './seed-casper-demo';
 
 const prisma = new PrismaClient();
 
@@ -920,6 +921,9 @@ async function main(): Promise<void> {
   await seedMonitoringLogs();
   await seedAddressBookExtras();
   await seedOutcomes();
+  // Casper longitudinal demo: measurements (trends), forms-on-case approval
+  // lifecycle, and beneficiary contacts. Depends on the three above.
+  await seedCasperDemo();
 }
 
 main()
