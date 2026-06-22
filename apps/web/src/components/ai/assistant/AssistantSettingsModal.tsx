@@ -287,8 +287,8 @@ export function AssistantSettingsModal({
                       <span
                         className="ai-tip"
                         role="img"
-                        data-tip={t('settings.features.requires', { perm: ft.perm })}
-                        aria-label={t('settings.features.requires', { perm: ft.perm })}
+                        data-tip={t('settings.features.requires', { perm: ft.perm ?? '' })}
+                        aria-label={t('settings.features.requires', { perm: ft.perm ?? '' })}
                       >
                         <i className="pi pi-lock ai-lock" aria-hidden="true" />
                       </span>

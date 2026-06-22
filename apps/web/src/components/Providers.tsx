@@ -1,6 +1,6 @@
 'use client';
 
-import { SerwistProvider } from '@serwist/next/react';
+import { SerwistProvider } from '@serwist/turbopack/react';
 import type { AbstractIntlMessages } from 'next-intl';
 import { NextIntlClientProvider } from 'next-intl';
 import { PrimeReactProvider } from 'primereact/api';
@@ -119,11 +119,20 @@ export function Providers({
   );
   return (
     <NextIntlClientProvider locale={locale} messages={messages} timeZone={timeZone}>
-      {/* SerwistProvider registers /sw.js and exposes the SW update lifecycle to
-          <UpdateToast /> via useSerwist(). Gated by ENABLE_SW so the kill switch
-          (and dev opt-out) fully disables the SW — registration included, not
-          just the build. */}
-      {enableSw ? <SerwistProvider swUrl="/sw.js">{inner}</SerwistProvider> : inner}
+      {/* SerwistProvider registers the worker served by the @serwist/turbopack
+          Route Handler at /serwist/sw.js and exposes the SW update lifecycle to
+          <UpdateToast /> via useSerwist(). The handler emits
+          `Service-Worker-Allowed: /`, so `scope: '/'` lets the worker control
+          the whole origin despite being served from a sub-path. Gated by
+          ENABLE_SW so the kill switch (and dev opt-out) fully disables the SW —
+          registration included, not just the build. */}
+      {enableSw ? (
+        <SerwistProvider swUrl="/serwist/sw.js" options={{ scope: '/' }}>
+          {inner}
+        </SerwistProvider>
+      ) : (
+        inner
+      )}
     </NextIntlClientProvider>
   );
 }

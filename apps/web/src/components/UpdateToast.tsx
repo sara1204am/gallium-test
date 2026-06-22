@@ -8,11 +8,11 @@
 // first surfaces a blocking confirmation so the user doesn't reload mid-sync.
 //
 // Implementation note: the F3 spec sketch imports `virtual:pwa-register/react`,
-// a vite-plugin-pwa virtual module that does not exist in this @serwist/next
+// a vite-plugin-pwa virtual module that does not exist in this @serwist/turbopack
 // stack. We use the real Serwist window API (`useSerwist()` +
 // `messageSkipWaiting()`) instead, which the `SerwistProvider` in `Providers`
 // supplies.
-import { useSerwist } from '@serwist/next/react';
+import { useSerwist } from '@serwist/turbopack/react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { useConnectivity } from '@/hooks/useConnectivity';
