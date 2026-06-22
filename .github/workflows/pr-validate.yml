@@ -10,7 +10,7 @@ on:
 jobs:
   biome:
     name: Biome lint
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -28,7 +28,7 @@ jobs:
 
   typecheck:
     name: TypeScript
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -51,7 +51,7 @@ jobs:
 
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -82,7 +82,7 @@ jobs:
           MINIO_SECRET_KEY: 'ci-build-secret-key'
           MINIO_BUCKET: 'ci-build-bucket'
           # tsc's type-check during `next build` OOMs Node's default ~2 GB heap
-          # on this codebase; ubuntu-latest has ~16 GB, so give generous headroom.
+          # on this codebase; the self-hosted runner has ample RAM, so give headroom.
           NODE_OPTIONS: '--max-old-space-size=6144'
       - name: Build worker
         working-directory: apps/worker
@@ -93,7 +93,7 @@ jobs:
 
   unit-tests:
     name: Unit tests
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
