@@ -55,6 +55,9 @@ export function LoginForm() {
         : reason === 'session_expired'
           ? { kind: 'warning' as const, title: tSession('expiredTitle'), body: tSession('expiredMessage') }
           : null;
+  // Stable boolean so the probe effect below can depend on it without
+  // re-firing every render (`reasonBanner` is a fresh object literal each time).
+  const hasReasonBanner = reasonBanner !== null;
   const { showPasskey, showForgot, showRemember, showBeneficiary } = useLoginConfig();
 
   const [remember, setRemember] = useState(false);
@@ -97,7 +100,7 @@ export function LoginForm() {
     // This is the reliable guard: `redirectOnUnauthorized` does a hard
     // `window.location.replace`, which resets the Zustand store back to
     // `online`, so the store check below can't be relied on after a redirect.
-    if (reasonBanner) {
+    if (hasReasonBanner) {
       return;
     }
     // If the connectivity store already knows the session is dead (the user
@@ -118,7 +121,7 @@ export function LoginForm() {
     return () => {
       active = false;
     };
-  }, [reasonBanner]);
+  }, [hasReasonBanner]);
 
   const rate = useRateCountdown(server?.kind === 'rate_limited', 45);
 
@@ -216,7 +219,7 @@ export function LoginForm() {
         </Banner>
       )}
 
-      {already && !reasonBanner && (
+      {already && !hasReasonBanner && (
         <AuthAlreadyLoggedInBanner
           email={already.email}
           message={t.rich('login.already.message', {
