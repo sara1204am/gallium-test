@@ -24,7 +24,7 @@ const serwistMock = {
   addEventListener: (type: string, cb: () => void) => serwistListeners.set(type, cb),
   removeEventListener: (type: string) => serwistListeners.delete(type),
 };
-vi.mock('@serwist/next/react', () => ({
+vi.mock('@serwist/turbopack/react', () => ({
   useSerwist: () => ({ serwist: serwistMock }),
 }));
 

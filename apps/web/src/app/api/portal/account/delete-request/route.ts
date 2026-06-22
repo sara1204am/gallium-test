@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { json } from '@/server/http/response';
 import { withPortalAuth } from '@/server/http/with-portal-auth';
 import { emailQueue } from '@/server/queues/email.queue';
@@ -34,16 +35,25 @@ export const POST = withPortalAuth(async ({ ctx, claims }) => {
   });
 
   if (beneficiary.email) {
+    const recipient = beneficiary.email;
     const mail = renderPortalDeletionRequest({
       firstName: beneficiary.firstName,
       deletionDate: deletionDate.toISOString().slice(0, 10),
       locale: toLocale(beneficiary.preferredLanguage),
     });
-    try {
-      await emailQueue.add('send', { to: beneficiary.email, ...mail });
-    } catch (err) {
-      ctx.logger.warn({ err, beneficiaryId: claims.beneficiaryId }, 'delete-request: email enqueue failed');
-    }
+    // The deletion request is already persisted above (the only thing the client
+    // waits on). Sending the confirmation email is a non-critical side effect, so
+    // we run it with `after()` to keep the Redis/BullMQ enqueue off the response's
+    // critical path. Behavior is unchanged: the email is still enqueued, and the
+    // existing try/catch keeps the failure isolated (a thrown after() callback
+    // would otherwise be unhandled).
+    after(async () => {
+      try {
+        await emailQueue.add('send', { to: recipient, ...mail });
+      } catch (err) {
+        ctx.logger.warn({ err, beneficiaryId: claims.beneficiaryId }, 'delete-request: email enqueue failed');
+      }
+    });
   }
 
   return json({ ok: true });

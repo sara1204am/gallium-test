@@ -1,42 +1,50 @@
-// PWA-006 — Post-build validation of the generated service worker.
+// PWA-006 — Validation of the service-worker SOURCE (Next 16 / Turbopack).
 //
-// Serwist writes `public/sw.js` during `next build`. This guard fails the build
-// (exit 1) if the SW is missing, suspiciously small, or not parseable as
-// JavaScript — catching a broken `swSrc`/`swDest` wiring before it ships.
-import { existsSync, readFileSync, statSync } from 'node:fs';
+// Under @serwist/turbopack there is no static `public/sw.js` artifact: the SW is
+// compiled on demand by the Route Handler at `src/app/serwist/[path]/route.ts`.
+// Because that route is `force-static` with `generateStaticParams`, `next build`
+// already bundles `src/sw.ts` with esbuild and FAILS the build if it cannot — so
+// the real compile check is built in. This guard adds a fast, resolution-free
+// sanity check (run as `build:sw` and `postbuild`) that the two SW files exist
+// and that `src/sw.ts` is syntactically valid TypeScript, catching an obviously
+// broken worker source early with a clear message.
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import vm from 'node:vm';
+import { transform } from 'esbuild';
 
-const MIN_BYTES = 1024;
-const swPath = resolve(process.cwd(), 'public/sw.js');
+const MIN_BYTES = 512;
+const swSrc = resolve(process.cwd(), 'src/sw.ts');
+const routeFile = resolve(process.cwd(), 'src/app/serwist/[path]/route.ts');
 
-// ENABLE_SW=0 (the same flag next.config.ts checks) intentionally disables
-// serwist, so no public/sw.js is emitted — e.g. the E2E prod build, where the
-// SW breaks headless hydration. Nothing to verify in that case; succeed quietly.
-if (process.env.ENABLE_SW === '0') {
-  console.log('[verify-sw] skipped — ENABLE_SW=0 (service worker intentionally disabled)');
-  process.exit(0);
+// ENABLE_SW=0 (the same flag layout.tsx checks) intentionally disables service
+// worker registration — e.g. the E2E prod build, where the SW breaks headless
+// hydration. The source still needs to be valid, so we keep checking it; only
+// the runtime is disabled. Nothing here depends on ENABLE_SW.
+
+for (const [label, p] of [
+  ['src/sw.ts', swSrc],
+  ['serwist route handler (src/app/serwist/[path]/route.ts)', routeFile],
+] as const) {
+  if (!existsSync(p)) {
+    console.error(`[verify-sw] ${label} is missing (looked in ${p})`);
+    process.exit(1);
+  }
 }
 
-if (!existsSync(swPath)) {
-  console.error(`[verify-sw] public/sw.js is missing (looked in ${swPath})`);
+const source = readFileSync(swSrc, 'utf8');
+if (Buffer.byteLength(source, 'utf8') < MIN_BYTES) {
+  console.error(`[verify-sw] src/sw.ts is suspiciously small (${source.length} bytes)`);
   process.exit(1);
 }
 
-const { size } = statSync(swPath);
-if (size < MIN_BYTES) {
-  console.error(`[verify-sw] public/sw.js is too small (${size} bytes, expected >= ${MIN_BYTES})`);
-  process.exit(1);
-}
-
-const code = readFileSync(swPath, 'utf8');
 try {
-  // Parse-only: constructing a vm.Script compiles the source without executing
-  // it, so SW-only globals (self, importScripts) are never referenced.
-  new vm.Script(code, { filename: 'sw.js' });
+  // Syntax-only: `transform` compiles the TS without resolving imports, so it
+  // never needs the SW-only globals or the path aliases (those are validated by
+  // the real esbuild bundle during `next build`).
+  await transform(source, { loader: 'ts', format: 'esm', target: 'es2022' });
 } catch (error) {
-  console.error('[verify-sw] public/sw.js does not parse as JavaScript:', error);
+  console.error('[verify-sw] src/sw.ts does not compile as TypeScript:', error);
   process.exit(1);
 }
 
-console.log(`[verify-sw] OK — public/sw.js: ${size} bytes, parses as JavaScript`);
+console.log('[verify-sw] OK — src/sw.ts compiles and the serwist route handler is present');

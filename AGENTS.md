@@ -1,17 +1,17 @@
 # Gallium — Next.js Full-Stack Platform
 
-A single Next.js 15 full-stack application plus a separate Node worker process. Offline-first PWA, AI-first UX, beneficiary-centric domain.
+A single Next.js 16 full-stack application plus a separate Node worker process. Offline-first PWA, AI-first UX, beneficiary-centric domain.
 
 ## Topology
 
-- `apps/web` — Next.js 15 App Router (UI + Route Handlers + Server Actions). Owns Prisma.
+- `apps/web` — Next.js 16 App Router (UI + Route Handlers + Server Actions, Turbopack). Owns Prisma.
 - `apps/worker` — Node 22 process. WebSocket (raw `ws`), scheduler (toad-scheduler), background jobs (BullMQ): OCR, Whisper, parse-document, anonymize.
 - `packages/shared` — Cross-app types, Zod schemas, constants.
 - `nginx/` — Reverse proxy config.
 
 ## Tech Stack
 
-- Next.js 15 + React 19 + TypeScript 5.7 strict
+- Next.js 16 (Turbopack) + React 19.2 + TypeScript 5.7 strict
 - Prisma 6 + PostgreSQL 16
 - Redis 7 (BullMQ + rate limit + casbin policy reload)
 - MinIO / S3 (DMS storage)
@@ -93,7 +93,7 @@ Regardless of context:
   - `add-casper-import` — import the Casper ETL dump (`apps/web/prisma/casper-etl/gallium-data-full.sql.gz`) into the dev DB.
   - `docker-dev-reset` — full reset of the local dev stack (postgres + redis + minio).
   - `refactor-knip-deps` — `knip`-driven dead-dependency removal with verification.
-  - `read-sentry-issue` — Sentry triage with the project stack context (Next.js 15 + worker + Prisma).
+  - `read-sentry-issue` — Sentry triage with the project stack context (Next.js 16 + worker + Prisma).
   - `document-module` — generate or refresh an `AGENTS.md` for an existing module.
   - `build-agent-task` — multi-step Anthropic agent task with Zod-typed tools.
   - `understand-module` — 1-page map of an existing module (files, entry points, public API, risks, owner).

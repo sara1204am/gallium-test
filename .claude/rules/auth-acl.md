@@ -1,7 +1,7 @@
 ---
 paths:
   - "apps/web/src/server/auth/**/*.ts"
-  - "apps/web/middleware.ts"
+  - "apps/web/src/middleware.ts"
   - "apps/web/src/app/api/auth/login/**/*.ts"
   - "apps/web/src/app/api/auth/logout/**/*.ts"
   - "apps/web/src/app/api/auth/refresh/**/*.ts"
@@ -18,7 +18,7 @@ paths:
 - **Access token (staff)**: 15 min (`ACCESS_TOKEN_TTL_SEC`, default 900) — silently rotated by the opaque DB-backed refresh flow (`authedFetch` in `lib/auth/refresh-client.ts` + `call` in `lib/api/client.ts`). Coalesced by an in-flight `refreshing` promise.
 - **Access token (portal)**: 8 h (`JWT_EXPIRES_IN`, MIN-2 ADR-lite at `portal-jwt.ts:11-49`).
 - **Refresh token (staff)**: 30 d opaque, DB-backed, single-use rotation with family revocation on reuse detection. **Concurrent rotation does NOT cascade** — a "lost the race" attempt mints a sibling token in the same family (see `auth-refresh.service.ts:148-178`).
-- Secrets: prefer `JWT_SECRET_STAFF` / `JWT_SECRET_PORTAL` (IMP-3, Tier 1 deprecation in Q3 2026); `JWT_SECRET` is the legacy fallback. The middleware TODO at `apps/web/middleware.ts:118` still uses legacy only — follow up before removing the fallback.
+- Secrets: prefer `JWT_SECRET_STAFF` / `JWT_SECRET_PORTAL` (IMP-3, Tier 1 deprecation in Q3 2026); `JWT_SECRET` is the legacy fallback. The middleware TODO at `apps/web/src/middleware.ts:148` still uses legacy only — follow up before removing the fallback.
 - `JWT_SECRET` validated at startup (≥32 chars).
 
 ## Cookies

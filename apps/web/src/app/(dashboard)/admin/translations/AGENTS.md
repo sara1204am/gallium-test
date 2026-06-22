@@ -220,9 +220,11 @@ regression gate (desktop + mobile 375×812 matrix, no-500 / no-overflow / axe).
   sample size configurable per check.
 - Multi-tenant scoping is not applied (module is global-admin); revisit if
   tenant-scoped translation overlays are introduced.
-- The middleware file (`apps/web/middleware.ts`) protects all `/admin/*` routes
-  via JWT verification at the edge; no per-page auth check is needed.
-  In dev mode with Turbopack the middleware may not run — test auth in prod builds.
+- The middleware file (`apps/web/src/middleware.ts`) protects all `/admin/*` routes
+  via JWT verification at the edge; no per-page auth check is needed. It stays on
+  the Edge runtime — we keep the `middleware.ts` convention rather than Next 16's
+  Node-only `proxy.ts` (see ADR-0044). Under Next 16 the file must live in `src/`
+  with a `src/app` layout, or it silently won't run.
 
 ## v2 Fidelity Contract (Translation Manager redesign)
 
