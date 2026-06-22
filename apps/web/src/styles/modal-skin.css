@@ -25,11 +25,20 @@
   font-weight: 600;
 }
 
+/* Cap the dialog to the viewport so tall forms stay reachable. PrimeReact lays
+   the dialog out as a flex column (header / content / footer), so capping the
+   dialog height and letting the content region scroll keeps the header and
+   footer pinned while the body scrolls — fixes clipped, unscrollable modals. */
+.p-dialog {
+  max-height: 90vh;
+}
+
 .p-dialog .p-dialog-content,
 .p-confirm-dialog .p-dialog-content {
   background: var(--color-surface-raised);
   color: var(--color-fg);
   padding: 18px;
+  overflow-y: auto;
 }
 
 .p-dialog .p-dialog-footer,
