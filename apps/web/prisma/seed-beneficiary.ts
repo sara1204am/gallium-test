@@ -743,12 +743,27 @@ export async function seedOrgModel(): Promise<void> {
 
   // Logged hours: 1–2 activity events per demo beneficiary (previously only the
   // first beneficiary got events, which left every other Hours tab empty). Each
-  // event also gets an activity_event_specialist join row marking ADMIN_USER_ID as
-  // the creator — the same shape the app writes via activity-event.service.ts.
+  // event also gets an activity_event_specialist join row marking its creator —
+  // the same shape the app writes via activity-event.service.ts.
+  //
+  // The creator/specialist rotates across real staff users (superadmin included)
+  // so the global /log-hours page — which lists the CURRENT user's events
+  // (specialist OR createdBy, see activity-event.service.ts) — shows a healthy set
+  // for the documented dev login (superadmin@ga10.com), not just admin.
+  //
   // Deterministic (index-derived values + stable ids) and idempotent: we clear the
   // prior seeded rows (old single-beneficiary format included) then recreate.
   await prisma.activity_event_specialist.deleteMany({ where: { id: { startsWith: 'seed-evtsp-' } } });
   await prisma.activity_event.deleteMany({ where: { id: { startsWith: 'seed-evt-' } } });
+
+  // Build the specialist pool from staff users that actually exist (avoids FK
+  // errors), preserving order so superadmin leads the rotation.
+  const specialistCandidates = ['seed-ur-super_admin', 'seed-ur-admin', 'seed-ur-editor', 'seed-ur-auditor', ADMIN_USER_ID];
+  const existingStaff = await prisma.user.findMany({
+    where: { id: { in: specialistCandidates } }, select: { id: true },
+  });
+  const specialistPool = specialistCandidates.filter((id) => existingStaff.some((u) => u.id === id));
+  const pool = specialistPool.length > 0 ? specialistPool : [ADMIN_USER_ID];
 
   const allDemoBeneficiaries = await prisma.beneficiary.findMany({
     where: { id: { startsWith: 'seed-beneficiary-' } },
@@ -764,6 +779,7 @@ export async function seedOrgModel(): Promise<void> {
       const activity = activities[seq % activities.length]!;
       const center = centers[seq % centers.length]!;
       const service = services[seq % services.length]!;
+      const specialistId = pool[seq % pool.length]!;
       const evtId = `seed-evt-${b.toString().padStart(2, '0')}-${k}-0000000000000000000000`.slice(0, 50);
       await prisma.activity_event.create({
         data: {
@@ -773,12 +789,12 @@ export async function seedOrgModel(): Promise<void> {
           hoursKind: k % 2 === 0 ? 'direct' : 'indirect',
           notes: 'Auto-seeded session.',
           eventDate: new Date(Date.now() - ((seq % 30) + 1) * DAY_MS),
-          createdBy: ADMIN_USER_ID,
+          createdBy: specialistId,
         },
       });
       const spId = `seed-evtsp-${b.toString().padStart(2, '0')}-${k}-000000000000000000`.slice(0, 50);
       await prisma.activity_event_specialist.create({
-        data: { id: spId, activityEventId: evtId, userId: ADMIN_USER_ID, isCreator: true },
+        data: { id: spId, activityEventId: evtId, userId: specialistId, isCreator: true },
       });
     }
   }
