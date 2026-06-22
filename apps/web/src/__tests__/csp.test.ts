@@ -42,14 +42,16 @@ describe('CRIT-4 — middleware CSP nonce', () => {
     expect(csp).toMatch(/script-src [^;]*'strict-dynamic'/);
   });
 
-  it('keeps style-src permissive (PrimeReact + Tailwind v4 require unsafe-inline)', async () => {
+  it('keeps style-src on unsafe-inline WITHOUT a nonce (inline style attrs must work)', async () => {
     const res = await middleware(makeReq('/login'));
     const csp = getCsp(res);
-    // style-src carries both the nonce (for components that opt in) and
-    // 'unsafe-inline' (so PrimeReact/Tailwind runtime style injection is
-    // not blocked). The `unsafe-inline` is documented in middleware.ts.
-    expect(csp).toMatch(/style-src [^;]*'nonce-[^']+'/);
+    // style-src MUST rely on 'unsafe-inline' and MUST NOT carry a nonce: per the
+    // CSP spec a nonce makes the browser ignore 'unsafe-inline', and React inline
+    // `style={…}` attributes (app-wide + PrimeReact + Tailwind v4 runtime
+    // injection) cannot carry a nonce — a nonce here would block every inline
+    // style. See the buildCsp comment in middleware.ts.
     expect(csp).toMatch(/style-src [^;]*'unsafe-inline'/);
+    expect(csp).not.toMatch(/style-src [^;]*'nonce-/);
   });
 
   it('locks down object-src, base-uri, form-action, frame-ancestors', async () => {

@@ -22,13 +22,13 @@ import { jwtVerify } from 'jose';
 // script regardless of origin, and the `'self'`/https fallbacks in
 // `script-src` are ignored when `'strict-dynamic'` is present (per CSP3).
 //
-// `style-src` includes `'unsafe-inline'` deliberately: PrimeReact and
+// `style-src` uses `'unsafe-inline'` with NO nonce (the spec mechanics are
+// documented at the directive itself in buildCsp below). PrimeReact and
 // Tailwind v4 both inject <style> elements and inline style attributes at
-// runtime, and locking those down with nonces would require rewriting
+// runtime, so locking styles down with nonces/hashes would require rewriting
 // every emitting site. XSS-via-CSS is a limited attack surface (no script
-// execution, no cookie theft from same-origin CSS rules since we have no
-// `style-src 'unsafe-inline'` cookies); the planned Tier-2 mitigation is
-// Trusted Types + per-component style hashes.
+// execution, and CSS cannot exfiltrate cookies); the planned Tier-2
+// mitigation is Trusted Types + per-component style hashes.
 // Development relaxes script-src and a few transport directives. Under Next 16
 // the dev server runs on Turbopack, whose HMR + React dev tooling use eval()
 // and inject NON-nonced inline bootstrap scripts, and it serves plain HTTP on
@@ -46,7 +46,17 @@ function buildCsp(nonce: string): string {
     IS_DEV
       ? `script-src 'self' 'unsafe-inline' 'unsafe-eval'`
       : `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
-    `style-src 'self' 'nonce-${nonce}' 'unsafe-inline'`,
+    // style-src deliberately carries NO nonce. Per the CSP spec, a nonce in a
+    // source list makes the browser IGNORE 'unsafe-inline' — and React inline
+    // `style={…}` attributes (used across the app + PrimeReact + Tailwind v4
+    // runtime injection) CANNOT carry a nonce, so a nonce here blocks them
+    // outright. The nonce added zero protection (it can't cover style attributes)
+    // and only broke inline styling; 'unsafe-inline' is the intended and only
+    // workable posture for styles. This was masked before Next 16 because the
+    // middleware did not run under `next dev`; once it does, the nonce'd policy
+    // strips every inline style. script-src keeps its nonce + strict-dynamic —
+    // that is the XSS-critical directive and is unaffected.
+    `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' data: blob: https:`,
     `font-src 'self' data:`,
     IS_DEV ? `connect-src 'self' ws: wss: https:` : `connect-src 'self' wss: https:`,
