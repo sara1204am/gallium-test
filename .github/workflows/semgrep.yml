@@ -12,7 +12,10 @@ on:
 jobs:
   semgrep:
     name: Static analysis
-    runs-on: self-hosted
+    # Stays on ubuntu-latest: this is a nightly/post-merge scan (push:dev +
+    # schedule), not a PR gate, and its Alpine `container:` image is incompatible
+    # with the self-hosted runner's Node injection (musl node not provisioned).
+    runs-on: ubuntu-latest
     container:
       image: semgrep/semgrep
 
