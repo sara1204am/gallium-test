@@ -300,7 +300,10 @@ export async function seedFormsOnCaseDemo(): Promise<void> {
           status: spec.status,
           formStatus: spec.formStatus,
           approvalRequired: true,
-          approverRoles: ['admin'] as InputJsonValue,
+          // Both 'admin' (admin@ga10.com) and 'super_admin' (default dev login
+          // superadmin@ga10.com) can approve, so the /validations queue is populated
+          // for the documented dev login.
+          approverRoles: ['admin', 'super_admin'] as InputJsonValue,
           approvedBy: spec.approved || spec.rejected ? ADMIN_USER_ID : null,
           approvedAt: decidedAt,
           rejectionReason: spec.rejected ? 'Inconsistent risk rating — please review and resubmit.' : null,

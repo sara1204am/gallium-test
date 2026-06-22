@@ -741,23 +741,44 @@ export async function seedOrgModel(): Promise<void> {
     });
   }
 
-  const firstBeneficiaryId = realBeneficiaries[0]!.id;
-  let evtIdx = 0;
-  for (const a of activities) {
-    for (let i = 0; i < 2; i++) {
-      const id = `seed-evt-${evtIdx.toString().padStart(3, '0')}-000000000000000000000`.slice(0, 50);
-      evtIdx += 1;
-      await prisma.activity_event.upsert({
-        where: { id },
-        update: { hours: 1.5, notes: 'Auto-seeded session.', eventDate: new Date(Date.now() - (i + 1) * 7 * 86_400_000) },
-        create: {
-          id, beneficiaryId: firstBeneficiaryId, activityId: a.id,
-          centerId: centers[evtIdx % centers.length]!.id, serviceId: services[evtIdx % services.length]!.id,
-          hours: 1.5, hoursKind: i === 0 ? 'direct' : 'indirect',
+  // Logged hours: 1–2 activity events per demo beneficiary (previously only the
+  // first beneficiary got events, which left every other Hours tab empty). Each
+  // event also gets an activity_event_specialist join row marking ADMIN_USER_ID as
+  // the creator — the same shape the app writes via activity-event.service.ts.
+  // Deterministic (index-derived values + stable ids) and idempotent: we clear the
+  // prior seeded rows (old single-beneficiary format included) then recreate.
+  await prisma.activity_event_specialist.deleteMany({ where: { id: { startsWith: 'seed-evtsp-' } } });
+  await prisma.activity_event.deleteMany({ where: { id: { startsWith: 'seed-evt-' } } });
+
+  const allDemoBeneficiaries = await prisma.beneficiary.findMany({
+    where: { id: { startsWith: 'seed-beneficiary-' } },
+    select: { id: true }, orderBy: { id: 'asc' },
+  });
+  const HOUR_VALUES = [0.5, 1, 1.5, 2, 2.5, 3];
+  const DAY_MS = 86_400_000;
+  for (let b = 0; b < allDemoBeneficiaries.length; b++) {
+    const beneficiaryId = allDemoBeneficiaries[b]!.id;
+    const eventCount = 1 + (b % 2); // 1 or 2 events per beneficiary
+    for (let k = 0; k < eventCount; k++) {
+      const seq = b * 2 + k; // unique sequence per (beneficiary, k)
+      const activity = activities[seq % activities.length]!;
+      const center = centers[seq % centers.length]!;
+      const service = services[seq % services.length]!;
+      const evtId = `seed-evt-${b.toString().padStart(2, '0')}-${k}-0000000000000000000000`.slice(0, 50);
+      await prisma.activity_event.create({
+        data: {
+          id: evtId, beneficiaryId, activityId: activity.id,
+          centerId: center.id, serviceId: service.id,
+          hours: HOUR_VALUES[seq % HOUR_VALUES.length]!,
+          hoursKind: k % 2 === 0 ? 'direct' : 'indirect',
           notes: 'Auto-seeded session.',
-          eventDate: new Date(Date.now() - (i + 1) * 7 * 86_400_000),
+          eventDate: new Date(Date.now() - ((seq % 30) + 1) * DAY_MS),
           createdBy: ADMIN_USER_ID,
         },
+      });
+      const spId = `seed-evtsp-${b.toString().padStart(2, '0')}-${k}-000000000000000000`.slice(0, 50);
+      await prisma.activity_event_specialist.create({
+        data: { id: spId, activityEventId: evtId, userId: ADMIN_USER_ID, isCreator: true },
       });
     }
   }
