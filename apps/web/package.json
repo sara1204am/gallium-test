@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "dotenv -e ../../.env -- next build",
+    "build": "NODE_ENV=production dotenv -e ../../.env -- next build",
     "build-storybook": "storybook build",
     "build:sw": "tsx scripts/verify-sw.ts",
     "copy:pdf-worker": "node scripts/copy-pdf-worker.mjs",
@@ -32,7 +32,7 @@
     "smoke:api": "tsx scripts/smoke-api.ts",
     "smoke:auth": "dotenv -e ../../.env -- tsx scripts/smoke-auth.ts",
     "smoke:storage": "dotenv -e ../../.env -- tsx scripts/smoke-storage.ts",
-    "start": "dotenv -e ../../.env -- next start -p 3650",
+    "start": "NODE_ENV=production dotenv -e ../../.env -- next start -p 3650",
     "storybook": "storybook dev -p 6006",
     "test": "vitest run",
     "test:e2e": "dotenv -e ../../.env -- playwright test",

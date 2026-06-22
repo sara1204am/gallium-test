@@ -35,6 +35,17 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
+// The whole app renders per-request: the root layout reads the locale/timezone
+// from cookies+headers (next-intl cookie strategy, no [locale] routing),
+// `generateMetadata` reads DB-backed branding, and almost every page is already
+// `force-dynamic`. Next 16's stricter static export otherwise tries to
+// prerender the few public pages (login, /auth/recover, …) that transitively
+// call `getTranslations()`/`cookies()` and fails. Declaring the root segment
+// dynamic makes the app's real rendering model explicit and covers every route.
+// (When Cache Components / PPR are adopted per-module, replace this with
+// `'use cache'` on the static shells — see the Next 16 ADR.)
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata(): Promise<Metadata> {
   const ctx = buildContext({ ip: 'system' });
   const branding = await getSystemBranding(ctx).catch(() => null);
