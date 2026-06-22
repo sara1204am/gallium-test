@@ -341,6 +341,12 @@ export async function seedDemoData(): Promise<void> {
     const hasLastLogin = faker.datatype.boolean(0.7);
     const hasNotes = faker.datatype.boolean(0.85);
 
+    // Case columns for the beneficiaries list table. Pick the risk level once so
+    // `riskLevelCt` and `objectField.riskLevel` always agree (every riskLevels
+    // value — low/medium/high — is a real RISK_LEVEL catalog code).
+    const riskLevel = faker.helpers.arrayElement(riskLevels);
+    const caseType = faker.helpers.arrayElement(beneCatalogCodes('CASE_TYPE'));
+
     const create = {
       id,
       firstName,
@@ -379,13 +385,20 @@ export async function seedDemoData(): Promise<void> {
       gradeLevel: faker.helpers.arrayElement(gradeLevels),
       cityCt: city,
       teacherCt: faker.helpers.arrayElement(teachers),
+      // Case columns shown in the beneficiaries list table (caseCode/caseType/
+      // riskLevelCt/caseStatus). `caseType`/`riskLevelCt` use real catalog codes
+      // so the table's lookups resolve; `riskLevelCt` mirrors objectField.riskLevel.
+      caseCode: `CASE-${String(i + 1).padStart(4, '0')}`,
+      caseType,
+      riskLevelCt: riskLevel,
+      caseStatus: 'open',
       birthDate: faker.date.birthdate({ min: 16, max: 45, mode: 'age' }),
       photo: `https://i.pravatar.cc/150?u=student${num}`,
       objectField: {
         hobbies: faker.helpers.arrayElements(hobbies, { min: 1, max: 4 }),
         languages: faker.helpers.arrayElements(spokenLangs, { min: 1, max: 3 }),
         program: faker.helpers.arrayElement(programs),
-        riskLevel: faker.helpers.arrayElement(riskLevels),
+        riskLevel,
         score: faker.number.int({ min: 0, max: 100 }),
         attendanceRate: faker.number.int({ min: 50, max: 100 }),
         sessionsCompleted: faker.number.int({ min: 0, max: 48 }),
