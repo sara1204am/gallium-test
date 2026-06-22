@@ -12,6 +12,8 @@ import { ToggleSwitch } from '../_components/ToggleSwitch';
 // Kept in sync with FONT_FAMILY_IDS (server constants); inlined here to respect
 // the server/client import boundary. Labels come from i18n.
 const FONT_OPTIONS = ['system', 'inter', 'lato', 'roboto', 'poppins', 'noto'] as const;
+type FontId = (typeof FONT_OPTIONS)[number];
+const isFontId = (v: string): v is FontId => (FONT_OPTIONS as readonly string[]).includes(v);
 
 export function UxTabClient() {
   const t = useTranslations('adminPages.systemSettings.ux');
@@ -19,13 +21,13 @@ export function UxTabClient() {
   const toast = useToast();
   const { data } = useQuery({ queryKey: ['system-settings'], queryFn: fetchAllSettings });
 
-  const [font, setFont] = useState<string>('system');
+  const [font, setFont] = useState<FontId>('system');
   const [transitions, setTransitions] = useState(true);
   const [disableAvatars, setDisableAvatars] = useState(false);
 
   useEffect(() => {
     if (!data) return;
-    setFont(data.runtime.ux_font_family);
+    if (isFontId(data.runtime.ux_font_family)) setFont(data.runtime.ux_font_family);
     setTransitions(data.runtime.ux_enable_transitions);
     setDisableAvatars(data.runtime.ux_disable_external_avatars);
   }, [data]);
@@ -52,7 +54,9 @@ export function UxTabClient() {
       <FieldLabel>{t('font')}</FieldLabel>
       <select
         value={font}
-        onChange={(e) => setFont(e.target.value)}
+        onChange={(e) => {
+          if (isFontId(e.target.value)) setFont(e.target.value);
+        }}
         style={{ width: 220, padding: '8px 10px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius, 6px)', fontSize: 13, marginBottom: 20 }}
       >
         {FONT_OPTIONS.map((id) => (

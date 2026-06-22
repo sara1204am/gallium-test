@@ -14,6 +14,8 @@ import { FieldLabel } from '../_components/FieldLabel';
 const SAMPLE = '2026-06-02T14:30:05Z';
 const DATE_FORMAT_IDS = ['dmy', 'mdy', 'iso', 'long'] as const;
 const TIME_FORMAT_IDS = ['24h', '12h'] as const;
+const isDateFormat = (v: string): v is DateFormat => (DATE_FORMAT_IDS as readonly string[]).includes(v);
+const isTimeFormat = (v: string): v is TimeFormat => (TIME_FORMAT_IDS as readonly string[]).includes(v);
 
 const controlStyle = {
   width: 240,
@@ -36,8 +38,8 @@ export function FormatsTabClient() {
 
   useEffect(() => {
     if (!data) return;
-    setDateFormat(data.runtime.loc_date_format as DateFormat);
-    setTimeFormat(data.runtime.loc_time_format as TimeFormat);
+    if (isDateFormat(data.runtime.loc_date_format)) setDateFormat(data.runtime.loc_date_format);
+    if (isTimeFormat(data.runtime.loc_time_format)) setTimeFormat(data.runtime.loc_time_format);
     setTimezone(data.runtime.loc_timezone);
   }, [data]);
 
@@ -68,7 +70,13 @@ export function FormatsTabClient() {
       <p className="ss-desc">{t('description')}</p>
 
       <FieldLabel>{t('dateFormat')}</FieldLabel>
-      <select value={dateFormat} onChange={(e) => setDateFormat(e.target.value as DateFormat)} style={controlStyle}>
+      <select
+        value={dateFormat}
+        onChange={(e) => {
+          if (isDateFormat(e.target.value)) setDateFormat(e.target.value);
+        }}
+        style={controlStyle}
+      >
         {DATE_FORMAT_IDS.map((f) => (
           <option key={f} value={f}>
             {t(`dateFormats.${f}`)}
@@ -77,7 +85,13 @@ export function FormatsTabClient() {
       </select>
 
       <FieldLabel>{t('timeFormat')}</FieldLabel>
-      <select value={timeFormat} onChange={(e) => setTimeFormat(e.target.value as TimeFormat)} style={controlStyle}>
+      <select
+        value={timeFormat}
+        onChange={(e) => {
+          if (isTimeFormat(e.target.value)) setTimeFormat(e.target.value);
+        }}
+        style={controlStyle}
+      >
         {TIME_FORMAT_IDS.map((f) => (
           <option key={f} value={f}>
             {t(`timeFormats.${f}`)}
