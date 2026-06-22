@@ -5668,6 +5668,7 @@
       "title": "Outcomes",
       "desc": "Measurement results tracked over time",
       "loading": "Loading…",
+      "loadError": "Error loading outcomes",
       "emptyTitle": "No outcomes recorded",
       "emptyDesc": "Outcomes appear once a form with indicator bindings is approved",
       "riskLabel": "Risk level",

@@ -15,6 +15,13 @@ import { Tag } from 'primereact/tag';
 import { Dropdown } from 'primereact/dropdown';
 import { Calendar } from 'primereact/calendar';
 import { Button } from 'primereact/button';
+import {
+  assignForm,
+  completeAssignment,
+  listBeneficiaryForms,
+  mintAssignmentToken,
+  unassignAssignment,
+} from '@/lib/api/beneficiary-detail';
 
 interface AssignmentRow {
   id: string;
@@ -32,14 +39,6 @@ interface AssignableForm {
   slug: string;
   name: string;
   version: number;
-}
-
-function getCsrf(): string {
-  for (const part of document.cookie.split(';')) {
-    const [k, ...rest] = part.trim().split('=');
-    if (k === 'ga10_csrf') return decodeURIComponent(rest.join('='));
-  }
-  return '';
 }
 
 export default function BeneficiaryFormsPage() {
@@ -62,11 +61,7 @@ export default function BeneficiaryFormsPage() {
     if (!id) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/beneficiaries/${encodeURIComponent(id)}/forms`, {
-        credentials: 'same-origin',
-      });
-      if (!res.ok) throw new Error(`http_${res.status}`);
-      const data = (await res.json()) as { items: AssignmentRow[]; assignable: AssignableForm[] };
+      const data = await listBeneficiaryForms(id);
       setRows(data.items);
       setAssignable(data.assignable);
       setError(null);
@@ -85,13 +80,10 @@ export default function BeneficiaryFormsPage() {
     if (!selectedForm) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/beneficiaries/${encodeURIComponent(id)}/forms`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'content-type': 'application/json', 'x-csrf-token': getCsrf() },
-        body: JSON.stringify({ formDefinitionId: selectedForm, dueAt: dueAt ? dueAt.toISOString() : null }),
+      await assignForm(id, {
+        formDefinitionId: selectedForm,
+        dueAt: dueAt ? dueAt.toISOString() : null,
       });
-      if (!res.ok) throw new Error(`http_${res.status}`);
       setSelectedForm(null);
       setDueAt(null);
       await reload();
@@ -103,24 +95,21 @@ export default function BeneficiaryFormsPage() {
   };
 
   const complete = async (assignmentId: string) => {
-    const res = await fetch(
-      `/api/beneficiaries/${encodeURIComponent(id)}/forms/${encodeURIComponent(assignmentId)}`,
-      {
-        method: 'PATCH',
-        credentials: 'same-origin',
-        headers: { 'content-type': 'application/json', 'x-csrf-token': getCsrf() },
-        body: JSON.stringify({ status: 'completed' }),
-      },
-    );
-    if (res.ok) await reload();
+    try {
+      await completeAssignment(id, assignmentId);
+      await reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'unknown');
+    }
   };
 
   const unassign = async (assignmentId: string) => {
-    const res = await fetch(
-      `/api/beneficiaries/${encodeURIComponent(id)}/forms/${encodeURIComponent(assignmentId)}`,
-      { method: 'DELETE', credentials: 'same-origin', headers: { 'x-csrf-token': getCsrf() } },
-    );
-    if (res.ok) await reload();
+    try {
+      await unassignAssignment(id, assignmentId);
+      await reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'unknown');
+    }
   };
 
   // Open an assignment by minting a single-use `form_access_token` bound to
@@ -130,16 +119,7 @@ export default function BeneficiaryFormsPage() {
   const open = async (assignmentId: string) => {
     setError(null);
     try {
-      const res = await fetch(
-        `/api/beneficiaries/${encodeURIComponent(id)}/forms/${encodeURIComponent(assignmentId)}/token`,
-        {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'content-type': 'application/json', 'x-csrf-token': getCsrf() },
-        },
-      );
-      if (!res.ok) throw new Error(`http_${res.status}`);
-      const data = (await res.json()) as { url: string };
+      const data = await mintAssignmentToken(id, assignmentId);
       // The token URL is single-use; open in a new tab so staff keep the
       // beneficiary context behind.
       window.open(data.url, '_blank', 'noopener,noreferrer');

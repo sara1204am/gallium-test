@@ -129,6 +129,31 @@ export async function listBeneficiaryAlerts(beneficiaryId: string): Promise<Bene
   return rows;
 }
 
+export type AlertRecipientInput =
+  | { type: 'all' }
+  | { type: 'user'; id: string }
+  | { type: 'role'; id: string }
+  | { type: 'office'; id: string };
+
+export interface BeneficiaryAlertCreatePayload {
+  title: string;
+  content: string;
+  priority: number;
+  type: number;
+  recipients: AlertRecipientInput[];
+}
+
+export async function createBeneficiaryAlert(
+  beneficiaryId: string,
+  payload: BeneficiaryAlertCreatePayload,
+): Promise<BeneficiaryAlert> {
+  return call(
+    `${base(beneficiaryId)}/alerts`,
+    { method: 'POST', body: JSON.stringify(payload) },
+    { csrf: true },
+  );
+}
+
 // ─── Custom forms (assignments) ──────────────────────────────────────────────
 export interface FormAssignment {
   id: string;

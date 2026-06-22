@@ -46,3 +46,11 @@ export const rejectFormSchema = z
   })
   .strict();
 export type RejectFormBody = z.infer<typeof rejectFormSchema>;
+
+/** Query for GET /api/forms/pending-validation */
+export const pendingValidationQuerySchema = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(200).optional(),
+  })
+  .strict();
+export type PendingValidationQuery = z.infer<typeof pendingValidationQuerySchema>;

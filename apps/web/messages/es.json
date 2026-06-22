@@ -6575,7 +6575,8 @@
       "chartTitle": "Tendencia",
       "chartNoData": "Sin datos de tendencia para este indicador",
       "selectIndicatorPlaceholder": "Selecciona un indicador",
-      "indicatorLabel": "Indicador"
+      "indicatorLabel": "Indicador",
+      "loadError": "Error al cargar los resultados"
     },
     "risk": {
       "none": "Sin riesgo",

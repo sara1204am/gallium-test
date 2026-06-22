@@ -101,9 +101,9 @@ export function OutcomesTab({ beneficiaryId, riskLevelCt }: Props) {
       const res = await listBeneficiaryMeasurements(beneficiaryId);
       setRows(res.rows);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Error loading outcomes');
+      setLoadError(err instanceof Error ? err.message : t('loadError'));
     }
-  }, [beneficiaryId]);
+  }, [beneficiaryId, t]);
 
   useEffect(() => { void load(); }, [load]);
 

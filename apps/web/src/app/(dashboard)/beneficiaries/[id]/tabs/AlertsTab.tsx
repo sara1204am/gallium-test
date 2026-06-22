@@ -9,7 +9,7 @@ import { Dropdown } from 'primereact/dropdown';
 import { useTranslations } from 'next-intl';
 import { useToast } from '@/context/ToastContext';
 import { EmptyState } from '@/components/EmptyState';
-import { type BeneficiaryAlert, listBeneficiaryAlerts } from '@/lib/api/beneficiary-detail';
+import { type BeneficiaryAlert, createBeneficiaryAlert, listBeneficiaryAlerts } from '@/lib/api/beneficiary-detail';
 
 interface AlertsTabProps {
   beneficiaryId: string;
@@ -18,15 +18,6 @@ interface AlertsTabProps {
 }
 
 const PRIORITY: Record<number, string> = { 3: 'bg-red-100 text-red-700', 2: 'bg-amber-100 text-amber-700', 1: 'bg-slate-100 text-slate-500' };
-
-function readCsrf(): string {
-  if (typeof document === 'undefined') return '';
-  for (const p of document.cookie.split(';')) {
-    const [k, ...rest] = p.trim().split('=');
-    if (k === 'ga10_csrf') return decodeURIComponent(rest.join('='));
-  }
-  return '';
-}
 
 // Per-beneficiary alerts (D5/A2/A3). Recipients default to the beneficiary's
 // office team so a reminder reaches everyone who manages them.
@@ -49,19 +40,13 @@ export function AlertsTab({ beneficiaryId, officeId, officeName }: AlertsTabProp
     if (!officeId || !form.title.trim() || !form.content.trim()) return;
     setSaving(true);
     try {
-      const res = await fetch(`/api/beneficiaries/${beneficiaryId}/alerts`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'content-type': 'application/json', 'x-csrf-token': readCsrf() },
-        body: JSON.stringify({
-          title: form.title.trim(),
-          content: form.content.trim(),
-          priority: form.priority,
-          type: 1,
-          recipients: [{ type: 'office', id: officeId }],
-        }),
+      await createBeneficiaryAlert(beneficiaryId, {
+        title: form.title.trim(),
+        content: form.content.trim(),
+        priority: form.priority,
+        type: 1,
+        recipients: [{ type: 'office', id: officeId }],
       });
-      if (!res.ok) throw new Error('create_failed');
       toast.success(t('scheduled'));
       setCreating(false);
       setForm({ title: '', content: '', priority: 2 });

@@ -8585,7 +8585,8 @@
       "chartTitle": "[TODO] Trend",
       "chartNoData": "[TODO] No trend data for this indicator",
       "selectIndicatorPlaceholder": "[TODO] Select an indicator",
-      "indicatorLabel": "[TODO] Indicator"
+      "indicatorLabel": "[TODO] Indicator",
+      "loadError": "[TODO] Error loading outcomes"
     },
     "risk": {
       "none": "[TODO] None",
