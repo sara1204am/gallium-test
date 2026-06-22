@@ -7,17 +7,20 @@ export const SUPPORTED_LANGS = ['en', 'es'];
 const MESSAGES = {
   en: {
     'banner.title': 'AI Environment Startup',
-    'lang.prompt': "Language — Idioma (en/es)",
+    'lang.prompt': 'Language — Idioma (en/es)',
     'discover.running': 'Discovering AI components…',
-    'discover.summary': '{total} components found — {skill} skills, {agent} agents, {subAgent} sub-agents',
+    'discover.summary':
+      '{total} components found — {skill} skills, {agent} agents, {subAgent} sub-agents',
     'discover.none': 'No AI components found. Check ai.config.json sources.',
     'state.header': 'Current status',
     'state.active': 'already active',
     'state.new': 'new',
     'state.changed': 'changed',
-    'state.allActive': 'All components are already active. Nothing to start (use --force to re-validate).',
+    'state.allActive':
+      'All components are already active. Nothing to start (use --force to re-validate).',
     'restart.none': 'No active components to restart.',
-    'restart.prompt': 'Restart active components? Numbers (comma-separated), "all", or Enter to cancel',
+    'restart.prompt':
+      'Restart active components? Numbers (comma-separated), "all", or Enter to cancel',
     'restart.selected': '{count} component(s) marked for restart.',
     'restart.cancelled': 'No components selected — nothing restarted.',
     'start.header': 'Starting components',
@@ -41,7 +44,7 @@ const MESSAGES = {
     'report.componentsHeader': 'Components',
     'report.issuesHeader': 'Warnings & Errors',
     'report.noIssues': 'No warnings or errors.',
-    'done': 'Done.',
+    done: 'Done.',
     // Validation reason codes
     'reason.skill.unreadable': 'file could not be read or parsed',
     'reason.skill.no-description': 'missing "description" in frontmatter',
@@ -56,15 +59,18 @@ const MESSAGES = {
     'banner.title': 'Arranque del Entorno de IA',
     'lang.prompt': 'Idioma — Language (es/en)',
     'discover.running': 'Descubriendo componentes de IA…',
-    'discover.summary': '{total} componentes encontrados — {skill} skills, {agent} agentes, {subAgent} sub-agentes',
+    'discover.summary':
+      '{total} componentes encontrados — {skill} skills, {agent} agentes, {subAgent} sub-agentes',
     'discover.none': 'No se encontraron componentes de IA. Revisa las fuentes en ai.config.json.',
     'state.header': 'Estado actual',
     'state.active': 'ya activo',
     'state.new': 'nuevo',
     'state.changed': 'modificado',
-    'state.allActive': 'Todos los componentes ya están activos. Nada que iniciar (usa --force para re-validar).',
+    'state.allActive':
+      'Todos los componentes ya están activos. Nada que iniciar (usa --force para re-validar).',
     'restart.none': 'No hay componentes activos para reiniciar.',
-    'restart.prompt': '¿Reiniciar componentes activos? Números (separados por comas), "all", o Enter para cancelar',
+    'restart.prompt':
+      '¿Reiniciar componentes activos? Números (separados por comas), "all", o Enter para cancelar',
     'restart.selected': '{count} componente(s) marcado(s) para reinicio.',
     'restart.cancelled': 'Ningún componente seleccionado — no se reinició nada.',
     'start.header': 'Iniciando componentes',
@@ -88,7 +94,7 @@ const MESSAGES = {
     'report.componentsHeader': 'Componentes',
     'report.issuesHeader': 'Advertencias y Errores',
     'report.noIssues': 'Sin advertencias ni errores.',
-    'done': 'Listo.',
+    done: 'Listo.',
     // Validation reason codes
     'reason.skill.unreadable': 'no se pudo leer o parsear el archivo',
     'reason.skill.no-description': 'falta "description" en el frontmatter',
@@ -103,7 +109,9 @@ const MESSAGES = {
 
 /** Returns "es" for Spanish answers, otherwise "en". */
 export function normalizeLang(input) {
-  const v = String(input || '').trim().toLowerCase();
+  const v = String(input || '')
+    .trim()
+    .toLowerCase();
   if (v === 'es' || v === 'español' || v === 'espanol' || v === 'spanish') return 'es';
   return 'en';
 }

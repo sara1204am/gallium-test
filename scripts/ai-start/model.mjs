@@ -38,7 +38,10 @@ export function componentKey(component) {
 
 /** Deterministic content hash used to detect edits between runs. */
 export function hashRaw(raw) {
-  return createHash('sha256').update(String(raw ?? '')).digest('hex').slice(0, 16);
+  return createHash('sha256')
+    .update(String(raw ?? ''))
+    .digest('hex')
+    .slice(0, 16);
 }
 
 /**

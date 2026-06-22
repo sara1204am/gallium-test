@@ -21,12 +21,20 @@ export const DEFAULT_CONFIG = {
     },
     {
       type: 'agent',
-      source: { kind: 'manifest', path: 'scripts/orchestration/manifest.json', select: 'depends_on.empty' },
+      source: {
+        kind: 'manifest',
+        path: 'scripts/orchestration/manifest.json',
+        select: 'depends_on.empty',
+      },
       descriptionFrom: 'responsibilities[0]',
     },
     {
       type: 'sub-agent',
-      source: { kind: 'manifest', path: 'scripts/orchestration/manifest.json', select: 'depends_on.nonEmpty' },
+      source: {
+        kind: 'manifest',
+        path: 'scripts/orchestration/manifest.json',
+        select: 'depends_on.nonEmpty',
+      },
       descriptionFrom: 'responsibilities[0]',
     },
   ],
@@ -52,8 +60,9 @@ export async function loadConfig(rootDir) {
   return {
     ...DEFAULT_CONFIG,
     ...userConfig,
-    componentTypes: Array.isArray(userConfig.componentTypes) && userConfig.componentTypes.length > 0
-      ? userConfig.componentTypes
-      : DEFAULT_CONFIG.componentTypes,
+    componentTypes:
+      Array.isArray(userConfig.componentTypes) && userConfig.componentTypes.length > 0
+        ? userConfig.componentTypes
+        : DEFAULT_CONFIG.componentTypes,
   };
 }
