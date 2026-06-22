@@ -105,6 +105,46 @@
       "source": "pproenca/dot-skills",
       "sourceType": "autoskills-registry",
       "computedHash": "aa8a97195b07763d37494b511f48be90979fd6826c031956c831cfc58f6a24b8"
+    },
+    "tanstack-query": {
+      "source": "TanStack/query",
+      "sourceType": "project-skill",
+      "computedHash": "local-2026-06-22"
+    },
+    "zustand": {
+      "source": "pmndrs/zustand",
+      "sourceType": "project-skill",
+      "computedHash": "local-2026-06-22"
+    },
+    "bullmq": {
+      "source": "taskforcesh/bullmq",
+      "sourceType": "project-skill",
+      "computedHash": "local-2026-06-22"
+    },
+    "redis": {
+      "source": "redis/ioredis",
+      "sourceType": "project-skill",
+      "computedHash": "local-2026-06-22"
+    },
+    "casbin": {
+      "source": "casbin/casbin",
+      "sourceType": "project-skill",
+      "computedHash": "local-2026-06-22"
+    },
+    "next-intl": {
+      "source": "amannn/next-intl",
+      "sourceType": "project-skill",
+      "computedHash": "local-2026-06-22"
+    },
+    "dexie-offline": {
+      "source": "dexie/Dexie.js",
+      "sourceType": "project-skill",
+      "computedHash": "local-2026-06-22"
+    },
+    "serwist-pwa": {
+      "source": "serwist/serwist",
+      "sourceType": "project-skill",
+      "computedHash": "local-2026-06-22"
     }
   }
 }
