@@ -1,6 +1,6 @@
 {
   "name": "ga10-demo",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Gallium monorepo — Next.js full-stack migration",
   "packageManager": "pnpm@9.15.0",
@@ -45,7 +45,12 @@
     "orchestration:test": "node --test scripts/orchestration/heuristics.test.mjs",
     "docs:generate": "node scripts/docs/generate.mjs",
     "docs:check": "node scripts/docs/generate.mjs --check",
-    "docs:test": "node --test scripts/docs/generate.test.mjs"
+    "docs:test": "node --test scripts/docs/generate.test.mjs",
+    "version:current": "node -e \"process.stdout.write(require('node:fs').readFileSync('version.txt','utf8').trim())\"",
+    "version:test": "node --test scripts/bump-version.test.mjs scripts/bump-version.io.test.mjs",
+    "release:patch": "node scripts/bump-version.mjs patch",
+    "release:minor": "node scripts/bump-version.mjs minor",
+    "release:major": "node scripts/bump-version.mjs major"
   },
   "devDependencies": {
     "prettier": "^3.4.2",

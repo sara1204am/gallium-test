@@ -23,7 +23,7 @@
     "lhci": "lhci autorun --config=./lighthouserc.json",
     "lint": "biome check .",
     "postbuild": "tsx scripts/verify-sw.ts",
-    "prebuild": "node scripts/copy-pdf-worker.mjs && tsx scripts/generate-openapi.ts",
+    "prebuild": "node scripts/copy-pdf-worker.mjs && tsx scripts/generate-openapi.ts && tsx scripts/generate-version.ts",
     "prisma:deploy": "dotenv -e ../../.env -- prisma migrate deploy",
     "prisma:generate": "dotenv -e ../../.env -- prisma generate",
     "prisma:migrate": "dotenv -e ../../.env -- prisma migrate dev",
