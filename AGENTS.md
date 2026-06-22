@@ -61,7 +61,7 @@ Regardless of context:
 
 - `AGENTS.md` per important directory — what is here + local rules.
 - `.claude/rules/*.md` — globbed rules (auto-applied to matching files).
-- `.claude/skills/*/SKILL.md` — repeatable workflows. Available skills:
+- `.claude/skills/*/SKILL.md` — repeatable workflows. **Project workflow skills:**
   - `add-ai-capability` — add an AI-powered capability (suggest, validate, chat, agent task).
   - `add-api-endpoint` — add a single REST API endpoint (Route Handler).
   - `add-background-job` — add a background job (BullMQ producer + worker consumer).
@@ -76,6 +76,33 @@ Regardless of context:
   - `new-module-agents-md` — create the per-module `AGENTS.md` right after `new-module` scaffolds it.
   - `new-page` — add a new page (route) to the Next.js App Router.
   - `rebrand-platform` — re-brand the platform (colors, logo, favicon, name, theme presets).
+  - `ai-styling-assistant` — change colors, branding, the staff theme, the login screen, or the beneficiary portal look.
+
+- **Custom workflow skills (added 2026-06):**
+  - `add-pdf-template` — new server-rendered PDF template in `apps/worker` (`@react-pdf/renderer` + `@signpdf` + `jsbarcode`).
+  - `add-portal-page` — new page under `apps/web/src/app/(portal)/portal/` (audience `aud:"portal"`, portal UI kit, `with-portal-auth`).
+  - `add-ga10forms-schema` — design or migrate a Ga10Forms engine schema (bump version, fields, validators, i18n).
+  - `write-adr` — new Architecture Decision Record in `docs/adr/` (0001-…) + update `adr-index.md`.
+  - `first-time-contributor` — clean-clone onboarding end-to-end (`pnpm install` → docker → migrate → seed → dev).
+  - `add-ai-prompt-template` — new AI prompt template versioned in Langfuse (Anthropic/OpenAI) with JSON-mode contract.
+  - `add-ocr-job` — OCR job (Tesseract.js + clamdjs AV + S3).
+  - `add-whisper-job` — Whisper transcription job (OpenAI API).
+  - `add-pdf-parse-job` — PDF/docx/xlsx parse job (pdf-parse + mammoth + exceljs).
+  - `add-anonymize-job` — PII redaction job (GDPR; libphonenumber-js + DOMPurify + audit report).
+  - `debug-offline-sync` — diagnose Dexie + OPFS + serwist sync state of a user.
+  - `add-casper-import` — import the Casper ETL dump (`apps/web/prisma/casper-etl/gallium-data-full.sql.gz`) into the dev DB.
+  - `docker-dev-reset` — full reset of the local dev stack (postgres + redis + minio).
+  - `refactor-knip-deps` — `knip`-driven dead-dependency removal with verification.
+  - `read-sentry-issue` — Sentry triage with the project stack context (Next.js 15 + worker + Prisma).
+  - `document-module` — generate or refresh an `AGENTS.md` for an existing module.
+  - `build-agent-task` — multi-step Anthropic agent task with Zod-typed tools.
+  - `understand-module` — 1-page map of an existing module (files, entry points, public API, risks, owner).
+
+- `.agents/skills/*/SKILL.md` — **curated registry skills** for the active stack (see `skills-lock.json` for the full catalog). Highlights added 2026-06:
+  - `tanstack-query`, `zustand`, `bullmq`, `redis`, `casbin`, `next-intl`, `dexie-offline`, `serwist-pwa` (ALTA).
+  - `websockets-ws`, `docker-compose`, `authjs-jose` (MEDIA).
+  - `d3-charts`, `leaflet-maps`, `web-push`, `pdf-signing`, `langfuse`, `webauthn` (BAJA).
+  - Removed as obsolete: `prisma-database-setup`, `prisma-postgres`.
 - `_templates/*` — code skeletons with `{{placeholders}}`.
 - `orchestration-config.md` + `scripts/orchestration/` — module-to-subagent map (model tier per module). Regenerate with `pnpm orchestration:generate` after adding a module; the scanner classifies new code via heuristics and respects `orchestration:` frontmatter overrides in any `AGENTS.md`.
 
