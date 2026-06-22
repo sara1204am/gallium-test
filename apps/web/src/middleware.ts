@@ -46,7 +46,17 @@ function buildCsp(nonce: string): string {
     IS_DEV
       ? `script-src 'self' 'unsafe-inline' 'unsafe-eval'`
       : `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
-    `style-src 'self' 'nonce-${nonce}' 'unsafe-inline'`,
+    // style-src deliberately carries NO nonce. Per the CSP spec, a nonce in a
+    // source list makes the browser IGNORE 'unsafe-inline' — and React inline
+    // `style={…}` attributes (used across the app + PrimeReact + Tailwind v4
+    // runtime injection) CANNOT carry a nonce, so a nonce here blocks them
+    // outright. The nonce added zero protection (it can't cover style attributes)
+    // and only broke inline styling; 'unsafe-inline' is the intended and only
+    // workable posture for styles. This was masked before Next 16 because the
+    // middleware did not run under `next dev`; once it does, the nonce'd policy
+    // strips every inline style. script-src keeps its nonce + strict-dynamic —
+    // that is the XSS-critical directive and is unaffected.
+    `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' data: blob: https:`,
     `font-src 'self' data:`,
     IS_DEV ? `connect-src 'self' ws: wss: https:` : `connect-src 'self' wss: https:`,
