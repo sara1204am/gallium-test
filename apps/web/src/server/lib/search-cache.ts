@@ -41,10 +41,14 @@ export async function readSearchCache<T>(key: string): Promise<T | null> {
   return null;
 }
 
-export async function writeSearchCache(key: string, value: unknown): Promise<void> {
+export async function writeSearchCache(
+  key: string,
+  value: unknown,
+  ttlSec: number = TTL_SECONDS,
+): Promise<void> {
   if (redis.status !== 'ready') return;
   try {
-    void redis.set(key, JSON.stringify(value), 'EX', TTL_SECONDS).catch(() => {});
+    void redis.set(key, JSON.stringify(value), 'EX', ttlSec).catch(() => {});
   } catch {
     // Best-effort.
   }

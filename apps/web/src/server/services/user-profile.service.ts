@@ -4,8 +4,9 @@ import type { RequestContext } from '../http/context';
 import { BadRequestError, NotFoundError, UnauthorizedError } from '../http/errors';
 import { findById, findByIdSafe } from '../repositories/user.repository';
 import { setPreference } from '../repositories/user-configuration.repository';
-import { PROFILE_PHOTO_MAX_BYTES, PROFILE_PHOTO_MIME_TYPES } from '../http/schemas/user';
+import { PROFILE_PHOTO_MIME_TYPES } from '../http/schemas/user';
 import { storage } from '../storage';
+import { getRuntimeValue } from '../system-settings/runtime';
 
 /** Return the current user's profile with a presigned photo URL. */
 export async function getUserProfile(ctx: RequestContext, userId: string) {
@@ -109,7 +110,10 @@ export async function updateProfilePhoto(
   if (!PROFILE_PHOTO_MIME_TYPES.includes(file.type as typeof PROFILE_PHOTO_MIME_TYPES[number])) {
     throw new BadRequestError('invalid_mime');
   }
-  if (file.size > PROFILE_PHOTO_MAX_BYTES) {
+  // Validation already existed here; only the limit's SOURCE changes — read the
+  // configurable avatar cap (D8), falling back to PROFILE_PHOTO_MAX_BYTES (5 MB).
+  const maxAvatarBytes = (await getRuntimeValue(ctx, 'upload_max_avatar_size')) * 1024 * 1024;
+  if (file.size > maxAvatarBytes) {
     throw new BadRequestError('file_too_large');
   }
 

@@ -1,11 +1,11 @@
 import bcrypt from 'bcryptjs';
 import type { RequestContext } from '../http/context';
-import { QC_TTL } from '../query-cache';
 import { ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
 import { enforce } from '../auth/acl';
 import { resolveOfficeScope, narrowOfficeScope } from '../auth/office-scope';
 import { createListService } from './_list/create-list-service';
 import { collectAllRows, pickExportColumns, type ExportColumn } from './_list/list-export';
+import { getRuntimeValue } from '../system-settings/runtime';
 import { getHiddenColumnsForRole, pickEffectiveRole } from './browser-column-permissions';
 import { parseSort, decodeFilterParam } from '../http/schemas/list-query';
 import { findCatalogByCode, findItemsByCatalog } from '../repositories/catalog.repository';
@@ -92,7 +92,7 @@ function normalizeTags(tags?: string[]): string[] | undefined {
 export const listBeneficiariesService = createListService<BeneficiaryListQuery, BeneficiaryRow, BeneficiaryListParams>({
   resource: 'beneficiary:*',
   cacheEntity: 'beneficiary',
-  ttl: QC_TTL.beneficiary,
+  ttlSettingKey: 'cache_ttl_beneficiary',
   columnModule: 'beneficiaries',
   buildParams: ({ query, scope, sort, filterGroups }) => ({
     cursor: query.cursor,
@@ -193,7 +193,7 @@ export async function exportBeneficiariesService(
       },
     });
     return { rows: page.rows, nextCursor: page.nextCursor };
-  });
+  }, await getRuntimeValue(ctx, 'export_row_cap'));
 
   return { columns, rows, capped };
 }
