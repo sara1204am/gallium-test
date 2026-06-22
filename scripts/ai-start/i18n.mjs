@@ -2,8 +2,6 @@
 // makeT(lang) returns a translator: t(key, params) with {placeholder} interpolation.
 // Validation reason codes are translated here too, so validate.mjs stays i18n-free.
 
-export const SUPPORTED_LANGS = ['en', 'es'];
-
 const MESSAGES = {
   en: {
     'banner.title': 'AI Environment Startup',
@@ -16,8 +14,6 @@ const MESSAGES = {
     'state.active': 'already active',
     'state.new': 'new',
     'state.changed': 'changed',
-    'state.allActive':
-      'All components are already active. Nothing to start (use --force to re-validate).',
     'restart.none': 'No active components to restart.',
     'restart.prompt':
       'Restart active components? Numbers (comma-separated), "all", or Enter to cancel',
@@ -66,8 +62,6 @@ const MESSAGES = {
     'state.active': 'ya activo',
     'state.new': 'nuevo',
     'state.changed': 'modificado',
-    'state.allActive':
-      'Todos los componentes ya están activos. Nada que iniciar (usa --force para re-validar).',
     'restart.none': 'No hay componentes activos para reiniciar.',
     'restart.prompt':
       '¿Reiniciar componentes activos? Números (separados por comas), "all", o Enter para cancelar',

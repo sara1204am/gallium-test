@@ -27,7 +27,7 @@ import { loadState, saveState } from './ai-start/state.mjs';
 import { restartMenu } from './ai-start/menu.mjs';
 import { renderReport, writeReport } from './ai-start/report.mjs';
 import { componentKey, diffComponents } from './ai-start/model.mjs';
-import { makeT, normalizeLang, translateReason, SUPPORTED_LANGS } from './ai-start/i18n.mjs';
+import { makeT, normalizeLang, translateReason } from './ai-start/i18n.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -97,7 +97,7 @@ async function resolveLanguage(opts, rl) {
   if (opts.lang) return opts.lang;
   if (opts.yes || opts.json || !isTTY || !rl) return 'en';
   const answer = await ask(rl, makeT('en')('lang.prompt'), 'en');
-  return SUPPORTED_LANGS.includes(answer) ? answer : normalizeLang(answer);
+  return normalizeLang(answer);
 }
 
 async function main() {

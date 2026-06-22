@@ -3,7 +3,7 @@
 // run with no script changes. Node stdlib only.
 
 import { readFile, readdir } from 'node:fs/promises';
-import { resolve, dirname, basename, join } from 'node:path';
+import { resolve, dirname, basename, join, relative } from 'node:path';
 
 /**
  * Parse a minimal YAML frontmatter block (top-level `key: value` pairs only)
@@ -76,9 +76,7 @@ async function discoverGlob(rootDir, entry) {
   const components = [];
   for (const filePath of files) {
     const id = basename(dirname(filePath));
-    const source = filePath.startsWith(rootDir + '/')
-      ? filePath.slice(rootDir.length + 1)
-      : filePath;
+    const source = relative(rootDir, filePath);
     let raw = '';
     let frontmatter = {};
     try {
