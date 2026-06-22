@@ -12,7 +12,7 @@ local one before editing that module**. This file is only the section index.
   modals. Several modules still carry legacy PrimeReact `confirmDialog()` for
   imperative yes/no confirms — see the per-module `AGENTS.md` for what each uses.
 - **i18n**: each module has its own next-intl namespace (e.g. `adminBugReports`,
-  `adminLogs`, `reportDesigner`); see the local doc. No hardcoded user-visible strings.
+  `adminLogs`, `adminAiUsage`); see the local doc. No hardcoded user-visible strings.
 - When you add or remove a module here, add/remove its row below and create its
   local `AGENTS.md` (skill `new-module-agents-md`).
 

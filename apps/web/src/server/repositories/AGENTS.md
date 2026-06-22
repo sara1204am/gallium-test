@@ -32,8 +32,6 @@
 - **DataBrowser & dashboards** — `browser-preset.repository.ts`,
   `system-browser-view.repository.ts`, `dashboard.repository.ts`.
 - **AI** — `ai-capability.repository.ts`.
-- **Reports** — `report-definition.repository.ts`,
-  `report-execution.repository.ts`, `report-template.repository.ts`.
 - **Portal** — `person-account.repository.ts` (covers all three portal tables),
   `portal-auth.repository.ts`, and per-area `portal-{assistant,calendar,
   certificates,documents,forms,help,library,notifications}.repository.ts`.

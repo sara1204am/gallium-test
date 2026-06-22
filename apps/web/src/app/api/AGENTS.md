@@ -34,7 +34,7 @@ REST API surface for the platform. Every endpoint is a Next.js App Router **Rout
 | `notifications/` | In-app notification list, mark-read, read-all |
 | `portal/` | Beneficiary Portal v2 — full inventory in its own detailed `AGENTS.md` |
 | `push/` | Web Push subscription management + VAPID public key |
-| `reports/` | Report definitions, query builder, render/preview, PDF/export jobs, data sources, assets |
+| `reports/` | Report templates (v2), canvas designer, datasource wizard, render/preview, PDF/export jobs, subscriptions, broadcasting, marketplace |
 | `search/` | Semantic/global search (AI-rate-limited) |
 | `sync/` | Offline Sync v2 push/pull + conflict resolution — see local `AGENTS.md` |
 | `system/` | Public system config: branding, login config, theme |

@@ -76,7 +76,6 @@ export const NAV_CATEGORIES: NavCategory[] = [
     items: [
       link('/dms', 'pi pi-folder-open', 'items.documents'),
       link('/reports', 'pi pi-chart-bar', 'items.reports'),
-      link('/reports-builder', 'pi pi-palette', 'items.reportDesigner'),
       link('/insights', 'pi pi-compass', 'items.insights'),
       link('/library', 'pi pi-book', 'items.library'),
       link('/address-book', 'pi pi-id-card', 'items.directory'),
