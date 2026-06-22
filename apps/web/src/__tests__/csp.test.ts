@@ -1,6 +1,6 @@
 // CRIT-4 — per-request Content-Security-Policy nonce.
 //
-// The middleware (`apps/web/middleware.ts`) generates a fresh nonce on
+// The middleware (`apps/web/src/middleware.ts`) generates a fresh nonce on
 // every request and stamps it on the response as both `Content-Security-
 // Policy` and `x-nonce`. These tests pin the contract the rest of the
 // platform depends on: any inline <script>/<style> we want to allow must
@@ -12,7 +12,7 @@
 // staff-protected branch.
 import { describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
-import { middleware } from '../../middleware';
+import { middleware } from '../middleware';
 
 function makeReq(pathname: string, search = ''): NextRequest {
   return new NextRequest(new URL(`http://localhost:3000${pathname}${search}`));
