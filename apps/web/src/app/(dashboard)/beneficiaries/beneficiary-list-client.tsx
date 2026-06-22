@@ -1,12 +1,15 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import { DataBrowser } from '@/components/DataBrowser';
 import { useConfirmAction } from '@/components/ConfirmActionDialog';
 import { useToast } from '@/context/ToastContext';
+import { FormModalShell } from '@/components/modal/FormModalShell';
+import { BeneficiaryFormEngine } from '@/components/beneficiaries/BeneficiaryFormEngine';
+import { BENEFICIARY_CREATE_EVENT } from './NewBeneficiaryButton';
 import { makeFetchData } from '@/components/DataBrowser/createFetchData';
 import {
   listBeneficiaries,
@@ -63,6 +66,17 @@ export function BeneficiaryListClient() {
   const toast = useToast();
   const queryClient = useQueryClient();
 
+  // Create / edit modals — opened programmatically (no route). The header
+  // "Add" button (a sibling subtree) signals create via a window event.
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onCreate = () => setCreateOpen(true);
+    window.addEventListener(BENEFICIARY_CREATE_EVENT, onCreate);
+    return () => window.removeEventListener(BENEFICIARY_CREATE_EVENT, onCreate);
+  }, []);
+
   // Server-side list: sort, search, simple filters, and advanced FilterBuilder
   // groups (serialized to `filter`) are all resolved by the backend toolkit.
   const fetchData = useMemo(
@@ -80,8 +94,8 @@ export function BeneficiaryListClient() {
   }, []);
 
   const rowActions: RowAction<BeneficiaryRow>[] = [
-    // Soft-nav to `[id]/edit` opens the edit form as an intercepted modal.
-    { label: t('beneficiaries.actions.edit'), onClick: (row) => router.push(`/beneficiaries/${row.id}/edit`) },
+    // Opens the edit form as a state-driven modal (no route change).
+    { label: t('beneficiaries.actions.edit'), onClick: (row) => setEditId(row.id) },
     {
       label: t('beneficiaries.actions.delete'),
       danger: true,
@@ -163,23 +177,70 @@ export function BeneficiaryListClient() {
   }
 
   return (
-    <DataBrowser<BeneficiaryRow>
-      moduleId="beneficiaries"
-      columns={columns}
-      fetchData={fetchData}
-      serverFilter
-      serverExportEndpoint="/api/beneficiaries/export"
-      onUpdate={onUpdate}
-      onRowClick={(row) => router.push(`/beneficiaries/${row.id}`)}
-      rowActions={rowActions}
-      bulkActions={bulkActions}
-      enableBulkEdit
-      summaryRow={summaryRow}
-      exportFilename="beneficiaries"
-      viewModes={['table', 'card', 'kanban']}
-      kanbanGroupBy="status"
-      syncUrl
-      emptyStateCta={{ label: t('beneficiaries.addBtn'), href: '/beneficiaries/new' }}
-    />
+    <>
+      <DataBrowser<BeneficiaryRow>
+        moduleId="beneficiaries"
+        columns={columns}
+        fetchData={fetchData}
+        serverFilter
+        serverExportEndpoint="/api/beneficiaries/export"
+        onUpdate={onUpdate}
+        onRowClick={(row) => router.push(`/beneficiaries/${row.id}`)}
+        rowActions={rowActions}
+        bulkActions={bulkActions}
+        enableBulkEdit
+        summaryRow={summaryRow}
+        exportFilename="beneficiaries"
+        viewModes={['table', 'card', 'kanban']}
+        kanbanGroupBy="status"
+        syncUrl
+        emptyStateCta={{ label: t('beneficiaries.addBtn'), href: '/beneficiaries/new', onClick: () => setCreateOpen(true) }}
+      />
+
+      {/* Create beneficiary — programmatic modal (replaces @modal/(.)beneficiaries/new).
+          The form body toasts + invalidates the list query itself; onDone just closes. */}
+      <FormModalShell
+        visible={createOpen}
+        onClose={() => setCreateOpen(false)}
+        titleKey="beneficiaries.modal.createTitle"
+        size="lg"
+        formId="beneficiary-form"
+        submitLabelKey="beneficiaries.form.actions.create"
+      >
+        {({ onDone, onDirtyChange, onSavingChange, formId }) => (
+          <BeneficiaryFormEngine
+            mode="create"
+            onDone={onDone}
+            onDirtyChange={onDirtyChange}
+            onSavingChange={onSavingChange}
+            formId={formId}
+          />
+        )}
+      </FormModalShell>
+
+      {/* Edit beneficiary — programmatic modal (replaces @modal/(.)beneficiaries/[id]/edit). */}
+      <FormModalShell
+        visible={editId !== null}
+        onClose={() => setEditId(null)}
+        titleKey="beneficiaries.modal.editTitle"
+        size="lg"
+        formId="beneficiary-form"
+        submitLabelKey="beneficiaries.form.actions.save"
+      >
+        {({ onDone, onDirtyChange, onSavingChange, formId }) =>
+          editId !== null ? (
+            <BeneficiaryFormEngine
+              key={editId}
+              mode="edit"
+              id={editId}
+              onDone={onDone}
+              onDirtyChange={onDirtyChange}
+              onSavingChange={onSavingChange}
+              formId={formId}
+            />
+          ) : null
+        }
+      </FormModalShell>
+    </>
   );
 }
