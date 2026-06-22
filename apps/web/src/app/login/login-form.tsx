@@ -91,6 +91,15 @@ export function LoginForm() {
   // Detect an existing session so we can offer the "already signed in" banner.
   useEffect(() => {
     let active = true;
+    // Eviction in progress (a `?reason=` banner is showing): never probe and
+    // never offer the "already signed in" panel — it would contradict the
+    // expiry/idle/force-logout banner. The eviction wins; force a re-login.
+    // This is the reliable guard: `redirectOnUnauthorized` does a hard
+    // `window.location.replace`, which resets the Zustand store back to
+    // `online`, so the store check below can't be relied on after a redirect.
+    if (reasonBanner) {
+      return;
+    }
     // If the connectivity store already knows the session is dead (the user
     // was just auto-logged-out elsewhere and bounced here), don't bother
     // probing — the server-side cookie wipe from /api/auth/refresh will
@@ -109,7 +118,7 @@ export function LoginForm() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reasonBanner]);
 
   const rate = useRateCountdown(server?.kind === 'rate_limited', 45);
 
@@ -207,7 +216,7 @@ export function LoginForm() {
         </Banner>
       )}
 
-      {already && (
+      {already && !reasonBanner && (
         <AuthAlreadyLoggedInBanner
           email={already.email}
           message={t.rich('login.already.message', {
