@@ -1,6 +1,6 @@
 # AGENTS.md — apps/web
 
-Next.js 15 App Router app. Full-stack: SSR + Route Handlers + Prisma + AI.
+Next.js 16 App Router app (Turbopack). Full-stack: SSR + Route Handlers + Prisma + AI.
 
 ## Layout
 

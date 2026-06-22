@@ -14,6 +14,18 @@ const nextConfig: NextConfig = {
   output: process.env.NEXT_DISABLE_STANDALONE === '1' ? undefined : 'standalone',
   // Stable top-level option since Next 15.4; unchanged in Next 16.
   typedRoutes: true,
+  // --- Next 16 opt-in features (wired, enable when piloted — see ADR 0010) ---
+  // React Compiler (stable in 16): auto-memoizes components. `babel-plugin-
+  // react-compiler` is already installed. Left OFF because it runs Babel on
+  // every file, which materially slows dev/build — pilot + measure on a heavy
+  // surface (reports canvas / form engine) before enabling app-wide.
+  // reactCompiler: true,
+  // Cache Components (PPR successor): opt-in caching + partial prerendering via
+  // the 'use cache' directive. Intentionally OFF: it is incompatible with the
+  // app-wide `export const dynamic = 'force-dynamic'` in the root layout. Adopt
+  // per-module (convert read-mostly, non-personalized surfaces to 'use cache'
+  // and drop the root force-dynamic) as a separate, staged effort.
+  // cacheComponents: true,
   // jsdom (pulled in by isomorphic-dompurify on the server) reads CSS via
   // readFileSync(__dirname, ...) — bundling it breaks those paths. Externalise
   // both packages so Node resolves them from the real node_modules at runtime.
@@ -27,6 +39,11 @@ const nextConfig: NextConfig = {
   // gain there is modest, but @dnd-kit and the icon set benefit.
   experimental: {
     optimizePackageImports: ['primereact', 'primeicons', '@dnd-kit/core', '@dnd-kit/sortable'],
+    // React 19.2 View Transitions (animated route/element transitions). Opt-in
+    // and experimental; enable + wrap navigations in React's <ViewTransition>
+    // selectively. OFF for now to avoid interaction with the existing
+    // nextjs-toploader navigation feedback — see ADR 0010.
+    // viewTransition: true,
   },
   async headers() {
     // CRIT-4: only emit static headers here. The Content-Security-Policy
