@@ -8417,7 +8417,8 @@
       "cancelPlacement": "Cancel placement",
       "sharedWith": "Shared with the <b>{office}</b> team",
       "sharedSub": "Everyone who can manage this beneficiary sees and edits these notes.",
-      "yourOffice": "your office"
+      "yourOffice": "your office",
+      "saveFailed": "Notiz konnte nicht gespeichert werden"
     },
     "forms": {
       "title": "Custom forms",
@@ -10919,7 +10920,11 @@
       "open": "[TODO] Open",
       "closed": "[TODO] Closed",
       "pathwayPickerPlaceholder": "[TODO] Select a pathway…",
-      "pathwayFilterPlaceholder": "[TODO] Search pathways…"
+      "pathwayFilterPlaceholder": "[TODO] Search pathways…",
+      "subscribed": "Für Pfad angemeldet",
+      "subscribeFailed": "Anmeldung zum Pfad fehlgeschlagen",
+      "closeFailed": "Pfad konnte nicht geschlossen werden",
+      "closedToast": "Pfad geschlossen"
     },
     "lifecycle": {
       "status": "[TODO] Case status",
@@ -10998,7 +11003,11 @@
       "closing": "Wird beendet…",
       "reenrolling": "Wird wieder eingeschrieben…",
       "addActivity": "+ Aktivität hinzufügen",
-      "errorLoad": "Aktivitätsfeed konnte nicht geladen werden: {detail}"
+      "errorLoad": "Aktivitätsfeed konnte nicht geladen werden: {detail}",
+      "closed": "Einschreibung geschlossen",
+      "closeFailed": "Einschreibung konnte nicht geschlossen werden",
+      "reenrolled": "Begünstigter erneut eingeschrieben",
+      "reenrollFailed": "Erneute Einschreibung fehlgeschlagen"
     },
     "enrollmentsOverview": {
       "title": "Zentrumseinschreibungen",
@@ -11043,7 +11052,9 @@
       "groupBeneficiaries": "[TODO] Beneficiaries",
       "groupAddBeneficiaryPlaceholder": "[TODO] Search and add beneficiary…",
       "groupRemoveBeneficiary": "[TODO] Remove {name}",
-      "groupCascadeNote": "[TODO] Center and activity options are based on the first (highlighted) beneficiary. The backend validates enrollment for all."
+      "groupCascadeNote": "[TODO] Center and activity options are based on the first (highlighted) beneficiary. The backend validates enrollment for all.",
+      "logged": "Aktivität erfasst",
+      "logFailed": "Aktivität konnte nicht erfasst werden"
     }
   },
   "docTypes": {
@@ -11065,7 +11076,11 @@
       "itemPlaceholder": "[TODO] Select an item…",
       "itemFilterPlaceholder": "[TODO] Search items…",
       "qtyLabel": "[TODO] Quantity",
-      "notesLabel": "[TODO] Notes"
+      "notesLabel": "[TODO] Notes",
+      "recorded": "Spende erfasst",
+      "recordFailed": "Spende konnte nicht erfasst werden",
+      "deleted": "Spende gelöscht",
+      "deleteFailed": "Spende konnte nicht gelöscht werden"
     }
   },
   "aiUsage": {

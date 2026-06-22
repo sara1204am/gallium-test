@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Dropdown } from 'primereact/dropdown';
+import { useToast } from '@/context/ToastContext';
 import {
   closeEngagement,
   listEngagements,
@@ -22,6 +23,7 @@ const btn: React.CSSProperties = {
 
 export function PathwaysTab({ beneficiaryId, canWrite }: { beneficiaryId: string; canWrite: boolean }) {
   const t = useTranslations('case.pathways');
+  const toast = useToast();
   const pathwayPickerId = useId();
 
   const [rows, setRows] = useState<EngagementRow[]>([]);
@@ -72,13 +74,18 @@ export function PathwaysTab({ beneficiaryId, canWrite }: { beneficiaryId: string
     return map;
   }, [allPathways]);
 
-  const run = async (fn: () => Promise<unknown>) => {
+  const run = async (
+    fn: () => Promise<unknown>,
+    messages: { success: string; failure: string },
+  ) => {
     setBusy(true);
     try {
       await fn();
       await reload();
+      toast.success(messages.success);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+      toast.error(messages.failure);
     } finally {
       setBusy(false);
     }
@@ -115,7 +122,7 @@ export function PathwaysTab({ beneficiaryId, canWrite }: { beneficiaryId: string
                 if (!selectedPathwayId) return;
                 await subscribePathway(beneficiaryId, selectedPathwayId);
                 setSelectedPathwayId(null);
-              })
+              }, { success: t('subscribed'), failure: t('subscribeFailed') })
             }
           >
             {t('subscribe')}
@@ -150,7 +157,7 @@ export function PathwaysTab({ beneficiaryId, canWrite }: { beneficiaryId: string
                   type="button"
                   style={btn}
                   disabled={busy}
-                  onClick={() => run(() => closeEngagement(beneficiaryId, r.id))}
+                  onClick={() => run(() => closeEngagement(beneficiaryId, r.id), { success: t('closedToast'), failure: t('closeFailed') })}
                 >
                   {t('close')}
                 </button>

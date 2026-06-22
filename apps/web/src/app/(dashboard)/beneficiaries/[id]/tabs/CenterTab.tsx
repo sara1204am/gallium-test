@@ -12,6 +12,7 @@ import {
   type EnrollmentRow,
 } from '@/lib/api/beneficiary-case';
 import { useCatalogs } from '@/hooks/useCatalogs';
+import { useToast } from '@/context/ToastContext';
 import { LogActivityDialog } from '@/components/beneficiaries/LogActivityDialog';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -32,6 +33,7 @@ export function CenterTab({ beneficiaryId, beneficiaryName, enrollmentId, enroll
   const t = useTranslations('case.centerTab');
   const tKind = useTranslations('case.logActivityDialog');
   const locale = useLocale();
+  const toast = useToast();
 
   // ── Activity feed ────────────────────────────────────────────────────────────
   const [events, setEvents] = useState<EnrollmentEventRow[]>([]);
@@ -95,9 +97,11 @@ export function CenterTab({ beneficiaryId, beneficiaryName, enrollmentId, enroll
       await closeEnrollment(beneficiaryId, enrollmentId, selectedClosureReason ?? undefined);
       setShowCloseConfirm(false);
       setSelectedClosureReason(null);
+      toast.success(t('closed'));
       onChanged();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : String(err));
+      toast.error(t('closeFailed'));
     } finally {
       setBusy(false);
     }
@@ -108,9 +112,11 @@ export function CenterTab({ beneficiaryId, beneficiaryName, enrollmentId, enroll
     setActionError(null);
     try {
       await reenroll(beneficiaryId, enrollmentId);
+      toast.success(t('reenrolled'));
       onChanged();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : String(err));
+      toast.error(t('reenrollFailed'));
     } finally {
       setBusy(false);
     }

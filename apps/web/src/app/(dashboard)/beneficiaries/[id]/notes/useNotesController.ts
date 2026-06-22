@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { useToast } from '@/context/ToastContext';
 import {
   type BeneficiaryNote,
   type NoteColor,
@@ -10,6 +12,21 @@ import {
   listNotes,
   updateNote,
 } from '@/lib/api/beneficiary-detail';
+
+/**
+ * Walks up from a known element to the nearest scrollable ancestor. The notes
+ * live inside `.bene-detail`, but the actual scroll container is the AppShell's
+ * `<main>` — so positioning math must target whatever ancestor really scrolls.
+ */
+function findScrollContainer(start: Element | null): Element | null {
+  let el = start?.parentElement ?? null;
+  while (el) {
+    const oy = getComputedStyle(el).overflowY;
+    if (oy === 'auto' || oy === 'scroll') return el;
+    el = el.parentElement;
+  }
+  return null;
+}
 
 // Single source of truth for one beneficiary's notes. Owns load, optimistic
 // mutations, debounced position/size persistence (N5/N6), bring-to-front (N8)
@@ -34,6 +51,8 @@ export interface NotesController {
 const DEBOUNCE_MS = 500;
 
 export function useNotesController(beneficiaryId: string, canWrite: boolean): NotesController {
+  const toast = useToast();
+  const t = useTranslations('beneficiaries.notes');
   const [notes, setNotes] = useState<BeneficiaryNote[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -60,13 +79,13 @@ export function useNotesController(beneficiaryId: string, canWrite: boolean): No
       if (!canWrite) return;
       const existing = timers.current.get(id);
       if (existing) clearTimeout(existing);
-      const t = setTimeout(() => {
+      const timer = setTimeout(() => {
         timers.current.delete(id);
-        updateNote(beneficiaryId, id, payload).catch(() => {});
+        updateNote(beneficiaryId, id, payload).catch(() => toast.error(t('saveFailed')));
       }, DEBOUNCE_MS);
-      timers.current.set(id, t);
+      timers.current.set(id, timer);
     },
-    [beneficiaryId, canWrite],
+    [beneficiaryId, canWrite, toast, t],
   );
 
   // Local state update; `persist` debounces a PATCH (drag/resize/inline edit).
@@ -95,10 +114,11 @@ export function useNotesController(beneficiaryId: string, canWrite: boolean): No
         setNotes((p) => [...p, created]);
         return created.id;
       } catch {
+        toast.error(t('saveFailed'));
         return null;
       }
     },
-    [beneficiaryId, canWrite],
+    [beneficiaryId, canWrite, toast, t],
   );
 
   const bringFront = useCallback(
@@ -107,17 +127,17 @@ export function useNotesController(beneficiaryId: string, canWrite: boolean): No
         const mz = p.reduce((m, n) => Math.max(m, n.zIndex), 0);
         return p.map((n) => (n.id === id ? { ...n, zIndex: mz + 1 } : n));
       });
-      if (canWrite) updateNote(beneficiaryId, id, { zIndex: 1 }).catch(() => {});
+      if (canWrite) updateNote(beneficiaryId, id, { zIndex: 1 }).catch(() => toast.error(t('saveFailed')));
     },
-    [beneficiaryId, canWrite],
+    [beneficiaryId, canWrite, toast, t],
   );
 
   const remove = useCallback(
     async (id: string) => {
       setNotes((p) => p.filter((n) => n.id !== id));
-      try { await deleteNote(beneficiaryId, id); } catch {}
+      try { await deleteNote(beneficiaryId, id); } catch { toast.error(t('saveFailed')); }
     },
-    [beneficiaryId],
+    [beneficiaryId, toast, t],
   );
 
   const locate = useCallback((id: string) => {
@@ -125,7 +145,7 @@ export function useNotesController(beneficiaryId: string, canWrite: boolean): No
     flash(id);
     setTimeout(() => {
       const el = document.querySelector(`.bene-sticky[data-note-id="${id}"]`);
-      const scroller = document.querySelector('.bene-scroll-root');
+      const scroller = findScrollContainer(document.querySelector('.bene-detail'));
       if (el && scroller) {
         const top =
           el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 90;
@@ -146,10 +166,10 @@ export function useNotesController(beneficiaryId: string, canWrite: boolean): No
   const prevOpen = useRef(open);
   useEffect(() => {
     if (prevOpen.current && !open && canWrite && notes.length > 0) {
-      bulkPositionNotes(beneficiaryId, notes.map((n) => ({ id: n.id, x: n.x, y: n.y, w: n.w, h: n.h }))).catch(() => {});
+      bulkPositionNotes(beneficiaryId, notes.map((n) => ({ id: n.id, x: n.x, y: n.y, w: n.w, h: n.h }))).catch(() => toast.error(t('saveFailed')));
     }
     prevOpen.current = open;
-  }, [open, beneficiaryId, canWrite, notes]);
+  }, [open, beneficiaryId, canWrite, notes, toast, t]);
 
   return { notes, loading, open, setOpen, placing, setPlacing, flashId, flash, addAt, update, patch, bringFront, remove, locate };
 }
