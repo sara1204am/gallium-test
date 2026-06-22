@@ -22,13 +22,13 @@ import { jwtVerify } from 'jose';
 // script regardless of origin, and the `'self'`/https fallbacks in
 // `script-src` are ignored when `'strict-dynamic'` is present (per CSP3).
 //
-// `style-src` includes `'unsafe-inline'` deliberately: PrimeReact and
+// `style-src` uses `'unsafe-inline'` with NO nonce (the spec mechanics are
+// documented at the directive itself in buildCsp below). PrimeReact and
 // Tailwind v4 both inject <style> elements and inline style attributes at
-// runtime, and locking those down with nonces would require rewriting
+// runtime, so locking styles down with nonces/hashes would require rewriting
 // every emitting site. XSS-via-CSS is a limited attack surface (no script
-// execution, no cookie theft from same-origin CSS rules since we have no
-// `style-src 'unsafe-inline'` cookies); the planned Tier-2 mitigation is
-// Trusted Types + per-component style hashes.
+// execution, and CSS cannot exfiltrate cookies); the planned Tier-2
+// mitigation is Trusted Types + per-component style hashes.
 // Development relaxes script-src and a few transport directives. Under Next 16
 // the dev server runs on Turbopack, whose HMR + React dev tooling use eval()
 // and inject NON-nonced inline bootstrap scripts, and it serves plain HTTP on
