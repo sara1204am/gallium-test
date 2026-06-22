@@ -160,6 +160,36 @@
       "source": "panva/jose",
       "sourceType": "project-skill",
       "computedHash": "local-2026-06-22"
+    },
+    "d3-charts": {
+      "source": "d3 + chartjs",
+      "sourceType": "project-skill",
+      "computedHash": "local-2026-06-22"
+    },
+    "leaflet-maps": {
+      "source": "leaflet",
+      "sourceType": "project-skill",
+      "computedHash": "local-2026-06-22"
+    },
+    "web-push": {
+      "source": "web-push-libs",
+      "sourceType": "project-skill",
+      "computedHash": "local-2026-06-22"
+    },
+    "pdf-signing": {
+      "source": "react-pdf + signpdf",
+      "sourceType": "project-skill",
+      "computedHash": "local-2026-06-22"
+    },
+    "langfuse": {
+      "source": "langfuse",
+      "sourceType": "project-skill",
+      "computedHash": "local-2026-06-22"
+    },
+    "webauthn": {
+      "source": "simplewebauthn",
+      "sourceType": "project-skill",
+      "computedHash": "local-2026-06-22"
     }
   }
 }
