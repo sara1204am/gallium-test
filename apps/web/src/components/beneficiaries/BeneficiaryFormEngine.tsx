@@ -5,9 +5,9 @@
 // field values to the beneficiary API (no form_response).
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FormField } from '@ga10/shared';
 import { Ga10Form } from '@/components/forms';
 import type { FormValues } from '@/components/forms';
@@ -21,6 +21,7 @@ import {
 } from '@/lib/api/beneficiary';
 import { getDownload } from '@/lib/api/dms';
 import { listOffices } from '@/lib/api/office';
+import { listAssignableWorkers } from '@/lib/api/staff';
 import { ApiError } from '@/lib/api/client';
 import { useToast } from '@/context/ToastContext';
 import { useBeneficiaryCatalogs } from './useBeneficiaryCatalogs';
@@ -50,6 +51,7 @@ const FORM_FIELD_NAMES = new Set(
 export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange, onSavingChange, formId }: BeneficiaryFormEngineProps) {
   const t = useTranslations('beneficiaries.form');
   const toast = useToast();
+  const qc = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [externalErrors, setExternalErrors] = useState<Record<string, string>>({});
   useEffect(() => { onSavingChange?.(saving); }, [saving, onSavingChange]);
@@ -78,6 +80,33 @@ export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange
     },
   });
 
+  // Track the office currently selected in the form so we can load its workers.
+  // Seeded from the beneficiary's existing officeId in edit mode; updated live
+  // via the form's onChange callback as the user picks a different office.
+  const [selectedOfficeId, setSelectedOfficeId] = useState<string | undefined>(undefined);
+  const workersQuery = useQuery({
+    queryKey: ['assignable-workers', selectedOfficeId],
+    queryFn: () => listAssignableWorkers(selectedOfficeId as string),
+    enabled: Boolean(selectedOfficeId),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // Seed selectedOfficeId once the edit record loads (or from create prefill).
+  useEffect(() => {
+    if (mode === 'edit' && detailQuery.data?.row.officeId) {
+      setSelectedOfficeId(detailQuery.data.row.officeId);
+    } else if (mode === 'create' && prefill?.officeId) {
+      setSelectedOfficeId(String(prefill.officeId));
+    }
+  }, [mode, detailQuery.data, prefill]);
+
+  // Live office observation: update selectedOfficeId as the user changes the
+  // office select so the worker list refreshes reactively.
+  const handleFormChange = useCallback((values: FormValues) => {
+    const oid = values.officeId ? String(values.officeId) : undefined;
+    if (oid !== selectedOfficeId) setSelectedOfficeId(oid);
+  }, [selectedOfficeId]);
+
   // Password is required only on create — inject `required` for that mode.
   const fields: FormField[] = useMemo(
     () => (mode === 'create' ? BENEFICIARY_FORM_FIELDS.map((f) => (f.name === 'password' ? { ...f, required: true } : f)) : BENEFICIARY_FORM_FIELDS),
@@ -86,8 +115,9 @@ export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange
 
   const catalogs = useMemo(() => {
     const office = (officesQuery.data?.rows ?? []).map((o) => ({ value: o.id, label: o.name || o.code }));
-    return { ...catOptions, OFFICE: office } as unknown as Record<string, CatalogOption[]>;
-  }, [catOptions, officesQuery.data]);
+    const workers = (workersQuery.data ?? []).map((w) => ({ value: w.id, label: w.name }));
+    return { ...catOptions, OFFICE: office, ASSIGNED_WORKER: workers } as unknown as Record<string, CatalogOption[]>;
+  }, [catOptions, officesQuery.data, workersQuery.data]);
 
   const initialValues: FormValues | undefined = useMemo(() => {
     if (mode === 'create') return prefill ? { ...prefill } : undefined;
@@ -100,6 +130,9 @@ export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange
       genderCt: r.genderCt ?? '', gradeLevel: r.gradeLevel ?? '', cityCt: r.cityCt ?? '',
       maritalStatusCt: r.maritalStatusCt ?? '', educationLevelCt: r.educationLevelCt ?? '', addressCountryCt: r.addressCountryCt ?? '',
       teacherCt: r.teacherCt ?? '', birthDate: r.birthDate ? r.birthDate.slice(0, 10) : '', officeId: r.officeId ?? '',
+      caseType: r.caseType ?? '', assignedWorkerId: r.assignedWorkerId ?? '',
+      referralDate: r.referralDate ? r.referralDate.slice(0, 10) : '',
+      riskLevelCt: r.riskLevelCt ?? '',
       profilePhoto: r.profilePhotoDmsId ? { dmsId: r.profilePhotoDmsId, url: d.photoUrl } : null,
     };
   }, [mode, prefill, detailQuery.data]);
@@ -149,6 +182,10 @@ export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange
         addressCountryCt: strOrUndef(values.addressCountryCt),
         birthDate: strOrUndef(values.birthDate),
         officeId: strOrUndef(values.officeId),
+        caseType: strOrUndef(values.caseType),
+        assignedWorkerId: strOrUndef(values.assignedWorkerId) ?? null,
+        referralDate: strOrUndef(values.referralDate),
+        riskLevelCt: strOrUndef(values.riskLevelCt),
         profilePhotoDmsId: photo?.dmsId,
       };
       if (mode === 'create') {
@@ -164,6 +201,11 @@ export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange
         await updateBeneficiary(id as string, payload);
       }
       toast.success(mode === 'create' ? t('createdToast') : t('updatedToast'));
+      // Invalidate the beneficiary list so the DataBrowser refetches immediately
+      // instead of serving stale TanStack Query cache for up to 30 s (the global
+      // staleTime). Both modal and full-page paths call onDone() which navigates
+      // back to the list; without this the list shows the pre-mutation snapshot.
+      void qc.invalidateQueries({ queryKey: ['beneficiaries', 'list'] });
       // Let open detail surfaces (e.g. the History timeline) refresh themselves
       // even though the edit happened in a separate modal route.
       if (typeof window !== 'undefined' && mode === 'edit' && id) {
@@ -186,6 +228,7 @@ export function BeneficiaryFormEngine({ mode, id, prefill, onDone, onDirtyChange
       schema={fields}
       catalogs={catalogs}
       initialValues={initialValues}
+      onChange={handleFormChange}
       onSubmit={onSubmit}
       submitting={saving}
       submitLabel={mode === 'create' ? t('actions.create') : t('actions.save')}

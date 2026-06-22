@@ -2,7 +2,7 @@ import type { BrowserColumn, BrowserFilter } from '@/components/DataBrowser/type
 import { textCol, dateCol, catalogCol, tagsCol } from '@/components/DataBrowser/columns';
 import type { BeneficiaryRow } from '@/lib/api/beneficiary';
 import { TagChip } from '@/components/beneficiaries/TagChip';
-import type { BeneficiaryCatalogs } from '@/components/beneficiaries/useBeneficiaryCatalogs';
+import type { BeneficiaryCatalogs, BeneficiaryCatalogCode } from '@/components/beneficiaries/useBeneficiaryCatalogs';
 
 const STATUS_OPTIONS = [
   { label: 'Active', value: 'active' },
@@ -43,6 +43,32 @@ export function buildBeneficiaryColumns(cat: BeneficiaryCatalogs): BrowserColumn
     }),
     textCol<BeneficiaryRow>('email', 'Email', { editable: true, editType: 'text' }),
     textCol<BeneficiaryRow>('username', 'Username'),
+    textCol<BeneficiaryRow>('caseCode', 'Case code'),
+    catalogCol<BeneficiaryRow>('caseType', 'Case type', {
+      options: cat.options.CASE_TYPE ?? [],
+      labelOf: (v) => cat.labelOf('CASE_TYPE', v as string | null),
+    }),
+    catalogCol<BeneficiaryRow>('riskLevelCt', 'Risk', {
+      options: cat.options.RISK_LEVEL ?? [],
+      labelOf: (v) => cat.labelOf('RISK_LEVEL' as BeneficiaryCatalogCode, v as string | null),
+    }, {
+      render: (_v, row) => {
+        const level = row.riskLevelCt ?? null;
+        if (!level) return '—';
+        const colors: Record<string, { bg: string; color: string }> = {
+          low: { bg: '#dcfce7', color: '#166534' },
+          medium: { bg: '#fef3c7', color: '#92400e' },
+          high: { bg: '#ffedd5', color: '#9a3412' },
+          critical: { bg: '#fee2e2', color: '#991b1b' },
+        };
+        const s = colors[level] ?? { bg: '#f3f4f6', color: '#6b7280' };
+        return (
+          <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: 12, fontSize: 12, fontWeight: 500, background: s.bg, color: s.color }}>
+            {level}
+          </span>
+        );
+      },
+    }),
     catalogCol<BeneficiaryRow>(
       'status',
       'Status',

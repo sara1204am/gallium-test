@@ -18,7 +18,7 @@ export const PATCH = withAuth<{ id: string; enrollmentId: string }>(async ({ req
   const body = enrollmentActionSchema.parse(raw);
   switch (body.action) {
     case 'close':
-      return json(await closeEnrollmentService(ctx, params.id, params.enrollmentId, body.reason));
+      return json(await closeEnrollmentService(ctx, params.id, params.enrollmentId, body.reason, body.closureReasonCode));
     case 'reenroll':
       return json(await reenrollService(ctx, params.id, params.enrollmentId));
     case 'update':

@@ -4527,7 +4527,12 @@
       "docTypes": "Tipos de documento",
       "donationItems": "Artículos donables",
       "aiUsage": "Uso de IA",
-      "inbox": "Bandeja"
+      "inbox": "Bandeja",
+      "logHours": "Registrar horas",
+      "validations": "Validaciones",
+      "indicators": "Indicadores",
+      "measurementScales": "Escalas de medición",
+      "insights": "Análisis"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -6318,7 +6323,10 @@
       "liveTitle": "Otro miembro del personal lo está viendo",
       "addNote": "Añadir nota",
       "notes": "Notas",
-      "edit": "Editar"
+      "edit": "Editar",
+      "caseCode": "Código de caso",
+      "addCenter": "Añadir Centro",
+      "logHours": "Registrar horas"
     },
     "tabs": {
       "summary": "Resumen",
@@ -6332,7 +6340,9 @@
       "pathways": "Rutas",
       "requiredDocs": "Docs requeridos",
       "hours": "Horas",
-      "donations": "Donaciones"
+      "donations": "Donaciones",
+      "people": "Personas",
+      "outcomes": "Resultados"
     },
     "summary": {
       "firstName": "Nombre",
@@ -6354,7 +6364,12 @@
       "completenessSub": "{filled} de {total} campos completados",
       "maritalStatus": "Estado civil",
       "educationLevel": "Nivel educativo",
-      "country": "País"
+      "country": "País",
+      "primaryContact": "Contacto principal",
+      "activityTitle": "Actividad reciente",
+      "activityViewAll": "Ver todo",
+      "activityEmpty": "Sin actividad reciente.",
+      "system": "Sistema"
     },
     "notes": {
       "addTitle": "Añadir nota",
@@ -6437,7 +6452,30 @@
       "saved": "Respuesta guardada",
       "saveFailed": "No se pudo guardar la respuesta.",
       "loadFailed": "No se pudo cargar el formulario.",
-      "openPublic": "Abrir enlace público"
+      "openPublic": "Abrir enlace público",
+      "approval": {
+        "status": {
+          "draft": "Borrador",
+          "pending_approval": "Pendiente de aprobación",
+          "approved": "Aprobado",
+          "rejected": "Rechazado"
+        },
+        "approve": "Aprobar",
+        "reject": "Rechazar",
+        "approved": "Respuesta aprobada",
+        "rejected": "Respuesta rechazada",
+        "rejectTitle": "Rechazar respuesta",
+        "rejectHint": "Indica el motivo del rechazo. Se notificará al solicitante.",
+        "reasonLabel": "Motivo",
+        "reasonPlaceholder": "Explica por qué se rechaza esta respuesta…",
+        "approvedBy": "Aprobado por {name}",
+        "rejectedReason": "Rechazado: {reason}"
+      },
+      "draftSaved": "Borrador guardado",
+      "saveDraft": "Guardar borrador",
+      "submitForApproval": "Enviar para aprobación",
+      "sentForApproval": "Enviado para validación",
+      "close": "Cerrar"
     },
     "docs": {
       "title": "Documentos",
@@ -6585,6 +6623,63 @@
           "delete": "desasignó un formulario"
         }
       }
+    },
+    "people": {
+      "title": "Personas y contactos",
+      "desc": "Familiares, tutores y otros contactos vinculados a este beneficiario.",
+      "add": "Añadir persona",
+      "addTitle": "Añadir contacto",
+      "editTitle": "Editar contacto",
+      "firstName": "Nombre",
+      "lastName": "Apellido",
+      "relationship": "Relación",
+      "selectRelationship": "Seleccionar relación…",
+      "primaryContact": "Contacto principal",
+      "phone": "Teléfono",
+      "email": "Correo electrónico",
+      "notes": "Notas",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "created": "Contacto añadido",
+      "updated": "Contacto actualizado",
+      "deleted": "Contacto eliminado",
+      "saveFailed": "Error al guardar contacto",
+      "deleteFailed": "Error al eliminar contacto",
+      "loadFailed": "Error al cargar contactos",
+      "confirmDelete": "¿Eliminar {name}? Esta acción no se puede deshacer.",
+      "primaryBadge": "Principal",
+      "emptyTitle": "Sin contactos aún",
+      "emptyDesc": "Añade familiares, tutores o contactos de emergencia.",
+      "editAriaLabel": "Editar {name}",
+      "deleteAriaLabel": "Eliminar {name}",
+      "loading": "Cargando…"
+    },
+    "outcomes": {
+      "title": "Resultados",
+      "desc": "Resultados de medición registrados a lo largo del tiempo",
+      "loading": "Cargando…",
+      "emptyTitle": "Sin resultados registrados",
+      "emptyDesc": "Los resultados aparecen cuando se aprueba un formulario con indicadores vinculados",
+      "riskLabel": "Nivel de riesgo",
+      "tableTitle": "Resumen de indicadores",
+      "tableColIndicator": "Indicador",
+      "tableColLatestValue": "Último valor",
+      "tableColDate": "Fecha",
+      "tableColCount": "Lecturas",
+      "chartTitle": "Tendencia",
+      "chartNoData": "Sin datos de tendencia para este indicador",
+      "selectIndicatorPlaceholder": "Selecciona un indicador",
+      "indicatorLabel": "Indicador",
+      "loadError": "Error al cargar los resultados"
+    },
+    "risk": {
+      "none": "Sin riesgo",
+      "low": "Bajo",
+      "medium": "Medio",
+      "high": "Alto",
+      "critical": "Crítico",
+      "risk": "Riesgo"
     }
   },
   "offices": {
@@ -10816,10 +10911,11 @@
       "title": "Rutas",
       "empty": "Sin rutas todavía.",
       "subscribe": "Suscribir a ruta",
-      "pathwayIdPlaceholder": "Id de la ruta",
       "close": "Cerrar",
       "open": "Abierta",
-      "closed": "Cerrada"
+      "closed": "Cerrada",
+      "pathwayPickerPlaceholder": "Seleccionar una ruta…",
+      "pathwayFilterPlaceholder": "Buscar rutas…"
     },
     "lifecycle": {
       "status": "Estado del caso",
@@ -10831,7 +10927,8 @@
       "archive": "Archivar",
       "unarchive": "Desarchivar",
       "closeBlocked": "No se puede cerrar: quedan {count} inscripción(es) activa(s).",
-      "reasonPlaceholder": "Motivo (opcional)"
+      "reasonPlaceholder": "Motivo (opcional)",
+      "closeBlockedDetail": "No se puede cerrar: {activeEnrollments} inscripción(es) activa(s), {missingRequiredDocs} documento(s) faltante(s)."
     },
     "docs": {
       "title": "Documentos requeridos",
@@ -10845,8 +10942,104 @@
       "direct": "Directas",
       "indirect": "Indirectas",
       "total": "Total",
-      "log": "Registrar",
-      "activityIdPlaceholder": "Id de actividad"
+      "logActivity": "Registrar actividad"
+    },
+    "addCenter": {
+      "modal": {
+        "title": "Inscribir en centro"
+      },
+      "page": {
+        "title": "Inscribir en centro"
+      },
+      "fields": {
+        "center": "Centro",
+        "centerPlaceholder": "Selecciona un centro…",
+        "enrollmentReason": "Motivo de inscripción",
+        "selectPlaceholder": "Seleccionar…",
+        "recommendedBy": "Recomendado por",
+        "recommendedByPlaceholder": "Nombre u organización",
+        "notes": "Notas",
+        "notesPlaceholder": "Notas adicionales…"
+      },
+      "submit": "Inscribir",
+      "saving": "Inscribiendo…",
+      "loadingCenters": "Cargando centros…",
+      "noCentersAvailable": "No hay centros disponibles (todos ya están activos)."
+    },
+    "centerTab": {
+      "statusOpen": "Abierto",
+      "statusClosed": "Cerrado",
+      "enrolledOn": "Inscrito el",
+      "enrolledBy": "Inscrito por",
+      "enrollmentReason": "Motivo de inscripción",
+      "closureReason": "Motivo de cierre",
+      "closedOn": "Cerrado el",
+      "recommendedBy": "Recomendado por",
+      "notes": "Notas",
+      "services": "Servicios",
+      "activity": "Actividad",
+      "activityEmpty": "No se han registrado actividades.",
+      "activityDate": "Fecha",
+      "activityName": "Actividad",
+      "activityHours": "Horas",
+      "activityKind": "Tipo",
+      "actionClose": "Cerrar inscripción",
+      "actionReenroll": "Reinscribir",
+      "closureReasonLabel": "Motivo de cierre (opcional)",
+      "closureReasonPlaceholder": "Seleccionar…",
+      "confirmClose": "¿Cerrar esta inscripción?",
+      "confirmCloseBody": "El beneficiario será dado de baja en este centro.",
+      "confirmCloseYes": "Cerrar inscripción",
+      "confirmCloseNo": "Cancelar",
+      "closing": "Cerrando…",
+      "reenrolling": "Reinscribiendo…",
+      "addActivity": "+ Añadir actividad",
+      "errorLoad": "No se pudo cargar la actividad: {detail}"
+    },
+    "enrollmentsOverview": {
+      "title": "Inscripciones en centros",
+      "addCenter": "Añadir centro",
+      "empty": "Sin inscripciones.",
+      "statusOpen": "Abierta",
+      "statusClosed": "Cerrada",
+      "enrolledOn": "Inscrito el",
+      "viewDetails": "Ver detalles"
+    },
+    "logActivityDialog": {
+      "title": "Registrar actividad",
+      "beneficiary": "Beneficiario",
+      "beneficiaryPlaceholder": "Buscar beneficiario…",
+      "center": "Centro",
+      "centerPlaceholder": "Seleccionar centro…",
+      "activity": "Actividad",
+      "activityPlaceholder": "Seleccionar actividad…",
+      "loadingActivities": "Cargando actividades…",
+      "noActivities": "No hay actividades disponibles.",
+      "kind": "Tipo",
+      "kindDirect": "Directa",
+      "kindIndirect": "Indirecta",
+      "eventDate": "Fecha / hora",
+      "specialists": "Especialistas",
+      "specialistsPlaceholder": "Seleccionar especialistas…",
+      "hours": "Horas",
+      "deliveryMode": "Modalidad de entrega",
+      "deliveryModePlaceholder": "Seleccionar modalidad…",
+      "locationDetail": "Detalle de ubicación",
+      "locationDetailPlaceholder": "Ej. Sala 3, Visita domiciliaria…",
+      "notes": "Notas",
+      "notesPlaceholder": "Notas opcionales…",
+      "submit": "Registrar actividad",
+      "saving": "Registrando…",
+      "cancel": "Cancelar",
+      "duplicateWarning": "Posible duplicado: se encontró un evento similar para esta actividad en la misma fecha.",
+      "groupSession": "Sesión grupal",
+      "groupSessionHint": "Centro y actividad basados en el primer beneficiario",
+      "groupBeneficiaries": "Beneficiarios",
+      "groupAddBeneficiaryPlaceholder": "Buscar y añadir beneficiario…",
+      "groupRemoveBeneficiary": "Eliminar {name}",
+      "groupCascadeNote": "Las opciones de centro y actividad se basan en el primer beneficiario (resaltado). El backend valida la inscripción de todos.",
+      "loadingSpecialists": "Cargando especialistas…",
+      "errorLoad": "No se pudo cargar los datos: {detail}"
     }
   },
   "docTypes": {
@@ -10863,8 +11056,12 @@
       "empty": "Sin donaciones registradas todavía.",
       "record": "Registrar",
       "delete": "Eliminar",
-      "itemIdPlaceholder": "Id del artículo",
-      "notesPlaceholder": "Notas (opcional)"
+      "notesPlaceholder": "Notas (opcional)",
+      "itemLabel": "Artículo",
+      "itemPlaceholder": "Seleccionar artículo…",
+      "itemFilterPlaceholder": "Buscar artículos…",
+      "qtyLabel": "Cantidad",
+      "notesLabel": "Notas"
     }
   },
   "aiUsage": {
@@ -10952,6 +11149,401 @@
       "passkeyError": "No se pudo verificar con tu clave de acceso. Inténtalo de nuevo o usa tu contraseña.",
       "usePassword": "Usar contraseña",
       "usePasskey": "Usar clave de acceso"
+    }
+  },
+  "logHours": {
+    "title": "Registrar horas",
+    "logBtn": "+ Registrar horas",
+    "searchPlaceholder": "Buscar…",
+    "loadError": "No se pudieron cargar los eventos de actividad. Inténtalo de nuevo.",
+    "empty": "No se encontraron eventos de actividad. Registra tu primera sesión arriba.",
+    "col": {
+      "date": "Fecha / hora",
+      "kind": "Tipo",
+      "beneficiary": "Beneficiario",
+      "activity": "Actividad",
+      "center": "Centro",
+      "hours": "Horas",
+      "specialists": "Responsable(s)"
+    }
+  },
+  "validations": {
+    "title": "Validaciones",
+    "loadError": "Error al cargar las validaciones pendientes.",
+    "empty": "No hay formularios pendientes de validación.",
+    "col": {
+      "beneficiary": "Beneficiario",
+      "form": "Formulario",
+      "submittedAt": "Fecha de envío",
+      "submittedBy": "Enviado por",
+      "actions": "Acciones"
+    },
+    "action": {
+      "approve": "Aprobar",
+      "reject": "Rechazar"
+    },
+    "toast": {
+      "approved": "Formulario aprobado.",
+      "approveFailed": "No se pudo aprobar el formulario.",
+      "rejected": "Formulario rechazado.",
+      "rejectFailed": "No se pudo rechazar el formulario."
+    },
+    "rejectDialog": {
+      "title": "Rechazar formulario",
+      "reasonLabel": "Motivo (obligatorio)",
+      "reasonPlaceholder": "Introduzca el motivo del rechazo…",
+      "reasonRequired": "El motivo es obligatorio.",
+      "cancel": "Cancelar",
+      "confirm": "Rechazar"
+    }
+  },
+  "outcomes": {
+    "common": {
+      "active": "Activo",
+      "inactive": "Inactivo",
+      "add": "Añadir",
+      "create": "Crear",
+      "save": "Guardar",
+      "edit": "Editar",
+      "delete": "Eliminar",
+      "cancel": "Cancelar",
+      "back": "Volver",
+      "loading": "Cargando…",
+      "notFound": "No encontrado"
+    },
+    "indicators": {
+      "title": "Indicadores",
+      "description": "Indicadores de resultado medidos en escalas y vinculados a campos de formulario.",
+      "empty": "No se encontraron indicadores.",
+      "columns": {
+        "code": "Código",
+        "name": "Nombre",
+        "domain": "Dominio",
+        "scale": "Escala",
+        "status": "Estado"
+      },
+      "fields": {
+        "code": "Código",
+        "name": "Nombre",
+        "domain": "Dominio",
+        "domainPlaceholder": "Opcional (ej. familia, seguridad)",
+        "scale": "Escala por defecto",
+        "scalePlaceholder": "Selecciona una escala…"
+      },
+      "actions": {
+        "create": "Nuevo indicador"
+      },
+      "dialog": {
+        "titleCreate": "Crear indicador",
+        "titleEdit": "Editar indicador"
+      },
+      "confirm": {
+        "deleteTitle": "Eliminar indicador",
+        "deleteMessage": "¿Eliminar {name}? Esta acción no se puede deshacer."
+      },
+      "toast": {
+        "created": "Indicador creado.",
+        "updated": "Indicador actualizado.",
+        "deleted": "Indicador eliminado."
+      }
+    },
+    "bindings": {
+      "title": "Vínculos de campo",
+      "empty": "Sin vínculos de campo.",
+      "columns": {
+        "form": "Formulario",
+        "fieldName": "Campo",
+        "scale": "Escala",
+        "valueMap": "Mapa de valores"
+      },
+      "fields": {
+        "formDefinition": "Formulario",
+        "formDefinitionPlaceholder": "Selecciona un formulario…",
+        "formDefinitionIdPlaceholder": "ID de definición de formulario",
+        "fieldName": "Nombre del campo",
+        "fieldNamePlaceholder": "ej. overall_rating",
+        "scale": "Escala",
+        "valueMap": "Mapa de valores",
+        "valueMapHint": "(opcional)",
+        "valueMapPlaceholder": "{\"A\":\"1\",\"B\":\"2\"}"
+      },
+      "actions": {
+        "add": "Añadir vínculo"
+      },
+      "dialog": {
+        "title": "Añadir vínculo de campo"
+      },
+      "confirm": {
+        "deleteTitle": "Eliminar vínculo",
+        "deleteMessage": "¿Eliminar el vínculo del campo \"{field}\"?"
+      },
+      "errors": {
+        "invalidValueMap": "El mapa de valores no es JSON válido."
+      },
+      "toast": {
+        "created": "Vínculo añadido.",
+        "deleted": "Vínculo eliminado."
+      }
+    },
+    "scales": {
+      "title": "Escalas de medición",
+      "description": "Las escalas definen las opciones de respuesta para medir los indicadores de resultado.",
+      "empty": "No se encontraron escalas.",
+      "columns": {
+        "code": "Código",
+        "name": "Nombre",
+        "kind": "Tipo"
+      },
+      "fields": {
+        "kind": "Tipo"
+      },
+      "options": {
+        "title": "Opciones de escala",
+        "empty": "Sin opciones definidas.",
+        "columns": {
+          "sortOrder": "Orden",
+          "code": "Código",
+          "label": "Etiqueta",
+          "rank": "Rango",
+          "isNA": "N/A"
+        },
+        "actions": {
+          "add": "Añadir opción"
+        },
+        "dialog": {
+          "titleCreate": "Crear opción",
+          "titleEdit": "Editar opción"
+        },
+        "fields": {
+          "code": "Código",
+          "label": "Etiqueta",
+          "rank": "Rango",
+          "rankPlaceholder": "Rango numérico (opcional)",
+          "sortOrder": "Orden",
+          "isNA": "No aplica (N/A)"
+        },
+        "confirm": {
+          "deleteTitle": "Eliminar opción",
+          "deleteMessage": "¿Eliminar la opción \"{code}\"? Esta acción no se puede deshacer."
+        },
+        "toast": {
+          "created": "Opción creada.",
+          "updated": "Opción actualizada.",
+          "deleted": "Opción eliminada."
+        }
+      }
+    }
+  },
+  "insights": {
+    "nav": "Informes",
+    "caseloadSnapshot": {
+      "title": "Instantánea de casos",
+      "loadError": "No se pudieron cargar los datos de casos.",
+      "kpi": {
+        "totalActive": "Total activos",
+        "idle14": "Inactivos ≥ 14 días",
+        "idle30": "Inactivos ≥ 30 días"
+      },
+      "col": {
+        "name": "Nombre",
+        "office": "Oficina",
+        "center": "Centro",
+        "lastActivity": "Última actividad",
+        "idleDays": "Días inactivo",
+        "status": "Estado"
+      },
+      "status": {
+        "active": "Activo",
+        "idle14": "Inactivo 14d+",
+        "idle30": "Inactivo 30d+",
+        "noActivity": "Sin actividad"
+      },
+      "empty": "No se encontraron casos activos."
+    },
+    "activeByServiceOffice": {
+      "title": "Activos por servicio y oficina",
+      "loadError": "No se pudieron cargar los datos del gráfico.",
+      "serviceTitle": "Inscripciones por servicio",
+      "officeTitle": "Casos por oficina",
+      "col": {
+        "label": "Etiqueta",
+        "count": "Cantidad"
+      },
+      "empty": "No hay datos disponibles."
+    },
+    "enrollmentFlow": {
+      "title": "Flujo de inscripciones",
+      "loadError": "No se pudieron cargar los datos de tendencia.",
+      "kpi": {
+        "totalIntakes": "Total de ingresos",
+        "totalFinalized": "Total finalizados"
+      },
+      "intakesLabel": "Nuevos ingresos (12 semanas)",
+      "finalizedLabel": "Formularios finalizados (12 semanas)",
+      "empty": "No hay datos de tendencia disponibles."
+    },
+    "formsCompletion": {
+      "title": "Finalización de formularios",
+      "loadError": "No se pudieron cargar los datos de formularios.",
+      "kpi": {
+        "pending": "Pendiente de validación",
+        "finalizedThisWeek": "Finalizados esta semana",
+        "avgDays": "Promedio de días para finalizar",
+        "completionRate": "Tasa de finalización"
+      },
+      "col": {
+        "status": "Estado",
+        "count": "Cantidad"
+      },
+      "empty": "No hay datos de formularios disponibles."
+    },
+    "ageGender": {
+      "title": "Distribución por edad y género",
+      "loadError": "No se pudieron cargar los datos de distribución.",
+      "kpi": {
+        "total": "Total",
+        "male": "Masculino",
+        "female": "Femenino",
+        "other": "Otro / Desconocido"
+      },
+      "male": "Masculino",
+      "female": "Femenino",
+      "pyramidTitle": "Pirámide edad–género",
+      "col": {
+        "ageGroup": "Grupo de edad",
+        "male": "Masculino",
+        "female": "Femenino",
+        "other": "Otro",
+        "total": "Total"
+      },
+      "empty": "No hay datos demográficos disponibles."
+    },
+    "recentActivity": {
+      "title": "Actividad reciente del equipo",
+      "loadError": "No se pudo cargar el feed de actividad.",
+      "col": {
+        "when": "Cuándo",
+        "actor": "Actor",
+        "module": "Módulo",
+        "action": "Acción",
+        "target": "Objetivo"
+      },
+      "empty": "No se encontró actividad reciente."
+    },
+    "monthlyStats": {
+      "title": "Estadísticas mensuales",
+      "description": "Resumen de casos, inscripciones, horas de actividad y demografía para un mes seleccionado",
+      "pickMonth": "Seleccionar mes",
+      "printBtn": "Imprimir / PDF",
+      "sectionCasesByStatus": "Casos por estado",
+      "sectionEnrollments": "Inscripciones por servicio",
+      "sectionActivityHours": "Tendencia de horas de actividad",
+      "sectionDemographics": "Distribución por edad y género",
+      "col": {
+        "status": "Estado",
+        "count": "Cantidad",
+        "service": "Servicio",
+        "enrollments": "Inscripciones",
+        "week": "Semana",
+        "hours": "Horas",
+        "ageGroup": "Grupo de edad",
+        "gender": "Género"
+      },
+      "empty": "No hay datos disponibles para el mes seleccionado.",
+      "loadError": "Error al cargar las estadísticas mensuales.",
+      "sectionMonthKpis": "Cifras del mes",
+      "sectionSnapshot": "Instantánea actual",
+      "kpi": {
+        "newBeneficiaries": "Nuevos beneficiarios",
+        "enrollmentsStarted": "Matrículas iniciadas",
+        "enrollmentsClosed": "Matrículas cerradas",
+        "formsApproved": "Formularios aprobados",
+        "activityHours": "Horas de actividad"
+      }
+    },
+    "outcomeTrend": {
+      "title": "Tendencia de resultados",
+      "description": "Progresión trimestral del promedio para un indicador de resultado seleccionado",
+      "pickIndicator": "Seleccionar indicador",
+      "noIndicatorSelected": "Seleccione un indicador para ver su progresión en el tiempo.",
+      "chartTitle": "Promedio trimestral",
+      "col": {
+        "quarter": "Trimestre",
+        "avgValue": "Valor promedio"
+      },
+      "empty": "No se encontraron datos de medición para este indicador.",
+      "loadError": "Error al cargar los datos de tendencia de resultados."
+    },
+    "outcomeChange": {
+      "title": "Cambio de resultados por indicador",
+      "description": "Delta promedio (mejora o deterioro) por indicador en todos los beneficiarios",
+      "chartTitle": "Cambio promedio por indicador",
+      "col": {
+        "indicator": "Indicador",
+        "avgDelta": "Delta prom.",
+        "beneficiaries": "Beneficiarios"
+      },
+      "empty": "No hay datos de cambio de resultados disponibles.",
+      "loadError": "Error al cargar los datos de cambio de resultados."
+    },
+    "riskByOffice": {
+      "title": "Riesgo por oficina",
+      "description": "Distribución apilada de niveles de riesgo de los beneficiarios por oficina",
+      "chartTitle": "Distribución de nivel de riesgo por oficina",
+      "col": {
+        "office": "Oficina",
+        "total": "Total",
+        "none": "Sin nivel",
+        "low": "Bajo",
+        "medium": "Medio",
+        "high": "Alto",
+        "critical": "Crítico"
+      },
+      "empty": "No hay datos de riesgo disponibles.",
+      "loadError": "Error al cargar los datos de riesgo por oficina."
+    },
+    "pathwayEngagement": {
+      "title": "Participación en rutas",
+      "description": "Número de compromisos activos por ruta de intervención",
+      "chartTitle": "Compromisos por ruta",
+      "col": {
+        "pathway": "Ruta",
+        "engagements": "Compromisos"
+      },
+      "empty": "No hay datos de participación en rutas disponibles.",
+      "loadError": "Error al cargar los datos de participación en rutas."
+    },
+    "index": {
+      "title": "Análisis e informes",
+      "subtitle": "Informes predefinidos de gestión de casos y resultados.",
+      "groups": {
+        "cases": "Casos",
+        "activity": "Actividad",
+        "outcomes": "Resultados"
+      }
+    },
+    "enums": {
+      "risk": {
+        "notAssessed": "Sin valorar",
+        "none": "Sin riesgo",
+        "low": "Bajo",
+        "medium": "Medio",
+        "high": "Alto",
+        "critical": "Crítico"
+      },
+      "formStatus": {
+        "draft": "Borrador",
+        "pendingApproval": "Pendiente de aprobación",
+        "approved": "Aprobado",
+        "rejected": "Rechazado",
+        "notStarted": "No iniciado"
+      },
+      "caseStatus": {
+        "open": "Abierto",
+        "closed": "Cerrado",
+        "archived": "Archivado",
+        "none": "(sin estado)"
+      }
     }
   }
 }

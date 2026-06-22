@@ -20,3 +20,37 @@ export const updateAssignmentSchema = z
   })
   .strict();
 export type UpdateAssignmentBody = z.infer<typeof updateAssignmentSchema>;
+
+// ─── Sub-project C: approval workflow bodies ──────────────────────────────────
+
+/** Body for POST .../draft and POST .../submit */
+export const formValuesSchema = z
+  .object({
+    values: z.record(z.string(), z.unknown()),
+  })
+  .strict();
+export type FormValuesBody = z.infer<typeof formValuesSchema>;
+
+/** Body for POST .../approve */
+export const approveFormSchema = z
+  .object({
+    comment: z.string().optional(),
+  })
+  .strict();
+export type ApproveFormBody = z.infer<typeof approveFormSchema>;
+
+/** Body for POST .../reject */
+export const rejectFormSchema = z
+  .object({
+    reason: z.string().min(1),
+  })
+  .strict();
+export type RejectFormBody = z.infer<typeof rejectFormSchema>;
+
+/** Query for GET /api/forms/pending-validation */
+export const pendingValidationQuerySchema = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(200).optional(),
+  })
+  .strict();
+export type PendingValidationQuery = z.infer<typeof pendingValidationQuerySchema>;

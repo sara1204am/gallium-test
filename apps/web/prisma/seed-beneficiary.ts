@@ -19,7 +19,7 @@ const BENEFICIARY_CATALOGS: Array<{
   code: string;
   name: string;
   description: string;
-  items: Array<{ code: string; en: string; es: string }>;
+  items: Array<{ code: string; en: string; es: string; id?: string }>;
 }> = [
   {
     id: 'seed-cat-gender-00000000000000',
@@ -115,13 +115,103 @@ const BENEFICIARY_CATALOGS: Array<{
       { code: 'CO', en: 'Colombia', es: 'Colombia' },
     ],
   },
+  {
+    id: 'seed-cat-case-type',
+    code: 'CASE_TYPE',
+    name: 'Case type',
+    description: 'Beneficiary case type.',
+    items: [
+      { code: 'standard_services', en: 'Standard services', es: 'Servicios estándar' },
+      { code: 'foster_care', en: 'Foster care', es: 'Acogida familiar' },
+      { code: 'family_support', en: 'Family support', es: 'Apoyo familiar' },
+      { code: 'adoption', en: 'Adoption', es: 'Adopción' },
+      { code: 'residential', en: 'Residential', es: 'Residencial' },
+      { code: 'crisis_intervention', en: 'Crisis intervention', es: 'Intervención en crisis' },
+    ],
+  },
+  {
+    id: 'seed-cat-enrollment-reason',
+    code: 'ENROLLMENT_REASON',
+    name: 'Enrollment reason',
+    description: 'Reason a beneficiary was enrolled in a center.',
+    items: [
+      { code: 'new_referral', en: 'New referral', es: 'Nueva derivación' },
+      { code: 're_enrollment', en: 'Re-enrollment', es: 'Reinscripción' },
+      { code: 'transfer', en: 'Transfer', es: 'Traslado' },
+      { code: 'other', en: 'Other', es: 'Otro' },
+    ],
+  },
+  {
+    id: 'seed-cat-closure-reason',
+    code: 'CLOSURE_REASON',
+    name: 'Closure reason',
+    description: 'Reason an enrollment or case was closed.',
+    items: [
+      { code: 'goal_achieved', en: 'Goal achieved', es: 'Objetivo cumplido' },
+      { code: 'relocated', en: 'Relocated', es: 'Reubicado' },
+      { code: 'withdrew', en: 'Withdrew', es: 'Abandonó' },
+      { code: 'aged_out', en: 'Aged out', es: 'Superó la edad' },
+      { code: 'other', en: 'Other', es: 'Otro' },
+    ],
+  },
+  {
+    id: 'seed-cat-contact-relationship',
+    code: 'CONTACT_RELATIONSHIP',
+    name: 'Contact relationship',
+    description: 'Relationship of a contact to the beneficiary.',
+    items: [
+      { code: 'mother', en: 'Mother', es: 'Madre' },
+      { code: 'father', en: 'Father', es: 'Padre' },
+      { code: 'guardian', en: 'Guardian', es: 'Tutor/a' },
+      // explicit ids: auto-formula truncates both grandmother/grandfather to same 34-char id
+      { id: 'seed-ci-contact_rel-grandmother000', code: 'grandmother', en: 'Grandmother', es: 'Abuela' },
+      { id: 'seed-ci-contact_rel-grandfather000', code: 'grandfather', en: 'Grandfather', es: 'Abuelo' },
+      { code: 'sibling', en: 'Sibling', es: 'Hermano/a' },
+      // explicit ids: auto-formula truncates both other_relative/other to same 34-char id
+      { id: 'seed-ci-contact_rel-other_relative', code: 'other_relative', en: 'Other relative', es: 'Otro familiar' },
+      { code: 'teacher', en: 'Teacher', es: 'Docente' },
+      { code: 'doctor', en: 'Doctor', es: 'Médico/a' },
+      { code: 'social_worker', en: 'Social worker', es: 'Trabajador/a social' },
+      { code: 'other', en: 'Other', es: 'Otro' },
+    ],
+  },
+  {
+    id: 'seed-cat-delivery-mode',
+    code: 'DELIVERY_MODE',
+    name: 'Delivery mode',
+    description: 'Delivery mode of a logged activity.',
+    items: [
+      { code: 'on_site', en: 'On site', es: 'Presencial' },
+      { code: 'home_visit', en: 'Home visit', es: 'Visita domiciliaria' },
+      { code: 'kindergarten', en: 'Kindergarten', es: 'Jardín de infancia' },
+      { code: 'school', en: 'School', es: 'Escuela' },
+      { code: 'medical', en: 'Medical centre', es: 'Centro médico' },
+      { code: 'phone', en: 'Phone', es: 'Teléfono' },
+      { code: 'online', en: 'Online', es: 'En línea' },
+    ],
+  },
+  {
+    // Outcome measurement (Sub-project D) — risk level catalog.
+    // Codes mirror RISK_LEVEL scale option codes so riskLevelCt resolves to labels.
+    id: 'seed-cat-risk-level-0000000000000',
+    code: 'RISK_LEVEL',
+    name: 'Risk level',
+    description: 'Beneficiary case risk level (Casper Sub-project D).',
+    items: [
+      { code: 'none',     en: 'None',     es: 'Ninguno' },
+      { code: 'low',      en: 'Low',      es: 'Bajo'    },
+      { code: 'medium',   en: 'Medium',   es: 'Medio'   },
+      { code: 'high',     en: 'High',     es: 'Alto'    },
+      { code: 'critical', en: 'Critical', es: 'Crítico' },
+    ],
+  },
 ];
 
 export async function seedBeneficiaryCatalogs(): Promise<void> {
   for (const cat of BENEFICIARY_CATALOGS) {
     await prisma.catalog.upsert({
       where: { id: cat.id },
-      update: { name: cat.name, description: cat.description, updatedAt: Date.now() },
+      update: { code: cat.code, name: cat.name, description: cat.description, updatedAt: Date.now() },
       create: {
         id: cat.id, code: cat.code, name: cat.name, description: cat.description,
         scope: 'global', feEditable: false, updatedAt: Date.now(),
@@ -135,7 +225,7 @@ export async function seedBeneficiaryCatalogs(): Promise<void> {
         where: { catalogId_code: { catalogId: cat.id, code: opt.code } },
         update: { label: opt.en, labelTranslations, sortOrder: i, active: true, updatedAt: Date.now() },
         create: {
-          id: `seed-ci-${cat.code}-${opt.code}`.padEnd(34, '0').slice(0, 34),
+          id: opt.id ?? `seed-ci-${cat.code}-${opt.code}`.padEnd(34, '0').slice(0, 34),
           catalogId: cat.id, code: opt.code, label: opt.en, labelTranslations,
           sortOrder: i, active: true, updatedAt: Date.now(),
         },

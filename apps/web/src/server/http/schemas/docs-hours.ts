@@ -19,10 +19,13 @@ export const activityEventCreateSchema = z
     centerId: z.string().max(50).optional().nullable(),
     serviceId: z.string().max(50).optional().nullable(),
     specialistId: z.string().max(50).optional().nullable(),
+    specialistIds: z.array(z.string().min(1).max(50)).max(20).optional(),
     hours: z.number().min(0).max(9999),
     hoursKind: hoursKind.default('direct'),
     eventDate: z.string().datetime().optional(),
     notes: z.string().max(20000).optional().nullable(),
+    deliveryMode: z.string().max(40).optional().nullable(),
+    locationDetail: z.string().max(200).optional().nullable(),
   })
   .strict();
 

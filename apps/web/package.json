@@ -10,6 +10,8 @@
     "copy:pdf-worker": "node scripts/copy-pdf-worker.mjs",
     "db:reset": "dotenv -e ../../.env -- prisma migrate reset --force",
     "db:seed": "dotenv -e ../../.env -- tsx prisma/seed.ts",
+    "db:seed:casper": "gunzip -c prisma/casper-etl/gallium-data-full.sql.gz | docker exec -i ga10-postgres psql -U ga10 -d ga10 -q -v ON_ERROR_STOP=0",
+    "db:reset:casper": "dotenv -e ../../.env -- prisma migrate reset --skip-seed --force && pnpm db:seed:casper",
     "db:seed-i18n": "dotenv -e ../../.env -- tsx scripts/seed-i18n.ts",
     "db:seed:users-roles": "dotenv -e ../../.env -- tsx prisma/seed-users-roles.ts",
     "dev": "dotenv -e ../../.env -- next dev -p 3650",

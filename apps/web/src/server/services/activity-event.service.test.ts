@@ -25,7 +25,12 @@ beforeEach(() => {
 
 describe('activity-event — log', () => {
   it('throws NotFound when activity missing/inactive', async () => {
-    const prisma = { activity: { findFirst: vi.fn().mockResolvedValue(null) }, activity_event: { create: vi.fn() } };
+    const prisma = {
+      activity: { findFirst: vi.fn().mockResolvedValue(null) },
+      activity_event: { create: vi.fn() },
+      activity_event_specialist: { create: vi.fn().mockResolvedValue({}) },
+      $transaction: async (fn: any) => fn({ activity_event: { create: vi.fn() }, activity_event_specialist: { create: vi.fn().mockResolvedValue({}) } }),
+    };
     await expect(
       logEventService(makeCtx(prisma), 'b1', { activityId: 'a1', hours: 2, hoursKind: 'direct' }),
     ).rejects.toBeInstanceOf(NotFoundError);
@@ -33,7 +38,16 @@ describe('activity-event — log', () => {
 
   it('creates an event when activity valid', async () => {
     const create = vi.fn().mockResolvedValue({ id: 'ev1' });
-    const prisma = { activity: { findFirst: vi.fn().mockResolvedValue({ id: 'a1' }) }, activity_event: { create } };
+    const txClient = {
+      activity_event: { create },
+      activity_event_specialist: { create: vi.fn().mockResolvedValue({}) },
+    };
+    const prisma = {
+      activity: { findFirst: vi.fn().mockResolvedValue({ id: 'a1' }) },
+      // office-scope validation: beneficiary has no officeId → specialist check is skipped
+      beneficiary: { findUnique: vi.fn().mockResolvedValue({ officeId: null }) },
+      $transaction: async (fn: any) => fn(txClient),
+    };
     const out = await logEventService(makeCtx(prisma), 'b1', { activityId: 'a1', hours: 2, hoursKind: 'direct' });
     expect(out).toMatchObject({ id: 'ev1' });
     expect(create).toHaveBeenCalled();
@@ -52,6 +66,55 @@ describe('activity-event — hoursSummary', () => {
     };
     const out = await hoursSummaryService(makeCtx(prisma), 'b1');
     expect(out).toEqual({ direct: 3.5, indirect: 1.5, total: 5 });
+  });
+});
+
+describe('activity-event — specialist office scope (logEventService)', () => {
+  it('rejects when a non-creator specialist is not in the beneficiary office', async () => {
+    const prisma = {
+      activity: { findFirst: vi.fn().mockResolvedValue({ id: 'a1' }) },
+      beneficiary: { findUnique: vi.fn().mockResolvedValue({ officeId: 'o1' }) },
+      user_office: {
+        // The non-creator specialist 'other-user' is not in office o1
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+      $transaction: vi.fn(),
+    };
+    const ctx = makeCtx(prisma);
+    // ctx.user.id = 'u1', specialist 'other-user' needs validation
+    await expect(
+      logEventService(ctx, 'b1', {
+        activityId: 'a1',
+        hours: 1,
+        hoursKind: 'direct',
+        specialistIds: ['u1', 'other-user'],
+      }),
+    ).rejects.toMatchObject({ code: 'specialist_not_in_office' });
+  });
+
+  it('allows when a non-creator specialist is in the beneficiary office', async () => {
+    const create = vi.fn().mockResolvedValue({ id: 'ev1' });
+    const txClient = {
+      activity_event: { create },
+      activity_event_specialist: { create: vi.fn().mockResolvedValue({}) },
+    };
+    const prisma = {
+      activity: { findFirst: vi.fn().mockResolvedValue({ id: 'a1' }) },
+      beneficiary: { findUnique: vi.fn().mockResolvedValue({ officeId: 'o1' }) },
+      user_office: {
+        // 'other-user' IS in office o1
+        findMany: vi.fn().mockResolvedValue([{ userId: 'other-user' }]),
+      },
+      $transaction: vi.fn().mockImplementation(async (fn: (tx: typeof txClient) => Promise<unknown>) => fn(txClient)),
+    };
+    const ctx = makeCtx(prisma);
+    const result = await logEventService(ctx, 'b1', {
+      activityId: 'a1',
+      hours: 1,
+      hoursKind: 'direct',
+      specialistIds: ['u1', 'other-user'],
+    });
+    expect(result).toMatchObject({ id: 'ev1' });
   });
 });
 

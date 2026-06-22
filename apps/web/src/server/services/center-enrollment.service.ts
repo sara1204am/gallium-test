@@ -48,6 +48,7 @@ export async function enrollService(ctx: RequestContext, beneficiaryId: string, 
     centerId: input.centerId,
     status: 'open',
     enrolledBy: ctx.user?.id ?? null,
+    enrollmentReasonCode: input.enrollmentReasonCode ?? null,
     recommendedBy: input.recommendedBy ?? null,
     notes: input.notes ?? null,
   });
@@ -58,6 +59,7 @@ export async function closeEnrollmentService(
   beneficiaryId: string,
   enrollmentId: string,
   reason?: string | null,
+  closureReasonCode?: string | null,
 ) {
   await assertBeneficiaryAccess(ctx, beneficiaryId, 'write');
   const e = await assertEnrollmentInBeneficiary(ctx, beneficiaryId, enrollmentId);
@@ -67,6 +69,7 @@ export async function closeEnrollmentService(
     closedAt: new Date(),
     closedBy: ctx.user?.id ?? null,
     closeReason: reason ?? null,
+    closureReasonCode: closureReasonCode ?? null,
   });
 }
 

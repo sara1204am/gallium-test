@@ -45,6 +45,8 @@ import { ADMIN_USER_ID, HQ_OFFICE_ID, DMS_DEF_GENERAL_ID, PrismaClient, type Inp
 import { seedSystemViews } from './seed-system-views';
 import { seedAddressBookExtras, seedConsentAcceptances, seedUserPrefs } from './seed-user-extras';
 import { seedUsersRoles } from './seed-users-roles';
+import { seedOutcomes } from './seed-outcomes';
+import { seedCasperDemo } from './seed-casper-demo';
 
 const prisma = new PrismaClient();
 
@@ -78,6 +80,12 @@ const CASBIN_POLICIES: Array<[string, string, string]> = [
   ['role:admin', 'pathway:*', 'admin'],
   ['role:admin', 'pathway:*', 'write'],
   ['role:admin', 'pathway:*', 'read'],
+  // Outcome measurement (Sub-project D)
+  ['role:admin', 'outcome:*', 'admin'],
+  ['role:admin', 'outcome:*', 'write'],
+  ['role:admin', 'outcome:*', 'read'],
+  ['role:editor', 'outcome:*', 'read'],
+  ['role:viewer', 'outcome:*', 'read'],
   ['role:admin', 'donation:*', 'admin'],
   ['role:admin', 'donation:*', 'write'],
   ['role:admin', 'donation:*', 'read'],
@@ -669,6 +677,8 @@ const SAMPLE_FORMS: Array<{
   slug: string;
   name: string;
   description: string;
+  approvalRequired?: boolean;
+  approverRoles?: string[];
   fields: Array<Record<string, unknown>>;
 }> = [
   {
@@ -688,6 +698,13 @@ const SAMPLE_FORMS: Array<{
     slug: 'feedback-survey',
     name: 'Feedback survey',
     description: 'Tell us how the platform is working for you.',
+    // Demo approval-required form for the Casper Sub-C workflow.
+    // approverRoles uses 'admin' — the seeded role (held by admin@ga10.com) that has
+    // BOTH beneficiary read+write, so an approver can open the case and act on the
+    // FormsTab Approve/Reject buttons. (editor has write but not read, so an editor
+    // could only approve via the global /validations queue.)
+    approvalRequired: true,
+    approverRoles: ['admin'],
     fields: [
       {
         name: 'overall_rating',
@@ -706,6 +723,20 @@ const SAMPLE_FORMS: Array<{
       { name: 'started_on', type: 'date', label: 'When did you start using it?' },
       { name: 'comment', type: 'textarea', label: 'Comments', help: 'Optional — anything you want us to know.' },
       { name: 'contact_back', type: 'checkbox', label: 'Yes, the team can contact me about my feedback.' },
+      // Outcome measurement (Sub-project D): bound to overall_case_risk indicator via RISK_LEVEL scale.
+      {
+        name: 'risk',
+        type: 'select',
+        label: 'Case risk level',
+        required: false,
+        options: [
+          { value: 'none',     label: 'None'     },
+          { value: 'low',      label: 'Low'      },
+          { value: 'medium',   label: 'Medium'   },
+          { value: 'high',     label: 'High'     },
+          { value: 'critical', label: 'Critical' },
+        ],
+      },
     ],
   },
   {
@@ -768,7 +799,12 @@ async function seedForms(): Promise<void> {
   for (const form of SAMPLE_FORMS) {
     await prisma.form_definition.upsert({
       where: { id: form.id },
-      update: { updatedAt: Date.now() },
+      update: {
+        fields: form.fields as InputJsonValue[],
+        approvalRequired: form.approvalRequired ?? false,
+        approverRoles: form.approverRoles ? (form.approverRoles as InputJsonValue) : undefined,
+        updatedAt: Date.now(),
+      },
       create: {
         id: form.id,
         slug: form.slug,
@@ -776,6 +812,8 @@ async function seedForms(): Promise<void> {
         description: form.description,
         fields: form.fields as InputJsonValue[],
         status: 'active',
+        approvalRequired: form.approvalRequired ?? false,
+        approverRoles: form.approverRoles ? (form.approverRoles as InputJsonValue) : undefined,
         updatedAt: Date.now(),
       },
     });
@@ -882,6 +920,10 @@ async function main(): Promise<void> {
   await seedAiSettings();
   await seedMonitoringLogs();
   await seedAddressBookExtras();
+  await seedOutcomes();
+  // Casper longitudinal demo: measurements (trends), forms-on-case approval
+  // lifecycle, and beneficiary contacts. Depends on the three above.
+  await seedCasperDemo();
 }
 
 main()

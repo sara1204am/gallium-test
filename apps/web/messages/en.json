@@ -5427,7 +5427,10 @@
       "liveTitle": "Another staff member is viewing",
       "addNote": "Add note",
       "notes": "Notes",
-      "edit": "Edit"
+      "edit": "Edit",
+      "caseCode": "Case code",
+      "addCenter": "Add Center",
+      "logHours": "Log hours"
     },
     "tabs": {
       "summary": "Summary",
@@ -5441,7 +5444,9 @@
       "pathways": "Pathways",
       "requiredDocs": "Required docs",
       "hours": "Hours",
-      "donations": "Donations"
+      "donations": "Donations",
+      "people": "People",
+      "outcomes": "Outcomes"
     },
     "summary": {
       "firstName": "First name",
@@ -5463,7 +5468,12 @@
       "completenessSub": "{filled} of {total} fields completed",
       "maritalStatus": "Marital status",
       "educationLevel": "Education level",
-      "country": "Country"
+      "country": "Country",
+      "primaryContact": "Primary contact",
+      "activityTitle": "Recent activity",
+      "activityViewAll": "View all",
+      "activityEmpty": "No recent activity.",
+      "system": "System"
     },
     "notes": {
       "addTitle": "Add note",
@@ -5546,7 +5556,30 @@
       "saved": "Response saved",
       "saveFailed": "Could not save the response.",
       "loadFailed": "Could not load the form.",
-      "openPublic": "Open public link"
+      "openPublic": "Open public link",
+      "approval": {
+        "status": {
+          "draft": "Draft",
+          "pending_approval": "Pending approval",
+          "approved": "Approved",
+          "rejected": "Rejected"
+        },
+        "approve": "Approve",
+        "reject": "Reject",
+        "approved": "Response approved",
+        "rejected": "Response rejected",
+        "rejectTitle": "Reject response",
+        "rejectHint": "Please provide a reason for rejection. The submitter will be notified.",
+        "reasonLabel": "Reason",
+        "reasonPlaceholder": "Explain why this response is being rejected…",
+        "approvedBy": "Approved by {name}",
+        "rejectedReason": "Rejected: {reason}"
+      },
+      "draftSaved": "Draft saved",
+      "saveDraft": "Save draft",
+      "submitForApproval": "Submit for approval",
+      "sentForApproval": "Sent for validation",
+      "close": "Close"
     },
     "docs": {
       "title": "Documents",
@@ -5694,6 +5727,63 @@
           "delete": "unassigned a form"
         }
       }
+    },
+    "people": {
+      "title": "People & contacts",
+      "desc": "Family members, guardians, and other contacts linked to this beneficiary.",
+      "add": "Add person",
+      "addTitle": "Add contact",
+      "editTitle": "Edit contact",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "relationship": "Relationship",
+      "selectRelationship": "Select relationship…",
+      "primaryContact": "Primary contact",
+      "phone": "Phone",
+      "email": "Email",
+      "notes": "Notes",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving…",
+      "created": "Contact added",
+      "updated": "Contact updated",
+      "deleted": "Contact deleted",
+      "saveFailed": "Failed to save contact",
+      "deleteFailed": "Failed to delete contact",
+      "loadFailed": "Failed to load contacts",
+      "confirmDelete": "Delete {name}? This cannot be undone.",
+      "primaryBadge": "Primary",
+      "emptyTitle": "No contacts yet",
+      "emptyDesc": "Add family members, guardians, or emergency contacts.",
+      "editAriaLabel": "Edit {name}",
+      "deleteAriaLabel": "Delete {name}",
+      "loading": "Loading…"
+    },
+    "outcomes": {
+      "title": "Outcomes",
+      "desc": "Measurement results tracked over time",
+      "loading": "Loading…",
+      "loadError": "Error loading outcomes",
+      "emptyTitle": "No outcomes recorded",
+      "emptyDesc": "Outcomes appear once a form with indicator bindings is approved",
+      "riskLabel": "Risk level",
+      "tableTitle": "Indicator summary",
+      "tableColIndicator": "Indicator",
+      "tableColLatestValue": "Latest value",
+      "tableColDate": "Date",
+      "tableColCount": "Readings",
+      "chartTitle": "Trend",
+      "chartNoData": "No trend data for this indicator",
+      "selectIndicatorPlaceholder": "Select an indicator",
+      "indicatorLabel": "Indicator"
+    },
+    "risk": {
+      "none": "None",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical",
+      "risk": "Risk"
     }
   },
   "offices": {
@@ -6247,7 +6337,12 @@
       "systemSettings": "System settings",
       "aiAgent": "AI Agent",
       "notifications": "Notifications",
-      "settings": "Settings"
+      "settings": "Settings",
+      "logHours": "Log hours",
+      "validations": "Validations",
+      "indicators": "Indicators",
+      "measurementScales": "Measurement scales",
+      "insights": "Insights"
     },
     "search": {
       "open": "Open search",
@@ -6358,7 +6453,11 @@
         "color": "Color",
         "status": "Active"
       },
-      "actions": { "create": "New pathway", "edit": "Edit", "delete": "Delete" }
+      "actions": {
+        "create": "New pathway",
+        "edit": "Edit",
+        "delete": "Delete"
+      }
     }
   },
   "docTypes": {
@@ -6368,7 +6467,11 @@
   "inbox": {
     "title": "Inbox",
     "description": "Internal messages between staff.",
-    "box": { "inbox": "Inbox", "sent": "Sent", "archived": "Archived" },
+    "box": {
+      "inbox": "Inbox",
+      "sent": "Sent",
+      "archived": "Archived"
+    },
     "compose": "Compose",
     "send": "Send",
     "empty": "No messages.",
@@ -6399,12 +6502,19 @@
       "empty": "No donations recorded yet.",
       "record": "Record",
       "delete": "Delete",
-      "itemIdPlaceholder": "Donation item id",
-      "notesPlaceholder": "Notes (optional)"
+      "notesPlaceholder": "Notes (optional)",
+      "itemLabel": "Item",
+      "itemPlaceholder": "Select an item…",
+      "itemFilterPlaceholder": "Search items…",
+      "qtyLabel": "Quantity",
+      "notesLabel": "Notes"
     }
   },
   "case": {
-    "tabs": { "enrollments": "Enrollments", "pathways": "Pathways" },
+    "tabs": {
+      "enrollments": "Enrollments",
+      "pathways": "Pathways"
+    },
     "enrollments": {
       "title": "Center enrollments",
       "empty": "No enrollments yet.",
@@ -6419,10 +6529,11 @@
       "title": "Pathways",
       "empty": "No pathways yet.",
       "subscribe": "Subscribe to pathway",
-      "pathwayIdPlaceholder": "Pathway id",
       "close": "Close",
       "open": "Open",
-      "closed": "Closed"
+      "closed": "Closed",
+      "pathwayPickerPlaceholder": "Select a pathway…",
+      "pathwayFilterPlaceholder": "Search pathways…"
     },
     "lifecycle": {
       "status": "Case status",
@@ -6434,7 +6545,8 @@
       "archive": "Archive",
       "unarchive": "Unarchive",
       "closeBlocked": "Cannot close: {count} active enrollment(s) remain.",
-      "reasonPlaceholder": "Reason (optional)"
+      "reasonPlaceholder": "Reason (optional)",
+      "closeBlockedDetail": "Cannot close: {activeEnrollments} active enrollment(s), {missingRequiredDocs} missing doc(s)."
     },
     "docs": {
       "title": "Required documents",
@@ -6448,8 +6560,104 @@
       "direct": "Direct",
       "indirect": "Indirect",
       "total": "Total",
-      "log": "Log",
-      "activityIdPlaceholder": "Activity id"
+      "logActivity": "Log activity"
+    },
+    "addCenter": {
+      "modal": {
+        "title": "Add Center enrollment"
+      },
+      "page": {
+        "title": "Add Center enrollment"
+      },
+      "fields": {
+        "center": "Center",
+        "centerPlaceholder": "Select a center…",
+        "enrollmentReason": "Enrollment reason",
+        "selectPlaceholder": "Select…",
+        "recommendedBy": "Recommended by",
+        "recommendedByPlaceholder": "Name or organization",
+        "notes": "Notes",
+        "notesPlaceholder": "Any additional notes…"
+      },
+      "submit": "Enroll",
+      "saving": "Enrolling…",
+      "loadingCenters": "Loading centers…",
+      "noCentersAvailable": "No centers available (all are already active)."
+    },
+    "centerTab": {
+      "statusOpen": "Open",
+      "statusClosed": "Closed",
+      "enrolledOn": "Enrolled on",
+      "enrolledBy": "Enrolled by",
+      "enrollmentReason": "Enrollment reason",
+      "closureReason": "Closure reason",
+      "closedOn": "Closed on",
+      "recommendedBy": "Recommended by",
+      "notes": "Notes",
+      "services": "Services",
+      "activity": "Activity feed",
+      "activityEmpty": "No activities logged yet.",
+      "activityDate": "Date",
+      "activityName": "Activity",
+      "activityHours": "Hours",
+      "activityKind": "Kind",
+      "actionClose": "Close enrollment",
+      "actionReenroll": "Re-enroll",
+      "closureReasonLabel": "Closure reason (optional)",
+      "closureReasonPlaceholder": "Select…",
+      "confirmClose": "Close this enrollment?",
+      "confirmCloseBody": "The beneficiary will be unenrolled from this center.",
+      "confirmCloseYes": "Close enrollment",
+      "confirmCloseNo": "Cancel",
+      "closing": "Closing…",
+      "reenrolling": "Re-enrolling…",
+      "addActivity": "+ Add activity",
+      "errorLoad": "Could not load activity feed: {detail}"
+    },
+    "enrollmentsOverview": {
+      "title": "Center enrollments",
+      "addCenter": "Add center",
+      "empty": "No enrollments yet.",
+      "statusOpen": "Open",
+      "statusClosed": "Closed",
+      "enrolledOn": "Enrolled on",
+      "viewDetails": "View details"
+    },
+    "logActivityDialog": {
+      "title": "Log activity",
+      "beneficiary": "Beneficiary",
+      "beneficiaryPlaceholder": "Search beneficiary…",
+      "center": "Center",
+      "centerPlaceholder": "Select center…",
+      "activity": "Activity",
+      "activityPlaceholder": "Select activity…",
+      "loadingActivities": "Loading activities…",
+      "noActivities": "No activities available.",
+      "kind": "Kind",
+      "kindDirect": "Direct",
+      "kindIndirect": "Indirect",
+      "eventDate": "Date / time",
+      "specialists": "Specialists",
+      "specialistsPlaceholder": "Select specialists…",
+      "hours": "Hours",
+      "deliveryMode": "Delivery mode",
+      "deliveryModePlaceholder": "Select mode…",
+      "locationDetail": "Location detail",
+      "locationDetailPlaceholder": "e.g. Room 3, Home visit…",
+      "notes": "Notes",
+      "notesPlaceholder": "Optional notes…",
+      "submit": "Log activity",
+      "saving": "Logging…",
+      "cancel": "Cancel",
+      "duplicateWarning": "Possible duplicate: a similar event was found for this activity on the same date.",
+      "groupSession": "Group session",
+      "groupSessionHint": "Center & activity based on first beneficiary",
+      "groupBeneficiaries": "Beneficiaries",
+      "groupAddBeneficiaryPlaceholder": "Search and add beneficiary…",
+      "groupRemoveBeneficiary": "Remove {name}",
+      "groupCascadeNote": "Center and activity options are based on the first (highlighted) beneficiary. The backend validates enrollment for all.",
+      "loadingSpecialists": "Loading specialists…",
+      "errorLoad": "Could not load data: {detail}"
     }
   },
   "home": {
@@ -8436,7 +8644,7 @@
     "searchPlaceholder": "Search…",
     "signature": {
       "preparing": "Preparing signature…",
-      "clear":"Clear",
+      "clear": "Clear",
       "typedPlaceholder": "Your name",
       "title": "Sign report",
       "tabDraw": "Draw",
@@ -10872,6 +11080,401 @@
       "duplicateLang": "Duplicate language",
       "duplicateLangMsg": "This language already exists.",
       "exportReady": "Export ready"
+    }
+  },
+  "logHours": {
+    "title": "Log hours",
+    "logBtn": "+ Log hours",
+    "searchPlaceholder": "Search…",
+    "loadError": "Could not load activity events. Please try again.",
+    "empty": "No activity events found. Log your first session above.",
+    "col": {
+      "date": "Date / time",
+      "kind": "Kind",
+      "beneficiary": "Beneficiary",
+      "activity": "Activity",
+      "center": "Center",
+      "hours": "Hours",
+      "specialists": "Caseworker(s)"
+    }
+  },
+  "validations": {
+    "title": "Validations",
+    "loadError": "Failed to load pending validations.",
+    "empty": "No forms pending validation.",
+    "col": {
+      "beneficiary": "Beneficiary",
+      "form": "Form",
+      "submittedAt": "Submitted",
+      "submittedBy": "Submitted by",
+      "actions": "Actions"
+    },
+    "action": {
+      "approve": "Approve",
+      "reject": "Reject"
+    },
+    "toast": {
+      "approved": "Form approved.",
+      "approveFailed": "Could not approve the form.",
+      "rejected": "Form rejected.",
+      "rejectFailed": "Could not reject the form."
+    },
+    "rejectDialog": {
+      "title": "Reject form",
+      "reasonLabel": "Reason (required)",
+      "reasonPlaceholder": "Enter a reason for rejection…",
+      "reasonRequired": "A reason is required.",
+      "cancel": "Cancel",
+      "confirm": "Reject"
+    }
+  },
+  "outcomes": {
+    "common": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "add": "Add",
+      "create": "Create",
+      "save": "Save",
+      "edit": "Edit",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "back": "Back",
+      "loading": "Loading…",
+      "notFound": "Not found"
+    },
+    "indicators": {
+      "title": "Indicators",
+      "description": "Outcome indicators measured on scales and bound to form fields.",
+      "empty": "No indicators found.",
+      "columns": {
+        "code": "Code",
+        "name": "Name",
+        "domain": "Domain",
+        "scale": "Scale",
+        "status": "Status"
+      },
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "domain": "Domain",
+        "domainPlaceholder": "Optional (e.g. family, safety)",
+        "scale": "Default scale",
+        "scalePlaceholder": "Select a scale…"
+      },
+      "actions": {
+        "create": "New indicator"
+      },
+      "dialog": {
+        "titleCreate": "Create indicator",
+        "titleEdit": "Edit indicator"
+      },
+      "confirm": {
+        "deleteTitle": "Delete indicator",
+        "deleteMessage": "Delete {name}? This cannot be undone."
+      },
+      "toast": {
+        "created": "Indicator created.",
+        "updated": "Indicator updated.",
+        "deleted": "Indicator deleted."
+      }
+    },
+    "bindings": {
+      "title": "Field bindings",
+      "empty": "No field bindings yet.",
+      "columns": {
+        "form": "Form",
+        "fieldName": "Field",
+        "scale": "Scale",
+        "valueMap": "Value map"
+      },
+      "fields": {
+        "formDefinition": "Form",
+        "formDefinitionPlaceholder": "Select a form…",
+        "formDefinitionIdPlaceholder": "Form definition ID",
+        "fieldName": "Field name",
+        "fieldNamePlaceholder": "e.g. overall_rating",
+        "scale": "Scale",
+        "valueMap": "Value map",
+        "valueMapHint": "(optional)",
+        "valueMapPlaceholder": "{\"A\":\"1\",\"B\":\"2\"}"
+      },
+      "actions": {
+        "add": "Add binding"
+      },
+      "dialog": {
+        "title": "Add field binding"
+      },
+      "confirm": {
+        "deleteTitle": "Remove binding",
+        "deleteMessage": "Remove binding for field \"{field}\"?"
+      },
+      "errors": {
+        "invalidValueMap": "Value map is not valid JSON."
+      },
+      "toast": {
+        "created": "Binding added.",
+        "deleted": "Binding removed."
+      }
+    },
+    "scales": {
+      "title": "Measurement scales",
+      "description": "Scales define the response options used to measure outcome indicators.",
+      "empty": "No scales found.",
+      "columns": {
+        "code": "Code",
+        "name": "Name",
+        "kind": "Kind"
+      },
+      "fields": {
+        "kind": "Kind"
+      },
+      "options": {
+        "title": "Scale options",
+        "empty": "No options defined.",
+        "columns": {
+          "sortOrder": "Order",
+          "code": "Code",
+          "label": "Label",
+          "rank": "Rank",
+          "isNA": "N/A"
+        },
+        "actions": {
+          "add": "Add option"
+        },
+        "dialog": {
+          "titleCreate": "Create option",
+          "titleEdit": "Edit option"
+        },
+        "fields": {
+          "code": "Code",
+          "label": "Label",
+          "rank": "Rank",
+          "rankPlaceholder": "Optional numeric rank",
+          "sortOrder": "Sort order",
+          "isNA": "Not applicable (N/A)"
+        },
+        "confirm": {
+          "deleteTitle": "Delete option",
+          "deleteMessage": "Delete option \"{code}\"? This cannot be undone."
+        },
+        "toast": {
+          "created": "Option created.",
+          "updated": "Option updated.",
+          "deleted": "Option deleted."
+        }
+      }
+    }
+  },
+  "insights": {
+    "nav": "Insights",
+    "caseloadSnapshot": {
+      "title": "Caseload Snapshot",
+      "loadError": "Could not load caseload data.",
+      "kpi": {
+        "totalActive": "Total Active",
+        "idle14": "Idle ≥ 14 days",
+        "idle30": "Idle ≥ 30 days"
+      },
+      "col": {
+        "name": "Name",
+        "office": "Office",
+        "center": "Center",
+        "lastActivity": "Last Activity",
+        "idleDays": "Idle Days",
+        "status": "Status"
+      },
+      "status": {
+        "active": "Active",
+        "idle14": "Idle 14d+",
+        "idle30": "Idle 30d+",
+        "noActivity": "No activity"
+      },
+      "empty": "No active cases found."
+    },
+    "activeByServiceOffice": {
+      "title": "Active by Service & Office",
+      "loadError": "Could not load chart data.",
+      "serviceTitle": "Enrollments by Service",
+      "officeTitle": "Cases per Office",
+      "col": {
+        "label": "Label",
+        "count": "Count"
+      },
+      "empty": "No data available."
+    },
+    "enrollmentFlow": {
+      "title": "Enrollment Flow",
+      "loadError": "Could not load enrollment trend data.",
+      "kpi": {
+        "totalIntakes": "Total Intakes",
+        "totalFinalized": "Total Finalized"
+      },
+      "intakesLabel": "New intakes (12 weeks)",
+      "finalizedLabel": "Forms finalized (12 weeks)",
+      "empty": "No trend data available."
+    },
+    "formsCompletion": {
+      "title": "Forms Completion",
+      "loadError": "Could not load forms data.",
+      "kpi": {
+        "pending": "Pending Validation",
+        "finalizedThisWeek": "Finalized This Week",
+        "avgDays": "Avg. Days to Finalize",
+        "completionRate": "Completion Rate"
+      },
+      "col": {
+        "status": "Status",
+        "count": "Count"
+      },
+      "empty": "No form data available."
+    },
+    "ageGender": {
+      "title": "Age & Gender Distribution",
+      "loadError": "Could not load distribution data.",
+      "kpi": {
+        "total": "Total",
+        "male": "Male",
+        "female": "Female",
+        "other": "Other / Unknown"
+      },
+      "male": "Male",
+      "female": "Female",
+      "pyramidTitle": "Age–Gender Pyramid",
+      "col": {
+        "ageGroup": "Age Group",
+        "male": "Male",
+        "female": "Female",
+        "other": "Other",
+        "total": "Total"
+      },
+      "empty": "No demographic data available."
+    },
+    "recentActivity": {
+      "title": "Recent Team Activity",
+      "loadError": "Could not load activity feed.",
+      "col": {
+        "when": "When",
+        "actor": "Actor",
+        "module": "Module",
+        "action": "Action",
+        "target": "Target"
+      },
+      "empty": "No recent activity found."
+    },
+    "monthlyStats": {
+      "title": "Monthly Statistics",
+      "description": "Case, enrollment, activity hours and demographics summary for a selected month",
+      "pickMonth": "Select month",
+      "printBtn": "Print / PDF",
+      "sectionCasesByStatus": "Cases by status",
+      "sectionEnrollments": "Enrollments by service",
+      "sectionActivityHours": "Activity hours trend",
+      "sectionDemographics": "Age & gender distribution",
+      "col": {
+        "status": "Status",
+        "count": "Count",
+        "service": "Service",
+        "enrollments": "Enrollments",
+        "week": "Week",
+        "hours": "Hours",
+        "ageGroup": "Age group",
+        "gender": "Gender"
+      },
+      "empty": "No data available for the selected month.",
+      "loadError": "Failed to load monthly statistics.",
+      "sectionMonthKpis": "Monthly figures",
+      "sectionSnapshot": "Current snapshot",
+      "kpi": {
+        "newBeneficiaries": "New beneficiaries",
+        "enrollmentsStarted": "Enrollments started",
+        "enrollmentsClosed": "Enrollments closed",
+        "formsApproved": "Forms approved",
+        "activityHours": "Activity hours"
+      }
+    },
+    "outcomeTrend": {
+      "title": "Outcome Trend",
+      "description": "Quarterly average progression for a selected outcome indicator",
+      "pickIndicator": "Select indicator",
+      "noIndicatorSelected": "Select an indicator to view its progression over time.",
+      "chartTitle": "Quarterly average",
+      "col": {
+        "quarter": "Quarter",
+        "avgValue": "Average value"
+      },
+      "empty": "No measurement data found for this indicator.",
+      "loadError": "Failed to load outcome trend data."
+    },
+    "outcomeChange": {
+      "title": "Outcome Change by Indicator",
+      "description": "Average delta (improvement or decline) per indicator across all beneficiaries",
+      "chartTitle": "Avg. change per indicator",
+      "col": {
+        "indicator": "Indicator",
+        "avgDelta": "Avg. delta",
+        "beneficiaries": "Beneficiaries"
+      },
+      "empty": "No outcome change data available.",
+      "loadError": "Failed to load outcome change data."
+    },
+    "riskByOffice": {
+      "title": "Risk by Office",
+      "description": "Stacked distribution of beneficiary risk levels per office",
+      "chartTitle": "Risk level distribution by office",
+      "col": {
+        "office": "Office",
+        "total": "Total",
+        "none": "None",
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "critical": "Critical"
+      },
+      "empty": "No risk data available.",
+      "loadError": "Failed to load risk-by-office data."
+    },
+    "pathwayEngagement": {
+      "title": "Pathway Engagement",
+      "description": "Number of active engagements per intervention pathway",
+      "chartTitle": "Engagements by pathway",
+      "col": {
+        "pathway": "Pathway",
+        "engagements": "Engagements"
+      },
+      "empty": "No pathway engagement data available.",
+      "loadError": "Failed to load pathway engagement data."
+    },
+    "index": {
+      "title": "Insights & reports",
+      "subtitle": "Pre-built case-management and outcome reports.",
+      "groups": {
+        "cases": "Cases",
+        "activity": "Activity",
+        "outcomes": "Outcomes"
+      }
+    },
+    "enums": {
+      "risk": {
+        "notAssessed": "Not assessed",
+        "none": "None",
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "critical": "Critical"
+      },
+      "formStatus": {
+        "draft": "Draft",
+        "pendingApproval": "Pending approval",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "notStarted": "Not started"
+      },
+      "caseStatus": {
+        "open": "Open",
+        "closed": "Closed",
+        "archived": "Archived",
+        "none": "(none)"
+      }
     }
   }
 }

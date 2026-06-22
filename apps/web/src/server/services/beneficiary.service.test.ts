@@ -18,6 +18,10 @@ vi.mock('../repositories/beneficiary.repository', () => ({
   checkUsernameExists: vi.fn(),
 }));
 
+vi.mock('./case-code', () => ({
+  allocateCaseCode: vi.fn().mockResolvedValue(null),
+}));
+
 vi.mock('./beneficiary-status.service', () => ({
   setBeneficiaryStatus: vi.fn().mockResolvedValue({}),
 }));
@@ -157,7 +161,13 @@ describe('beneficiary.service — Casbin enforcement', () => {
       vi.mocked(repo.checkEmailExists).mockResolvedValue(false);
       vi.mocked(repo.checkUsernameExists).mockResolvedValue(false);
       vi.mocked(repo.createBeneficiary).mockResolvedValue(fakeRow);
+      // createBeneficiaryService wraps the insert in a $transaction; provide one.
+      const txClient = {} as never;
+      (ctx.prisma as Record<string, unknown>).$transaction = vi.fn(
+        async (fn: (tx: unknown) => Promise<unknown>) => fn(txClient),
+      );
       await expect(createBeneficiaryService(ctx, input)).resolves.toMatchObject({ id: 'b1' });
+      delete (ctx.prisma as Record<string, unknown>).$transaction;
     });
   });
 
@@ -205,6 +215,66 @@ describe('beneficiary.service — Casbin enforcement', () => {
         expect.objectContaining({ reason: 'beneficiary_soft_delete', softDelete: true }),
       );
     });
+  });
+});
+
+// ─── Office-scope validation for assignedWorker ──────────────────────────────
+
+describe('createBeneficiaryService — assignedWorker office scope', () => {
+  const input = {
+    firstName: 'Ana', lastName: 'Ruiz', email: 'new@test.com',
+    username: 'newana', password: 'Admin123!',
+    officeId: 'o1',
+    assignedWorkerId: 'worker-1',
+  };
+
+  it('rejects when assignedWorker is not linked to the beneficiary office', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.checkEmailExists).mockResolvedValue(false);
+    vi.mocked(repo.checkUsernameExists).mockResolvedValue(false);
+    // user_office lookup returns null → worker not in office
+    (ctx.prisma as Record<string, unknown>).user_office = {
+      findFirst: vi.fn().mockResolvedValue(null),
+    };
+    await expect(createBeneficiaryService(ctx, input)).rejects.toMatchObject({
+      code: 'assigned_worker_not_in_office',
+    });
+    delete (ctx.prisma as Record<string, unknown>).user_office;
+  });
+
+  it('allows when assignedWorker is linked to the beneficiary office', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.checkEmailExists).mockResolvedValue(false);
+    vi.mocked(repo.checkUsernameExists).mockResolvedValue(false);
+    vi.mocked(repo.createBeneficiary).mockResolvedValue(fakeRow);
+    const txClient = {} as never;
+    (ctx.prisma as Record<string, unknown>).$transaction = vi.fn(
+      async (fn: (tx: unknown) => Promise<unknown>) => fn(txClient),
+    );
+    // user_office lookup returns a link → worker in office
+    (ctx.prisma as Record<string, unknown>).user_office = {
+      findFirst: vi.fn().mockResolvedValue({ userId: 'worker-1' }),
+    };
+    await expect(createBeneficiaryService(ctx, input)).resolves.toMatchObject({ id: 'b1' });
+    delete (ctx.prisma as Record<string, unknown>).$transaction;
+    delete (ctx.prisma as Record<string, unknown>).user_office;
+  });
+});
+
+describe('updateBeneficiaryService — assignedWorker office scope', () => {
+  it('rejects when new assignedWorker is not in the beneficiary office', async () => {
+    vi.mocked(acl.enforce).mockImplementation(
+      (_roles: string[], _res: string, action: string) => Promise.resolve(action !== 'admin'),
+    );
+    vi.mocked(repo.findBeneficiaryById).mockResolvedValue(fakeRow); // officeId: 'o1'
+    vi.mocked(repo.updateBeneficiary).mockResolvedValue(fakeRow);
+    (ctx.prisma as Record<string, unknown>).user_office = {
+      findFirst: vi.fn().mockResolvedValue(null), // not in office
+    };
+    await expect(
+      updateBeneficiaryService(ctx, 'b1', { assignedWorkerId: 'outsider-worker' }),
+    ).rejects.toMatchObject({ code: 'assigned_worker_not_in_office' });
+    delete (ctx.prisma as Record<string, unknown>).user_office;
   });
 });
 
