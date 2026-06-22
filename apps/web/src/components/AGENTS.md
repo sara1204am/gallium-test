@@ -17,7 +17,7 @@ that route directory instead (per `.claude/rules/react-patterns.md`).
     declarative/controlled modes. Distinct from `DeleteConfirmDialog` (simple) and
     DataBrowser's bulk `ConfirmDialog` — see its `AGENTS.md` for which to use.
   - `forms/` — the Ga10Forms runtime renderer + `pdf/` export; `form-engine/` — the
-    authoring workbench; `modal/` — the intercepting `@modal` route shells; `report-designer/`.
+    authoring workbench; `modal/` — the intercepting `@modal` route shells.
   - `ai/assistant/` — the app-wide Global AI Assistant widget (FAB, chat panel, engine seam).
   - Feature groups consumed by route pages: `address-book/`, `alerts/`, `beneficiaries/`,
     `bug-reporter/`, `catalog/`, `consent/`, `dms/`, `library/`, `notifications/`, `offices/`,
