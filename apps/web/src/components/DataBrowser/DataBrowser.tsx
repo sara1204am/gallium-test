@@ -868,7 +868,7 @@ export function DataBrowser<R extends Row>({
       title={t('noResults')}
       cta={{
         label: emptyStateCta.label,
-        onClick: () => router.push(emptyStateCta.href),
+        onClick: emptyStateCta.onClick ?? (() => router.push(emptyStateCta.href)),
       }}
     />
   ) : (

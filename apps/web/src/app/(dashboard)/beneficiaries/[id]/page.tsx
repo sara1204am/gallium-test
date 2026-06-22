@@ -14,6 +14,9 @@ import { ApiError } from '@/lib/api/client';
 import { type BeneficiaryRow, getBeneficiary, restoreBeneficiary } from '@/lib/api/beneficiary';
 import { listEnrollments, type EnrollmentRow } from '@/lib/api/beneficiary-case';
 import { trackRecentItem } from '@/hooks/useRecentItems';
+import { FormModalShell } from '@/components/modal/FormModalShell';
+import { BeneficiaryFormEngine } from '@/components/beneficiaries/BeneficiaryFormEngine';
+import { AddCenterForm } from '@/components/beneficiaries/AddCenterForm';
 import { BeneficiaryDetailHeader } from './BeneficiaryDetailHeader';
 import { useNotesController } from './notes/useNotesController';
 import { NotesOverlay } from './notes/NotesOverlay';
@@ -71,6 +74,10 @@ export default function BeneficiaryDetailPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(false);
   const [quickNote, setQuickNote] = useState(false);
+  // Programmatic modals (replace the former `@modal/(.)…` intercepted routes):
+  // edit beneficiary + add-center enrollment picker.
+  const [editOpen, setEditOpen] = useState(false);
+  const [addCenterOpen, setAddCenterOpen] = useState(false);
 
   // Enrollments — fetched here so dynamic tabs can be built
   const [enrollments, setEnrollments] = useState<EnrollmentRow[]>([]);
@@ -225,20 +232,23 @@ export default function BeneficiaryDetailPage() {
 
   if (loadError) {
     return (
-      <main className="px-8 py-6">
+      <div className="px-8 py-6">
         <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">{loadError}</div>
         <Link href="/beneficiaries" className="mt-3 inline-block text-sm text-[var(--color-primary)]">{t('backLink')}</Link>
-      </main>
+      </div>
     );
   }
   if (!row) {
-    return <main className="px-8 py-6"><p className="text-sm text-[var(--color-muted)]">{t('loading')}</p></main>;
+    return <div className="px-8 py-6"><p className="text-sm text-[var(--color-muted)]">{t('loading')}</p></div>;
   }
 
   const name = [row.firstName, row.lastName].filter(Boolean).join(' ') || row.username || row.id;
 
   return (
-    <main className="bene-detail bene-scroll-root relative px-4 py-6 md:px-8">
+    // Plain <div> (not a nested <main> — the AppShell already owns the page's
+    // single <main> scroll container). `bene-detail` is the coordinate origin for
+    // the absolutely-positioned notes overlay.
+    <div className="bene-detail relative px-4 py-6 md:px-8">
       <nav className="mb-1.5 flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-muted)]">
         <Link href="/" className="hover:text-[var(--color-primary)]">Gallium</Link>
         <span className="text-[var(--color-muted-2,#94a3b8)]">/</span>
@@ -254,7 +264,14 @@ export default function BeneficiaryDetailPage() {
         </div>
       )}
 
-      <BeneficiaryDetailHeader beneficiary={row} notesCtl={notesCtl} canWrite={canWrite} onAddNote={() => setQuickNote(true)} />
+      <BeneficiaryDetailHeader
+        beneficiary={row}
+        notesCtl={notesCtl}
+        canWrite={canWrite}
+        onAddNote={() => setQuickNote(true)}
+        onEdit={() => setEditOpen(true)}
+        onAddCenter={() => setAddCenterOpen(true)}
+      />
 
       {/* Mobile: horizontal pill tabs */}
       <div className="mt-5 flex gap-2 overflow-x-auto pb-1.5 lg:hidden">
@@ -352,7 +369,7 @@ export default function BeneficiaryDetailPage() {
           {tab === 'alerts' && <AlertsTab beneficiaryId={id} officeId={row.officeId} officeName={row.office?.name ?? null} />}
           {tab === 'reports' && <ReportsTab beneficiaryId={id} />}
           {tab === 'history' && <HistoryTab beneficiaryId={id} />}
-          {tab === 'enrollments' && <EnrollmentsTab beneficiaryId={id} canWrite={canWrite} onSelectEnrollment={(eid) => selectTab(`enrollment_${eid}`)} />}
+          {tab === 'enrollments' && <EnrollmentsTab beneficiaryId={id} canWrite={canWrite} onSelectEnrollment={(eid) => selectTab(`enrollment_${eid}`)} onAddCenter={() => setAddCenterOpen(true)} />}
           {tab === 'pathways' && <PathwaysTab beneficiaryId={id} canWrite={canWrite} />}
           {tab === 'requiredDocs' && <RequiredDocsTab beneficiaryId={id} />}
           {tab === 'hours' && <HoursTab beneficiaryId={id} beneficiaryName={name} canWrite={canWrite} />}
@@ -361,7 +378,7 @@ export default function BeneficiaryDetailPage() {
           {tab.startsWith('enrollment_') && (() => {
             const eid = tab.slice('enrollment_'.length);
             const enr = enrollments.find((e) => e.id === eid);
-            if (!enr) return <EnrollmentsTab beneficiaryId={id} canWrite={canWrite} onSelectEnrollment={(e) => selectTab(`enrollment_${e}`)} />;
+            if (!enr) return <EnrollmentsTab beneficiaryId={id} canWrite={canWrite} onSelectEnrollment={(e) => selectTab(`enrollment_${e}`)} onAddCenter={() => setAddCenterOpen(true)} />;
             return (
               <CenterTab
                 beneficiaryId={id}
@@ -378,6 +395,55 @@ export default function BeneficiaryDetailPage() {
 
       <NotesOverlay ctl={notesCtl} officeName={row.office?.name ?? null} canWrite={canWrite} />
       {quickNote && <NoteEditor onSubmit={addQuickNote} onCancel={() => setQuickNote(false)} />}
-    </main>
+
+      {/* Edit beneficiary — programmatic modal (replaces the @modal/(.)…/edit
+          route). The form body invalidates its own queries and emits
+          `ga10:beneficiary-updated`, which the effect above uses to refresh `row`. */}
+      <FormModalShell
+        visible={editOpen}
+        onClose={() => setEditOpen(false)}
+        titleKey="beneficiaries.modal.editTitle"
+        size="lg"
+        formId="beneficiary-form"
+        submitLabelKey="beneficiaries.form.actions.save"
+      >
+        {({ onDone, onDirtyChange, onSavingChange, formId }) => (
+          <BeneficiaryFormEngine
+            mode="edit"
+            id={id}
+            onDone={onDone}
+            onDirtyChange={onDirtyChange}
+            onSavingChange={onSavingChange}
+            formId={formId}
+          />
+        )}
+      </FormModalShell>
+
+      {/* Add center — programmatic modal (replaces the @modal/(.)…/add-center
+          route). On success the form hands back the new enrollment id so we close,
+          reload enrollments and switch to the new center tab. */}
+      <FormModalShell
+        visible={addCenterOpen}
+        onClose={() => setAddCenterOpen(false)}
+        titleKey="case.addCenter.modal.title"
+        size="md"
+        formId="add-center-form"
+        submitLabelKey="case.addCenter.submit"
+      >
+        {({ onDone, onDirtyChange, onSavingChange, formId }) => (
+          <AddCenterForm
+            beneficiaryId={id}
+            onDone={onDone}
+            onDirtyChange={onDirtyChange}
+            onSavingChange={onSavingChange}
+            formId={formId}
+            onSuccess={(enrollmentId) => {
+              setAddCenterOpen(false);
+              void reloadEnrollments().then(() => selectTab(`enrollment_${enrollmentId}`));
+            }}
+          />
+        )}
+      </FormModalShell>
+    </div>
   );
 }

@@ -6,6 +6,7 @@ import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { InputNumber } from 'primereact/inputnumber';
 import { InputTextarea } from 'primereact/inputtextarea';
+import { useToast } from '@/context/ToastContext';
 import { createDonation, deleteDonation, listDonations, type DonationRow } from '@/lib/api/donations';
 import { listDonationItems, type OrgRow } from '@/lib/api/organization';
 
@@ -22,6 +23,7 @@ interface DonationItemOption {
 
 export function DonationsTab({ beneficiaryId, canWrite }: { beneficiaryId: string; canWrite: boolean }) {
   const t = useTranslations('donations.tab');
+  const toast = useToast();
 
   // ── Donation list state ──────────────────────────────────────────────────────
   const [rows, setRows] = useState<DonationRow[]>([]);
@@ -75,14 +77,20 @@ export function DonationsTab({ beneficiaryId, canWrite }: { beneficiaryId: strin
   }, [reload]);
 
   // ── Run a mutation ───────────────────────────────────────────────────────────
-  const run = async (fn: () => Promise<unknown>) => {
+  const run = async (
+    fn: () => Promise<unknown>,
+    messages?: { success: string; failure: string },
+  ) => {
     setBusy(true);
     setError(null);
     try {
       await fn();
       await reload();
+      if (messages) toast.success(messages.success);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      const message = e instanceof Error ? e.message : String(e);
+      setError(message);
+      toast.error(messages ? messages.failure : message);
     } finally {
       setBusy(false);
     }
@@ -99,7 +107,7 @@ export function DonationsTab({ beneficiaryId, canWrite }: { beneficiaryId: strin
       setSelectedItemId(null);
       setQty(1);
       setNotes('');
-    });
+    }, { success: t('recorded'), failure: t('recordFailed') });
   };
 
   // ── a11y ids ─────────────────────────────────────────────────────────────────
@@ -233,7 +241,7 @@ export function DonationsTab({ beneficiaryId, canWrite }: { beneficiaryId: strin
                     text
                     size="small"
                     disabled={busy}
-                    onClick={() => run(() => deleteDonation(beneficiaryId, d.id))}
+                    onClick={() => run(() => deleteDonation(beneficiaryId, d.id), { success: t('deleted'), failure: t('deleteFailed') })}
                     aria-label={t('delete')}
                     tooltip={t('delete')}
                     tooltipOptions={{ position: 'top' }}

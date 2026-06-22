@@ -11,16 +11,37 @@
 
 ```
 components/modal/
-├── RouteModal.tsx       the shared modal shell (PrimeReact Dialog) — close =
-│                        router.back(); ESC + scrim; focus trap + aria-modal +
-│                        focus restore; size presets; dirty-guard confirm; RTL.
+├── RouteModal.tsx       the shared ROUTE-driven modal shell (PrimeReact Dialog) —
+│                        close = router.back(); ESC + scrim; focus trap +
+│                        aria-modal + focus restore; size presets; dirty-guard
+│                        confirm; RTL.
 ├── ModalFormShell.tsx   client glue for `@modal/(.)…` interceptors — tracks the
 │                        body's isDirty, builds onDone (router.back + refresh),
 │                        wraps the body in <RouteModal>. Render-prop API.
+├── FormModal.tsx        the CONTROLLED (state-driven) sibling of <RouteModal> —
+│                        same chrome + dirty-guard, but visibility is a `visible`
+│                        prop and close is an `onClose` callback (no route / no
+│                        URL change). Use for modals opened programmatically from
+│                        a button.
+├── FormModalShell.tsx   client glue for <FormModal> — tracks the body's isDirty,
+│                        builds onDone (clear dirty + onClose; does NOT refresh —
+│                        bodies refresh themselves), optional static footer.
+│                        Render-prop API. Controlled sibling of <ModalFormShell>.
 └── FormPageShell.tsx    page chrome for the full-page fallback — same form body,
                          breadcrumb + title instead of dialog chrome; onDone
                          navigates to the list.
 ```
+
+### Route-driven vs. controlled
+
+- **Route-driven** (`<RouteModal>` / `<ModalFormShell>`): the modal *is* the route
+  (an intercepted `@modal/(.)…` segment). Close = `router.back()`. Used where a
+  deep link / hard refresh should land on a full-page fallback.
+- **Controlled** (`<FormModal>` / `<FormModalShell>`): visibility is React state
+  driven by `visible` / `onClose`. Used for modals opened programmatically from a
+  button with no URL change (e.g. the beneficiaries create / edit / add-center
+  modals). The form bodies invalidate their own queries / emit their own refresh
+  events, so the controlled shell does not call `router.refresh()`.
 
 ## How it fits together
 

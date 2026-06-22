@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { listEnrollments, type EnrollmentRow } from '@/lib/api/beneficiary-case';
 
@@ -10,9 +9,11 @@ interface Props {
   canWrite: boolean;
   /** Called when the user clicks a row to navigate to its center tab. */
   onSelectEnrollment: (enrollmentId: string) => void;
+  /** Opens the add-center enrollment modal (state-driven, no route). */
+  onAddCenter: () => void;
 }
 
-export function EnrollmentsTab({ beneficiaryId, canWrite, onSelectEnrollment }: Props) {
+export function EnrollmentsTab({ beneficiaryId, canWrite, onSelectEnrollment, onAddCenter }: Props) {
   const t = useTranslations('case.enrollmentsOverview');
   const locale = useLocale();
   const [rows, setRows] = useState<EnrollmentRow[]>([]);
@@ -37,10 +38,10 @@ export function EnrollmentsTab({ beneficiaryId, canWrite, onSelectEnrollment }: 
       <div style={S.titleRow}>
         <h3 style={S.title}>{t('title')}</h3>
         {canWrite && (
-          <Link href={`/beneficiaries/${beneficiaryId}/add-center`} style={S.addBtn}>
+          <button type="button" onClick={onAddCenter} style={S.addBtn}>
             <i className="pi pi-plus" aria-hidden style={{ fontSize: 12 }} />
             {t('addCenter')}
-          </Link>
+          </button>
         )}
       </div>
 

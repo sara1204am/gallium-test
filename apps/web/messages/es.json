@@ -6409,7 +6409,8 @@
       "cancelPlacement": "Cancelar colocación",
       "sharedWith": "Compartida con el equipo de <b>{office}</b>",
       "sharedSub": "Todos los que pueden gestionar este beneficiario ven y editan estas notas.",
-      "yourOffice": "tu oficina"
+      "yourOffice": "tu oficina",
+      "saveFailed": "No se pudo guardar la nota"
     },
     "forms": {
       "title": "Formularios personalizados",
@@ -10557,7 +10558,11 @@
       "open": "Abierta",
       "closed": "Cerrada",
       "pathwayPickerPlaceholder": "Seleccionar una ruta…",
-      "pathwayFilterPlaceholder": "Buscar rutas…"
+      "pathwayFilterPlaceholder": "Buscar rutas…",
+      "subscribed": "Inscrito en el itinerario",
+      "subscribeFailed": "No se pudo inscribir en el itinerario",
+      "closeFailed": "No se pudo cerrar el itinerario",
+      "closedToast": "Itinerario cerrado"
     },
     "lifecycle": {
       "status": "Estado del caso",
@@ -10636,7 +10641,11 @@
       "closing": "Cerrando…",
       "reenrolling": "Reinscribiendo…",
       "addActivity": "+ Añadir actividad",
-      "errorLoad": "No se pudo cargar la actividad: {detail}"
+      "errorLoad": "No se pudo cargar la actividad: {detail}",
+      "closed": "Inscripción cerrada",
+      "closeFailed": "No se pudo cerrar la inscripción",
+      "reenrolled": "Beneficiario reinscrito",
+      "reenrollFailed": "No se pudo reinscribir al beneficiario"
     },
     "enrollmentsOverview": {
       "title": "Inscripciones en centros",
@@ -10681,7 +10690,9 @@
       "groupRemoveBeneficiary": "Eliminar {name}",
       "groupCascadeNote": "Las opciones de centro y actividad se basan en el primer beneficiario (resaltado). El backend valida la inscripción de todos.",
       "loadingSpecialists": "Cargando especialistas…",
-      "errorLoad": "No se pudo cargar los datos: {detail}"
+      "errorLoad": "No se pudo cargar los datos: {detail}",
+      "logged": "Actividad registrada",
+      "logFailed": "No se pudo registrar la actividad"
     }
   },
   "docTypes": {
@@ -10703,7 +10714,11 @@
       "itemPlaceholder": "Seleccionar artículo…",
       "itemFilterPlaceholder": "Buscar artículos…",
       "qtyLabel": "Cantidad",
-      "notesLabel": "Notas"
+      "notesLabel": "Notas",
+      "recorded": "Donación registrada",
+      "recordFailed": "No se pudo registrar la donación",
+      "deleted": "Donación eliminada",
+      "deleteFailed": "No se pudo eliminar la donación"
     }
   },
   "aiUsage": {

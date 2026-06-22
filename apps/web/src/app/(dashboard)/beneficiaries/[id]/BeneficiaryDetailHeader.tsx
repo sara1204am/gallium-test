@@ -33,6 +33,10 @@ interface HeaderProps {
   notesCtl: NotesController;
   canWrite: boolean;
   onAddNote: () => void;
+  /** Opens the edit-beneficiary modal (state-driven, no route). */
+  onEdit: () => void;
+  /** Opens the add-center enrollment modal (state-driven, no route). */
+  onAddCenter: () => void;
 }
 
 function ageFrom(birthDate: string | null): number | null {
@@ -46,7 +50,7 @@ function ageFrom(birthDate: string | null): number | null {
   return age;
 }
 
-export function BeneficiaryDetailHeader({ beneficiary: b, notesCtl, canWrite, onAddNote }: HeaderProps) {
+export function BeneficiaryDetailHeader({ beneficiary: b, notesCtl, canWrite, onAddNote, onEdit, onAddCenter }: HeaderProps) {
   const t = useTranslations('beneficiaries.detail');
   const tCase = useTranslations('case');
   const tRisk = useTranslations('beneficiaries.risk');
@@ -144,14 +148,13 @@ export function BeneficiaryDetailHeader({ beneficiary: b, notesCtl, canWrite, on
         {canWrite && (
           <Button label={t('addNote')} icon="pi pi-bookmark" severity="secondary" outlined onClick={onAddNote} />
         )}
-        {/* Fix 2: replace <Link><Button/></Link> (invalid <a><button>) with router.push */}
         {canWrite && !b.softDelete && (
           <Button
             label={t('addCenter')}
             icon="pi pi-building"
             severity="secondary"
             outlined
-            onClick={() => router.push(`/beneficiaries/${b.id}/add-center`)}
+            onClick={onAddCenter}
           />
         )}
         <Button
@@ -207,12 +210,11 @@ export function BeneficiaryDetailHeader({ beneficiary: b, notesCtl, canWrite, on
             )}
           </>
         )}
-        {/* Fix 2: replace <Link><Button/></Link> (invalid <a><button>) with router.push */}
         {!b.softDelete && (
           <Button
             label={t('edit')}
             icon="pi pi-pencil"
-            onClick={() => router.push(`/beneficiaries/${b.id}/edit`)}
+            onClick={onEdit}
           />
         )}
       </div>

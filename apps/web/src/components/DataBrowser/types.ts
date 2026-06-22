@@ -62,6 +62,8 @@ export interface FilterGroup {
 export interface EmptyStateCta {
   label: string;
   href: string;
+  /** When provided, invoked instead of navigating to `href` (e.g. open a modal). */
+  onClick?: () => void;
 }
 
 export interface RowAction<R = Row> {

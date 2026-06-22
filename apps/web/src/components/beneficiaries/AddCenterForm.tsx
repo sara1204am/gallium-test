@@ -71,6 +71,13 @@ export interface AddCenterFormProps {
   onSavingChange?: (saving: boolean) => void;
   /** Form `id` so the shell's external Submit button can target it. */
   formId?: string;
+  /**
+   * Programmatic-modal success hook. When provided, it is called with the new
+   * enrollment id on success INSTEAD of navigating — the host (a state-driven
+   * `<FormModal>`) closes itself and switches to the new center tab. When absent
+   * (full-page fallback), the form navigates to the new center tab itself.
+   */
+  onSuccess?: (enrollmentId: string) => void;
 }
 
 // ── Component ──────────────────────────────────────────────────────────────────
@@ -81,6 +88,7 @@ export function AddCenterForm({
   onDirtyChange,
   onSavingChange,
   formId,
+  onSuccess,
 }: AddCenterFormProps) {
   const t = useTranslations('case.addCenter');
   const locale = useLocale();
@@ -170,6 +178,13 @@ export function AddCenterForm({
       // Clear dirty state before navigating so FormPageShell's unsaved-changes
       // guard does not fire a window.confirm on the success path.
       onDirtyChange?.(false);
+      // Programmatic modal: hand the new enrollment id back to the host so it can
+      // close the dialog and switch tabs. No navigation here (the host page is
+      // already mounted and owns the tab state).
+      if (onSuccess) {
+        onSuccess(row.id);
+        return;
+      }
       // Replace the modal/form route with the new center-tab URL so that the
       // user lands directly on the CenterTab workspace after enrollment.
       // Using router.replace (not push) avoids an extra back-stack entry, and

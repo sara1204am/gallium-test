@@ -5514,7 +5514,8 @@
       "cancelPlacement": "Cancel placement",
       "sharedWith": "Shared with the <b>{office}</b> team",
       "sharedSub": "Everyone who can manage this beneficiary sees and edits these notes.",
-      "yourOffice": "your office"
+      "yourOffice": "your office",
+      "saveFailed": "Could not save the note"
     },
     "forms": {
       "title": "Custom forms",
@@ -6506,7 +6507,11 @@
       "itemPlaceholder": "Select an item…",
       "itemFilterPlaceholder": "Search items…",
       "qtyLabel": "Quantity",
-      "notesLabel": "Notes"
+      "notesLabel": "Notes",
+      "recorded": "Donation recorded",
+      "recordFailed": "Could not record the donation",
+      "deleted": "Donation deleted",
+      "deleteFailed": "Could not delete the donation"
     }
   },
   "case": {
@@ -6532,7 +6537,11 @@
       "open": "Open",
       "closed": "Closed",
       "pathwayPickerPlaceholder": "Select a pathway…",
-      "pathwayFilterPlaceholder": "Search pathways…"
+      "pathwayFilterPlaceholder": "Search pathways…",
+      "subscribed": "Subscribed to pathway",
+      "subscribeFailed": "Could not subscribe to the pathway",
+      "closeFailed": "Could not close the pathway",
+      "closedToast": "Pathway closed"
     },
     "lifecycle": {
       "status": "Case status",
@@ -6611,7 +6620,11 @@
       "closing": "Closing…",
       "reenrolling": "Re-enrolling…",
       "addActivity": "+ Add activity",
-      "errorLoad": "Could not load activity feed: {detail}"
+      "errorLoad": "Could not load activity feed: {detail}",
+      "closed": "Enrollment closed",
+      "closeFailed": "Could not close the enrollment",
+      "reenrolled": "Beneficiary re-enrolled",
+      "reenrollFailed": "Could not re-enroll the beneficiary"
     },
     "enrollmentsOverview": {
       "title": "Center enrollments",
@@ -6656,7 +6669,9 @@
       "groupRemoveBeneficiary": "Remove {name}",
       "groupCascadeNote": "Center and activity options are based on the first (highlighted) beneficiary. The backend validates enrollment for all.",
       "loadingSpecialists": "Loading specialists…",
-      "errorLoad": "Could not load data: {detail}"
+      "errorLoad": "Could not load data: {detail}",
+      "logged": "Activity logged",
+      "logFailed": "Could not log the activity"
     }
   },
   "home": {

@@ -8059,7 +8059,8 @@
       "cancelPlacement": "Cancel placement",
       "sharedWith": "Shared with the <b>{office}</b> team",
       "sharedSub": "Everyone who can manage this beneficiary sees and edits these notes.",
-      "yourOffice": "your office"
+      "yourOffice": "your office",
+      "saveFailed": "Não foi possível guardar a nota"
     },
     "forms": {
       "title": "Custom forms",
@@ -10561,7 +10562,11 @@
       "open": "[TODO] Open",
       "closed": "[TODO] Closed",
       "pathwayPickerPlaceholder": "[TODO] Select a pathway…",
-      "pathwayFilterPlaceholder": "[TODO] Search pathways…"
+      "pathwayFilterPlaceholder": "[TODO] Search pathways…",
+      "subscribed": "Inscrito no percurso",
+      "subscribeFailed": "Não foi possível inscrever no percurso",
+      "closeFailed": "Não foi possível encerrar o percurso",
+      "closedToast": "Percurso encerrado"
     },
     "lifecycle": {
       "status": "[TODO] Case status",
@@ -10640,7 +10645,11 @@
       "closing": "A fechar…",
       "reenrolling": "A reinscrever…",
       "addActivity": "+ Adicionar atividade",
-      "errorLoad": "Não foi possível carregar: {detail}"
+      "errorLoad": "Não foi possível carregar: {detail}",
+      "closed": "Inscrição encerrada",
+      "closeFailed": "Não foi possível encerrar a inscrição",
+      "reenrolled": "Beneficiário reinscrito",
+      "reenrollFailed": "Não foi possível reinscrever o beneficiário"
     },
     "enrollmentsOverview": {
       "title": "Inscrições em centros",
@@ -10685,7 +10694,9 @@
       "groupBeneficiaries": "[TODO] Beneficiaries",
       "groupAddBeneficiaryPlaceholder": "[TODO] Search and add beneficiary…",
       "groupRemoveBeneficiary": "[TODO] Remove {name}",
-      "groupCascadeNote": "[TODO] Center and activity options are based on the first (highlighted) beneficiary. The backend validates enrollment for all."
+      "groupCascadeNote": "[TODO] Center and activity options are based on the first (highlighted) beneficiary. The backend validates enrollment for all.",
+      "logged": "Atividade registada",
+      "logFailed": "Não foi possível registar a atividade"
     }
   },
   "docTypes": {
@@ -10707,7 +10718,11 @@
       "itemPlaceholder": "[TODO] Select an item…",
       "itemFilterPlaceholder": "[TODO] Search items…",
       "qtyLabel": "[TODO] Quantity",
-      "notesLabel": "[TODO] Notes"
+      "notesLabel": "[TODO] Notes",
+      "recorded": "Doação registada",
+      "recordFailed": "Não foi possível registar a doação",
+      "deleted": "Doação eliminada",
+      "deleteFailed": "Não foi possível eliminar a doação"
     }
   },
   "aiUsage": {

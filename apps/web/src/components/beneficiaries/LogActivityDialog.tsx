@@ -33,6 +33,7 @@ import { InputTextarea } from 'primereact/inputtextarea';
 import { MultiSelect } from 'primereact/multiselect';
 import { SelectButton } from 'primereact/selectbutton';
 import { AppDialog } from '@/components/ui/AppDialog';
+import { useToast } from '@/context/ToastContext';
 import { useCatalogs } from '@/hooks/useCatalogs';
 import { searchBeneficiaries } from '@/lib/api/beneficiary';
 import { listAvailableCenters, listCenterActivities, type ActivityRow } from '@/lib/api/beneficiary-case';
@@ -117,6 +118,7 @@ export function LogActivityDialog({
 }: LogActivityDialogProps) {
   const t = useTranslations('case.logActivityDialog');
   const locale = useLocale();
+  const toast = useToast();
   const { user } = useSession();
 
   // ── Group session toggle ─────────────────────────────────────────────────────
@@ -441,10 +443,12 @@ export function LogActivityDialog({
           locationDetail: locationDetail.trim() || undefined,
         });
 
+        toast.success(t('logged'));
         resetForm();
         onLogged();
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
+        toast.error(t('logFailed'), err instanceof Error ? err.message : undefined);
       } finally {
         setSaving(false);
       }
@@ -467,10 +471,12 @@ export function LogActivityDialog({
           locationDetail: hoursKind === 'direct' ? (locationDetail.trim() || undefined) : undefined,
         });
 
+        toast.success(t('logged'));
         resetForm();
         onLogged();
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
+        toast.error(t('logFailed'), err instanceof Error ? err.message : undefined);
       } finally {
         setSaving(false);
       }

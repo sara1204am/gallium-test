@@ -699,12 +699,13 @@ const SAMPLE_FORMS: Array<{
     name: 'Feedback survey',
     description: 'Tell us how the platform is working for you.',
     // Demo approval-required form for the Casper Sub-C workflow.
-    // approverRoles uses 'admin' — the seeded role (held by admin@ga10.com) that has
-    // BOTH beneficiary read+write, so an approver can open the case and act on the
-    // FormsTab Approve/Reject buttons. (editor has write but not read, so an editor
-    // could only approve via the global /validations queue.)
+    // approverRoles includes 'admin' (held by admin@ga10.com) AND 'super_admin' (held
+    // by the default dev login superadmin@ga10.com) — both have beneficiary read+write,
+    // so an approver can open the case and act on the FormsTab Approve/Reject buttons
+    // and see the global /validations queue. (editor has write but not read, so an
+    // editor could only approve via the global /validations queue.)
     approvalRequired: true,
-    approverRoles: ['admin'],
+    approverRoles: ['admin', 'super_admin'],
     fields: [
       {
         name: 'overall_rating',
