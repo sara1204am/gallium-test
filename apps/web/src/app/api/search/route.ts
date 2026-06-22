@@ -11,6 +11,7 @@ import { parseTypesParam, selectProviders } from '@/server/lib/search/registry';
 import type { SearchResultItem } from '@/server/lib/search/types';
 import { readSearchCache, writeSearchCache, searchCacheKey } from '@/server/lib/search-cache';
 import { logSearchQuery, logSemanticUsed } from '@/server/lib/search/telemetry';
+import { getRuntimeValue, getRuntimeSettings } from '@/server/system-settings/runtime';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,6 +21,13 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
 
   const raw = await req.json().catch(() => { throw new ValidationError('invalid_json'); });
   const input = semanticSearchSchema.parse(raw);
+  // Apply the configurable default + cap here (one place): unifies the historical
+  // 50 (schema) / 100 (repo) disagreement. Defaults reproduce current behavior.
+  const rt = await getRuntimeSettings(ctx);
+  input.limit = Math.min(
+    input.limit ?? rt.get('search_default_limit', 20),
+    rt.get('search_max_limit', 50),
+  );
 
   try {
     const startedAt = Date.now();
@@ -49,7 +57,6 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
 // the caller's authorization (⚠️ CRITICAL 1 — see search-cache.ts).
 
 const PER_TYPE_LIMIT = 3;
-const MIN_QUERY_LEN = 2;
 
 export interface QuickSearchResponse {
   beneficiaries: SearchResultItem[];
@@ -66,7 +73,9 @@ function emptyResponse(): QuickSearchResponse {
 
 export const GET = withAuth(async ({ req, ctx, claims }) => {
   const q = (req.nextUrl.searchParams.get('q') ?? '').trim();
-  if (q.length < MIN_QUERY_LEN) {
+  // Configurable minimum query length (default 2 = current MIN_QUERY_LEN).
+  const minChars = await getRuntimeValue(ctx, 'search_min_chars');
+  if (q.length < minChars) {
     return json<QuickSearchResponse>(emptyResponse());
   }
 
@@ -150,7 +159,7 @@ export const GET = withAuth(async ({ req, ctx, claims }) => {
     }
   }
 
-  await writeSearchCache(cacheKey, response);
+  await writeSearchCache(cacheKey, response, await getRuntimeValue(ctx, 'cache_search_ttl'));
   logSearchQuery(ctx.logger, { term: q, total, types, cached: false, durationMs: Date.now() - startedAt });
   return json(response);
 });

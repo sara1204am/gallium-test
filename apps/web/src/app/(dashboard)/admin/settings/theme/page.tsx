@@ -1,2 +1,2 @@
 import { redirect } from 'next/navigation';
-export default function LegacyThemePage(): never { redirect('/admin/system-settings/themes'); }
+export default function LegacyThemePage(): never { redirect('/admin/system-settings/appearance'); }

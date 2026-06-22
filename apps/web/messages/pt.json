@@ -3436,7 +3436,20 @@
         "language": "Language",
         "branding": "Branding",
         "login": "Login",
-        "consent": "Consent"
+        "consent": "Consent",
+        "uploads": "[TODO] Uploads",
+        "search": "[TODO] Search & Data",
+        "ux": "[TODO] UX",
+        "performance": "[TODO] Performance",
+        "formats": "Data e hora"
+      },
+      "domains": {
+        "appearance": "Aparência",
+        "access": "Acesso",
+        "localization": "Localização",
+        "performance": "Desempenho",
+        "data": "Dados e pesquisa",
+        "files": "Arquivos"
       },
       "themes": {
         "title": "Default theme",
@@ -3568,6 +3581,88 @@
         "save": "Save consent",
         "saving": "Saving…",
         "saved": "Style saved"
+      },
+      "uploads": {
+        "description": "[TODO] Maximum file sizes for uploads. Limits are defaults; specific callers may set their own.",
+        "branding": "[TODO] Branding assets (logos, favicon)",
+        "brandingHint": "[TODO] Default 2 MB.",
+        "dms": "[TODO] Documents (DMS)",
+        "dmsHint": "[TODO] Default 100 MB.",
+        "avatar": "[TODO] Profile photo",
+        "avatarHint": "[TODO] Default 5 MB.",
+        "save": "[TODO] Save upload limits",
+        "saving": "[TODO] Saving…",
+        "saved": "[TODO] Upload limits saved"
+      },
+      "search": {
+        "description": "[TODO] Search, list pagination and export limits.",
+        "minChars": "[TODO] Minimum query length",
+        "defaultLimit": "[TODO] Default result limit",
+        "maxLimit": "[TODO] Maximum result limit",
+        "maxLimitHint": "[TODO] Unifies the search cap across the API and the index.",
+        "pageDefault": "[TODO] Default page size",
+        "pageHint": "[TODO] Applies where a list does not set its own size.",
+        "pageMax": "[TODO] Maximum page size",
+        "exportCap": "[TODO] Export row cap",
+        "exportHint": "[TODO] Hard ceiling on exported rows.",
+        "rows": "[TODO] rows",
+        "orderError": "[TODO] Maximum must be ≥ default ≥ minimum, and max page size ≥ default page size.",
+        "save": "[TODO] Save search settings",
+        "saving": "[TODO] Saving…",
+        "saved": "[TODO] Search settings saved"
+      },
+      "ux": {
+        "description": "[TODO] Interface defaults applied on the next reload.",
+        "font": "[TODO] Font family",
+        "fonts": {
+          "system": "[TODO] System UI",
+          "inter": "[TODO] Inter",
+          "lato": "[TODO] Lato",
+          "roboto": "[TODO] Roboto",
+          "poppins": "[TODO] Poppins",
+          "noto": "[TODO] Noto Sans"
+        },
+        "transitions": "[TODO] Enable UI transitions",
+        "disableAvatars": "[TODO] Disable external avatar images",
+        "save": "[TODO] Save UX settings",
+        "saving": "[TODO] Saving…",
+        "saved": "[TODO] UX settings saved"
+      },
+      "performance": {
+        "description": "[TODO] Cache lifetimes. Higher values reduce load but serve staler data; 0 disables the cache.",
+        "catalogTtl": "[TODO] Catalog cache (server)",
+        "beneficiaryTtl": "[TODO] Beneficiary list cache (server)",
+        "clientMaxAge": "[TODO] Catalog cache (browser)",
+        "clientMaxAgeHint": "[TODO] Applies to clients loaded after the change.",
+        "searchTtl": "[TODO] Quick-search cache",
+        "zeroDisables": "[TODO] 0 disables this cache.",
+        "seconds": "[TODO] s",
+        "days": "[TODO] days",
+        "save": "[TODO] Save performance settings",
+        "saving": "[TODO] Saving…",
+        "saved": "[TODO] Performance settings saved"
+      },
+      "formats": {
+        "description": "Como datas e horas são exibidas em todo o app. Aplica-se ao recarregar.",
+        "dateFormat": "Formato de data",
+        "dateFormats": {
+          "dmy": "Dia/Mês/Ano (02/06/2026)",
+          "mdy": "Mês/Dia/Ano (06/02/2026)",
+          "iso": "ISO (2026-06-02)",
+          "long": "Longo (02 jun 2026)"
+        },
+        "timeFormat": "Formato de hora",
+        "timeFormats": {
+          "24h": "24 horas (14:30)",
+          "12h": "12 horas (02:30 PM)"
+        },
+        "timezone": "Fuso horário",
+        "timezoneHint": "Nome de fuso horário IANA, p. ex. UTC, America/La_Paz, Europe/Madrid.",
+        "invalidTz": "Fuso horário desconhecido.",
+        "preview": "Pré-visualização",
+        "save": "Salvar formatos",
+        "saving": "Salvando…",
+        "saved": "Formatos salvos"
       }
     },
     "users": {
@@ -3693,7 +3788,9 @@
         "signOut": "[TODO] Sign out",
         "signedOutTitle": "[TODO] Signed out",
         "signedOutBody": "[TODO] Session cleared."
-      }
+      },
+      "beneficiaryPortalLink": "Entrar no portal",
+      "troubleSigningIn": "Problemas para entrar?"
     },
     "signup": {
       "title": "Crie a sua conta",
@@ -4751,7 +4848,8 @@
     "pin": "Fixar",
     "unpin": "Desafixar",
     "notifications": "Notificações",
-    "aiAssistant": "Assistente IA"
+    "aiAssistant": "Assistente IA",
+    "loading": "Carregando…"
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",

@@ -8,10 +8,12 @@
 // guard the service relies on.
 import { randomUUID } from 'node:crypto';
 import type { Prisma, PrismaClient } from '@prisma/client';
-import type {
-  DashboardConfig,
-  DashboardDTO,
-  DashboardLayout,
+import {
+  dashboardConfigSchema,
+  dashboardLayoutSchema,
+  type DashboardConfig,
+  type DashboardDTO,
+  type DashboardLayout,
 } from '@ga10/shared';
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -31,19 +33,27 @@ const SELECT = {
 
 type DashboardRow = Prisma.dashboardGetPayload<{ select: typeof SELECT }>;
 
+// Safe fallback when a row's `config` JSON predates the current schema (e.g.
+// a legacy seed) and can't be parsed — mirrors the service's DEFAULT_CONFIG.
+const FALLBACK_CONFIG: DashboardConfig = { columns: 3, density: 'comfortable' };
+
 // `config`/`layout` are `Json` columns — Prisma types them as `JsonValue`.
-// The shapes are validated by Zod at the route boundary (dashboardConfigSchema /
-// dashboardLayoutSchema) and minted internally by the service, so casting to
-// the typed shape on read is sound.
+// New rows are minted by the service and validated by Zod at the route
+// boundary, but legacy/seed rows can carry an outdated shape (e.g. a
+// react-grid-layout `{ columns, rows: [...] }` layout), so we Zod-parse on read
+// and fall back to safe defaults instead of casting blindly — a single stale
+// row must not crash the whole dashboard (`layout.map` on a non-array threw).
 function toDto(row: DashboardRow): DashboardDTO {
+  const config = dashboardConfigSchema.safeParse(row.config);
+  const layout = dashboardLayoutSchema.safeParse(row.layout);
   return {
     id: row.id,
     name: row.name,
     icon: row.icon ?? undefined,
     isDefault: row.isDefault,
     sortOrder: row.sortOrder,
-    config: row.config as unknown as DashboardConfig,
-    layout: row.layout as unknown as DashboardLayout,
+    config: config.success ? config.data : FALLBACK_CONFIG,
+    layout: layout.success ? (layout.data as DashboardLayout) : [],
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt,
   };

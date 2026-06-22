@@ -28,9 +28,11 @@
 // Stable seed IDs prefixed `seed-ur-` (user+role), `seed-role-` (role),
 // `seed-rm-` (role_mapping) and `seed-uo-` (user_office) so re-runs upsert
 // the same rows.
-import { fileURLToPath } from 'node:url';
+import { faker } from '@faker-js/faker';
 import bcrypt from 'bcryptjs';
+import { fileURLToPath } from 'node:url';
 import { PrismaClient } from '@prisma/client';
+import type { InputJsonValue } from '@prisma/client/runtime/library';
 
 const prisma = new PrismaClient();
 
@@ -67,6 +69,17 @@ const ROLE_LABEL: Record<SeededRole, string> = {
   developer: 'Developer',
 };
 
+// The canonical single sign-in user. `super_admin` (wildcard `*`) is THE user
+// the login form prefills and that e2e/k6/docs default to, so its identity is
+// overridden away from the `<role>@ga10.com` convention to a stable,
+// brandable address. Its seed id (`seed-ur-super_admin`) is unchanged, so every
+// reference through `UR.superAdmin` (dashboards, consent, presets) stays valid.
+const IDENTITY_OVERRIDE: Partial<
+  Record<SeededRole, { email: string; username: string }>
+> = {
+  super_admin: { email: 'superadmin@ga10.com', username: 'superadmin' },
+};
+
 // ─── ID helpers ──────────────────────────────────────────────────────────────
 
 // `seed-ur-<role>` — fits VARCHAR(50) easily, stable per role.
@@ -97,34 +110,66 @@ async function seedRoles(): Promise<Record<SeededRole, string>> {
   return idByName;
 }
 
+// Per-role random-data seed. faker is seeded once below so a re-run produces
+// the same demo data (idempotency). The deterministic stream keeps every
+// user column populated for E2E + screenshot demos.
+function buildUserCreate(role: SeededRole, passwordHash: string) {
+  // Vary the deterministic stream by role so each user has distinct values.
+  faker.seed([20260618, role.charCodeAt(0)]);
+  const firstName = ROLE_LABEL[role].split(' ')[0]!;
+  const lastName = ROLE_LABEL[role].split(' ').slice(1).join(' ') || 'Seed';
+  const override = IDENTITY_OVERRIDE[role];
+  const email = override?.email ?? `${role}@ga10.com`;
+  const username = override?.username ?? `seed_${role}`;
+  return {
+    id: userId(role),
+    email,
+    username,
+    password: passwordHash,
+    firstName,
+    lastName,
+    address: faker.location.streetAddress({ useFullAddress: true }),
+    phone: faker.phone.number(),
+    birthDate: faker.date.birthdate({ min: 25, max: 55, mode: 'age' }),
+    profileImage: `https://i.pravatar.cc/150?u=${email}`,
+    emailVerified: true,
+    verificationToken: null,
+    verificationTokenExpiresAt: null,
+    status: 'active',
+    softDelete: false,
+    passkeyRecoveryCodesHash: [],
+    passkeyRecoveryGeneratedAt: null,
+    firstLoginCompletedAt: faker.date.recent({ days: 90, refDate: new Date() }),
+    // passwordChangedAt=null so the session-invalidation watermark never
+    // rejects a legitimate session issued with the seed credentials.
+    passwordChangedAt: null,
+    objectField: {
+      locale: faker.helpers.arrayElement(['en', 'es', 'fr', 'de', 'pt', 'it']),
+      timezone: faker.helpers.arrayElement([
+        'America/New_York', 'Europe/Madrid', 'Europe/London',
+        'Europe/Berlin', 'America/Los_Angeles', 'America/Sao_Paulo',
+      ]),
+      preferences: {
+        theme: faker.helpers.arrayElement(['system', 'light', 'dark']),
+        density: faker.helpers.arrayElement(['comfortable', 'compact']),
+        notifications: { email: true, push: faker.datatype.boolean(0.5) },
+      },
+      mfaEnabled: faker.datatype.boolean(0.4),
+      lastDevice: faker.helpers.arrayElement(['desktop', 'mobile', 'tablet']),
+    } as InputJsonValue,
+    updatedAt: Date.now(),
+  };
+}
+
 async function seedUsers(passwordHash: string): Promise<void> {
   for (const role of SEEDED_USERS) {
+    const create = buildUserCreate(role, passwordHash);
     await prisma.user.upsert({
       where: { id: userId(role) },
-      update: {
-        email: `${role}@example.com`,
-        username: `seed_${role}`,
-        firstName: ROLE_LABEL[role],
-        lastName: 'Seed',
-        emailVerified: true,
-        status: 'active',
-        softDelete: false,
-        password: passwordHash,
-        updatedAt: Date.now(),
-      },
-      create: {
-        id: userId(role),
-        email: `${role}@example.com`,
-        username: `seed_${role}`,
-        password: passwordHash,
-        firstName: ROLE_LABEL[role],
-        lastName: 'Seed',
-        emailVerified: true,
-        status: 'active',
-        softDelete: false,
-        passkeyRecoveryCodesHash: [],
-        updatedAt: Date.now(),
-      },
+      // Re-sync every randomized column on re-run (faker is deterministic per
+      // role, so values are stable).
+      update: { ...create, updatedAt: Date.now() },
+      create,
     });
   }
 }
@@ -178,7 +223,8 @@ export async function seedUsersRoles(): Promise<void> {
 
   console.log(`✓ Seeded ${SEEDED_USERS.length} users (one per canonical role)`);
   for (const r of SEEDED_USERS) {
-    console.log(`    - ${r}@example.com / ${SHARED_PASSWORD}`);
+    const email = IDENTITY_OVERRIDE[r]?.email ?? `${r}@ga10.com`;
+    console.log(`    - ${email} / ${SHARED_PASSWORD}`);
   }
   console.log(`✓ Seeded ${SEEDED_USERS.length} roles`);
   console.log(`✓ Wired ${SEEDED_USERS.length} role_mapping rows`);

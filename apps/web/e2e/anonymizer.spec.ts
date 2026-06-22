@@ -25,8 +25,8 @@ async function gotoAnonymizer(page: Page) {
 /** Drive step 1 → step 2 for the first beneficiary match. Returns false if no data. */
 async function detectFirstBeneficiary(page: Page): Promise<boolean> {
   await page.getByTestId('entity-type-select').selectOption('beneficiary');
-  // Search needs ≥2 chars; "demo" matches the seeded *@demo.local beneficiaries.
-  await page.getByTestId('entity-search-input').fill('demo');
+  // Search needs ≥2 chars; "ga10" matches the seeded *@ga10.com beneficiaries.
+  await page.getByTestId('entity-search-input').fill('ga10');
   const firstResult = page.locator('[data-testid^="entity-result-"]').first();
   try {
     await firstResult.waitFor({ state: 'visible', timeout: 12_000 });

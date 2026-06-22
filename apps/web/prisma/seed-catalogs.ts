@@ -1,0 +1,934 @@
+// Demo catalog workbench seeders: 9 prototype catalogs (continents/cities/cantons
+// + product tree + order-statuses + 100 world cities) and 6 multi-level catalogs
+// (org structure, product categories, industries, certifications, locations).
+// Idempotent upsert by id. Drives /admin/catalogs workbench demos.
+
+import { HQ_OFFICE_ID, PrismaClient } from './seed-shared';
+
+const prisma = new PrismaClient();
+
+const CATALOG_TRANSLATIONS = {
+  en: {
+    industryName: 'Industry Sectors',
+    industryDesc: 'Major industry and business sectors',
+    industrySubName: 'Industry Sub-sectors',
+    industrySubDesc: 'Specialized sub-sectors within industries',
+    industryRoleName: 'Industry Roles',
+    industryRoleDesc: 'Professional roles within industry sub-sectors',
+    certTypeName: 'Certification Types',
+    certTypeDesc: 'Categories of professional certifications',
+    certLevelName: 'Certification Levels',
+    certLevelDesc: 'Qualification levels for certifications',
+    locationsName: 'Locations',
+    locationsDesc: 'Geographic locations and jurisdictions',
+    departmentName: 'Departments',
+    departmentDesc: 'Organizational departments and divisions',
+    projectsName: 'Projects',
+    projectsDesc: 'Business projects and initiatives',
+    serviceTypeName: 'Service Types',
+    serviceTypeDesc: 'Categories of services provided',
+  },
+  es: {
+    industryName: 'Sectores Industriales',
+    industryDesc: 'Principales sectores industriales y empresariales',
+    industrySubName: 'Sub-sectores Industriales',
+    industrySubDesc: 'Sub-sectores especializados dentro de industrias',
+    industryRoleName: 'Roles Industriales',
+    industryRoleDesc: 'Roles profesionales dentro de sub-sectores industriales',
+    certTypeName: 'Tipos de Certificación',
+    certTypeDesc: 'Categorías de certificaciones profesionales',
+    certLevelName: 'Niveles de Certificación',
+    certLevelDesc: 'Niveles de calificación para certificaciones',
+    locationsName: 'Ubicaciones',
+    locationsDesc: 'Ubicaciones geográficas y jurisdicciones',
+    departmentName: 'Departamentos',
+    departmentDesc: 'Departamentos y divisiones organizativas',
+    projectsName: 'Proyectos',
+    projectsDesc: 'Proyectos e iniciativas empresariales',
+    serviceTypeName: 'Tipos de Servicio',
+    serviceTypeDesc: 'Categorías de servicios prestados',
+  },
+  fr: {
+    industryName: 'Secteurs Industriels',
+    industryDesc: 'Principaux secteurs industriels et commerciaux',
+    industrySubName: 'Sous-secteurs Industriels',
+    industrySubDesc: 'Sous-secteurs spécialisés au sein des industries',
+    industryRoleName: 'Rôles Industriels',
+    industryRoleDesc: 'Rôles professionnels dans les sous-secteurs industriels',
+    certTypeName: 'Types de Certification',
+    certTypeDesc: 'Catégories de certifications professionnelles',
+    certLevelName: 'Niveaux de Certification',
+    certLevelDesc: 'Niveaux de qualification pour les certifications',
+    locationsName: 'Emplacements',
+    locationsDesc: 'Emplacements géographiques et juridictions',
+    departmentName: 'Départements',
+    departmentDesc: 'Départements et divisions organisationnels',
+    projectsName: 'Projets',
+    projectsDesc: 'Projets et initiatives commerciaux',
+    serviceTypeName: 'Types de Service',
+    serviceTypeDesc: 'Catégories de services fournis',
+  },
+  de: {
+    industryName: 'Industriesektoren',
+    industryDesc: 'Wichtigste Industrie- und Wirtschaftssektoren',
+    industrySubName: 'Industrie-Untersektoren',
+    industrySubDesc: 'Spezialisierte Untersektoren innerhalb der Industrien',
+    industryRoleName: 'Industrierollen',
+    industryRoleDesc: 'Berufliche Rollen in Industrie-Untersektoren',
+    certTypeName: 'Zertifizierungstypen',
+    certTypeDesc: 'Kategorien von Berufszertifizierungen',
+    certLevelName: 'Zertifizierungsstufen',
+    certLevelDesc: 'Qualifikationsstufen für Zertifizierungen',
+    locationsName: 'Standorte',
+    locationsDesc: 'Geografische Standorte und Gerichtsbarkeiten',
+    departmentName: 'Abteilungen',
+    departmentDesc: 'Organisatorische Abteilungen und Divisionen',
+    projectsName: 'Projekte',
+    projectsDesc: 'Geschäftsprojekte und Initiativen',
+    serviceTypeName: 'Servicetypen',
+    serviceTypeDesc: 'Kategorien bereitgestellter Dienstleistungen',
+  },
+  it: {
+    industryName: 'Settori Industriali',
+    industryDesc: 'Principali settori industriali e commerciali',
+    industrySubName: 'Sottosettori Industriali',
+    industrySubDesc: 'Sottosettori specializzati all\'interno delle industrie',
+    industryRoleName: 'Ruoli Industriali',
+    industryRoleDesc: 'Ruoli professionali nei sottosettori industriali',
+    certTypeName: 'Tipi di Certificazione',
+    certTypeDesc: 'Categorie di certificazioni professionali',
+    certLevelName: 'Livelli di Certificazione',
+    certLevelDesc: 'Livelli di qualificazione per le certificazioni',
+    locationsName: 'Ubicazioni',
+    locationsDesc: 'Ubicazioni geografiche e giurisdizioni',
+    departmentName: 'Dipartimenti',
+    departmentDesc: 'Dipartimenti e divisioni organizzativi',
+    projectsName: 'Progetti',
+    projectsDesc: 'Progetti e iniziative commerciali',
+    serviceTypeName: 'Tipi di Servizio',
+    serviceTypeDesc: 'Categorie di servizi forniti',
+  },
+  pt: {
+    industryName: 'Setores Industriais',
+    industryDesc: 'Principais setores industriais e comerciais',
+    industrySubName: 'Subsetores Industriais',
+    industrySubDesc: 'Subsetores especializados dentro das indústrias',
+    industryRoleName: 'Funções Industriais',
+    industryRoleDesc: 'Funções profissionais em subsetores industriais',
+    certTypeName: 'Tipos de Certificação',
+    certTypeDesc: 'Categorias de certificações profissionais',
+    certLevelName: 'Níveis de Certificação',
+    certLevelDesc: 'Níveis de qualificação para certificações',
+    locationsName: 'Locais',
+    locationsDesc: 'Locais geográficos e jurisdições',
+    departmentName: 'Departamentos',
+    departmentDesc: 'Departamentos e divisões organizacionais',
+    projectsName: 'Projetos',
+    projectsDesc: 'Projetos e iniciativas comerciais',
+    serviceTypeName: 'Tipos de Serviço',
+    serviceTypeDesc: 'Categorias de serviços fornecidos',
+  },
+  ar: {
+    industryName: 'القطاعات الصناعية',
+    industryDesc: 'القطاعات الصناعية والتجارية الرئيسية',
+    industrySubName: 'القطاعات الفرعية الصناعية',
+    industrySubDesc: 'القطاعات الفرعية المتخصصة داخل الصناعات',
+    industryRoleName: 'الأدوار الصناعية',
+    industryRoleDesc: 'الأدوار المهنية في القطاعات الفرعية الصناعية',
+    certTypeName: 'أنواع الشهادات',
+    certTypeDesc: 'فئات الشهادات المهنية',
+    certLevelName: 'مستويات الشهادات',
+    certLevelDesc: 'مستويات التأهيل للشهادات',
+    locationsName: 'المواقع',
+    locationsDesc: 'المواقع الجغرافية والاختصاصات',
+    departmentName: 'الأقسام',
+    departmentDesc: 'الأقسام والفروع التنظيمية',
+    projectsName: 'المشاريع',
+    projectsDesc: 'المشاريع والمبادرات التجارية',
+    serviceTypeName: 'أنواع الخدمات',
+    serviceTypeDesc: 'فئات الخدمات المقدمة',
+  },
+};
+
+// 9 prototype catalogs (continents/cities/cantons + product tree + order-statuses)
+// plus 100 world cities. Mirrors the prototype sample data: a rich tree with
+// parent/child cascades, multilingual labels, and intentional gaps.
+export async function seedDemoCatalogs(): Promise<void> {
+  const protoCatalogs = [
+    { key: 'continents',     code: 'continents',     name: 'Continents',     description: 'Continental subdivisions of the planet.',           parentKey: null,         icon: 'pi-globe',      sortOrder: 10 },
+    { key: 'countries',      code: 'countries',      name: 'Countries',      description: 'Sovereign states grouped by continent.',            parentKey: 'continents', icon: 'pi-flag',       sortOrder: 20 },
+    { key: 'cities',         code: 'cities',         name: 'Cities',         description: 'Main cities of each country.',                       parentKey: 'countries',  icon: 'pi-building',   sortOrder: 30 },
+    { key: 'cantons',        code: 'cantons',        name: 'Cantons',        description: 'Administrative subdivision within a city.',          parentKey: 'cities',     icon: 'pi-map-marker', sortOrder: 40 },
+    { key: 'categories',     code: 'categories',     name: 'Categories',     description: 'Top-level product categories for an online store.', parentKey: null,         icon: 'pi-th-large',   sortOrder: 50 },
+    { key: 'subcategories',  code: 'subcategories',  name: 'Subcategories',  description: 'Subdivision of each product category.',             parentKey: 'categories', icon: 'pi-list',       sortOrder: 60 },
+    { key: 'brands',         code: 'brands',         name: 'Brands',         description: 'Brands associated with a product category.',        parentKey: 'categories', icon: 'pi-bookmark',   sortOrder: 70 },
+    { key: 'order-statuses', code: 'order-statuses', name: 'Order statuses', description: 'Possible states in the order lifecycle.',           parentKey: null,         icon: 'pi-bolt',       sortOrder: 80 },
+    { key: 'world-cities',   code: 'world-cities',   name: 'World cities',   description: 'Top global cities — large catalog for ordering.',    parentKey: null,         icon: 'pi-map',        sortOrder: 90 },
+  ];
+
+  const protoCatId = (key: string) => `seed-proto-cat-${key}`;
+  const protoItemId = (catKey: string, code: string) => `seed-proto-it-${catKey}-${code}`.slice(0, 50);
+
+  for (const c of protoCatalogs) {
+    const parentCatalogId = c.parentKey ? protoCatId(c.parentKey) : null;
+    await prisma.catalog.upsert({
+      where: { id: protoCatId(c.key) },
+      update: { name: c.name, description: c.description, parentCatalogId, sortOrder: c.sortOrder, icon: c.icon, updatedAt: Date.now() },
+      create: { id: protoCatId(c.key), code: c.code, name: c.name, description: c.description, parentCatalogId, sortOrder: c.sortOrder, icon: c.icon, officeId: HQ_OFFICE_ID, updatedAt: Date.now() },
+    });
+  }
+
+  // Mirror the structural parent into catalog_dependency (runtime cascade).
+  for (const c of protoCatalogs) {
+    if (!c.parentKey) continue;
+    await prisma.catalog_dependency.upsert({
+      where: { childId_parentId: { childId: protoCatId(c.key), parentId: protoCatId(c.parentKey) } },
+      update: {},
+      create: { childId: protoCatId(c.key), parentId: protoCatId(c.parentKey) },
+    });
+  }
+
+  type ProtoItem = { cat: string; code: string; parent: string | null; sort: number; l: Record<string, string> };
+  const protoItems: ProtoItem[] = [
+    // Continents
+    { cat: 'continents', code: 'americas', parent: null, sort: 10, l: { es: 'América', en: 'Americas', pt: 'Américas', it: 'Americhe', ar: 'الأمريكتان' } },
+    { cat: 'continents', code: 'europe', parent: null, sort: 20, l: { es: 'Europa', en: 'Europe', fr: 'Europe', pt: 'Europa', de: 'Europa', it: 'Europa', ar: 'أوروبا' } },
+    { cat: 'continents', code: 'asia', parent: null, sort: 30, l: { es: 'Asia', en: 'Asia', fr: 'Asie', pt: 'Ásia', de: 'Asien', it: 'Asia', ar: 'آسيا' } },
+    { cat: 'continents', code: 'africa', parent: null, sort: 40, l: { es: 'África', en: 'Africa', pt: 'África', de: 'Afrika', it: 'Africa' } },
+    { cat: 'continents', code: 'oceania', parent: null, sort: 50, l: { es: 'Oceanía', en: 'Oceania', fr: 'Océanie', pt: 'Oceania', de: 'Ozeanien', it: 'Oceania', ar: 'أوقيانوسيا' } },
+    // Countries
+    { cat: 'countries', code: 'bolivia', parent: 'americas', sort: 10, l: { es: 'Bolivia', en: 'Bolivia', fr: 'Bolivie', pt: 'Bolívia', de: 'Bolivien', it: 'Bolivia', ar: 'بوليفيا' } },
+    { cat: 'countries', code: 'peru', parent: 'americas', sort: 20, l: { es: 'Perú', en: 'Peru', fr: 'Pérou', pt: 'Peru', de: 'Peru', it: 'Perù', ar: 'بيرو' } },
+    { cat: 'countries', code: 'colombia', parent: 'americas', sort: 30, l: { es: 'Colombia', en: 'Colombia', fr: 'Colombie', pt: 'Colômbia', de: 'Kolumbien', it: 'Colombia', ar: 'كولومبيا' } },
+    { cat: 'countries', code: 'brazil', parent: 'americas', sort: 40, l: { es: 'Brasil', en: 'Brazil', pt: 'Brasil', it: 'Brasile' } },
+    { cat: 'countries', code: 'france', parent: 'europe', sort: 50, l: { es: 'Francia', en: 'France', fr: 'France', pt: 'França', de: 'Frankreich', it: 'Francia', ar: 'فرنسا' } },
+    { cat: 'countries', code: 'germany', parent: 'europe', sort: 60, l: { es: 'Alemania', en: 'Germany', fr: 'Allemagne' } },
+    { cat: 'countries', code: 'japan', parent: 'asia', sort: 70, l: { es: 'Japón', en: 'Japan', fr: 'Japon', pt: 'Japão', de: 'Japan', it: 'Giappone', ar: 'اليابان' } },
+    { cat: 'countries', code: 'egypt', parent: 'africa', sort: 80, l: { es: 'Egipto', en: 'Egypt', pt: 'Egito', it: 'Egitto', ar: 'مصر' } },
+    { cat: 'countries', code: 'australia', parent: 'oceania', sort: 90, l: { en: 'Australia', de: 'Australien', it: 'Australia' } },
+    // Cities
+    { cat: 'cities', code: 'la-paz', parent: 'bolivia', sort: 10, l: { es: 'La Paz', en: 'La Paz', fr: 'La Paz', pt: 'La Paz', de: 'La Paz', it: 'La Paz', ar: 'لاباز' } },
+    { cat: 'cities', code: 'santa-cruz', parent: 'bolivia', sort: 20, l: { es: 'Santa Cruz', en: 'Santa Cruz', fr: 'Santa Cruz', pt: 'Santa Cruz', de: 'Santa Cruz', it: 'Santa Cruz', ar: 'سانتا كروز' } },
+    { cat: 'cities', code: 'lima', parent: 'peru', sort: 30, l: { es: 'Lima', en: 'Lima', fr: 'Lima', pt: 'Lima', de: 'Lima', it: 'Lima', ar: 'ليما' } },
+    { cat: 'cities', code: 'cusco', parent: 'peru', sort: 40, l: { es: 'Cusco', en: 'Cusco', fr: 'Cuzco', pt: 'Cuzco', de: 'Cusco', it: 'Cuzco' } },
+    { cat: 'cities', code: 'bogota', parent: 'colombia', sort: 50, l: { es: 'Bogotá', en: 'Bogotá', fr: 'Bogota', pt: 'Bogotá', de: 'Bogotá', it: 'Bogotà', ar: 'بوغوتا' } },
+    { cat: 'cities', code: 'medellin', parent: 'colombia', sort: 60, l: { es: 'Medellín', en: 'Medellín', fr: 'Medellín', pt: 'Medellín' } },
+    { cat: 'cities', code: 'paris', parent: 'france', sort: 70, l: { es: 'París', en: 'Paris', fr: 'Paris', pt: 'Paris', de: 'Paris', it: 'Parigi', ar: 'باريس' } },
+    { cat: 'cities', code: 'berlin', parent: 'germany', sort: 80, l: { es: 'Berlín', en: 'Berlin', fr: 'Berlin', pt: 'Berlim', de: 'Berlin', it: 'Berlino', ar: 'برلين' } },
+    { cat: 'cities', code: 'tokyo', parent: 'japan', sort: 90, l: { es: 'Tokio', en: 'Tokyo' } },
+    { cat: 'cities', code: 'cairo', parent: 'egypt', sort: 100, l: { es: 'El Cairo', en: 'Cairo', fr: 'Le Caire', pt: 'Cairo', de: 'Kairo', it: 'Il Cairo', ar: 'القاهرة' } },
+    // Cantons
+    { cat: 'cantons', code: 'sopocachi', parent: 'la-paz', sort: 10, l: { es: 'Sopocachi', en: 'Sopocachi', fr: 'Sopocachi', pt: 'Sopocachi', de: 'Sopocachi', it: 'Sopocachi' } },
+    { cat: 'cantons', code: 'calacoto', parent: 'la-paz', sort: 20, l: { es: 'Calacoto', en: 'Calacoto', fr: 'Calacoto', pt: 'Calacoto', de: 'Calacoto', it: 'Calacoto' } },
+    { cat: 'cantons', code: 'miraflores', parent: 'la-paz', sort: 30, l: { es: 'Miraflores', en: 'Miraflores', fr: 'Miraflores', pt: 'Miraflores', de: 'Miraflores', it: 'Miraflores' } },
+    { cat: 'cantons', code: 'plan-autopista', parent: 'la-paz', sort: 40, l: { es: 'Plan Autopista' } },
+    { cat: 'cantons', code: 'el-equipetrol', parent: 'santa-cruz', sort: 50, l: { es: 'Equipetrol', en: 'Equipetrol' } },
+    { cat: 'cantons', code: 'primer-anillo', parent: 'santa-cruz', sort: 60, l: { es: 'Primer Anillo', en: 'First Ring' } },
+    // Categories
+    { cat: 'categories', code: 'electronics', parent: null, sort: 10, l: { es: 'Electrónica', en: 'Electronics', fr: 'Électronique', pt: 'Eletrônicos', de: 'Elektronik', it: 'Elettronica', ar: 'إلكترونيات' } },
+    { cat: 'categories', code: 'clothing', parent: null, sort: 20, l: { es: 'Ropa', en: 'Clothing', fr: 'Vêtements', pt: 'Roupas', de: 'Bekleidung', it: 'Abbigliamento', ar: 'ملابس' } },
+    { cat: 'categories', code: 'food', parent: null, sort: 30, l: { es: 'Alimentos', en: 'Food', de: 'Lebensmittel' } },
+    { cat: 'categories', code: 'home', parent: null, sort: 40, l: { es: 'Hogar', en: 'Home', fr: 'Maison', pt: 'Casa', de: 'Haushalt', it: 'Casa' } },
+    { cat: 'categories', code: 'books', parent: null, sort: 50, l: { en: 'Books' } },
+    // Subcategories
+    { cat: 'subcategories', code: 'phones', parent: 'electronics', sort: 10, l: { es: 'Teléfonos', en: 'Phones', fr: 'Téléphones', pt: 'Telefones', de: 'Telefone', it: 'Telefoni', ar: 'هواتف' } },
+    { cat: 'subcategories', code: 'laptops', parent: 'electronics', sort: 20, l: { es: 'Portátiles', en: 'Laptops', fr: 'Ordinateurs portables', pt: 'Notebooks', de: 'Laptops', it: 'Portatili' } },
+    { cat: 'subcategories', code: 'tvs', parent: 'electronics', sort: 30, l: { es: 'Televisores', en: 'TVs', fr: 'Téléviseurs', pt: 'TVs', de: 'Fernseher', it: 'TV' } },
+    { cat: 'subcategories', code: 'shirts', parent: 'clothing', sort: 40, l: { en: 'Shirts' } },
+    { cat: 'subcategories', code: 'pants', parent: 'clothing', sort: 50, l: { es: 'Pantalones', en: 'Pants' } },
+    { cat: 'subcategories', code: 'snacks', parent: 'food', sort: 60, l: { es: 'Snacks', en: 'Snacks', fr: 'Snacks', pt: 'Snacks', de: 'Snacks', it: 'Snack' } },
+    { cat: 'subcategories', code: 'beverages', parent: 'food', sort: 70, l: { es: 'Bebidas', en: 'Beverages', fr: 'Boissons', pt: 'Bebidas', de: 'Getränke', it: 'Bevande' } },
+    { cat: 'subcategories', code: 'fiction', parent: 'books', sort: 80, l: { es: 'Ficción', en: 'Fiction', fr: 'Fiction', pt: 'Ficção', de: 'Belletristik', it: 'Narrativa' } },
+    // Brands
+    { cat: 'brands', code: 'apple', parent: 'electronics', sort: 10, l: { es: 'Apple', en: 'Apple', fr: 'Apple', pt: 'Apple', de: 'Apple', it: 'Apple', ar: 'آبل' } },
+    { cat: 'brands', code: 'samsung', parent: 'electronics', sort: 20, l: { es: 'Samsung', en: 'Samsung', fr: 'Samsung', pt: 'Samsung', de: 'Samsung', it: 'Samsung', ar: 'سامسونغ' } },
+    { cat: 'brands', code: 'sony', parent: 'electronics', sort: 30, l: { es: 'Sony', en: 'Sony', fr: 'Sony', pt: 'Sony', de: 'Sony', it: 'Sony' } },
+    { cat: 'brands', code: 'nike', parent: 'clothing', sort: 40, l: { es: 'Nike', en: 'Nike', fr: 'Nike', pt: 'Nike', de: 'Nike', it: 'Nike', ar: 'نايكي' } },
+    { cat: 'brands', code: 'adidas', parent: 'clothing', sort: 50, l: { es: 'Adidas', en: 'Adidas', fr: 'Adidas', pt: 'Adidas', de: 'Adidas', it: 'Adidas' } },
+    { cat: 'brands', code: 'zara', parent: 'clothing', sort: 60, l: { en: 'Zara', fr: 'Zara' } },
+    { cat: 'brands', code: 'nestle', parent: 'food', sort: 70, l: { es: 'Nestlé', en: 'Nestlé', fr: 'Nestlé', pt: 'Nestlé', de: 'Nestlé', it: 'Nestlé' } },
+    // Order statuses
+    { cat: 'order-statuses', code: 'pending', parent: null, sort: 10, l: { es: 'Pendiente', en: 'Pending', fr: 'En attente', pt: 'Pendente', de: 'Ausstehend', it: 'In attesa', ar: 'قيد الانتظار' } },
+    { cat: 'order-statuses', code: 'paid', parent: null, sort: 20, l: { es: 'Pagado', en: 'Paid', fr: 'Payé', pt: 'Pago', de: 'Bezahlt', it: 'Pagato', ar: 'مدفوع' } },
+    { cat: 'order-statuses', code: 'shipped', parent: null, sort: 30, l: { es: 'Enviado', en: 'Shipped' } },
+    { cat: 'order-statuses', code: 'delivered', parent: null, sort: 40, l: { es: 'Entregado', en: 'Delivered', pt: 'Entregue' } },
+    { cat: 'order-statuses', code: 'returned', parent: null, sort: 50, l: { en: 'Returned' } },
+    { cat: 'order-statuses', code: 'cancelled', parent: null, sort: 60, l: { es: 'Cancelado', en: 'Cancelled', fr: 'Annulé' } },
+  ];
+
+  // World cities (catalog 9): 100 entries; English filled, others sparse.
+  const WORLD_CITIES = [
+    'tokyo', 'delhi', 'shanghai', 'sao-paulo', 'mexico-city', 'cairo', 'mumbai',
+    'beijing', 'dhaka', 'osaka', 'new-york', 'karachi', 'buenos-aires', 'chongqing',
+    'istanbul', 'kolkata', 'manila', 'lagos', 'rio-de-janeiro', 'tianjin', 'kinshasa',
+    'guangzhou', 'los-angeles', 'moscow', 'shenzhen', 'lahore', 'bangalore', 'paris',
+    'bogota', 'jakarta', 'chennai', 'lima', 'bangkok', 'seoul', 'nagoya',
+    'hyderabad', 'london', 'tehran', 'chicago', 'chengdu', 'nanjing', 'wuhan',
+    'ho-chi-minh-city', 'luanda', 'ahmedabad', 'kuala-lumpur', 'xian', 'hong-kong',
+    'dongguan', 'hangzhou', 'foshan', 'shenyang', 'riyadh', 'baghdad', 'santiago',
+    'surat', 'madrid', 'suzhou', 'pune', 'harbin', 'houston', 'dallas',
+    'toronto', 'dar-es-salaam', 'miami', 'belo-horizonte', 'singapore', 'philadelphia',
+    'atlanta', 'fukuoka', 'khartoum', 'barcelona', 'johannesburg', 'saint-petersburg',
+    'qingdao', 'dalian', 'washington-dc', 'yangon', 'alexandria', 'jinan', 'guadalajara',
+    'sydney', 'melbourne', 'nairobi', 'hanoi', 'cape-town', 'changsha', 'urumqi',
+    'jiddah', 'kunming', 'ankara', 'kabul', 'hefei', 'shantou', 'changchun', 'addis-ababa',
+    'new-taipei', 'nanchang', 'taipei', 'tel-aviv', 'monterrey',
+  ];
+  const CITY_OVERRIDES: Record<string, Record<string, string>> = {
+    'tokyo': { es: 'Tokio', fr: 'Tokyo', pt: 'Tóquio', de: 'Tokio', it: 'Tokyo', ar: 'طوكيو' },
+    'mexico-city': { es: 'Ciudad de México', fr: 'Mexico', pt: 'Cidade do México', de: 'Mexiko-Stadt', it: 'Città del Messico', ar: 'مكسيكو سيتي' },
+    'cairo': { es: 'El Cairo', fr: 'Le Caire', pt: 'Cairo', de: 'Kairo', it: 'Il Cairo', ar: 'القاهرة' },
+    'beijing': { es: 'Pekín', fr: 'Pékin', pt: 'Pequim', de: 'Peking', it: 'Pechino', ar: 'بكين' },
+    'moscow': { es: 'Moscú', fr: 'Moscou', pt: 'Moscou', de: 'Moskau', it: 'Mosca', ar: 'موسكو' },
+    'paris': { es: 'París', fr: 'Paris', pt: 'Paris', de: 'Paris', it: 'Parigi', ar: 'باريس' },
+    'london': { es: 'Londres', fr: 'Londres', pt: 'Londres', de: 'London', it: 'Londra', ar: 'لندن' },
+    'new-york': { es: 'Nueva York', fr: 'New York', pt: 'Nova Iorque', de: 'New York', it: 'New York', ar: 'نيويورك' },
+    'sao-paulo': { es: 'São Paulo', fr: 'São Paulo', pt: 'São Paulo', de: 'São Paulo', it: 'San Paolo' },
+    'rio-de-janeiro': { es: 'Río de Janeiro', fr: 'Rio de Janeiro', pt: 'Rio de Janeiro', de: 'Rio de Janeiro', it: 'Rio de Janeiro' },
+    'buenos-aires': { es: 'Buenos Aires', fr: 'Buenos Aires', pt: 'Buenos Aires', de: 'Buenos Aires', it: 'Buenos Aires' },
+    'istanbul': { es: 'Estambul', fr: 'Istanbul', pt: 'Istambul', de: 'Istanbul', it: 'Istanbul', ar: 'إسطنبول' },
+    'lima': { es: 'Lima', fr: 'Lima', pt: 'Lima', de: 'Lima', it: 'Lima', ar: 'ليما' },
+    'madrid': { es: 'Madrid', fr: 'Madrid', pt: 'Madri', de: 'Madrid', it: 'Madrid', ar: 'مدريد' },
+    'singapore': { es: 'Singapur', fr: 'Singapour', pt: 'Singapura', de: 'Singapur', it: 'Singapore', ar: 'سنغافورة' },
+    'jakarta': { es: 'Yakarta', fr: 'Jakarta', pt: 'Jacarta', de: 'Jakarta', it: 'Giacarta', ar: 'جاكرتا' },
+    'seoul': { es: 'Seúl', fr: 'Séoul', pt: 'Seul', de: 'Seoul', it: 'Seul', ar: 'سيول' },
+    'bangkok': { es: 'Bangkok', fr: 'Bangkok', pt: 'Banguecoque', de: 'Bangkok', it: 'Bangkok', ar: 'بانكوك' },
+    'sydney': { es: 'Sídney', fr: 'Sydney', pt: 'Sydney', de: 'Sydney', it: 'Sydney', ar: 'سيدني' },
+    'cape-town': { es: 'Ciudad del Cabo', fr: 'Le Cap', pt: 'Cidade do Cabo', de: 'Kapstadt', it: 'Città del Capo', ar: 'كيب تاون' },
+  };
+  const humanize = (s: string) => s.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  WORLD_CITIES.forEach((code, i) => {
+    const ov = CITY_OVERRIDES[code] ?? {};
+    const l: Record<string, string> = { en: humanize(code) };
+    for (const k of ['es', 'fr', 'pt', 'de', 'it', 'ar'] as const) {
+      const v = ov[k];
+      if (v) l[k] = v;
+    }
+    protoItems.push({ cat: 'world-cities', code, parent: null, sort: (i + 1) * 10, l });
+  });
+
+  // Resolve item ids up-front so cross-catalog parent links resolve regardless
+  // of order. Parent-catalog items are created before children (array order).
+  const parentKeyByCat: Record<string, string | null> = Object.fromEntries(
+    protoCatalogs.map((c) => [c.key, c.parentKey]),
+  );
+  const protoItemIds: Record<string, string> = {};
+  for (const it of protoItems) protoItemIds[`${it.cat}:${it.code}`] = protoItemId(it.cat, it.code);
+
+  for (const it of protoItems) {
+    const pKey = parentKeyByCat[it.cat];
+    const parentItemId = it.parent && pKey ? protoItemIds[`${pKey}:${it.parent}`] : undefined;
+    const label = it.l.es || it.l.en || Object.values(it.l).find(Boolean) || it.code;
+    await prisma.catalog_item.upsert({
+      where: { id: protoItemId(it.cat, it.code) },
+      update: { code: it.code, label, labelTranslations: it.l, parentItemId: parentItemId ?? null, sortOrder: it.sort, updatedAt: Date.now() },
+      create: { id: protoItemId(it.cat, it.code), catalogId: protoCatId(it.cat), code: it.code, label, labelTranslations: it.l, parentItemId, sortOrder: it.sort, updatedAt: Date.now() },
+    });
+  }
+
+  console.log(`  ✓ Seeded ${protoCatalogs.length} prototype catalogs and ${protoItems.length} items (catalog workbench demo)`);
+}
+
+// 6 multi-level hierarchical catalogs (org structure, product categories, industries,
+// certifications, locations) used by the catalog workbench demo. Translation strings
+// live in CATALOG_TRANSLATIONS at the top of this file.
+export async function seedMultiLevelCatalogs(): Promise<void> {
+  // Multi-level hierarchical catalog: Organization Structure
+  const orgCatalog = await prisma.catalog.upsert({
+    where: { id: 'seed-catalog-org-structure-00000000000000' },
+    update: { updatedAt: Date.now() },
+    create: {
+      id: 'seed-catalog-org-structure-00000000000000',
+      code: 'ORG_STRUCTURE',
+      name: 'Organization Structure',
+      description: 'Hierarchical organization departments and teams',
+      officeId: HQ_OFFICE_ID,
+      updatedAt: Date.now(),
+    },
+  });
+
+  // Level 1: Departments
+  const departments = [
+    { code: 'DEPT_ADMIN', label: 'Administration' },
+    { code: 'DEPT_OPS', label: 'Operations' },
+    { code: 'DEPT_TECH', label: 'Technology' },
+  ];
+
+  const deptItems: Record<string, string> = {};
+  for (let i = 0; i < departments.length; i++) {
+    const dept = departments[i]!;
+    const item = await prisma.catalog_item.upsert({
+      where: { id: `seed-item-dept-${i}-00000000000000000` },
+      update: { updatedAt: Date.now() },
+      create: {
+        id: `seed-item-dept-${i}-00000000000000000`,
+        catalogId: orgCatalog.id,
+        code: dept.code,
+        label: dept.label,
+        sortOrder: i,
+        updatedAt: Date.now(),
+      },
+    });
+    deptItems[dept.code] = item.id;
+  }
+
+  // Level 2: Teams under departments
+  const teams = [
+    { code: 'TEAM_HR', label: 'HR Team', parentCode: 'DEPT_ADMIN' },
+    { code: 'TEAM_FINANCE', label: 'Finance Team', parentCode: 'DEPT_ADMIN' },
+    { code: 'TEAM_LOGISTICS', label: 'Logistics Team', parentCode: 'DEPT_OPS' },
+    { code: 'TEAM_SUPPORT', label: 'Support Team', parentCode: 'DEPT_OPS' },
+    { code: 'TEAM_BACKEND', label: 'Backend Team', parentCode: 'DEPT_TECH' },
+    { code: 'TEAM_FRONTEND', label: 'Frontend Team', parentCode: 'DEPT_TECH' },
+  ];
+
+  const teamItems: Record<string, string> = {};
+  for (let i = 0; i < teams.length; i++) {
+    const team = teams[i]!;
+    const parentId = deptItems[team.parentCode];
+    const item = await prisma.catalog_item.upsert({
+      where: { id: `seed-item-team-${i}-00000000000000000` },
+      update: { updatedAt: Date.now() },
+      create: {
+        id: `seed-item-team-${i}-00000000000000000`,
+        catalogId: orgCatalog.id,
+        code: team.code,
+        label: team.label,
+        parentItemId: parentId,
+        sortOrder: i,
+        updatedAt: Date.now(),
+      },
+    });
+    teamItems[team.code] = item.id;
+  }
+
+  // Level 3: Roles within teams
+  const roles = [
+    { code: 'ROLE_HR_MANAGER', label: 'HR Manager', parentCode: 'TEAM_HR' },
+    { code: 'ROLE_HR_SPECIALIST', label: 'HR Specialist', parentCode: 'TEAM_HR' },
+    { code: 'ROLE_ACCOUNTANT', label: 'Accountant', parentCode: 'TEAM_FINANCE' },
+    { code: 'ROLE_AUDITOR', label: 'Auditor', parentCode: 'TEAM_FINANCE' },
+    { code: 'ROLE_LOGISTICS_MGR', label: 'Logistics Manager', parentCode: 'TEAM_LOGISTICS' },
+    { code: 'ROLE_COURIER', label: 'Courier', parentCode: 'TEAM_LOGISTICS' },
+    { code: 'ROLE_SUPPORT_LEAD', label: 'Support Lead', parentCode: 'TEAM_SUPPORT' },
+    { code: 'ROLE_SUPPORT_AGENT', label: 'Support Agent', parentCode: 'TEAM_SUPPORT' },
+    { code: 'ROLE_BACKEND_LEAD', label: 'Backend Lead', parentCode: 'TEAM_BACKEND' },
+    { code: 'ROLE_BACKEND_DEV', label: 'Backend Developer', parentCode: 'TEAM_BACKEND' },
+    { code: 'ROLE_FRONTEND_LEAD', label: 'Frontend Lead', parentCode: 'TEAM_FRONTEND' },
+    { code: 'ROLE_FRONTEND_DEV', label: 'Frontend Developer', parentCode: 'TEAM_FRONTEND' },
+  ];
+
+  for (let i = 0; i < roles.length; i++) {
+    const role = roles[i]!;
+    const parentId = teamItems[role.parentCode];
+    await prisma.catalog_item.upsert({
+      where: { id: `seed-item-role-${i}-00000000000000000` },
+      update: { updatedAt: Date.now() },
+      create: {
+        id: `seed-item-role-${i}-00000000000000000`,
+        catalogId: orgCatalog.id,
+        code: role.code,
+        label: role.label,
+        parentItemId: parentId,
+        sortOrder: i,
+        updatedAt: Date.now(),
+      },
+    });
+  }
+
+  // Multi-level hierarchical catalog: Product Categories
+  const productCatalog = await prisma.catalog.upsert({
+    where: { id: 'seed-catalog-products-00000000000000000' },
+    update: { updatedAt: Date.now() },
+    create: {
+      id: 'seed-catalog-products-00000000000000000',
+      code: 'PRODUCT_CATEGORIES',
+      name: 'Product Categories',
+      description: 'Multi-level product classification system',
+      officeId: HQ_OFFICE_ID,
+      updatedAt: Date.now(),
+    },
+  });
+
+  // Level 1: Main categories
+  const categories = [
+    { code: 'CAT_ELECTRONICS', label: 'Electronics' },
+    { code: 'CAT_CLOTHING', label: 'Clothing' },
+    { code: 'CAT_FOOD', label: 'Food & Beverages' },
+  ];
+
+  const categoryItems: Record<string, string> = {};
+  for (let i = 0; i < categories.length; i++) {
+    const cat = categories[i]!;
+    const item = await prisma.catalog_item.upsert({
+      where: { id: `seed-item-cat-${i}-00000000000000000` },
+      update: { updatedAt: Date.now() },
+      create: {
+        id: `seed-item-cat-${i}-00000000000000000`,
+        catalogId: productCatalog.id,
+        code: cat.code,
+        label: cat.label,
+        sortOrder: i,
+        updatedAt: Date.now(),
+      },
+    });
+    categoryItems[cat.code] = item.id;
+  }
+
+  // Level 2: Subcategories
+  const subcategories = [
+    { code: 'SUBCAT_COMPUTERS', label: 'Computers', parentCode: 'CAT_ELECTRONICS' },
+    { code: 'SUBCAT_PHONES', label: 'Mobile Phones', parentCode: 'CAT_ELECTRONICS' },
+    { code: 'SUBCAT_MEN', label: 'Men\'s Clothing', parentCode: 'CAT_CLOTHING' },
+    { code: 'SUBCAT_WOMEN', label: 'Women\'s Clothing', parentCode: 'CAT_CLOTHING' },
+    { code: 'SUBCAT_FRESH', label: 'Fresh Produce', parentCode: 'CAT_FOOD' },
+    { code: 'SUBCAT_BEVERAGE', label: 'Beverages', parentCode: 'CAT_FOOD' },
+  ];
+
+  const subcatItems: Record<string, string> = {};
+  for (let i = 0; i < subcategories.length; i++) {
+    const subcat = subcategories[i]!;
+    const parentId = categoryItems[subcat.parentCode];
+    const item = await prisma.catalog_item.upsert({
+      where: { id: `seed-item-subcat-${i}-00000000000000000` },
+      update: { updatedAt: Date.now() },
+      create: {
+        id: `seed-item-subcat-${i}-00000000000000000`,
+        catalogId: productCatalog.id,
+        code: subcat.code,
+        label: subcat.label,
+        parentItemId: parentId,
+        sortOrder: i,
+        updatedAt: Date.now(),
+      },
+    });
+    subcatItems[subcat.code] = item.id;
+  }
+
+  // Level 3: Specific products
+  const products = [
+    { code: 'PROD_LAPTOP', label: 'Laptops', parentCode: 'SUBCAT_COMPUTERS' },
+    { code: 'PROD_DESKTOP', label: 'Desktop Computers', parentCode: 'SUBCAT_COMPUTERS' },
+    { code: 'PROD_SMARTPHONE', label: 'Smartphones', parentCode: 'SUBCAT_PHONES' },
+    { code: 'PROD_MENS_SHIRTS', label: 'Men\'s Shirts', parentCode: 'SUBCAT_MEN' },
+    { code: 'PROD_MENS_PANTS', label: 'Men\'s Pants', parentCode: 'SUBCAT_MEN' },
+    { code: 'PROD_WOMENS_DRESSES', label: 'Women\'s Dresses', parentCode: 'SUBCAT_WOMEN' },
+    { code: 'PROD_VEGETABLES', label: 'Vegetables', parentCode: 'SUBCAT_FRESH' },
+    { code: 'PROD_FRUITS', label: 'Fruits', parentCode: 'SUBCAT_FRESH' },
+    { code: 'PROD_COFFEE', label: 'Coffee', parentCode: 'SUBCAT_BEVERAGE' },
+    { code: 'PROD_JUICE', label: 'Juice', parentCode: 'SUBCAT_BEVERAGE' },
+  ];
+
+  for (let i = 0; i < products.length; i++) {
+    const prod = products[i]!;
+    const parentId = subcatItems[prod.parentCode];
+    await prisma.catalog_item.upsert({
+      where: { id: `seed-item-prod-${i}-00000000000000000` },
+      update: { updatedAt: Date.now() },
+      create: {
+        id: `seed-item-prod-${i}-00000000000000000`,
+        catalogId: productCatalog.id,
+        code: prod.code,
+        label: prod.label,
+        parentItemId: parentId,
+        sortOrder: i,
+        updatedAt: Date.now(),
+      },
+    });
+  }
+
+  // 6 catalogs to reach 10 total — with 4 in dependency chain
+  const translations = CATALOG_TRANSLATIONS;
+
+  // Catalog 5: Industry Sectors (root in dependency chain)
+  const industrySectorsCatalog = await prisma.catalog.upsert({
+    where: { id: 'seed-catalog-industries-000000000000000' },
+    update: { updatedAt: Date.now() },
+    create: {
+      id: 'seed-catalog-industries-000000000000000',
+      code: 'INDUSTRY_SECTORS',
+      name: translations.en.industryName,
+      description: translations.en.industryDesc,
+      nameTranslations: {
+        es: translations.es.industryName,
+        fr: translations.fr.industryName,
+        de: translations.de.industryName,
+        it: translations.it.industryName,
+        pt: translations.pt.industryName,
+        ar: translations.ar.industryName,
+      },
+      descriptionTranslations: {
+        es: translations.es.industryDesc,
+        fr: translations.fr.industryDesc,
+        de: translations.de.industryDesc,
+        it: translations.it.industryDesc,
+        pt: translations.pt.industryDesc,
+        ar: translations.ar.industryDesc,
+      },
+      officeId: HQ_OFFICE_ID,
+      updatedAt: Date.now(),
+    },
+  });
+
+  // Sample industry items
+  const industries = [
+    { code: 'IND_TECH', label_en: 'Technology', label_es: 'Tecnología', label_fr: 'Technologie', label_de: 'Technologie', label_it: 'Tecnologia', label_pt: 'Tecnologia', label_ar: 'التكنولوجيا' },
+    { code: 'IND_HEALTH', label_en: 'Healthcare', label_es: 'Salud', label_fr: 'Santé', label_de: 'Gesundheitswesen', label_it: 'Sanità', label_pt: 'Saúde', label_ar: 'الرعاية الصحية' },
+    { code: 'IND_FINANCE', label_en: 'Finance', label_es: 'Finanzas', label_fr: 'Finance', label_de: 'Finanzen', label_it: 'Finanza', label_pt: 'Finanças', label_ar: 'التمويل' },
+  ];
+
+  const industryIds: Record<string, string> = {};
+  for (let i = 0; i < industries.length; i++) {
+    const ind = industries[i]!;
+    const item = await prisma.catalog_item.upsert({
+      where: { id: `seed-item-ind-${i}-0000000000000000` },
+      update: { updatedAt: Date.now() },
+      create: {
+        id: `seed-item-ind-${i}-0000000000000000`,
+        catalogId: industrySectorsCatalog.id,
+        code: ind.code,
+        label: ind.label_en,
+        labelTranslations: {
+          es: ind.label_es,
+          fr: ind.label_fr,
+          de: ind.label_de,
+          it: ind.label_it,
+          pt: ind.label_pt,
+          ar: ind.label_ar,
+        },
+        sortOrder: i,
+        updatedAt: Date.now(),
+      },
+    });
+    industryIds[ind.code] = item.id;
+  }
+
+  // Catalog 6: Industry Sub-sectors (depends on Industry Sectors)
+  const industrySubCatalog = await prisma.catalog.upsert({
+    where: { id: 'seed-catalog-industry-sub-00000000000000' },
+    update: { updatedAt: Date.now() },
+    create: {
+      id: 'seed-catalog-industry-sub-00000000000000',
+      code: 'INDUSTRY_SUBSECTORS',
+      name: translations.en.industrySubName,
+      description: translations.en.industrySubDesc,
+      nameTranslations: {
+        es: translations.es.industrySubName,
+        fr: translations.fr.industrySubName,
+        de: translations.de.industrySubName,
+        it: translations.it.industrySubName,
+        pt: translations.pt.industrySubName,
+        ar: translations.ar.industrySubName,
+      },
+      descriptionTranslations: {
+        es: translations.es.industrySubDesc,
+        fr: translations.fr.industrySubDesc,
+        de: translations.de.industrySubDesc,
+        it: translations.it.industrySubDesc,
+        pt: translations.pt.industrySubDesc,
+        ar: translations.ar.industrySubDesc,
+      },
+      officeId: HQ_OFFICE_ID,
+      updatedAt: Date.now(),
+    },
+  });
+
+  // Create dependency: Industry Subsectors depends on Industry Sectors
+  await prisma.catalog_dependency.upsert({
+    where: {
+      childId_parentId: {
+        childId: industrySubCatalog.id,
+        parentId: industrySectorsCatalog.id,
+      },
+    },
+    update: {},
+    create: {
+      childId: industrySubCatalog.id,
+      parentId: industrySectorsCatalog.id,
+    },
+  });
+
+  // Sample sub-sector items
+  const subSectors = [
+    { code: 'SUBSECT_SOFTWARE', parentCode: 'IND_TECH', label_en: 'Software Development', label_es: 'Desarrollo de Software', label_fr: 'Développement de Logiciels', label_de: 'Softwareentwicklung', label_it: 'Sviluppo Software', label_pt: 'Desenvolvimento de Software', label_ar: 'تطوير البرمجيات' },
+    { code: 'SUBSECT_HARDWARE', parentCode: 'IND_TECH', label_en: 'Hardware & Infrastructure', label_es: 'Hardware e Infraestructura', label_fr: 'Matériel et Infrastructure', label_de: 'Hardware und Infrastruktur', label_it: 'Hardware e Infrastruttura', label_pt: 'Hardware e Infraestrutura', label_ar: 'الأجهزة والبنية التحتية' },
+    { code: 'SUBSECT_CLINICAL', parentCode: 'IND_HEALTH', label_en: 'Clinical Services', label_es: 'Servicios Clínicos', label_fr: 'Services Cliniques', label_de: 'Klinische Dienstleistungen', label_it: 'Servizi Clinici', label_pt: 'Serviços Clínicos', label_ar: 'الخدمات السريرية' },
+    { code: 'SUBSECT_BANKING', parentCode: 'IND_FINANCE', label_en: 'Banking', label_es: 'Banca', label_fr: 'Banque', label_de: 'Banking', label_it: 'Banca', label_pt: 'Bancos', label_ar: 'الخدمات المصرفية' },
+  ];
+
+  const subSectorIds: Record<string, string> = {};
+  for (let i = 0; i < subSectors.length; i++) {
+    const sub = subSectors[i]!;
+    const parentId = industryIds[sub.parentCode];
+    const item = await prisma.catalog_item.upsert({
+      where: { id: `seed-item-subsect-${i}-00000000000000000` },
+      update: { updatedAt: Date.now() },
+      create: {
+        id: `seed-item-subsect-${i}-00000000000000000`,
+        catalogId: industrySubCatalog.id,
+        code: sub.code,
+        label: sub.label_en,
+        labelTranslations: {
+          es: sub.label_es,
+          fr: sub.label_fr,
+          de: sub.label_de,
+          it: sub.label_it,
+          pt: sub.label_pt,
+          ar: sub.label_ar,
+        },
+        parentItemId: parentId,
+        sortOrder: i,
+        updatedAt: Date.now(),
+      },
+    });
+    subSectorIds[sub.code] = item.id;
+  }
+
+  // Catalog 7: Industry Roles (depends on Industry Sub-sectors)
+  const industryRolesCatalog = await prisma.catalog.upsert({
+    where: { id: 'seed-catalog-industry-roles-000000000000' },
+    update: { updatedAt: Date.now() },
+    create: {
+      id: 'seed-catalog-industry-roles-000000000000',
+      code: 'INDUSTRY_ROLES',
+      name: translations.en.industryRoleName,
+      description: translations.en.industryRoleDesc,
+      nameTranslations: {
+        es: translations.es.industryRoleName,
+        fr: translations.fr.industryRoleName,
+        de: translations.de.industryRoleName,
+        it: translations.it.industryRoleName,
+        pt: translations.pt.industryRoleName,
+        ar: translations.ar.industryRoleName,
+      },
+      descriptionTranslations: {
+        es: translations.es.industryRoleDesc,
+        fr: translations.fr.industryRoleDesc,
+        de: translations.de.industryRoleDesc,
+        it: translations.it.industryRoleDesc,
+        pt: translations.pt.industryRoleDesc,
+        ar: translations.ar.industryRoleDesc,
+      },
+      officeId: HQ_OFFICE_ID,
+      updatedAt: Date.now(),
+    },
+  });
+
+  // Create dependency: Industry Roles depends on Industry Subsectors
+  await prisma.catalog_dependency.upsert({
+    where: {
+      childId_parentId: {
+        childId: industryRolesCatalog.id,
+        parentId: industrySubCatalog.id,
+      },
+    },
+    update: {},
+    create: {
+      childId: industryRolesCatalog.id,
+      parentId: industrySubCatalog.id,
+    },
+  });
+
+  // Sample roles
+  const industryRoles = [
+    { code: 'ROLE_DEV', parentCode: 'SUBSECT_SOFTWARE', label_en: 'Developer', label_es: 'Desarrollador', label_fr: 'Développeur', label_de: 'Entwickler', label_it: 'Sviluppatore', label_pt: 'Desenvolvedor', label_ar: 'مطور' },
+    { code: 'ROLE_INFRA', parentCode: 'SUBSECT_HARDWARE', label_en: 'Infrastructure Engineer', label_es: 'Ingeniero de Infraestructura', label_fr: 'Ingénieur Infrastructure', label_de: 'Infrastruktur-Ingenieur', label_it: 'Ingegnere Infrastrutturale', label_pt: 'Engenheiro de Infraestrutura', label_ar: 'مهندس البنية التحتية' },
+    { code: 'ROLE_DOCTOR', parentCode: 'SUBSECT_CLINICAL', label_en: 'Physician', label_es: 'Médico', label_fr: 'Médecin', label_de: 'Arzt', label_it: 'Medico', label_pt: 'Médico', label_ar: 'طبيب' },
+    { code: 'ROLE_BANKER', parentCode: 'SUBSECT_BANKING', label_en: 'Bank Manager', label_es: 'Gerente de Banco', label_fr: 'Directeur Bancaire', label_de: 'Bankmanager', label_it: 'Direttore Bancario', label_pt: 'Gerente Bancário', label_ar: 'مدير البنك' },
+  ];
+
+  for (let i = 0; i < industryRoles.length; i++) {
+    const role = industryRoles[i]!;
+    const parentId = subSectorIds[role.parentCode];
+    await prisma.catalog_item.upsert({
+      where: { id: `seed-item-indrole-${i}-000000000000000` },
+      update: { updatedAt: Date.now() },
+      create: {
+        id: `seed-item-indrole-${i}-000000000000000`,
+        catalogId: industryRolesCatalog.id,
+        code: role.code,
+        label: role.label_en,
+        labelTranslations: {
+          es: role.label_es,
+          fr: role.label_fr,
+          de: role.label_de,
+          it: role.label_it,
+          pt: role.label_pt,
+          ar: role.label_ar,
+        },
+        parentItemId: parentId,
+        sortOrder: i,
+        updatedAt: Date.now(),
+      },
+    });
+  }
+
+  // Catalog 8: Certification Types (independent root)
+  const certTypeCatalog = await prisma.catalog.upsert({
+    where: { id: 'seed-catalog-cert-types-00000000000000' },
+    update: { updatedAt: Date.now() },
+    create: {
+      id: 'seed-catalog-cert-types-00000000000000',
+      code: 'CERTIFICATION_TYPES',
+      name: translations.en.certTypeName,
+      description: translations.en.certTypeDesc,
+      nameTranslations: {
+        es: translations.es.certTypeName,
+        fr: translations.fr.certTypeName,
+        de: translations.de.certTypeName,
+        it: translations.it.certTypeName,
+        pt: translations.pt.certTypeName,
+        ar: translations.ar.certTypeName,
+      },
+      descriptionTranslations: {
+        es: translations.es.certTypeDesc,
+        fr: translations.fr.certTypeDesc,
+        de: translations.de.certTypeDesc,
+        it: translations.it.certTypeDesc,
+        pt: translations.pt.certTypeDesc,
+        ar: translations.ar.certTypeDesc,
+      },
+      officeId: HQ_OFFICE_ID,
+      updatedAt: Date.now(),
+    },
+  });
+
+  const certTypes = [
+    { code: 'CERT_PROFESSIONAL', label_en: 'Professional', label_es: 'Profesional', label_fr: 'Professionnel', label_de: 'Beruflich', label_it: 'Professionale', label_pt: 'Profissional', label_ar: 'احترافي' },
+    { code: 'CERT_ACADEMIC', label_en: 'Academic', label_es: 'Académico', label_fr: 'Académique', label_de: 'Akademisch', label_it: 'Accademico', label_pt: 'Acadêmico', label_ar: 'أكاديمي' },
+  ];
+
+  const certTypeIds: Record<string, string> = {};
+  for (let i = 0; i < certTypes.length; i++) {
+    const cert = certTypes[i]!;
+    const item = await prisma.catalog_item.upsert({
+      where: { id: `seed-item-certtype-${i}-000000000000000` },
+      update: { updatedAt: Date.now() },
+      create: {
+        id: `seed-item-certtype-${i}-000000000000000`,
+        catalogId: certTypeCatalog.id,
+        code: cert.code,
+        label: cert.label_en,
+        labelTranslations: {
+          es: cert.label_es,
+          fr: cert.label_fr,
+          de: cert.label_de,
+          it: cert.label_it,
+          pt: cert.label_pt,
+          ar: cert.label_ar,
+        },
+        sortOrder: i,
+        updatedAt: Date.now(),
+      },
+    });
+    certTypeIds[cert.code] = item.id;
+  }
+
+  // Catalog 9: Certification Levels (depends on Certification Types)
+  const certLevelCatalog = await prisma.catalog.upsert({
+    where: { id: 'seed-catalog-cert-levels-00000000000000' },
+    update: { updatedAt: Date.now() },
+    create: {
+      id: 'seed-catalog-cert-levels-00000000000000',
+      code: 'CERTIFICATION_LEVELS',
+      name: translations.en.certLevelName,
+      description: translations.en.certLevelDesc,
+      nameTranslations: {
+        es: translations.es.certLevelName,
+        fr: translations.fr.certLevelName,
+        de: translations.de.certLevelName,
+        it: translations.it.certLevelName,
+        pt: translations.pt.certLevelName,
+        ar: translations.ar.certLevelName,
+      },
+      descriptionTranslations: {
+        es: translations.es.certLevelDesc,
+        fr: translations.fr.certLevelDesc,
+        de: translations.de.certLevelDesc,
+        it: translations.it.certLevelDesc,
+        pt: translations.pt.certLevelDesc,
+        ar: translations.ar.certLevelDesc,
+      },
+      officeId: HQ_OFFICE_ID,
+      updatedAt: Date.now(),
+    },
+  });
+
+  // Create dependency: Certification Levels depends on Certification Types
+  await prisma.catalog_dependency.upsert({
+    where: {
+      childId_parentId: {
+        childId: certLevelCatalog.id,
+        parentId: certTypeCatalog.id,
+      },
+    },
+    update: {},
+    create: {
+      childId: certLevelCatalog.id,
+      parentId: certTypeCatalog.id,
+    },
+  });
+
+  const certLevels = [
+    { code: 'LEVEL_ENTRY', parentCode: 'CERT_PROFESSIONAL', label_en: 'Entry Level', label_es: 'Nivel de Entrada', label_fr: 'Niveau Débutant', label_de: 'Anfängerstufe', label_it: 'Livello Iniziale', label_pt: 'Nível Inicial', label_ar: 'مستوى الدخول' },
+    { code: 'LEVEL_INTERMEDIATE', parentCode: 'CERT_PROFESSIONAL', label_en: 'Intermediate', label_es: 'Intermedio', label_fr: 'Intermédiaire', label_de: 'Mittelstufe', label_it: 'Intermedio', label_pt: 'Intermediário', label_ar: 'مستوى متوسط' },
+    { code: 'LEVEL_ADVANCED', parentCode: 'CERT_PROFESSIONAL', label_en: 'Advanced', label_es: 'Avanzado', label_fr: 'Avancé', label_de: 'Fortgeschrittene', label_it: 'Avanzato', label_pt: 'Avançado', label_ar: 'مستوى متقدم' },
+    { code: 'LEVEL_MASTER', parentCode: 'CERT_ACADEMIC', label_en: 'Master\'s Degree', label_es: 'Maestría', label_fr: 'Master', label_de: 'Magister', label_it: 'Laurea Magistrale', label_pt: 'Mestrado', label_ar: 'درجة الماجستير' },
+  ];
+
+  for (let i = 0; i < certLevels.length; i++) {
+    const level = certLevels[i]!;
+    const parentId = certTypeIds[level.parentCode];
+    await prisma.catalog_item.upsert({
+      where: { id: `seed-item-certlevel-${i}-0000000000000000` },
+      update: { updatedAt: Date.now() },
+      create: {
+        id: `seed-item-certlevel-${i}-0000000000000000`,
+        catalogId: certLevelCatalog.id,
+        code: level.code,
+        label: level.label_en,
+        labelTranslations: {
+          es: level.label_es,
+          fr: level.label_fr,
+          de: level.label_de,
+          it: level.label_it,
+          pt: level.label_pt,
+          ar: level.label_ar,
+        },
+        parentItemId: parentId,
+        sortOrder: i,
+        updatedAt: Date.now(),
+      },
+    });
+  }
+
+  // Catalog 10: Locations (independent)
+  await prisma.catalog.upsert({
+    where: { id: 'seed-catalog-locations-000000000000000' },
+    update: { updatedAt: Date.now() },
+    create: {
+      id: 'seed-catalog-locations-000000000000000',
+      code: 'LOCATIONS',
+      name: translations.en.locationsName,
+      description: translations.en.locationsDesc,
+      nameTranslations: {
+        es: translations.es.locationsName,
+        fr: translations.fr.locationsName,
+        de: translations.de.locationsName,
+        it: translations.it.locationsName,
+        pt: translations.pt.locationsName,
+        ar: translations.ar.locationsName,
+      },
+      descriptionTranslations: {
+        es: translations.es.locationsDesc,
+        fr: translations.fr.locationsDesc,
+        de: translations.de.locationsDesc,
+        it: translations.it.locationsDesc,
+        pt: translations.pt.locationsDesc,
+        ar: translations.ar.locationsDesc,
+      },
+      officeId: HQ_OFFICE_ID,
+      updatedAt: Date.now(),
+    },
+  });
+}

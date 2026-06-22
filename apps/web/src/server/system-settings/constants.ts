@@ -26,6 +26,33 @@ export const SYSTEM_SETTING_KEYS = [
   'portal_brand_image',
   'portal_brand_overlay_text',
   'portal_show_signup',
+  // ── Runtime settings (waves A/B/C) — read on the server per request ──────────
+  // Uploads (MB)
+  'upload_max_bytes_branding',
+  'upload_max_bytes_dms',
+  'upload_max_avatar_size',
+  // Search / pagination / export
+  'search_min_chars',
+  'search_default_limit',
+  'search_max_limit',
+  'page_size_default',
+  'page_size_max',
+  'export_row_cap',
+  // UX
+  'ux_font_family',
+  'ux_enable_transitions',
+  'ux_disable_external_avatars',
+  // Cache & performance
+  'cache_ttl_catalog',
+  'cache_ttl_beneficiary',
+  'cache_catalog_client_max_age_ms',
+  'cache_search_ttl',
+  // Localization — date/time formats + timezone (consumed by lib/format/datetime.ts).
+  'loc_date_format',
+  'loc_time_format',
+  'loc_timezone',
+  // NOTE: Access (token TTLs + idle) is DEFERRED (auth-core refactor). The
+  // Localization phone region was removed: no live consumer.
 ] as const;
 
 export const DEFAULT_PLATFORM_NAME = 'Gallium' as const;
@@ -119,4 +146,52 @@ export const DEFAULT_THEME_CUSTOM = {
   danger: '#ef4444',
   radius: '6px',
 } as const;
+
+// ─── Runtime settings (waves A/B/C) ──────────────────────────────────────────
+// Server-read settings (upload/search/cache/token limits, etc.). Each default
+// below IS the current code constant / env default (D8) — a missing row
+// reproduces today's behavior. The matching consumer reads it via
+// `getRuntimeSettings()` with this value as the fallback.
+
+export const FONT_FAMILY_IDS = ['system', 'inter', 'lato', 'roboto', 'poppins', 'noto'] as const;
+export type FontFamilyId = (typeof FONT_FAMILY_IDS)[number];
+
+export const DATE_FORMATS = ['dmy', 'mdy', 'iso', 'long'] as const;
+export const TIME_FORMATS = ['24h', '12h'] as const;
+
+export const RUNTIME_DEFAULTS = {
+  // Uploads — MB (consumers convert to bytes).
+  upload_max_bytes_branding: 2, //  = UPLOAD_MAX_BYTES (2 MB)
+  upload_max_bytes_dms: 100,
+  upload_max_avatar_size: 5, //     = PROFILE_PHOTO_MAX_BYTES (5 MB)
+  // Search / pagination / export.
+  search_min_chars: 2,
+  search_default_limit: 20,
+  search_max_limit: 50, //          canonical (B1): preserves the schema cap; raising to 100 is a decision
+  page_size_default: 25, //         DEFAULT_PAGE_SIZE
+  page_size_max: 100, //            MAX_PAGE_SIZE
+  export_row_cap: 50000, //         EXPORT_ROW_CAP
+  // UX.
+  ux_font_family: 'system' as FontFamilyId,
+  ux_enable_transitions: true,
+  ux_disable_external_avatars: false,
+  // Cache & performance.
+  cache_ttl_catalog: 600, //        QC_TTL.catalog
+  cache_ttl_beneficiary: 30, //     QC_TTL.beneficiary
+  cache_catalog_client_max_age_ms: 604_800_000, // 7d (CATALOG_MAX_AGE)
+  cache_search_ttl: 45, //          search-cache TTL_SECONDS
+  // Localization — defaults reproduce current behavior (long date / 24h / UTC).
+  loc_date_format: 'long',
+  loc_time_format: '24h',
+  loc_timezone: 'UTC',
+  // NOTE: Access (token TTLs + idle) is DEFERRED (auth-core refactor). The
+  // Localization phone region was removed (no live consumer).
+} as const satisfies Record<string, string | number | boolean>;
+
+export type RuntimeSettingKey = keyof typeof RUNTIME_DEFAULTS;
+
+/** Runtime keys whose value is a number (e.g. cache TTLs, limits). */
+export type NumericRuntimeKey = {
+  [K in RuntimeSettingKey]: (typeof RUNTIME_DEFAULTS)[K] extends number ? K : never;
+}[RuntimeSettingKey];
 

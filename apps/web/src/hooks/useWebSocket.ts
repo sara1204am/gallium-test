@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { isPublicPage } from '@/lib/auth/public-pages';
 import { useWsStore } from '@/store/wsStore';
 import { useConnectivityStore } from '@/store/connectivityStore';
 import { jwtAgeSec, readAccessTokenCookie } from '@/lib/auth/access-token';
@@ -79,6 +80,16 @@ export function useWebSocket(options?: UseWebSocketOptions): UseWebSocketReturn 
 
     function connect() {
       if (dead) return;
+      // Public, no-auth page (e.g. /login, /reset-password/<token>): a logged-out
+      // visitor has no token, so opening a socket only earns a 4401 and the
+      // refresh-or-evict path would spuriously flip the connectivity store to
+      // `session_expired` on a page the user is legitimately allowed to sit on
+      // (and broadcast `session_ended` cross-tab). Skip entirely — the effect
+      // re-runs (fresh mount) after the next login, mirroring the guard below.
+      if (typeof window !== 'undefined' && isPublicPage(window.location.pathname)) {
+        updateStatus('disconnected');
+        return;
+      }
       // Session already known dead: the HTTP layer owns the eviction + redirect.
       // Reconnecting would only spam the worker with 4401s, so stop here. The
       // effect re-runs (fresh mount) after the next login.
