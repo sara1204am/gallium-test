@@ -54,7 +54,10 @@ export async function semanticSearch(
   },
   replicaPrisma?: PrismaClient | null,
 ): Promise<SearchHit[]> {
-  const limit = Math.min(params.limit ?? 20, 100);
+  // Safety ceiling only — the route handler already clamps to the configurable
+  // `search_max_limit`. Raised 100→500 so it never silently caps below a raised
+  // setting (fixes the old 50/100 gate disagreement).
+  const limit = Math.min(params.limit ?? 20, 500);
   const readClient = replicaPrisma ?? prisma;
 
   type Row = {

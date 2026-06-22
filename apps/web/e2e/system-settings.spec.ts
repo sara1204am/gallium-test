@@ -114,8 +114,8 @@ async function mockSystemSettingsApi(page: Page, overrides: Partial<typeof MOCK_
 test.describe('System Settings — RBAC', () => {
   // These tests run with the default admin session (roles:["admin"]).
 
-  test('admin cannot open /admin/system-settings/themes (gets not-found)', async ({ page }) => {
-    await page.goto('/admin/system-settings/themes');
+  test('admin cannot open /admin/system-settings/appearance (gets not-found)', async ({ page }) => {
+    await page.goto('/admin/system-settings/appearance');
     // layout.tsx calls notFound() for non-superadmin → Next.js renders 404
     await expect(page).toHaveURL(/admin\/system-settings|404|not-found/);
     // Should NOT show the page heading
@@ -157,10 +157,10 @@ test.describe('System Settings — Themes tab', () => {
       return;
     }
     await mockSystemSettingsApi(page);
-    await page.goto('/admin/system-settings/themes');
+    await page.goto('/admin/system-settings/appearance');
     await page.waitForLoadState('networkidle').catch(() => undefined);
-    // Verify tab bar renders
-    await expect(page.getByRole('link', { name: /themes/i }).first()).toBeVisible({ timeout: 12_000 });
+    // Verify the domain nav renders (Appearance domain hosts the Themes card)
+    await expect(page.getByRole('link', { name: /appearance|apariencia/i }).first()).toBeVisible({ timeout: 12_000 });
     // Theme cards or the loading spinner should render
     const hasThemesHeading = await page.getByRole('heading', { name: /system settings|configuración/i }).isVisible().catch(() => false);
     expect(hasThemesHeading || (await page.locator('body').textContent())?.length).toBeTruthy();
@@ -174,7 +174,7 @@ test.describe('System Settings — Themes tab', () => {
       return;
     }
     await mockSystemSettingsApi(page);
-    await page.goto('/admin/system-settings/themes');
+    await page.goto('/admin/system-settings/appearance');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     if (!page.url().includes('system-settings')) {
       test.skip(true, 'system-settings route not reachable for this user');
@@ -195,7 +195,7 @@ test.describe('System Settings — Themes tab', () => {
       return;
     }
     await mockSystemSettingsApi(page);
-    await page.goto('/admin/system-settings/themes');
+    await page.goto('/admin/system-settings/appearance');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     if (!page.url().includes('system-settings')) {
       test.skip(true, 'system-settings route not reachable');
@@ -224,7 +224,7 @@ test.describe('System Settings — Language tab', () => {
       return;
     }
     await mockSystemSettingsApi(page);
-    await page.goto('/admin/system-settings/language');
+    await page.goto('/admin/system-settings/localization');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     if (!page.url().includes('system-settings')) {
       test.skip(true, 'system-settings route not reachable');
@@ -243,7 +243,7 @@ test.describe('System Settings — Language tab', () => {
       return;
     }
     await mockSystemSettingsApi(page);
-    await page.goto('/admin/system-settings/language');
+    await page.goto('/admin/system-settings/localization');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     if (!page.url().includes('system-settings')) {
       test.skip(true, 'system-settings route not reachable');
@@ -272,7 +272,7 @@ test.describe('System Settings — Language tab', () => {
       return;
     }
     await mockSystemSettingsApi(page);
-    await page.goto('/admin/system-settings/language');
+    await page.goto('/admin/system-settings/localization');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     if (!page.url().includes('system-settings')) {
       test.skip(true, 'system-settings route not reachable');
@@ -314,7 +314,7 @@ test.describe('System Settings — Branding upload', () => {
       }
     });
 
-    await page.goto('/admin/system-settings/branding');
+    await page.goto('/admin/system-settings/appearance');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     if (!page.url().includes('system-settings')) {
       test.skip(true, 'system-settings route not reachable');
@@ -362,7 +362,7 @@ test.describe('System Settings — Branding upload', () => {
       });
     });
 
-    await page.goto('/admin/system-settings/branding');
+    await page.goto('/admin/system-settings/appearance');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     if (!page.url().includes('system-settings')) {
       test.skip(true, 'system-settings route not reachable');
@@ -404,7 +404,7 @@ test.describe('System Settings — Login + Consent', () => {
       return;
     }
     await mockSystemSettingsApi(page);
-    await page.goto('/admin/system-settings/login');
+    await page.goto('/admin/system-settings/access');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     if (!page.url().includes('system-settings')) {
       test.skip(true, 'system-settings route not reachable');
@@ -436,7 +436,7 @@ test.describe('System Settings — Login + Consent', () => {
       return;
     }
     await mockSystemSettingsApi(page);
-    await page.goto('/admin/system-settings/login');
+    await page.goto('/admin/system-settings/access');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     if (!page.url().includes('system-settings')) {
       test.skip(true, 'system-settings route not reachable');
@@ -478,7 +478,7 @@ test.describe('System Settings — Login + Consent', () => {
       }
     });
 
-    await page.goto('/admin/system-settings/login');
+    await page.goto('/admin/system-settings/access');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     if (!page.url().includes('system-settings')) {
       test.skip(true, 'system-settings route not reachable');
@@ -517,7 +517,7 @@ test.describe('System Settings — Login + Consent', () => {
       return;
     }
     await mockSystemSettingsApi(page);
-    await page.goto('/admin/system-settings/login');
+    await page.goto('/admin/system-settings/access');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     if (!page.url().includes('system-settings')) {
       test.skip(true, 'system-settings route not reachable');
@@ -554,7 +554,7 @@ test.describe('System Settings — Login + Consent', () => {
       }
     });
 
-    await page.goto('/admin/system-settings/login');
+    await page.goto('/admin/system-settings/access');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     if (!page.url().includes('system-settings')) {
       test.skip(true, 'system-settings route not reachable');
@@ -586,7 +586,7 @@ test.describe('System Settings — Login + Consent', () => {
       return;
     }
     await mockSystemSettingsApi(page);
-    await page.goto('/admin/system-settings/login');
+    await page.goto('/admin/system-settings/access');
     await page.waitForLoadState('networkidle').catch(() => undefined);
     if (!page.url().includes('system-settings')) {
       test.skip(true, 'system-settings route not reachable');

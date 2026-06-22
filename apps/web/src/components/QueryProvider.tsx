@@ -44,7 +44,7 @@ function onGlobalError(error: unknown): void {
 // Single TanStack Query client for the app. Created inside useState so it is
 // instantiated once per browser session (not recreated on re-render, and never
 // shared across requests on the server).
-function makeQueryClient(): QueryClient {
+function makeQueryClient(catalogMaxAge: number): QueryClient {
   const client = new QueryClient({
     queryCache: new QueryCache({ onError: onGlobalError }),
     mutationCache: new MutationCache({ onError: onGlobalError }),
@@ -75,7 +75,7 @@ function makeQueryClient(): QueryClient {
   // them when they actually change, so polling/auto-refetch is unnecessary and
   // would defeat the persistent cache.
   for (const prefix of CATALOG_QUERY_PREFIXES) {
-    client.setQueryDefaults([...prefix], { staleTime: Infinity, gcTime: CATALOG_MAX_AGE });
+    client.setQueryDefaults([...prefix], { staleTime: Infinity, gcTime: catalogMaxAge });
   }
 
   return client;
@@ -117,14 +117,22 @@ const persister = createAsyncStoragePersister({
   throttleTime: 1_000,
 });
 
-export function QueryProvider({ children }: { children: React.ReactNode }) {
-  const [client] = useState(makeQueryClient);
+export function QueryProvider({
+  children,
+  // Browser catalog-cache lifetime; the root injects `cache_catalog_client_max_age_ms`,
+  // defaulting to CATALOG_MAX_AGE (7d) when unset.
+  catalogMaxAgeMs = CATALOG_MAX_AGE,
+}: {
+  children: React.ReactNode;
+  catalogMaxAgeMs?: number;
+}) {
+  const [client] = useState(() => makeQueryClient(catalogMaxAgeMs));
   return (
     <PersistQueryClientProvider
       client={client}
       persistOptions={{
         persister,
-        maxAge: CATALOG_MAX_AGE,
+        maxAge: catalogMaxAgeMs,
         buster: CATALOG_BUSTER,
         // Persist ONLY successful catalog queries — never errors/pending, and
         // never non-catalog data (beneficiary PII etc. must not reach IndexedDB).

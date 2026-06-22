@@ -7,7 +7,7 @@ import { isSuperAdmin } from '@ga10/shared';
 import { verifyAccessToken } from '@/server/auth/jwt';
 import { COOKIE_NAMES } from '@/server/auth/cookies';
 import { SuperadminBadge } from './_components/SuperadminBadge';
-import { TabBar } from './tab-bar';
+import { SettingsNav } from './tab-bar';
 
 async function isSuperadmin(): Promise<boolean> {
   try {
@@ -37,9 +37,9 @@ export default async function SystemSettingsLayout({ children }: { children: Rea
         </div>
         <SuperadminBadge />
       </header>
-      <div className="ss-card">
-        <TabBar />
-        <div style={{ padding: 28 }}>{children}</div>
+      <div className="ss-card ss-layout">
+        <SettingsNav />
+        <div className="ss-content">{children}</div>
       </div>
     </main>
   );

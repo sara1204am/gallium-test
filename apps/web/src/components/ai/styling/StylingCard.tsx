@@ -23,11 +23,12 @@ const SCOPE_TO_SECTION: Record<AgentStyleCard['scope'], 'themes' | 'branding' | 
   portal: 'portal',
 };
 
+// Maps a style scope to its system-settings DOMAIN route (6-domain model, §7).
 const SCOPE_TO_ADMIN_TAB: Record<AgentStyleCard['scope'], string> = {
-  theme: '/admin/system-settings/themes',
-  branding: '/admin/system-settings/branding',
-  login: '/admin/system-settings/login',
-  portal: '/admin/system-settings/portal',
+  theme: '/admin/system-settings/appearance',
+  branding: '/admin/system-settings/appearance',
+  login: '/admin/system-settings/access',
+  portal: '/admin/system-settings/access',
 };
 
 function isHex(v: unknown): v is string {

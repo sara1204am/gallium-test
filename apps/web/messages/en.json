@@ -4613,7 +4613,102 @@
         "language": "Language",
         "branding": "Branding",
         "login": "Login",
-        "consent": "Consent"
+        "consent": "Consent",
+        "uploads": "Uploads",
+        "search": "Search & Data",
+        "ux": "UX",
+        "performance": "Performance",
+        "formats": "Date & time"
+      },
+      "domains": {
+        "appearance": "Appearance",
+        "access": "Access",
+        "localization": "Localization",
+        "performance": "Performance",
+        "data": "Data & Search",
+        "files": "Files"
+      },
+      "formats": {
+        "description": "How dates and times are shown across the app. Applies on the next reload.",
+        "dateFormat": "Date format",
+        "dateFormats": {
+          "dmy": "Day/Month/Year (02/06/2026)",
+          "mdy": "Month/Day/Year (06/02/2026)",
+          "iso": "ISO (2026-06-02)",
+          "long": "Long (02 Jun 2026)"
+        },
+        "timeFormat": "Time format",
+        "timeFormats": {
+          "24h": "24-hour (14:30)",
+          "12h": "12-hour (02:30 PM)"
+        },
+        "timezone": "Timezone",
+        "timezoneHint": "IANA timezone name, e.g. UTC, America/La_Paz, Europe/Madrid.",
+        "invalidTz": "Unknown timezone.",
+        "preview": "Preview",
+        "save": "Save formats",
+        "saving": "Saving…",
+        "saved": "Formats saved"
+      },
+      "uploads": {
+        "description": "Maximum file sizes for uploads. Limits are defaults; specific callers may set their own.",
+        "branding": "Branding assets (logos, favicon)",
+        "brandingHint": "Default 2 MB.",
+        "dms": "Documents (DMS)",
+        "dmsHint": "Default 100 MB.",
+        "avatar": "Profile photo",
+        "avatarHint": "Default 5 MB.",
+        "save": "Save upload limits",
+        "saving": "Saving…",
+        "saved": "Upload limits saved"
+      },
+      "search": {
+        "description": "Search, list pagination and export limits.",
+        "minChars": "Minimum query length",
+        "defaultLimit": "Default result limit",
+        "maxLimit": "Maximum result limit",
+        "maxLimitHint": "Unifies the search cap across the API and the index.",
+        "pageDefault": "Default page size",
+        "pageHint": "Applies where a list does not set its own size.",
+        "pageMax": "Maximum page size",
+        "exportCap": "Export row cap",
+        "exportHint": "Hard ceiling on exported rows.",
+        "rows": "rows",
+        "orderError": "Maximum must be ≥ default ≥ minimum, and max page size ≥ default page size.",
+        "save": "Save search settings",
+        "saving": "Saving…",
+        "saved": "Search settings saved"
+      },
+      "ux": {
+        "description": "Interface defaults applied on the next reload.",
+        "font": "Font family",
+        "fonts": {
+          "system": "System UI",
+          "inter": "Inter",
+          "lato": "Lato",
+          "roboto": "Roboto",
+          "poppins": "Poppins",
+          "noto": "Noto Sans"
+        },
+        "transitions": "Enable UI transitions",
+        "disableAvatars": "Disable external avatar images",
+        "save": "Save UX settings",
+        "saving": "Saving…",
+        "saved": "UX settings saved"
+      },
+      "performance": {
+        "description": "Cache lifetimes. Higher values reduce load but serve staler data; 0 disables the cache.",
+        "catalogTtl": "Catalog cache (server)",
+        "beneficiaryTtl": "Beneficiary list cache (server)",
+        "clientMaxAge": "Catalog cache (browser)",
+        "clientMaxAgeHint": "Applies to clients loaded after the change.",
+        "searchTtl": "Quick-search cache",
+        "zeroDisables": "0 disables this cache.",
+        "seconds": "s",
+        "days": "days",
+        "save": "Save performance settings",
+        "saving": "Saving…",
+        "saved": "Performance settings saved"
       },
       "themes": {
         "title": "Default theme",

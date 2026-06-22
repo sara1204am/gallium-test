@@ -35,7 +35,17 @@ vi.mock('./beneficiary-status.service', () => ({
 vi.mock('../queues/embed-beneficiary.queue', () => ({
   embedBeneficiaryQueue: { add: vi.fn().mockResolvedValue(undefined) },
 }));
-vi.mock('../env', () => ({ env: { QUEUE_EMBED_BENEFICIARY_ENABLED: false } }));
+// Beneficiary service transitively loads logger.ts + redis.ts (via the runtime
+// settings helper), which read these env fields at module load — so the mock
+// must provide a valid LOG_LEVEL (and redis fields), not just the queue flag.
+vi.mock('../env', () => ({
+  env: {
+    QUEUE_EMBED_BENEFICIARY_ENABLED: false,
+    LOG_LEVEL: 'info',
+    NODE_ENV: 'test',
+    REDIS_URL: 'redis://localhost:6379',
+  },
+}));
 
 // ── Dynamic imports (after mocks are registered) ──────────────────────────────
 
