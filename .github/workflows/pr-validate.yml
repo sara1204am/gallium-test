@@ -115,3 +115,5 @@ jobs:
       - name: Run unit tests (worker)
         working-directory: apps/worker
         run: pnpm test
+      - name: Run unit tests (root scripts)
+        run: pnpm version:test

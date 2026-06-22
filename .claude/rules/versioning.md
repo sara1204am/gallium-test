@@ -20,6 +20,11 @@ paths:
 - **Never edit `version.txt`, `package.json#version`, or `version.generated.ts`
   by hand.** Patch auto-bumps on merge to `master`; for minor/major run
   `pnpm release:{minor|major}` (local).
+- **Manual `release:{minor|major}` caveat:** a commit that pushes ONLY
+  `version.txt` + `package.json` to `master` matches `paths-ignore` and is
+  skipped by `deploy.yml` — that bump won't deploy on its own. It deploys with
+  the next code push to `master` (the assumed follow-up flow). Push a
+  minor/major bump together with code, or expect it to ride the next deploy.
 
 ## CI auto-bump (`deploy.yml`)
 
