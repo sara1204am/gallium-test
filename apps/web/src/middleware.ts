@@ -29,19 +29,32 @@ import { jwtVerify } from 'jose';
 // execution, no cookie theft from same-origin CSS rules since we have no
 // `style-src 'unsafe-inline'` cookies); the planned Tier-2 mitigation is
 // Trusted Types + per-component style hashes.
+// Development relaxes script-src and a few transport directives. Under Next 16
+// the dev server runs on Turbopack, whose HMR + React dev tooling use eval()
+// and inject NON-nonced inline bootstrap scripts, and it serves plain HTTP on
+// localhost over a ws:// HMR socket. The production CSP (nonce + 'strict-dynamic'
+// + upgrade-insecure-requests) blocks all of that. So in development we use
+// 'unsafe-inline'/'unsafe-eval' (which makes the nonce/'strict-dynamic' moot, so
+// they are dropped), allow ws:, and omit upgrade-insecure-requests. Only the
+// literal 'development' value relaxes — NODE_ENV='test' (vitest) and
+// 'production' both keep the strict policy the csp.test contract pins.
+const IS_DEV = process.env.NODE_ENV === 'development';
+
 function buildCsp(nonce: string): string {
   return [
     `default-src 'self'`,
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+    IS_DEV
+      ? `script-src 'self' 'unsafe-inline' 'unsafe-eval'`
+      : `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
     `style-src 'self' 'nonce-${nonce}' 'unsafe-inline'`,
     `img-src 'self' data: blob: https:`,
     `font-src 'self' data:`,
-    `connect-src 'self' wss: https:`,
+    IS_DEV ? `connect-src 'self' ws: wss: https:` : `connect-src 'self' wss: https:`,
     `object-src 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,
     `frame-ancestors 'self'`,
-    `upgrade-insecure-requests`,
+    ...(IS_DEV ? [] : [`upgrade-insecure-requests`]),
   ].join('; ');
 }
 
@@ -249,7 +262,13 @@ export async function middleware(req: NextRequest) {
   return applySecurityHeaders(loginRedirect(req, '/login'), nonce);
 }
 
-// Skip Next.js internals + static assets.
+// Skip Next.js internals + static assets. Public PWA assets (web app manifest,
+// the offline fallback) must bypass the auth gate so the browser/service worker
+// can fetch them without a session — otherwise they 307 to /login and the PWA
+// manifest/offline page fail to load. The service worker itself is at
+// /serwist/sw.js and is already covered by the `.js$` exclusion.
 export const config = {
-  matcher: ['/((?!_next/|favicon.ico|.*\\.(?:png|jpg|svg|ico|woff|woff2|css|js)$).*)'],
+  matcher: [
+    '/((?!_next/|favicon.ico|manifest.json|manifest.webmanifest|offline.html|.*\\.(?:png|jpg|svg|ico|woff|woff2|css|js)$).*)',
+  ],
 };
