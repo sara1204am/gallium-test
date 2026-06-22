@@ -145,6 +145,21 @@
       "source": "serwist/serwist",
       "sourceType": "project-skill",
       "computedHash": "local-2026-06-22"
+    },
+    "websockets-ws": {
+      "source": "websockets/ws",
+      "sourceType": "project-skill",
+      "computedHash": "local-2026-06-22"
+    },
+    "docker-compose": {
+      "source": "docker/compose",
+      "sourceType": "project-skill",
+      "computedHash": "local-2026-06-22"
+    },
+    "authjs-jose": {
+      "source": "panva/jose",
+      "sourceType": "project-skill",
+      "computedHash": "local-2026-06-22"
     }
   }
 }
