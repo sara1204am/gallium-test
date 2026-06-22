@@ -59,3 +59,8 @@ docs/demo/
 # Superpowers plans (ignore all except the confirm-action-modal plan)
 docs/superpowers/plans/*
 !docs/superpowers/plans/2026-06-16-confirm-action-modal.md
+
+# QA-audit local artifacts (sensitive / stray — never committed)
+dbhub.toml
+login-state.png
+apps/web/package-lock.json

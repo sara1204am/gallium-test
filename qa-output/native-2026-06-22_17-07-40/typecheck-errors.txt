@@ -1,0 +1,98 @@
+﻿scripts/diag-subscription.ts(33,50): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+scripts/smoke-search-index.ts(42,50): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+scripts/trigger-subscription.ts(9,48): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+scripts/verify-broadcast.ts(44,45): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/app/api/address-book/[id]/enrich/route.ts(19,44): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/app/api/address-book/import/confirm/route.ts(72,48): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/app/api/admin/bug-reports/[id]/export/route.ts(13,43): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/app/api/admin/bug-reports/analytics/generate/route.ts(15,49): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/app/api/admin/bug-reports/export/route.ts(79,43): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/app/api/admin/import/[batchId]/confirm/route.ts(47,48): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/app/api/admin/import/[batchId]/validate/route.ts(26,49): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/app/api/dms/[id]/parse/route.ts(29,39): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/app/api/portal/account/data-export/route.ts(12,35): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/app/api/portal/account/delete-request/route.ts(52,30): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/prisma-audit.ts(169,18): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/prisma-search-index.ts(47,20): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/queues/agent.queue.ts(15,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/anonymizer.queue.ts(19,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/bug-report-ai.queue.ts(14,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/bug-report-analytics.queue.ts(13,5): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/bug-report-pdf.queue.ts(13,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/contact-embed.queue.ts(11,5): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/contact-enrich.queue.ts(13,5): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/contact-followup-score.queue.ts(11,5): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/contact-smart-tag.queue.ts(11,5): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/data-import-execute.queue.ts(14,5): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/data-import-validate.queue.ts(14,5): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/data-import.queue.ts(23,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/dms-scan.queue.ts(12,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/email.queue.ts(12,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/embed-beneficiary.queue.ts(9,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/embed-dms-chunk.queue.ts(12,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/embed-library.queue.ts(9,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/embed-search.queue.ts(15,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/entity-audit.queue.ts(13,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/form-engine-analyze.queue.ts(20,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/form-engine-export.queue.ts(16,5): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/form-engine-pivot-refresh.queue.ts(12,5): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/form-engine-translate.queue.ts(20,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/helpdesk.queue.ts(22,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/library-scan.queue.ts(13,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/notification.queue.ts(15,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/ocr.queue.ts(12,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/parse-doc.queue.ts(13,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/portal-anonymizer.queue.ts(16,5): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/portal-data-export.queue.ts(11,5): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/push-fanout.queue.ts(27,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/push-fanout.queue.ts(39,29): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/queues/report-broadcast.queue.ts(18,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/report-docx-import.queue.ts(11,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/report-generate.queue.ts(29,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/report-subscription.queue.ts(9,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/standalone-alert.queue.ts(16,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/sync-telemetry-cleanup.producer.ts(23,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/system-settings.queue.ts(5,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/translation-ai.queue.ts(66,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/queues/translation-ai.queue.ts(80,5): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/queues/translation-ai.queue.ts(96,5): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/queues/translation-ai.queue.ts(113,5): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/queues/translation-ai.queue.ts(126,5): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/queues/translation-ai.queue.ts(134,5): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/queues/translation-ai.queue.ts(142,5): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/queues/whisper.queue.ts(13,3): error TS2322: Type 'Redis' is not assignable to type 'ConnectionOptions'.
+src/server/reports/scheduler/broadcaster.ts(55,38): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/reports/scheduler/cron.ts(10,5): error TS2345: Argument of type '`sub:${string}`' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/account-lockout.service.ts(78,32): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/account-lockout.service.ts(97,26): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/ai-agent.service.ts(41,36): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/alert.service.ts(196,37): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/alert.service.ts(205,32): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/anonymizer.service.ts(237,41): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/anonymizer.service.ts(274,43): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/beneficiary-form.service.ts(118,33): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/beneficiary-status.service.ts(111,30): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/beneficiary.service.ts(298,31): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/beneficiary.service.ts(375,31): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/bug-report.service.ts(93,42): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/dms.service.ts(318,12): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/dms.service.ts(571,12): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/form-engine/amend.service.ts(226,35): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/form-engine/export.service.test.ts(157,20): error TS2339: Property 'jobId' does not exist on type 'ExtractDataType<DataTypeOrJob, DataTypeOrJob>'.
+src/server/services/form-engine/export.service.test.ts(158,20): error TS2339: Property 'formDefinitionId' does not exist on type 'ExtractDataType<DataTypeOrJob, DataTypeOrJob>'.
+src/server/services/form-engine/export.service.ts(69,35): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/form-engine/ingest.service.ts(54,48): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/form-engine/ingest.service.ts(106,50): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/form-engine/submit.service.ts(178,35): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/library.service.ts(438,10): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/library.service.ts(881,27): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/notifications/resolved-bug-notification.ts(40,33): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/portal-auth.service.ts(93,32): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/portal-auth.service.ts(187,26): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/portal-auth.service.ts(355,26): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/portal-staff.service.ts(169,24): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/portal-staff.service.ts(218,24): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/report-generate.service.ts(277,5): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/report-v1-api.service.ts(117,45): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/report-v1-api.service.ts(206,45): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.
+src/server/services/standalone-forms.service.ts(430,12): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ExtractNameType<DataTypeOrJob, DefaultNameType>'.

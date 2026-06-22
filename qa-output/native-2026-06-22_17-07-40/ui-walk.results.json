@@ -1,0 +1,954 @@
+{
+  "loggedIn": true,
+  "base": "http://localhost:3650",
+  "count": 47,
+  "results": [
+    {
+      "route": "/",
+      "finalUrl": "/",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_root.png"
+    },
+    {
+      "route": "/beneficiaries",
+      "finalUrl": "/beneficiaries",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_beneficiaries.png"
+    },
+    {
+      "route": "/beneficiaries/new",
+      "finalUrl": "/beneficiaries/new",
+      "mainStatus": 200,
+      "todoCount": 5,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Gallium / [TODO] Beneficiaries / [TODO]",
+        "[TODO] Add beneficiary",
+        "[TODO] Create beneficiary",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_beneficiaries_new.png"
+    },
+    {
+      "route": "/address-book",
+      "finalUrl": "/address-book",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_address-book.png"
+    },
+    {
+      "route": "/address-book/import",
+      "finalUrl": "/admin/import?entityType=address_book&level=SINGLE",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_address-book_import.png"
+    },
+    {
+      "route": "/dms",
+      "finalUrl": "/dms",
+      "mainStatus": 200,
+      "todoCount": 10,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Clean",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_dms.png"
+    },
+    {
+      "route": "/library",
+      "finalUrl": "/library",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_library.png"
+    },
+    {
+      "route": "/reports",
+      "finalUrl": "/reports",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_reports.png"
+    },
+    {
+      "route": "/ai",
+      "finalUrl": "/",
+      "mainStatus": 200,
+      "todoCount": 12,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Assistant",
+        "[TODO] Connected",
+        "[TODO] CONVERSATIONS",
+        "[TODO] New conversation",
+        "[TODO] Hi, Super",
+        "[TODO] I can help you navigate the platform an",
+        "[TODO] Take me to Reports"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_ai.png"
+    },
+    {
+      "route": "/notifications",
+      "finalUrl": "/notifications",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_notifications.png"
+    },
+    {
+      "route": "/consent",
+      "finalUrl": "/consent",
+      "mainStatus": 200,
+      "todoCount": 7,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] BEFORE YOU CONTINUE",
+        "[TODO] Required to continue",
+        "[TODO] Decline & sign out",
+        "[TODO] I accept the terms",
+        "[TODO] Your acceptance is logged with date & I",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_consent.png"
+    },
+    {
+      "route": "/admin",
+      "finalUrl": "/admin",
+      "mainStatus": 200,
+      "todoCount": 4,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Standalone forms",
+        "[TODO] Surface published forms as public landi",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "%c%s%c background: #e6e6e6;background: light-dark(rgba(0,0,0,0.1), rgba(255,255,255,0.25));color: #000000;color: light-dark(#000000, #ffffff);border-radius: 2px  Server   Error: MISSING_MESSAGE: Could",
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin.png"
+    },
+    {
+      "route": "/admin/users",
+      "finalUrl": "/admin/users",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_users.png"
+    },
+    {
+      "route": "/admin/users/invite",
+      "finalUrl": "/admin/users/invite",
+      "mainStatus": 200,
+      "todoCount": 10,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Recipient",
+        "[TODO] Email address *",
+        "[TODO] Optional pre-assignment",
+        "[TODO] Role",
+        "[TODO] — none —",
+        "[TODO] Office ID (UUID)",
+        "[TODO] The user will receive an email with a l"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_users_invite.png"
+    },
+    {
+      "route": "/admin/offices",
+      "finalUrl": "/admin/offices",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_offices.png"
+    },
+    {
+      "route": "/admin/offices/trash",
+      "finalUrl": "/admin/offices/trash",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_offices_trash.png"
+    },
+    {
+      "route": "/admin/catalogs",
+      "finalUrl": "/admin/catalogs",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_catalogs.png"
+    },
+    {
+      "route": "/admin/alerts",
+      "finalUrl": "/admin/alerts",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_alerts.png"
+    },
+    {
+      "route": "/admin/anonymizer",
+      "finalUrl": "/admin/anonymizer",
+      "mainStatus": 200,
+      "todoCount": 25,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Presets",
+        "[TODO] Bulk anonymization",
+        "[TODO] Total anonymizations",
+        "[TODO] Last 30 days",
+        "[TODO] Most redacted fields",
+        "[TODO] Success rate",
+        "[TODO] Pick an entity and the PII fields to re"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_anonymizer.png"
+    },
+    {
+      "route": "/admin/bug-reports",
+      "finalUrl": "/admin/bug-reports",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2",
+        "IntlError: MISSING_MESSAGE: Could not resolve `adminBugReports.severity.critical` in messages for locale `es`.\n    at getFallbackFromErrorAndNotify (http://localhost:3650/_next/static/chunks/0rrk_0kbe"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_bug-reports.png"
+    },
+    {
+      "route": "/admin/bug-reports/analytics",
+      "finalUrl": "/admin/bug-reports/analytics",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_bug-reports_analytics.png"
+    },
+    {
+      "route": "/admin/consent",
+      "finalUrl": "/admin/consent",
+      "mainStatus": 200,
+      "todoCount": 22,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Consents",
+        "[TODO] Manage versioned, multi-language consen",
+        "[TODO] New agreement",
+        "[TODO] ACTIVE AGREEMENT",
+        "[TODO] Never expires",
+        "[TODO] TOTAL VERSIONS",
+        "[TODO] Across the version chain"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_consent.png"
+    },
+    {
+      "route": "/admin/form-engine",
+      "finalUrl": "/admin/form-engine",
+      "mainStatus": 200,
+      "todoCount": 18,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Docs",
+        "[TODO] Publish to runtime",
+        "[TODO] Singleton",
+        "[TODO] Default Form Engine project (singleton)",
+        "[TODO] COMPONENTS",
+        "[TODO] ACTIVE FORMS",
+        "[TODO] New component"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_form-engine.png"
+    },
+    {
+      "route": "/admin/form-engine/workbench",
+      "finalUrl": "/admin/form-engine/workbench",
+      "mainStatus": 200,
+      "todoCount": 12,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Docs",
+        "[TODO] Publish to runtime",
+        "[TODO] Service",
+        "[TODO] All forms",
+        "[TODO] Add form",
+        "[TODO] Name",
+        "[TODO] Recent"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2",
+        "IntlError: FORMATTING_ERROR: The intl string context variable \"name\" was not provided to the string \"[NEEDS REVIEW] Delete form {name}\"\n    at getFallbackFromErrorAndNotify (http://localhost:3650/_nex"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_form-engine_workbench.png"
+    },
+    {
+      "route": "/admin/import",
+      "finalUrl": "/admin/import",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_import.png"
+    },
+    {
+      "route": "/admin/import/history",
+      "finalUrl": "/admin/import/history",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_import_history.png"
+    },
+    {
+      "route": "/admin/import/templates",
+      "finalUrl": "/admin/import/templates",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_import_templates.png"
+    },
+    {
+      "route": "/admin/marketplace",
+      "finalUrl": "/admin/marketplace",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_marketplace.png"
+    },
+    {
+      "route": "/admin/retention",
+      "finalUrl": "/admin/retention",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_retention.png"
+    },
+    {
+      "route": "/admin/schema-studio",
+      "finalUrl": "/admin/schema-studio",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_schema-studio.png"
+    },
+    {
+      "route": "/admin/standalone-forms",
+      "finalUrl": "/admin/standalone-forms",
+      "mainStatus": 200,
+      "todoCount": 6,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Surface a published form outside the st",
+        "[TODO] NEW FROM A PUBLISHED FORM",
+        "[TODO] Select a published form…",
+        "[TODO] Create standalone",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_standalone-forms.png"
+    },
+    {
+      "route": "/admin/translations",
+      "finalUrl": "/admin/translations",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_translations.png"
+    },
+    {
+      "route": "/admin/translations/languages",
+      "finalUrl": "/admin/translations/config",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_translations_languages.png"
+    },
+    {
+      "route": "/admin/translations/config",
+      "finalUrl": "/admin/translations/config",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_translations_config.png"
+    },
+    {
+      "route": "/admin/translations/history",
+      "finalUrl": "/admin/translations/history",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_translations_history.png"
+    },
+    {
+      "route": "/admin/audit",
+      "finalUrl": "/admin/audit",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_audit.png"
+    },
+    {
+      "route": "/admin/health",
+      "finalUrl": "/admin/health",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_health.png"
+    },
+    {
+      "route": "/admin/health/sync",
+      "finalUrl": "/admin/health/sync",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_health_sync.png"
+    },
+    {
+      "route": "/admin/person-account",
+      "finalUrl": "/admin/person-account",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_person-account.png"
+    },
+    {
+      "route": "/admin/forge",
+      "finalUrl": "/admin/forge",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_admin_forge.png"
+    },
+    {
+      "route": "/settings/profile",
+      "finalUrl": "/settings/profile",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_settings_profile.png"
+    },
+    {
+      "route": "/settings/appearance",
+      "finalUrl": "/settings/appearance",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_settings_appearance.png"
+    },
+    {
+      "route": "/settings/security",
+      "finalUrl": "/settings/security",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_settings_security.png"
+    },
+    {
+      "route": "/settings/push-notifications",
+      "finalUrl": "/settings/push-notifications",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_settings_push-notifications.png"
+    },
+    {
+      "route": "/settings/bug-reports",
+      "finalUrl": "/settings/bug-reports",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_settings_bug-reports.png"
+    },
+    {
+      "route": "/sync/conflicts",
+      "finalUrl": "/sync/conflicts",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_sync_conflicts.png"
+    },
+    {
+      "route": "/welcome",
+      "finalUrl": "/welcome",
+      "mainStatus": 200,
+      "todoCount": 2,
+      "todoSamples": [
+        "[TODO] Search…",
+        "[TODO] Ask the assistant ⌘J"
+      ],
+      "blankish": false,
+      "errorWord": false,
+      "cspAvatarErrors": 0,
+      "consoleErrors": [
+        "Loading the image 'http://localhost:9200/ga10-dms/https%3A//i.pravatar.cc/150%3Fu%3Dsuperadmin%40ga10.com?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ga10%2"
+      ],
+      "pageErrors": [],
+      "badResponses": [],
+      "screenshot": "walk_welcome.png"
+    }
+  ]
+}

@@ -1,0 +1,1737 @@
+﻿
+Running 224 tests using 1 worker
+
+[1/224] [setup] › e2e\auth.setup.ts:8:1 › admin login
+[2/224] [portal] › e2e\portal\auth.spec.ts:23:3 › Portal login page › renders the login form
+  1) [portal] › e2e\portal\auth.spec.ts:23:3 › Portal login page › renders the login form ──────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByLabel(/^password$/i)
+    Expected: visible
+    Timeout: 8000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for getByLabel(/^password$/i)
+
+
+      25 |     await expect(page.getByRole('button', { name: /sign in/i })).toBeVisible();
+      26 |     await expect(page.getByLabel(/username or email/i)).toBeVisible();
+    > 27 |     await expect(page.getByLabel(/^password$/i)).toBeVisible();
+         |                                                  ^
+      28 |     await expect(page.getByRole('link', { name: /forgot password/i })).toBeVisible();
+      29 |     await expect(page.getByRole('link', { name: /create account/i })).toBeVisible();
+      30 |   });
+        at D:\Tutator\gallium-10\apps\web\e2e\portal\auth.spec.ts:27:50
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\portal-auth-Portal-login-page-renders-the-login-form-portal\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\portal-auth-Portal-login-page-renders-the-login-form-portal\error-context.md
+
+
+[3/224] [portal] › e2e\portal\auth.spec.ts:32:3 › Portal login page › submit button requires hydration before accepting type="submit"
+[4/224] [portal] › e2e\portal\auth.spec.ts:38:3 › Portal login page › client-side: empty form shows required-field errors on blur
+  2) [portal] › e2e\portal\auth.spec.ts:38:3 › Portal login page › client-side: empty form shows required-field errors on blur 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByLabel(/^password$/i)
+
+
+      40 |     // Tab through both fields then out to trigger onBlur validation.
+      41 |     await page.getByLabel(/username or email/i).click();
+    > 42 |     await page.getByLabel(/^password$/i).click();
+         |                                          ^
+      43 |     await page.keyboard.press('Tab');
+      44 |     // Expect at least one validation error to appear.
+      45 |     // The exact copy is i18n-derived; check for role="alert" or error class.
+        at D:\Tutator\gallium-10\apps\web\e2e\portal\auth.spec.ts:42:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\portal-auth-Portal-login-p-ef163-quired-field-errors-on-blur-portal\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\portal-auth-Portal-login-p-ef163-quired-field-errors-on-blur-portal\error-context.md
+
+
+[5/224] [portal] › e2e\portal\auth.spec.ts:51:3 › Portal login page › forgot-password link navigates to /portal/forgot-password
+[6/224] [portal] › e2e\portal\auth.spec.ts:57:3 › Portal login page › create-account link navigates to /portal/signup
+  3) [portal] › e2e\portal\auth.spec.ts:57:3 › Portal login page › create-account link navigates to /portal/signup 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('link', { name: /create account/i })
+
+
+      57 |   test('create-account link navigates to /portal/signup', async ({ page }) => {
+      58 |     await page.goto('/portal/login');
+    > 59 |     await page.getByRole('link', { name: /create account/i }).click();
+         |                                                               ^
+      60 |     await expect(page).toHaveURL(/\/portal\/signup/);
+      61 |   });
+      62 |
+        at D:\Tutator\gallium-10\apps\web\e2e\portal\auth.spec.ts:59:63
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\portal-auth-Portal-login-p-cd2d2--navigates-to-portal-signup-portal\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\portal-auth-Portal-login-p-cd2d2--navigates-to-portal-signup-portal\error-context.md
+
+
+[7/224] [portal] › e2e\portal\auth.spec.ts:65:3 › Portal login page › valid credentials redirect to /portal or /portal/onboarding
+[8/224] [portal] › e2e\portal\auth.spec.ts:85:3 › Portal login page › wrong password shows invalid_credentials banner
+[9/224] [portal] › e2e\portal\auth.spec.ts:100:3 › Portal login page › locked account shows account_locked danger banner
+[10/224] [portal] › e2e\portal\auth.spec.ts:118:3 › Portal login page › locked account: reset-password link still navigates
+[11/224] [portal] › e2e\portal\auth.spec.ts:139:3 › Portal signup page › renders the signup form fields
+  4) [portal] › e2e\portal\auth.spec.ts:139:3 › Portal signup page › renders the signup form fields 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByLabel(/^password$/i)
+    Expected: visible
+    Timeout: 8000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for getByLabel(/^password$/i)
+
+
+      143 |     await expect(page.getByLabel(/email/i)).toBeVisible();
+      144 |     await expect(page.getByLabel(/username/i)).toBeVisible();
+    > 145 |     await expect(page.getByLabel(/^password$/i)).toBeVisible();
+          |                                                  ^
+      146 |     await expect(page.getByLabel(/confirm password/i)).toBeVisible();
+      147 |     await expect(page.getByRole('button', { name: /create account/i })).toBeVisible();
+      148 |   });
+        at D:\Tutator\gallium-10\apps\web\e2e\portal\auth.spec.ts:145:50
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\portal-auth-Portal-signup--77ca1-ders-the-signup-form-fields-portal\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\portal-auth-Portal-signup--77ca1-ders-the-signup-form-fields-portal\error-context.md
+
+
+[12/224] [portal] › e2e\portal\auth.spec.ts:150:3 › Portal signup page › sign-in link navigates to /portal/login
+[13/224] [portal] › e2e\portal\auth.spec.ts:156:3 › Portal signup page › mismatched passwords shows confirm-password error
+  5) [portal] › e2e\portal\auth.spec.ts:156:3 › Portal signup page › mismatched passwords shows confirm-password error 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.fill: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByLabel(/^password$/i)
+        - waiting for" http://localhost:3650/portal/login?reason=session_expired&next=%2Fportal%2Fsignup" navigation to finish...
+        - navigated to "http://localhost:3650/portal/login?reason=session_expired&next=%2Fportal%2Fsignup"
+
+
+      156 |   test('mismatched passwords shows confirm-password error', async ({ page }) => {
+      157 |     await page.goto('/portal/signup');
+    > 158 |     await page.getByLabel(/^password$/i).fill('ValidPassword123!');
+          |                                          ^
+      159 |     const confirm = page.getByLabel(/confirm password/i);
+      160 |     await confirm.fill('DifferentPassword123!');
+      161 |     await confirm.blur();
+        at D:\Tutator\gallium-10\apps\web\e2e\portal\auth.spec.ts:158:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\portal-auth-Portal-signup--12902-hows-confirm-password-error-portal\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\portal-auth-Portal-signup--12902-hows-confirm-password-error-portal\error-context.md
+
+
+[14/224] [portal] › e2e\portal\auth.spec.ts:171:3 › Portal signup page › weak password shows the password-strength meter
+  6) [portal] › e2e\portal\auth.spec.ts:171:3 › Portal signup page › weak password shows the password-strength meter 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.fill: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByLabel(/^password$/i)
+
+
+      171 |   test('weak password shows the password-strength meter', async ({ page }) => {
+      172 |     await page.goto('/portal/signup');
+    > 173 |     await page.getByLabel(/^password$/i).fill('weak');
+          |                                          ^
+      174 |     // PwMeter is rendered when passwordValue is non-empty.
+      175 |     await expect(page.locator('.pw-meter, [data-pw-meter]')).toBeVisible().catch(async () => {
+      176 |       // Fallback: any strength indicator element (the component uses inline styles,
+        at D:\Tutator\gallium-10\apps\web\e2e\portal\auth.spec.ts:173:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\portal-auth-Portal-signup--dc07d-the-password-strength-meter-portal\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\portal-auth-Portal-signup--dc07d-the-password-strength-meter-portal\error-context.md
+
+
+[15/224] [portal] › e2e\portal\auth.spec.ts:182:3 › Portal signup page › duplicate email shows email_taken banner (requires live backend)
+[16/224] [portal] › e2e\portal\auth.spec.ts:195:3 › Portal signup page › duplicate username shows username_taken banner (requires live backend)
+[17/224] [portal] › e2e\portal\auth.spec.ts:208:3 › Portal signup page › successful signup redirects to check-email page (requires live backend)
+[18/224] [portal] › e2e\portal\auth.spec.ts:228:3 › Portal forgot-password page › renders the forgot-password form
+[19/224] [portal] › e2e\portal\auth.spec.ts:234:3 › Portal forgot-password page › back link navigates to /portal/login
+  7) [portal] › e2e\portal\auth.spec.ts:234:3 › Portal forgot-password page › back link navigates to /portal/login 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('link', { name: /sign in|back to login/i })
+        - locator resolved to <a href="/portal/login">Back to sign in</a>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+
+
+      237 |     const backLink = page.getByRole('link', { name: /sign in|back to login/i });
+      238 |     await expect(backLink).toBeVisible();
+    > 239 |     await backLink.click();
+          |                    ^
+      240 |     await expect(page).toHaveURL(/\/portal\/login/);
+      241 |   });
+      242 |
+        at D:\Tutator\gallium-10\apps\web\e2e\portal\auth.spec.ts:239:20
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\portal-auth-Portal-forgot--79f95-k-navigates-to-portal-login-portal\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\portal-auth-Portal-forgot--79f95-k-navigates-to-portal-login-portal\error-context.md
+
+
+[20/224] [portal] › e2e\portal\auth.spec.ts:243:3 › Portal forgot-password page › submitting shows check-email state (requires live backend)
+[21/224] [portal] › e2e\portal\auth.spec.ts:256:3 › Portal signup-invited page › ?code=invalid renders an error card
+[22/224] [portal] › e2e\portal\auth.spec.ts:267:3 › Portal signup-invited page › missing ?code navigates away or shows an error
+[23/224] [portal] › e2e\portal\auth.spec.ts:284:3 › Portal authentication guard › unauthenticated request to /portal redirects to /portal/login
+[24/224] [portal] › e2e\portal\auth.spec.ts:289:3 › Portal authentication guard › unauthenticated request to /portal/documents redirects to /portal/login
+[25/224] [e2e] › e2e\auth.spec.ts:6:1 › unauthenticated request to /dms redirects to /login
+[26/224] [e2e] › e2e\auth.spec.ts:12:1 › wrong password shows error alert
+[27/224] [e2e] › e2e\auth.spec.ts:28:1 › correct credentials redirect away from /login
+[28/224] [e2e] › e2e\beneficiaries.spec.ts:4:3 › Beneficiaries CRUD › list page loads with DataBrowser toolbar
+  8) [e2e] › e2e\beneficiaries.spec.ts:4:3 › Beneficiaries CRUD › list page loads with DataBrowser toolbar 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('searchbox', { name: 'Search' })
+    Expected: visible
+    Timeout: 8000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for getByRole('searchbox', { name: 'Search' })
+
+
+      4 |   test('list page loads with DataBrowser toolbar', async ({ page }) => {
+      5 |     await page.goto('/beneficiaries');
+    > 6 |     await expect(page.getByRole('searchbox', { name: 'Search' })).toBeVisible();
+        |                                                                   ^
+      7 |   });
+      8 |
+      9 |   test('navigates to new beneficiary form', async ({ page }) => {
+        at D:\Tutator\gallium-10\apps\web\e2e\beneficiaries.spec.ts:6:67
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\beneficiaries-Beneficiarie-e38ab-ds-with-DataBrowser-toolbar-e2e\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\beneficiaries-Beneficiarie-e38ab-ds-with-DataBrowser-toolbar-e2e\error-context.md
+
+
+[29/224] [e2e] › e2e\beneficiaries.spec.ts:9:3 › Beneficiaries CRUD › navigates to new beneficiary form
+[30/224] [e2e] › e2e\beneficiaries.spec.ts:18:3 › Beneficiaries CRUD › create a beneficiary and see it in the list
+  9) [e2e] › e2e\beneficiaries.spec.ts:18:3 › Beneficiaries CRUD › create a beneficiary and see it in the list 
+
+    TimeoutError: page.waitForResponse: Timeout 15000ms exceeded while waiting for event "response"
+
+      40 |
+      41 |     // Intercept the API call to confirm submission
+    > 42 |     const responsePromise = page.waitForResponse((resp) =>
+         |                                  ^
+      43 |       resp.url().includes('/api/beneficiaries') && resp.request().method() === 'POST',
+      44 |       { timeout: 15_000 }
+      45 |     );
+        at D:\Tutator\gallium-10\apps\web\e2e\beneficiaries.spec.ts:42:34
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\beneficiaries-Beneficiarie-6c0c5-iary-and-see-it-in-the-list-e2e\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\beneficiaries-Beneficiarie-6c0c5-iary-and-see-it-in-the-list-e2e\error-context.md
+
+
+[31/224] [e2e] › e2e\beneficiaries.spec.ts:52:3 › Beneficiaries CRUD › search filters the beneficiary list
+  10) [e2e] › e2e\beneficiaries.spec.ts:52:3 › Beneficiaries CRUD › search filters the beneficiary list 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.fill: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('searchbox', { name: 'Search' })
+
+
+      52 |   test('search filters the beneficiary list', async ({ page }) => {
+      53 |     await page.goto('/beneficiaries');
+    > 54 |     await page.getByRole('searchbox', { name: 'Search' }).fill('E2E Test User');
+         |                                                           ^
+      55 |     // Wait for debounce + data reload (network idle)
+      56 |     await page.waitForLoadState('networkidle', { timeout: 8_000 }).catch(() => {});
+      57 |     await page.waitForTimeout(500);
+        at D:\Tutator\gallium-10\apps\web\e2e\beneficiaries.spec.ts:54:59
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\beneficiaries-Beneficiarie-35f2c-ilters-the-beneficiary-list-e2e\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\beneficiaries-Beneficiarie-35f2c-ilters-the-beneficiary-list-e2e\error-context.md
+
+
+[32/224] [e2e] › e2e\beneficiaries.spec.ts:66:3 › Beneficiaries CRUD › bulk selection checkbox appears when bulk actions exist
+[33/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › Dashboard (/) loads without crash
+[34/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › Beneficiaries (/beneficiaries) loads without crash
+[35/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › Offices (/admin/offices) loads without crash
+[36/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › Catalogs (/admin/catalogs) loads without crash
+[37/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › DMS (/dms) loads without crash
+[38/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › Forms (/admin/standalone-forms) loads without crash
+[39/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › Reports (/reports) loads without crash
+[40/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › Library (/library) loads without crash
+[41/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › Address Book (/address-book) loads without crash
+[42/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › Admin Users (/admin/users) loads without crash
+[43/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › Admin Alerts (/admin/alerts) loads without crash
+[44/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › Admin Consent (/admin/consent) loads without crash
+[45/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › Admin Logs (/admin/logs) loads without crash
+[46/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › Admin Import (/admin/import) loads without crash
+[47/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › Admin Anonymizer (/admin/anonymizer) loads without crash
+[48/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › Admin Queues (/admin/queues) loads without crash
+[49/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › Settings (/settings/profile) loads without crash
+[50/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › Notifications (/notifications) loads without crash
+[51/224] [e2e] › e2e\navigation-smoke.spec.ts:28:3 › AI Agent (/ai) loads without crash
+[52/224] [e2e] › e2e\portal\auth.spec.ts:23:3 › Portal login page › renders the login form
+  11) [e2e] › e2e\portal\auth.spec.ts:23:3 › Portal login page › renders the login form ────────────
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByLabel(/^password$/i)
+    Expected: visible
+    Timeout: 8000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for getByLabel(/^password$/i)
+
+
+      25 |     await expect(page.getByRole('button', { name: /sign in/i })).toBeVisible();
+      26 |     await expect(page.getByLabel(/username or email/i)).toBeVisible();
+    > 27 |     await expect(page.getByLabel(/^password$/i)).toBeVisible();
+         |                                                  ^
+      28 |     await expect(page.getByRole('link', { name: /forgot password/i })).toBeVisible();
+      29 |     await expect(page.getByRole('link', { name: /create account/i })).toBeVisible();
+      30 |   });
+        at D:\Tutator\gallium-10\apps\web\e2e\portal\auth.spec.ts:27:50
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\portal-auth-Portal-login-page-renders-the-login-form-e2e\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\portal-auth-Portal-login-page-renders-the-login-form-e2e\error-context.md
+
+
+[53/224] [e2e] › e2e\portal\auth.spec.ts:32:3 › Portal login page › submit button requires hydration before accepting type="submit"
+[54/224] [e2e] › e2e\portal\auth.spec.ts:38:3 › Portal login page › client-side: empty form shows required-field errors on blur
+  12) [e2e] › e2e\portal\auth.spec.ts:38:3 › Portal login page › client-side: empty form shows required-field errors on blur 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByLabel(/^password$/i)
+
+
+      40 |     // Tab through both fields then out to trigger onBlur validation.
+      41 |     await page.getByLabel(/username or email/i).click();
+    > 42 |     await page.getByLabel(/^password$/i).click();
+         |                                          ^
+      43 |     await page.keyboard.press('Tab');
+      44 |     // Expect at least one validation error to appear.
+      45 |     // The exact copy is i18n-derived; check for role="alert" or error class.
+        at D:\Tutator\gallium-10\apps\web\e2e\portal\auth.spec.ts:42:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\portal-auth-Portal-login-p-ef163-quired-field-errors-on-blur-e2e\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\portal-auth-Portal-login-p-ef163-quired-field-errors-on-blur-e2e\error-context.md
+
+
+[55/224] [e2e] › e2e\portal\auth.spec.ts:51:3 › Portal login page › forgot-password link navigates to /portal/forgot-password
+[56/224] [e2e] › e2e\portal\auth.spec.ts:57:3 › Portal login page › create-account link navigates to /portal/signup
+  13) [e2e] › e2e\portal\auth.spec.ts:57:3 › Portal login page › create-account link navigates to /portal/signup 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('link', { name: /create account/i })
+
+
+      57 |   test('create-account link navigates to /portal/signup', async ({ page }) => {
+      58 |     await page.goto('/portal/login');
+    > 59 |     await page.getByRole('link', { name: /create account/i }).click();
+         |                                                               ^
+      60 |     await expect(page).toHaveURL(/\/portal\/signup/);
+      61 |   });
+      62 |
+        at D:\Tutator\gallium-10\apps\web\e2e\portal\auth.spec.ts:59:63
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\portal-auth-Portal-login-p-cd2d2--navigates-to-portal-signup-e2e\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\portal-auth-Portal-login-p-cd2d2--navigates-to-portal-signup-e2e\error-context.md
+
+
+[57/224] [e2e] › e2e\portal\auth.spec.ts:65:3 › Portal login page › valid credentials redirect to /portal or /portal/onboarding
+[58/224] [e2e] › e2e\portal\auth.spec.ts:85:3 › Portal login page › wrong password shows invalid_credentials banner
+[59/224] [e2e] › e2e\portal\auth.spec.ts:100:3 › Portal login page › locked account shows account_locked danger banner
+[60/224] [e2e] › e2e\portal\auth.spec.ts:118:3 › Portal login page › locked account: reset-password link still navigates
+[61/224] [e2e] › e2e\portal\auth.spec.ts:139:3 › Portal signup page › renders the signup form fields
+  14) [e2e] › e2e\portal\auth.spec.ts:139:3 › Portal signup page › renders the signup form fields ──
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByLabel(/^password$/i)
+    Expected: visible
+    Timeout: 8000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" with timeout 8000ms
+      - waiting for getByLabel(/^password$/i)
+
+
+      143 |     await expect(page.getByLabel(/email/i)).toBeVisible();
+      144 |     await expect(page.getByLabel(/username/i)).toBeVisible();
+    > 145 |     await expect(page.getByLabel(/^password$/i)).toBeVisible();
+          |                                                  ^
+      146 |     await expect(page.getByLabel(/confirm password/i)).toBeVisible();
+      147 |     await expect(page.getByRole('button', { name: /create account/i })).toBeVisible();
+      148 |   });
+        at D:\Tutator\gallium-10\apps\web\e2e\portal\auth.spec.ts:145:50
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\portal-auth-Portal-signup--77ca1-ders-the-signup-form-fields-e2e\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\portal-auth-Portal-signup--77ca1-ders-the-signup-form-fields-e2e\error-context.md
+
+
+[62/224] [e2e] › e2e\portal\auth.spec.ts:150:3 › Portal signup page › sign-in link navigates to /portal/login
+  15) [e2e] › e2e\portal\auth.spec.ts:150:3 › Portal signup page › sign-in link navigates to /portal/login 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('link', { name: /sign in/i })
+        - locator resolved to <a href="/portal/login">Sign in</a>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+      - element was detached from the DOM, retrying
+
+
+      150 |   test('sign-in link navigates to /portal/login', async ({ page }) => {
+      151 |     await page.goto('/portal/signup');
+    > 152 |     await page.getByRole('link', { name: /sign in/i }).click();
+          |                                                        ^
+      153 |     await expect(page).toHaveURL(/\/portal\/login/);
+      154 |   });
+      155 |
+        at D:\Tutator\gallium-10\apps\web\e2e\portal\auth.spec.ts:152:56
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\portal-auth-Portal-signup--d507b-k-navigates-to-portal-login-e2e\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\portal-auth-Portal-signup--d507b-k-navigates-to-portal-login-e2e\error-context.md
+
+
+[63/224] [e2e] › e2e\portal\auth.spec.ts:156:3 › Portal signup page › mismatched passwords shows confirm-password error
+  16) [e2e] › e2e\portal\auth.spec.ts:156:3 › Portal signup page › mismatched passwords shows confirm-password error 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.fill: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByLabel(/^password$/i)
+
+
+      156 |   test('mismatched passwords shows confirm-password error', async ({ page }) => {
+      157 |     await page.goto('/portal/signup');
+    > 158 |     await page.getByLabel(/^password$/i).fill('ValidPassword123!');
+          |                                          ^
+      159 |     const confirm = page.getByLabel(/confirm password/i);
+      160 |     await confirm.fill('DifferentPassword123!');
+      161 |     await confirm.blur();
+        at D:\Tutator\gallium-10\apps\web\e2e\portal\auth.spec.ts:158:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\portal-auth-Portal-signup--12902-hows-confirm-password-error-e2e\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\portal-auth-Portal-signup--12902-hows-confirm-password-error-e2e\error-context.md
+
+
+[64/224] [e2e] › e2e\portal\auth.spec.ts:171:3 › Portal signup page › weak password shows the password-strength meter
+  17) [e2e] › e2e\portal\auth.spec.ts:171:3 › Portal signup page › weak password shows the password-strength meter 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.fill: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByLabel(/^password$/i)
+
+
+      171 |   test('weak password shows the password-strength meter', async ({ page }) => {
+      172 |     await page.goto('/portal/signup');
+    > 173 |     await page.getByLabel(/^password$/i).fill('weak');
+          |                                          ^
+      174 |     // PwMeter is rendered when passwordValue is non-empty.
+      175 |     await expect(page.locator('.pw-meter, [data-pw-meter]')).toBeVisible().catch(async () => {
+      176 |       // Fallback: any strength indicator element (the component uses inline styles,
+        at D:\Tutator\gallium-10\apps\web\e2e\portal\auth.spec.ts:173:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\portal-auth-Portal-signup--dc07d-the-password-strength-meter-e2e\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\portal-auth-Portal-signup--dc07d-the-password-strength-meter-e2e\error-context.md
+
+
+[65/224] [e2e] › e2e\portal\auth.spec.ts:182:3 › Portal signup page › duplicate email shows email_taken banner (requires live backend)
+[66/224] [e2e] › e2e\portal\auth.spec.ts:195:3 › Portal signup page › duplicate username shows username_taken banner (requires live backend)
+[67/224] [e2e] › e2e\portal\auth.spec.ts:208:3 › Portal signup page › successful signup redirects to check-email page (requires live backend)
+[68/224] [e2e] › e2e\portal\auth.spec.ts:228:3 › Portal forgot-password page › renders the forgot-password form
+[69/224] [e2e] › e2e\portal\auth.spec.ts:234:3 › Portal forgot-password page › back link navigates to /portal/login
+  18) [e2e] › e2e\portal\auth.spec.ts:234:3 › Portal forgot-password page › back link navigates to /portal/login 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('link', { name: /sign in|back to login/i })
+        - locator resolved to <a href="/portal/login">Back to sign in</a>
+      - attempting click action
+        - waiting for element to be visible, enabled and stable
+        - element is visible, enabled and stable
+        - scrolling into view if needed
+
+
+      237 |     const backLink = page.getByRole('link', { name: /sign in|back to login/i });
+      238 |     await expect(backLink).toBeVisible();
+    > 239 |     await backLink.click();
+          |                    ^
+      240 |     await expect(page).toHaveURL(/\/portal\/login/);
+      241 |   });
+      242 |
+        at D:\Tutator\gallium-10\apps\web\e2e\portal\auth.spec.ts:239:20
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results\portal-auth-Portal-forgot--79f95-k-navigates-to-portal-login-e2e\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results\portal-auth-Portal-forgot--79f95-k-navigates-to-portal-login-e2e\error-context.md
+
+
+[70/224] [e2e] › e2e\portal\auth.spec.ts:243:3 › Portal forgot-password page › submitting shows check-email state (requires live backend)
+[71/224] [e2e] › e2e\portal\auth.spec.ts:256:3 › Portal signup-invited page › ?code=invalid renders an error card
+[72/224] [e2e] › e2e\portal\auth.spec.ts:267:3 › Portal signup-invited page › missing ?code navigates away or shows an error
+  19) [e2e] › e2e\portal\auth.spec.ts:267:3 › Portal signup-invited page › missing ?code navigates away or shows an error 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test timeout of 30000ms exceeded.
+    Call log:
+      - navigating to "http://localhost:3650/portal/signup-invited", waiting until "load"
+
+
+      266 |
+      267 |   test('missing ?code navigates away or shows an error', async ({ page }) => {
+    > 268 |     await page.goto('/portal/signup-invited');
+          |                ^
+      269 |     // Without a code the page should either redirect or display an error.
+      270 |     await page
+      271 |       .waitForURL(/\/portal\/(login|signup)/, { timeout: 5_000 })
+        at D:\Tutator\gallium-10\apps\web\e2e\portal\auth.spec.ts:268:16
+
+    Error Context: test-results\portal-auth-Portal-signup--db0f0-ates-away-or-shows-an-error-e2e\error-context.md
+
+
+[73/224] [e2e] › e2e\portal\auth.spec.ts:284:3 › Portal authentication guard › unauthenticated request to /portal redirects to /portal/login
+[74/224] [e2e] › e2e\portal\auth.spec.ts:289:3 › Portal authentication guard › unauthenticated request to /portal/documents redirects to /portal/login
+[75/224] [firefox] › e2e\auth.spec.ts:6:1 › unauthenticated request to /dms redirects to /login
+  20) [firefox] › e2e\auth.spec.ts:6:1 › unauthenticated request to /dms redirects to /login ───────
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\auth-unauthenticated-request-to-dms-redirects-to-login-firefox\error-context.md
+
+
+[76/224] [firefox] › e2e\auth.spec.ts:12:1 › wrong password shows error alert
+  21) [firefox] › e2e\auth.spec.ts:12:1 › wrong password shows error alert ─────────────────────────
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\auth-wrong-password-shows-error-alert-firefox\error-context.md
+
+
+[77/224] [firefox] › e2e\auth.spec.ts:28:1 › correct credentials redirect away from /login
+  22) [firefox] › e2e\auth.spec.ts:28:1 › correct credentials redirect away from /login ────────────
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\auth-correct-credentials-redirect-away-from-login-firefox\error-context.md
+
+
+[78/224] [firefox] › e2e\beneficiaries.spec.ts:4:3 › Beneficiaries CRUD › list page loads with DataBrowser toolbar
+  23) [firefox] › e2e\beneficiaries.spec.ts:4:3 › Beneficiaries CRUD › list page loads with DataBrowser toolbar 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\beneficiaries-Beneficiarie-e38ab-ds-with-DataBrowser-toolbar-firefox\error-context.md
+
+
+[79/224] [firefox] › e2e\beneficiaries.spec.ts:9:3 › Beneficiaries CRUD › navigates to new beneficiary form
+  24) [firefox] › e2e\beneficiaries.spec.ts:9:3 › Beneficiaries CRUD › navigates to new beneficiary form 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\beneficiaries-Beneficiarie-707da-tes-to-new-beneficiary-form-firefox\error-context.md
+
+
+[80/224] [firefox] › e2e\beneficiaries.spec.ts:18:3 › Beneficiaries CRUD › create a beneficiary and see it in the list
+  25) [firefox] › e2e\beneficiaries.spec.ts:18:3 › Beneficiaries CRUD › create a beneficiary and see it in the list 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\beneficiaries-Beneficiarie-6c0c5-iary-and-see-it-in-the-list-firefox\error-context.md
+
+
+[81/224] [firefox] › e2e\beneficiaries.spec.ts:52:3 › Beneficiaries CRUD › search filters the beneficiary list
+  26) [firefox] › e2e\beneficiaries.spec.ts:52:3 › Beneficiaries CRUD › search filters the beneficiary list 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\beneficiaries-Beneficiarie-35f2c-ilters-the-beneficiary-list-firefox\error-context.md
+
+
+[82/224] [firefox] › e2e\beneficiaries.spec.ts:66:3 › Beneficiaries CRUD › bulk selection checkbox appears when bulk actions exist
+  27) [firefox] › e2e\beneficiaries.spec.ts:66:3 › Beneficiaries CRUD › bulk selection checkbox appears when bulk actions exist 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\beneficiaries-Beneficiarie-7dd2a-ars-when-bulk-actions-exist-firefox\error-context.md
+
+
+[83/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Dashboard (/) loads without crash
+  28) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Dashboard (/) loads without crash ────────────
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Dashboard-loads-without-crash-firefox\error-context.md
+
+
+[84/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Beneficiaries (/beneficiaries) loads without crash
+  29) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Beneficiaries (/beneficiaries) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Beneficia-7db81-ciaries-loads-without-crash-firefox\error-context.md
+
+
+[85/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Offices (/admin/offices) loads without crash
+  30) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Offices (/admin/offices) loads without crash ─
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Offices-admin-offices-loads-without-crash-firefox\error-context.md
+
+
+[86/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Catalogs (/admin/catalogs) loads without crash
+  31) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Catalogs (/admin/catalogs) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Catalogs-admin-catalogs-loads-without-crash-firefox\error-context.md
+
+
+[87/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › DMS (/dms) loads without crash
+  32) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › DMS (/dms) loads without crash ───────────────
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-DMS-dms-loads-without-crash-firefox\error-context.md
+
+
+[88/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Forms (/admin/standalone-forms) loads without crash
+  33) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Forms (/admin/standalone-forms) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Forms-adm-e3af4-e-forms-loads-without-crash-firefox\error-context.md
+
+
+[89/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Reports (/reports) loads without crash
+  34) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Reports (/reports) loads without crash ───────
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Reports-reports-loads-without-crash-firefox\error-context.md
+
+
+[90/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Library (/library) loads without crash
+  35) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Library (/library) loads without crash ───────
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Library-library-loads-without-crash-firefox\error-context.md
+
+
+[91/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Address Book (/address-book) loads without crash
+  36) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Address Book (/address-book) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Address-B-5f694-ss-book-loads-without-crash-firefox\error-context.md
+
+
+[92/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Admin Users (/admin/users) loads without crash
+  37) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Admin Users (/admin/users) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Admin-Users-admin-users-loads-without-crash-firefox\error-context.md
+
+
+[93/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Admin Alerts (/admin/alerts) loads without crash
+  38) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Admin Alerts (/admin/alerts) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Admin-Ale-3374e--alerts-loads-without-crash-firefox\error-context.md
+
+
+[94/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Admin Consent (/admin/consent) loads without crash
+  39) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Admin Consent (/admin/consent) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Admin-Con-97c6f-consent-loads-without-crash-firefox\error-context.md
+
+
+[95/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Admin Logs (/admin/logs) loads without crash
+  40) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Admin Logs (/admin/logs) loads without crash ─
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Admin-Logs-admin-logs-loads-without-crash-firefox\error-context.md
+
+
+[96/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Admin Import (/admin/import) loads without crash
+  41) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Admin Import (/admin/import) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Admin-Imp-f3c09--import-loads-without-crash-firefox\error-context.md
+
+
+[97/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Admin Anonymizer (/admin/anonymizer) loads without crash
+  42) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Admin Anonymizer (/admin/anonymizer) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Admin-Ano-5570b-nymizer-loads-without-crash-firefox\error-context.md
+
+
+[98/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Admin Queues (/admin/queues) loads without crash
+  43) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Admin Queues (/admin/queues) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Admin-Que-9663c--queues-loads-without-crash-firefox\error-context.md
+
+
+[99/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Settings (/settings/profile) loads without crash
+  44) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Settings (/settings/profile) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Settings--9b92a-profile-loads-without-crash-firefox\error-context.md
+
+
+[100/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Notifications (/notifications) loads without crash
+  45) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › Notifications (/notifications) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Notificat-eba1d-cations-loads-without-crash-firefox\error-context.md
+
+
+[101/224] [firefox] › e2e\navigation-smoke.spec.ts:28:3 › AI Agent (/ai) loads without crash
+  46) [firefox] › e2e\navigation-smoke.spec.ts:28:3 › AI Agent (/ai) loads without crash ───────────
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-AI-Agent-ai-loads-without-crash-firefox\error-context.md
+
+
+[102/224] [firefox] › e2e\portal\auth.spec.ts:23:3 › Portal login page › renders the login form
+  47) [firefox] › e2e\portal\auth.spec.ts:23:3 › Portal login page › renders the login form ────────
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-login-page-renders-the-login-form-firefox\error-context.md
+
+
+[103/224] [firefox] › e2e\portal\auth.spec.ts:32:3 › Portal login page › submit button requires hydration before accepting type="submit"
+  48) [firefox] › e2e\portal\auth.spec.ts:32:3 › Portal login page › submit button requires hydration before accepting type="submit" 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-login-p-d759d-fore-accepting-type-submit--firefox\error-context.md
+
+
+[104/224] [firefox] › e2e\portal\auth.spec.ts:38:3 › Portal login page › client-side: empty form shows required-field errors on blur
+  49) [firefox] › e2e\portal\auth.spec.ts:38:3 › Portal login page › client-side: empty form shows required-field errors on blur 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-login-p-ef163-quired-field-errors-on-blur-firefox\error-context.md
+
+
+[105/224] [firefox] › e2e\portal\auth.spec.ts:51:3 › Portal login page › forgot-password link navigates to /portal/forgot-password
+  50) [firefox] › e2e\portal\auth.spec.ts:51:3 › Portal login page › forgot-password link navigates to /portal/forgot-password 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-login-p-6dbc2-s-to-portal-forgot-password-firefox\error-context.md
+
+
+[106/224] [firefox] › e2e\portal\auth.spec.ts:57:3 › Portal login page › create-account link navigates to /portal/signup
+  51) [firefox] › e2e\portal\auth.spec.ts:57:3 › Portal login page › create-account link navigates to /portal/signup 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-login-p-cd2d2--navigates-to-portal-signup-firefox\error-context.md
+
+
+[107/224] [firefox] › e2e\portal\auth.spec.ts:65:3 › Portal login page › valid credentials redirect to /portal or /portal/onboarding
+  52) [firefox] › e2e\portal\auth.spec.ts:65:3 › Portal login page › valid credentials redirect to /portal or /portal/onboarding 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-login-p-b05b8-portal-or-portal-onboarding-firefox\error-context.md
+
+
+[108/224] [firefox] › e2e\portal\auth.spec.ts:85:3 › Portal login page › wrong password shows invalid_credentials banner
+  53) [firefox] › e2e\portal\auth.spec.ts:85:3 › Portal login page › wrong password shows invalid_credentials banner 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-login-p-71d44--invalid-credentials-banner-firefox\error-context.md
+
+
+[109/224] [firefox] › e2e\portal\auth.spec.ts:100:3 › Portal login page › locked account shows account_locked danger banner
+  54) [firefox] › e2e\portal\auth.spec.ts:100:3 › Portal login page › locked account shows account_locked danger banner 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-login-p-5aca0-ccount-locked-danger-banner-firefox\error-context.md
+
+
+[110/224] [firefox] › e2e\portal\auth.spec.ts:118:3 › Portal login page › locked account: reset-password link still navigates
+  55) [firefox] › e2e\portal\auth.spec.ts:118:3 › Portal login page › locked account: reset-password link still navigates 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-login-p-d0878-ssword-link-still-navigates-firefox\error-context.md
+
+
+[111/224] [firefox] › e2e\portal\auth.spec.ts:139:3 › Portal signup page › renders the signup form fields
+  56) [firefox] › e2e\portal\auth.spec.ts:139:3 › Portal signup page › renders the signup form fields 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-signup--77ca1-ders-the-signup-form-fields-firefox\error-context.md
+
+
+[112/224] [firefox] › e2e\portal\auth.spec.ts:150:3 › Portal signup page › sign-in link navigates to /portal/login
+  57) [firefox] › e2e\portal\auth.spec.ts:150:3 › Portal signup page › sign-in link navigates to /portal/login 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-signup--d507b-k-navigates-to-portal-login-firefox\error-context.md
+
+
+[113/224] [firefox] › e2e\portal\auth.spec.ts:156:3 › Portal signup page › mismatched passwords shows confirm-password error
+  58) [firefox] › e2e\portal\auth.spec.ts:156:3 › Portal signup page › mismatched passwords shows confirm-password error 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-signup--12902-hows-confirm-password-error-firefox\error-context.md
+
+
+[114/224] [firefox] › e2e\portal\auth.spec.ts:171:3 › Portal signup page › weak password shows the password-strength meter
+  59) [firefox] › e2e\portal\auth.spec.ts:171:3 › Portal signup page › weak password shows the password-strength meter 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-signup--dc07d-the-password-strength-meter-firefox\error-context.md
+
+
+[115/224] [firefox] › e2e\portal\auth.spec.ts:182:3 › Portal signup page › duplicate email shows email_taken banner (requires live backend)
+  60) [firefox] › e2e\portal\auth.spec.ts:182:3 › Portal signup page › duplicate email shows email_taken banner (requires live backend) 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-signup--48417-nner-requires-live-backend--firefox\error-context.md
+
+
+[116/224] [firefox] › e2e\portal\auth.spec.ts:195:3 › Portal signup page › duplicate username shows username_taken banner (requires live backend)
+  61) [firefox] › e2e\portal\auth.spec.ts:195:3 › Portal signup page › duplicate username shows username_taken banner (requires live backend) 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-signup--236cc-nner-requires-live-backend--firefox\error-context.md
+
+
+[117/224] [firefox] › e2e\portal\auth.spec.ts:208:3 › Portal signup page › successful signup redirects to check-email page (requires live backend)
+  62) [firefox] › e2e\portal\auth.spec.ts:208:3 › Portal signup page › successful signup redirects to check-email page (requires live backend) 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-signup--a7ef3-page-requires-live-backend--firefox\error-context.md
+
+
+[118/224] [firefox] › e2e\portal\auth.spec.ts:228:3 › Portal forgot-password page › renders the forgot-password form
+  63) [firefox] › e2e\portal\auth.spec.ts:228:3 › Portal forgot-password page › renders the forgot-password form 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-forgot--f5c1e-rs-the-forgot-password-form-firefox\error-context.md
+
+
+[119/224] [firefox] › e2e\portal\auth.spec.ts:234:3 › Portal forgot-password page › back link navigates to /portal/login
+  64) [firefox] › e2e\portal\auth.spec.ts:234:3 › Portal forgot-password page › back link navigates to /portal/login 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-forgot--79f95-k-navigates-to-portal-login-firefox\error-context.md
+
+
+[120/224] [firefox] › e2e\portal\auth.spec.ts:243:3 › Portal forgot-password page › submitting shows check-email state (requires live backend)
+  65) [firefox] › e2e\portal\auth.spec.ts:243:3 › Portal forgot-password page › submitting shows check-email state (requires live backend) 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-forgot--bd551-tate-requires-live-backend--firefox\error-context.md
+
+
+[121/224] [firefox] › e2e\portal\auth.spec.ts:256:3 › Portal signup-invited page › ?code=invalid renders an error card
+  66) [firefox] › e2e\portal\auth.spec.ts:256:3 › Portal signup-invited page › ?code=invalid renders an error card 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-signup--5cffb-valid-renders-an-error-card-firefox\error-context.md
+
+
+[122/224] [firefox] › e2e\portal\auth.spec.ts:267:3 › Portal signup-invited page › missing ?code navigates away or shows an error
+  67) [firefox] › e2e\portal\auth.spec.ts:267:3 › Portal signup-invited page › missing ?code navigates away or shows an error 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-signup--db0f0-ates-away-or-shows-an-error-firefox\error-context.md
+
+
+[123/224] [firefox] › e2e\portal\auth.spec.ts:284:3 › Portal authentication guard › unauthenticated request to /portal redirects to /portal/login
+  68) [firefox] › e2e\portal\auth.spec.ts:284:3 › Portal authentication guard › unauthenticated request to /portal redirects to /portal/login 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-authent-0c926-l-redirects-to-portal-login-firefox\error-context.md
+
+
+[124/224] [firefox] › e2e\portal\auth.spec.ts:289:3 › Portal authentication guard › unauthenticated request to /portal/documents redirects to /portal/login
+  69) [firefox] › e2e\portal\auth.spec.ts:289:3 › Portal authentication guard › unauthenticated request to /portal/documents redirects to /portal/login 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\firefox-1532\firefox\firefox.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\portal-auth-Portal-authent-9cde3-s-redirects-to-portal-login-firefox\error-context.md
+
+
+[125/224] [webkit] › e2e\auth.spec.ts:6:1 › unauthenticated request to /dms redirects to /login
+  70) [webkit] › e2e\auth.spec.ts:6:1 › unauthenticated request to /dms redirects to /login ────────
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\auth-unauthenticated-request-to-dms-redirects-to-login-webkit\error-context.md
+
+
+[126/224] [webkit] › e2e\auth.spec.ts:12:1 › wrong password shows error alert
+  71) [webkit] › e2e\auth.spec.ts:12:1 › wrong password shows error alert ──────────────────────────
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\auth-wrong-password-shows-error-alert-webkit\error-context.md
+
+
+[127/224] [webkit] › e2e\auth.spec.ts:28:1 › correct credentials redirect away from /login
+  72) [webkit] › e2e\auth.spec.ts:28:1 › correct credentials redirect away from /login ─────────────
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\auth-correct-credentials-redirect-away-from-login-webkit\error-context.md
+
+
+[128/224] [webkit] › e2e\beneficiaries.spec.ts:4:3 › Beneficiaries CRUD › list page loads with DataBrowser toolbar
+  73) [webkit] › e2e\beneficiaries.spec.ts:4:3 › Beneficiaries CRUD › list page loads with DataBrowser toolbar 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\beneficiaries-Beneficiarie-e38ab-ds-with-DataBrowser-toolbar-webkit\error-context.md
+
+
+[129/224] [webkit] › e2e\beneficiaries.spec.ts:9:3 › Beneficiaries CRUD › navigates to new beneficiary form
+  74) [webkit] › e2e\beneficiaries.spec.ts:9:3 › Beneficiaries CRUD › navigates to new beneficiary form 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\beneficiaries-Beneficiarie-707da-tes-to-new-beneficiary-form-webkit\error-context.md
+
+
+[130/224] [webkit] › e2e\beneficiaries.spec.ts:18:3 › Beneficiaries CRUD › create a beneficiary and see it in the list
+  75) [webkit] › e2e\beneficiaries.spec.ts:18:3 › Beneficiaries CRUD › create a beneficiary and see it in the list 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\beneficiaries-Beneficiarie-6c0c5-iary-and-see-it-in-the-list-webkit\error-context.md
+
+
+[131/224] [webkit] › e2e\beneficiaries.spec.ts:52:3 › Beneficiaries CRUD › search filters the beneficiary list
+  76) [webkit] › e2e\beneficiaries.spec.ts:52:3 › Beneficiaries CRUD › search filters the beneficiary list 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\beneficiaries-Beneficiarie-35f2c-ilters-the-beneficiary-list-webkit\error-context.md
+
+
+[132/224] [webkit] › e2e\beneficiaries.spec.ts:66:3 › Beneficiaries CRUD › bulk selection checkbox appears when bulk actions exist
+  77) [webkit] › e2e\beneficiaries.spec.ts:66:3 › Beneficiaries CRUD › bulk selection checkbox appears when bulk actions exist 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\beneficiaries-Beneficiarie-7dd2a-ars-when-bulk-actions-exist-webkit\error-context.md
+
+
+[133/224] [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Dashboard (/) loads without crash
+  78) [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Dashboard (/) loads without crash ─────────────
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Dashboard-loads-without-crash-webkit\error-context.md
+
+
+[134/224] [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Beneficiaries (/beneficiaries) loads without crash
+  79) [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Beneficiaries (/beneficiaries) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Beneficia-7db81-ciaries-loads-without-crash-webkit\error-context.md
+
+
+[135/224] [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Offices (/admin/offices) loads without crash
+  80) [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Offices (/admin/offices) loads without crash ──
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Offices-admin-offices-loads-without-crash-webkit\error-context.md
+
+
+[136/224] [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Catalogs (/admin/catalogs) loads without crash
+  81) [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Catalogs (/admin/catalogs) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Catalogs-admin-catalogs-loads-without-crash-webkit\error-context.md
+
+
+[137/224] [webkit] › e2e\navigation-smoke.spec.ts:28:3 › DMS (/dms) loads without crash
+  82) [webkit] › e2e\navigation-smoke.spec.ts:28:3 › DMS (/dms) loads without crash ────────────────
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-DMS-dms-loads-without-crash-webkit\error-context.md
+
+
+[138/224] [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Forms (/admin/standalone-forms) loads without crash
+  83) [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Forms (/admin/standalone-forms) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Forms-adm-e3af4-e-forms-loads-without-crash-webkit\error-context.md
+
+
+[139/224] [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Reports (/reports) loads without crash
+  84) [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Reports (/reports) loads without crash ────────
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Reports-reports-loads-without-crash-webkit\error-context.md
+
+
+[140/224] [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Library (/library) loads without crash
+  85) [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Library (/library) loads without crash ────────
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Library-library-loads-without-crash-webkit\error-context.md
+
+
+[141/224] [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Address Book (/address-book) loads without crash
+  86) [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Address Book (/address-book) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Address-B-5f694-ss-book-loads-without-crash-webkit\error-context.md
+
+
+[142/224] [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Admin Users (/admin/users) loads without crash
+  87) [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Admin Users (/admin/users) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Admin-Users-admin-users-loads-without-crash-webkit\error-context.md
+
+
+[143/224] [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Admin Alerts (/admin/alerts) loads without crash
+  88) [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Admin Alerts (/admin/alerts) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Admin-Ale-3374e--alerts-loads-without-crash-webkit\error-context.md
+
+
+[144/224] [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Admin Consent (/admin/consent) loads without crash
+  89) [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Admin Consent (/admin/consent) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Admin-Con-97c6f-consent-loads-without-crash-webkit\error-context.md
+
+
+[145/224] [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Admin Logs (/admin/logs) loads without crash
+  90) [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Admin Logs (/admin/logs) loads without crash ──
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Admin-Logs-admin-logs-loads-without-crash-webkit\error-context.md
+
+
+[146/224] [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Admin Import (/admin/import) loads without crash
+  91) [webkit] › e2e\navigation-smoke.spec.ts:28:3 › Admin Import (/admin/import) loads without crash 
+
+    Error: browserType.launch: Executable doesn't exist at C:\Users\DELL 7510\AppData\Local\ms-playwright\webkit-2311\Playwright.exe
+    ╔════════════════════════════════════════════════════════════╗
+    ║ Looks like Playwright was just installed or updated.       ║
+    ║ Please run the following command to download new browsers: ║
+    ║                                                            ║
+    ║     pnpm exec playwright install                           ║
+    ║                                                            ║
+    ║ <3 Playwright Team                                         ║
+    ╚════════════════════════════════════════════════════════════╝
+
+    Error Context: test-results\navigation-smoke-Admin-Imp-f3c09--import-loads-without-crash-webkit\error-context.md
+
+
+
