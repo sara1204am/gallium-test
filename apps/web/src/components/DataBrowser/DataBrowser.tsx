@@ -47,6 +47,7 @@ import { encodeFilterGroups } from './createFetchData';
 import { cl } from './styles';
 import { Banner, ConfirmDialog, EmptyState as EmptyStatePrimitive, ErrorBox, Modal } from '@/components/databrowser-ui';
 import { useToast } from '@/context/ToastContext';
+import { useUxSettings } from '@/context/UxSettingsContext';
 import { formatCount } from '@/lib/format/datetime';
 import { useInfiniteQuery, useIsFetching, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { Paginator, type PaginatorPageChangeEvent } from 'primereact/paginator';
@@ -187,7 +188,7 @@ export function DataBrowser<R extends Row>({
   emptyStateCta,
   onNew,
   newLabel,
-  pageSizes = DEFAULT_PAGE_SIZES,
+  pageSizes: pageSizesProp,
   syncUrl = false,
   renderCard,
   subToolbar,
@@ -212,6 +213,11 @@ export function DataBrowser<R extends Row>({
   const { isOnline } = useConnectivity();
   const undoStore = useSmartUndo();
   const toast = useToast();
+  // Page-size options: a caller-provided list wins (component value prevails);
+  // otherwise the app default (`page_size_default` first → initial rows) unioned
+  // with the standard sizes + `page_size_max`. Default reproduces current sizes.
+  const ux = useUxSettings();
+  const pageSizes = pageSizesProp ?? Array.from(new Set([ux.pageSizeDefault, ...DEFAULT_PAGE_SIZES, ux.pageSizeMax]));
   // Bulk action awaiting confirmation (set when an action carries `confirm`).
   const [pendingBulk, setPendingBulk] = useState<{ action: BulkAction; ids: string[] } | null>(null);
   // Scroll + back-to-top for the card view (the table/kanban manage their own).
@@ -862,7 +868,7 @@ export function DataBrowser<R extends Row>({
       title={t('noResults')}
       cta={{
         label: emptyStateCta.label,
-        onClick: () => router.push(emptyStateCta.href),
+        onClick: emptyStateCta.onClick ?? (() => router.push(emptyStateCta.href)),
       }}
     />
   ) : (

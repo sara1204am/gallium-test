@@ -867,12 +867,32 @@
   },
   "commandPalette": {
     "label": "Command palette",
-    "placeholder": "Go to… (type a page name)",
+    "placeholder": "Search… (or b: d: f: o: u: r: to filter by type)",
     "searchLabel": "Command palette search",
     "noMatches": "No matches",
+    "error": "Something went wrong. Please try again.",
+    "loading": "Searching…",
+    "filterHint": "Keep typing to search…",
+    "clearFilter": "Clear filter",
+    "recents": "Recent",
+    "quickAccess": "Quick access",
+    "navigation": "Navigation",
+    "records": "Records",
+    "groupBeneficiaries": "Beneficiaries",
+    "groupDocuments": "Documents",
+    "groupForms": "Forms",
+    "groupReports": "Reports",
+    "groupOffices": "Offices",
+    "groupUsers": "Users",
+    "seeAll": "See all results",
+    "semanticLabel": "Semantic",
+    "semanticToggle": "Toggle semantic search",
+    "semanticResults": "Semantic results",
+    "semanticDenied": "Semantic search isn't available for your account.",
     "hintNavigate": "↑↓ navigate",
     "hintOpen": "↵ open",
-    "hintClose": "Esc close"
+    "hintClose": "Esc close",
+    "hintSemantic": "⌘⇧K semantic"
   },
   "aiAgentChat": {
     "conversationLabel": "Agent conversation",
@@ -4593,7 +4613,102 @@
         "language": "Language",
         "branding": "Branding",
         "login": "Login",
-        "consent": "Consent"
+        "consent": "Consent",
+        "uploads": "Uploads",
+        "search": "Search & Data",
+        "ux": "UX",
+        "performance": "Performance",
+        "formats": "Date & time"
+      },
+      "domains": {
+        "appearance": "Appearance",
+        "access": "Access",
+        "localization": "Localization",
+        "performance": "Performance",
+        "data": "Data & Search",
+        "files": "Files"
+      },
+      "formats": {
+        "description": "How dates and times are shown across the app. Applies on the next reload.",
+        "dateFormat": "Date format",
+        "dateFormats": {
+          "dmy": "Day/Month/Year (02/06/2026)",
+          "mdy": "Month/Day/Year (06/02/2026)",
+          "iso": "ISO (2026-06-02)",
+          "long": "Long (02 Jun 2026)"
+        },
+        "timeFormat": "Time format",
+        "timeFormats": {
+          "24h": "24-hour (14:30)",
+          "12h": "12-hour (02:30 PM)"
+        },
+        "timezone": "Timezone",
+        "timezoneHint": "IANA timezone name, e.g. UTC, America/La_Paz, Europe/Madrid.",
+        "invalidTz": "Unknown timezone.",
+        "preview": "Preview",
+        "save": "Save formats",
+        "saving": "Saving…",
+        "saved": "Formats saved"
+      },
+      "uploads": {
+        "description": "Maximum file sizes for uploads. Limits are defaults; specific callers may set their own.",
+        "branding": "Branding assets (logos, favicon)",
+        "brandingHint": "Default 2 MB.",
+        "dms": "Documents (DMS)",
+        "dmsHint": "Default 100 MB.",
+        "avatar": "Profile photo",
+        "avatarHint": "Default 5 MB.",
+        "save": "Save upload limits",
+        "saving": "Saving…",
+        "saved": "Upload limits saved"
+      },
+      "search": {
+        "description": "Search, list pagination and export limits.",
+        "minChars": "Minimum query length",
+        "defaultLimit": "Default result limit",
+        "maxLimit": "Maximum result limit",
+        "maxLimitHint": "Unifies the search cap across the API and the index.",
+        "pageDefault": "Default page size",
+        "pageHint": "Applies where a list does not set its own size.",
+        "pageMax": "Maximum page size",
+        "exportCap": "Export row cap",
+        "exportHint": "Hard ceiling on exported rows.",
+        "rows": "rows",
+        "orderError": "Maximum must be ≥ default ≥ minimum, and max page size ≥ default page size.",
+        "save": "Save search settings",
+        "saving": "Saving…",
+        "saved": "Search settings saved"
+      },
+      "ux": {
+        "description": "Interface defaults applied on the next reload.",
+        "font": "Font family",
+        "fonts": {
+          "system": "System UI",
+          "inter": "Inter",
+          "lato": "Lato",
+          "roboto": "Roboto",
+          "poppins": "Poppins",
+          "noto": "Noto Sans"
+        },
+        "transitions": "Enable UI transitions",
+        "disableAvatars": "Disable external avatar images",
+        "save": "Save UX settings",
+        "saving": "Saving…",
+        "saved": "UX settings saved"
+      },
+      "performance": {
+        "description": "Cache lifetimes. Higher values reduce load but serve staler data; 0 disables the cache.",
+        "catalogTtl": "Catalog cache (server)",
+        "beneficiaryTtl": "Beneficiary list cache (server)",
+        "clientMaxAge": "Catalog cache (browser)",
+        "clientMaxAgeHint": "Applies to clients loaded after the change.",
+        "searchTtl": "Quick-search cache",
+        "zeroDisables": "0 disables this cache.",
+        "seconds": "s",
+        "days": "days",
+        "save": "Save performance settings",
+        "saving": "Saving…",
+        "saved": "Performance settings saved"
       },
       "themes": {
         "title": "Default theme",
@@ -4760,6 +4875,8 @@
       "signInFailed": "Sign-in failed",
       "beneficiaryQuestion": "Are you a beneficiary?",
       "beneficiarySignIn": "Sign in here",
+      "beneficiaryPortalLink": "Sign in to the portal",
+      "troubleSigningIn": "Trouble signing in?",
       "successTitle": "Welcome back",
       "successBody": "You're signed in. Taking you to your workspace…",
       "redirecting": "Redirecting in {seconds}s…",
@@ -5310,7 +5427,10 @@
       "liveTitle": "Another staff member is viewing",
       "addNote": "Add note",
       "notes": "Notes",
-      "edit": "Edit"
+      "edit": "Edit",
+      "caseCode": "Case code",
+      "addCenter": "Add Center",
+      "logHours": "Log hours"
     },
     "tabs": {
       "summary": "Summary",
@@ -5324,7 +5444,9 @@
       "pathways": "Pathways",
       "requiredDocs": "Required docs",
       "hours": "Hours",
-      "donations": "Donations"
+      "donations": "Donations",
+      "people": "People",
+      "outcomes": "Outcomes"
     },
     "summary": {
       "firstName": "First name",
@@ -5346,7 +5468,12 @@
       "completenessSub": "{filled} of {total} fields completed",
       "maritalStatus": "Marital status",
       "educationLevel": "Education level",
-      "country": "Country"
+      "country": "Country",
+      "primaryContact": "Primary contact",
+      "activityTitle": "Recent activity",
+      "activityViewAll": "View all",
+      "activityEmpty": "No recent activity.",
+      "system": "System"
     },
     "notes": {
       "addTitle": "Add note",
@@ -5387,7 +5514,8 @@
       "cancelPlacement": "Cancel placement",
       "sharedWith": "Shared with the <b>{office}</b> team",
       "sharedSub": "Everyone who can manage this beneficiary sees and edits these notes.",
-      "yourOffice": "your office"
+      "yourOffice": "your office",
+      "saveFailed": "Could not save the note"
     },
     "forms": {
       "title": "Custom forms",
@@ -5429,7 +5557,30 @@
       "saved": "Response saved",
       "saveFailed": "Could not save the response.",
       "loadFailed": "Could not load the form.",
-      "openPublic": "Open public link"
+      "openPublic": "Open public link",
+      "approval": {
+        "status": {
+          "draft": "Draft",
+          "pending_approval": "Pending approval",
+          "approved": "Approved",
+          "rejected": "Rejected"
+        },
+        "approve": "Approve",
+        "reject": "Reject",
+        "approved": "Response approved",
+        "rejected": "Response rejected",
+        "rejectTitle": "Reject response",
+        "rejectHint": "Please provide a reason for rejection. The submitter will be notified.",
+        "reasonLabel": "Reason",
+        "reasonPlaceholder": "Explain why this response is being rejected…",
+        "approvedBy": "Approved by {name}",
+        "rejectedReason": "Rejected: {reason}"
+      },
+      "draftSaved": "Draft saved",
+      "saveDraft": "Save draft",
+      "submitForApproval": "Submit for approval",
+      "sentForApproval": "Sent for validation",
+      "close": "Close"
     },
     "docs": {
       "title": "Documents",
@@ -5577,6 +5728,63 @@
           "delete": "unassigned a form"
         }
       }
+    },
+    "people": {
+      "title": "People & contacts",
+      "desc": "Family members, guardians, and other contacts linked to this beneficiary.",
+      "add": "Add person",
+      "addTitle": "Add contact",
+      "editTitle": "Edit contact",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "relationship": "Relationship",
+      "selectRelationship": "Select relationship…",
+      "primaryContact": "Primary contact",
+      "phone": "Phone",
+      "email": "Email",
+      "notes": "Notes",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving…",
+      "created": "Contact added",
+      "updated": "Contact updated",
+      "deleted": "Contact deleted",
+      "saveFailed": "Failed to save contact",
+      "deleteFailed": "Failed to delete contact",
+      "loadFailed": "Failed to load contacts",
+      "confirmDelete": "Delete {name}? This cannot be undone.",
+      "primaryBadge": "Primary",
+      "emptyTitle": "No contacts yet",
+      "emptyDesc": "Add family members, guardians, or emergency contacts.",
+      "editAriaLabel": "Edit {name}",
+      "deleteAriaLabel": "Delete {name}",
+      "loading": "Loading…"
+    },
+    "outcomes": {
+      "title": "Outcomes",
+      "desc": "Measurement results tracked over time",
+      "loading": "Loading…",
+      "loadError": "Error loading outcomes",
+      "emptyTitle": "No outcomes recorded",
+      "emptyDesc": "Outcomes appear once a form with indicator bindings is approved",
+      "riskLabel": "Risk level",
+      "tableTitle": "Indicator summary",
+      "tableColIndicator": "Indicator",
+      "tableColLatestValue": "Latest value",
+      "tableColDate": "Date",
+      "tableColCount": "Readings",
+      "chartTitle": "Trend",
+      "chartNoData": "No trend data for this indicator",
+      "selectIndicatorPlaceholder": "Select an indicator",
+      "indicatorLabel": "Indicator"
+    },
+    "risk": {
+      "none": "None",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical",
+      "risk": "Risk"
     }
   },
   "offices": {
@@ -6091,6 +6299,7 @@
     }
   },
   "navigation": {
+    "loading": "Loading…",
     "sections": {
       "operations": "Operations",
       "tools": "Tools",
@@ -6112,7 +6321,6 @@
       "documents": "Documents",
       "forms": "Forms",
       "reports": "Reports",
-      "reportDesigner": "Report Designer",
       "formEngine": "Form Engine",
       "library": "Library",
       "directory": "Directory",
@@ -6129,7 +6337,12 @@
       "systemSettings": "System settings",
       "aiAgent": "AI Agent",
       "notifications": "Notifications",
-      "settings": "Settings"
+      "settings": "Settings",
+      "logHours": "Log hours",
+      "validations": "Validations",
+      "indicators": "Indicators",
+      "measurementScales": "Measurement scales",
+      "insights": "Insights"
     },
     "search": {
       "open": "Open search",
@@ -6240,7 +6453,11 @@
         "color": "Color",
         "status": "Active"
       },
-      "actions": { "create": "New pathway", "edit": "Edit", "delete": "Delete" }
+      "actions": {
+        "create": "New pathway",
+        "edit": "Edit",
+        "delete": "Delete"
+      }
     }
   },
   "docTypes": {
@@ -6250,7 +6467,11 @@
   "inbox": {
     "title": "Inbox",
     "description": "Internal messages between staff.",
-    "box": { "inbox": "Inbox", "sent": "Sent", "archived": "Archived" },
+    "box": {
+      "inbox": "Inbox",
+      "sent": "Sent",
+      "archived": "Archived"
+    },
     "compose": "Compose",
     "send": "Send",
     "empty": "No messages.",
@@ -6281,12 +6502,23 @@
       "empty": "No donations recorded yet.",
       "record": "Record",
       "delete": "Delete",
-      "itemIdPlaceholder": "Donation item id",
-      "notesPlaceholder": "Notes (optional)"
+      "notesPlaceholder": "Notes (optional)",
+      "itemLabel": "Item",
+      "itemPlaceholder": "Select an item…",
+      "itemFilterPlaceholder": "Search items…",
+      "qtyLabel": "Quantity",
+      "notesLabel": "Notes",
+      "recorded": "Donation recorded",
+      "recordFailed": "Could not record the donation",
+      "deleted": "Donation deleted",
+      "deleteFailed": "Could not delete the donation"
     }
   },
   "case": {
-    "tabs": { "enrollments": "Enrollments", "pathways": "Pathways" },
+    "tabs": {
+      "enrollments": "Enrollments",
+      "pathways": "Pathways"
+    },
     "enrollments": {
       "title": "Center enrollments",
       "empty": "No enrollments yet.",
@@ -6301,10 +6533,15 @@
       "title": "Pathways",
       "empty": "No pathways yet.",
       "subscribe": "Subscribe to pathway",
-      "pathwayIdPlaceholder": "Pathway id",
       "close": "Close",
       "open": "Open",
-      "closed": "Closed"
+      "closed": "Closed",
+      "pathwayPickerPlaceholder": "Select a pathway…",
+      "pathwayFilterPlaceholder": "Search pathways…",
+      "subscribed": "Subscribed to pathway",
+      "subscribeFailed": "Could not subscribe to the pathway",
+      "closeFailed": "Could not close the pathway",
+      "closedToast": "Pathway closed"
     },
     "lifecycle": {
       "status": "Case status",
@@ -6316,7 +6553,8 @@
       "archive": "Archive",
       "unarchive": "Unarchive",
       "closeBlocked": "Cannot close: {count} active enrollment(s) remain.",
-      "reasonPlaceholder": "Reason (optional)"
+      "reasonPlaceholder": "Reason (optional)",
+      "closeBlockedDetail": "Cannot close: {activeEnrollments} active enrollment(s), {missingRequiredDocs} missing doc(s)."
     },
     "docs": {
       "title": "Required documents",
@@ -6330,8 +6568,110 @@
       "direct": "Direct",
       "indirect": "Indirect",
       "total": "Total",
-      "log": "Log",
-      "activityIdPlaceholder": "Activity id"
+      "logActivity": "Log activity"
+    },
+    "addCenter": {
+      "modal": {
+        "title": "Add Center enrollment"
+      },
+      "page": {
+        "title": "Add Center enrollment"
+      },
+      "fields": {
+        "center": "Center",
+        "centerPlaceholder": "Select a center…",
+        "enrollmentReason": "Enrollment reason",
+        "selectPlaceholder": "Select…",
+        "recommendedBy": "Recommended by",
+        "recommendedByPlaceholder": "Name or organization",
+        "notes": "Notes",
+        "notesPlaceholder": "Any additional notes…"
+      },
+      "submit": "Enroll",
+      "saving": "Enrolling…",
+      "loadingCenters": "Loading centers…",
+      "noCentersAvailable": "No centers available (all are already active)."
+    },
+    "centerTab": {
+      "statusOpen": "Open",
+      "statusClosed": "Closed",
+      "enrolledOn": "Enrolled on",
+      "enrolledBy": "Enrolled by",
+      "enrollmentReason": "Enrollment reason",
+      "closureReason": "Closure reason",
+      "closedOn": "Closed on",
+      "recommendedBy": "Recommended by",
+      "notes": "Notes",
+      "services": "Services",
+      "activity": "Activity feed",
+      "activityEmpty": "No activities logged yet.",
+      "activityDate": "Date",
+      "activityName": "Activity",
+      "activityHours": "Hours",
+      "activityKind": "Kind",
+      "actionClose": "Close enrollment",
+      "actionReenroll": "Re-enroll",
+      "closureReasonLabel": "Closure reason (optional)",
+      "closureReasonPlaceholder": "Select…",
+      "confirmClose": "Close this enrollment?",
+      "confirmCloseBody": "The beneficiary will be unenrolled from this center.",
+      "confirmCloseYes": "Close enrollment",
+      "confirmCloseNo": "Cancel",
+      "closing": "Closing…",
+      "reenrolling": "Re-enrolling…",
+      "addActivity": "+ Add activity",
+      "errorLoad": "Could not load activity feed: {detail}",
+      "closed": "Enrollment closed",
+      "closeFailed": "Could not close the enrollment",
+      "reenrolled": "Beneficiary re-enrolled",
+      "reenrollFailed": "Could not re-enroll the beneficiary"
+    },
+    "enrollmentsOverview": {
+      "title": "Center enrollments",
+      "addCenter": "Add center",
+      "empty": "No enrollments yet.",
+      "statusOpen": "Open",
+      "statusClosed": "Closed",
+      "enrolledOn": "Enrolled on",
+      "viewDetails": "View details"
+    },
+    "logActivityDialog": {
+      "title": "Log activity",
+      "beneficiary": "Beneficiary",
+      "beneficiaryPlaceholder": "Search beneficiary…",
+      "center": "Center",
+      "centerPlaceholder": "Select center…",
+      "activity": "Activity",
+      "activityPlaceholder": "Select activity…",
+      "loadingActivities": "Loading activities…",
+      "noActivities": "No activities available.",
+      "kind": "Kind",
+      "kindDirect": "Direct",
+      "kindIndirect": "Indirect",
+      "eventDate": "Date / time",
+      "specialists": "Specialists",
+      "specialistsPlaceholder": "Select specialists…",
+      "hours": "Hours",
+      "deliveryMode": "Delivery mode",
+      "deliveryModePlaceholder": "Select mode…",
+      "locationDetail": "Location detail",
+      "locationDetailPlaceholder": "e.g. Room 3, Home visit…",
+      "notes": "Notes",
+      "notesPlaceholder": "Optional notes…",
+      "submit": "Log activity",
+      "saving": "Logging…",
+      "cancel": "Cancel",
+      "duplicateWarning": "Possible duplicate: a similar event was found for this activity on the same date.",
+      "groupSession": "Group session",
+      "groupSessionHint": "Center & activity based on first beneficiary",
+      "groupBeneficiaries": "Beneficiaries",
+      "groupAddBeneficiaryPlaceholder": "Search and add beneficiary…",
+      "groupRemoveBeneficiary": "Remove {name}",
+      "groupCascadeNote": "Center and activity options are based on the first (highlighted) beneficiary. The backend validates enrollment for all.",
+      "loadingSpecialists": "Loading specialists…",
+      "errorLoad": "Could not load data: {detail}",
+      "logged": "Activity logged",
+      "logFailed": "Could not log the activity"
     }
   },
   "home": {
@@ -7957,368 +8297,11 @@
       "lastRefreshed": "Last refreshed: {date}"
     }
   },
-  "reportDesigner": {
-    "gallery": {
-      "breadcrumbRoot": "Gallium",
-      "title": "Report Designer",
-      "description": "Build dynamic, banded reports — start blank, from a template, or with AI.",
-      "newReport": "New report",
-      "loadError": "Could not load reports.",
-      "emptyState": "No reports yet.",
-      "emptyStateCta": "Create your first report",
-      "count": "{count, plural, =0 {No reports} one {# report} other {# reports}}",
-      "tabReports": "Reports",
-      "tabTemplates": "Templates",
-      "search": "Search reports",
-      "openDesigner": "Open in designer",
-      "useTemplate": "Use this template",
-      "statusDraft": "Draft",
-      "statusPublished": "Published",
-      "kindTemplate": "Template",
-      "queryLabel": "Source",
-      "versionLabel": "v{version}",
-      "deleteConfirm": "Delete this report? This cannot be undone.",
-      "deleteError": "Could not delete the report.",
-      "deleteSuccess": "Report deleted successfully.",
-      "delete": "Delete",
-      "kindCustomQuery": "Custom Query",
-      "runReport": "Run"
-    },
-    "startDialog": {
-      "title": "Create a report",
-      "qbTitle": "Build Data Source",
-      "qbDescription": "Visually select models and relationships to generate a custom data source.",
-      "blankTitle": "Start blank",
-      "blankDescription": "An empty banded canvas you build from scratch.",
-      "templateTitle": "Start from a template",
-      "templateDescription": "Clone a curated layout for a data source.",
-      "aiTitle": "Generate with AI",
-      "aiDescription": "Let an AI agent propose a layout from your data.",
-      "pickTemplate": "Pick a template",
-      "pickDataSource": "Pick a data source",
-      "create": "Create",
-      "generating": "Generating layout…",
-      "aiError": "AI could not generate a layout. Starting from a blank canvas."
-    },
-    "designer": {
-      "breadcrumbRoot": "Report Designer",
-      "untitledReport": "Untitled report",
-      "namePlaceholder": "Report name…",
-      "loadError": "Could not load this report.",
-      "back": "Reports",
-      "save": "Save",
-      "saving": "Saving…",
-      "create": "Create",
-      "publish": "Publish",
-      "published": "Published",
-      "unsaved": "Unsaved changes",
-      "savedAt": "Saved · v{version}",
-      "saveError": "Could not save the report.",
-      "nameRequired": "A report name is required.",
-      "editDataSource": "Edit Data Source",
-      "generateAi": "Generate with AI",
-      "previewToggle": "Preview",
-      "designToggle": "Design",
-      "dataSource": "Data source",
-      "page": "Page",
-      "pageSize": "Page size",
-      "orientation": "Orientation",
-      "portrait": "Portrait",
-      "landscape": "Landscape"
-    },
-    "palette": {
-      "title": "Elements",
-      "dragHint": "Drag an element onto a band.",
-      "label": "Label / text",
-      "field": "Data field",
-      "table": "Table",
-      "chart": "Chart",
-      "kpi": "KPI card",
-      "image": "Image",
-      "shape": "Shape",
-      "subreport": "Subreport",
-      "pageBreak": "Page break"
-    },
-    "canvas": {
-      "title": "Canvas",
-      "empty": "Drag an element from the palette onto a band.",
-      "bandEmpty": "Drop elements here",
-      "selectElement": "Select element",
-      "removeElement": "Remove element",
-      "elementLabel": "{type} element"
-    },
-    "bands": {
-      "title": "Title",
-      "pageHeader": "Page header",
-      "detail": "Detail",
-      "summary": "Summary",
-      "pageFooter": "Page footer",
-      "heightLabel": "Height",
-      "repeatsOver": "Repeats over",
-      "detailHint": "The detail band repeats once per data row.",
-      "collapse": "Collapse band",
-      "expand": "Expand band"
-    },
-    "inspector": {
-      "title": "Inspector",
-      "noSelection": "Select an element to edit its properties.",
-      "positionSection": "Position & size",
-      "x": "X",
-      "y": "Y",
-      "width": "Width",
-      "height": "Height",
-      "bandSection": "Band",
-      "bandAssignment": "Assigned band",
-      "elementSection": "Element",
-      "bindingSection": "Data binding",
-      "elementSlotPending": "Element-specific properties load here.",
-      "bindingSlotPending": "Data-binding controls load here.",
-      "element_label": "Label",
-      "element_text": "Text",
-      "element_field": "Data field",
-      "element_table": "Table",
-      "element_chart": "Chart",
-      "element_kpi": "KPI card",
-      "element_image": "Image",
-      "element_shape": "Shape",
-      "element_subreport": "Subreport",
-      "element_pageBreak": "Page break"
-    },
-    "preview": {
-      "title": "Live preview",
-      "loading": "Rendering preview…",
-      "error": "Could not render the preview.",
-      "empty": "Add elements and bind a data source to see a preview.",
-      "refresh": "Refresh",
-      "stale": "Preview may be out of date."
-    },
-    "elements": {
-      "label_placeholder": "Empty label",
-      "field_unbound": "Unbound field",
-      "table_no_columns": "No columns configured",
-      "table_empty": "No data",
-      "table_sample_empty": "No sample rows",
-      "chart_unbound": "Bind a data source to plot this chart",
-      "chart_empty": "No data to plot",
-      "kpi_default_label": "Metric",
-      "image_placeholder": "No image — choose a source",
-      "image_missing": "Image unavailable",
-      "subreport_title": "Subreport",
-      "subreport_unbound": "No report selected",
-      "page_break": "Page break"
-    },
-    "binding": {
-      "binding_mode": "Binding mode",
-      "bind_to_column": "Column",
-      "bind_to_variable": "Variable",
-      "clear_binding": "Clear binding",
-      "data_source": "Data source",
-      "data_source_placeholder": "Select a data source",
-      "no_data_sources": "No data sources on this canvas",
-      "column": "Column",
-      "column_placeholder": "Select a column",
-      "no_columns": "No columns available",
-      "numeric_only_hint": "Only numeric columns can be aggregated.",
-      "variable": "Variable",
-      "variable_placeholder": "Select a variable",
-      "no_variables": "No variables defined"
-    },
-    "expression": {
-      "kind": "Expression type",
-      "kind_aggregate": "Aggregate",
-      "kind_field": "Field reference",
-      "kind_variable": "Variable reference",
-      "function": "Function",
-      "fn_sum": "Sum",
-      "fn_avg": "Average",
-      "fn_count": "Count",
-      "fn_min": "Minimum",
-      "fn_max": "Maximum",
-      "over_data_source": "Over data source",
-      "aggregate_column": "Aggregate column",
-      "data_source": "Data source",
-      "field_column": "Column",
-      "column_placeholder": "Select a column",
-      "variable": "Variable",
-      "variable_placeholder": "Select a variable",
-      "no_variables": "No variables defined",
-      "no_numeric_columns": "No numeric columns available",
-      "preview_label": "Expression",
-      "expr_error_no_data_source": "The referenced data source no longer exists.",
-      "expr_error_column_required": "This function needs a column.",
-      "expr_error_unknown_column": "The referenced column no longer exists.",
-      "expr_error_not_aggregatable": "This column cannot be aggregated.",
-      "expr_error_unknown_variable": "The referenced variable no longer exists."
-    },
-    "style": {
-      "section_title": "Appearance",
-      "font_size": "Font size",
-      "font_weight": "Weight",
-      "weight_normal": "Normal",
-      "weight_bold": "Bold",
-      "text_color": "Text color",
-      "background_color": "Background",
-      "text_align": "Alignment",
-      "align_left": "Left",
-      "align_center": "Center",
-      "align_right": "Right",
-      "align_justify": "Justify",
-      "border_width": "Border width",
-      "padding": "Padding"
-    },
-    "label": {
-      "text": "Text content",
-      "text_placeholder": "Enter text or a translation key",
-      "text_hint": "Use {{column}} tokens to insert row values, or a translation key."
-    },
-    "field": {
-      "format": "Value format",
-      "format_text": "Text",
-      "format_number": "Number",
-      "format_integer": "Integer",
-      "format_currency": "Currency",
-      "format_percent": "Percent",
-      "format_date": "Date",
-      "format_datetime": "Date & time",
-      "format_boolean": "Yes / no"
-    },
-    "table": {
-      "data_source": "Data source",
-      "data_source_placeholder": "Select a data source",
-      "no_data_sources": "No data sources on this canvas",
-      "columns": "Columns",
-      "add_column": "Add column",
-      "no_columns": "No columns yet — add one.",
-      "column_key": "Source column",
-      "column_placeholder": "Select a column",
-      "header": "Header",
-      "header_placeholder": "Header text or translation key",
-      "width": "Width",
-      "align": "Align",
-      "align_left": "Left",
-      "align_center": "Center",
-      "align_right": "Right",
-      "move_up": "Move column up",
-      "move_down": "Move column down",
-      "remove_column": "Remove column"
-    },
-    "chart": {
-      "chart_type": "Chart type",
-      "type_bar": "Bar",
-      "type_line": "Line",
-      "type_area": "Area",
-      "type_pie": "Pie",
-      "type_donut": "Donut",
-      "data_source": "Data source",
-      "data_source_placeholder": "Select a data source",
-      "no_data_sources": "No data sources on this canvas",
-      "category_column": "Category column",
-      "category_placeholder": "Select the category column",
-      "value_column": "Value column",
-      "value_columns": "Value columns",
-      "value_columns_placeholder": "Select one or more numeric columns",
-      "no_numeric_columns": "No numeric columns available",
-      "single_series_hint": "Pie and donut charts plot a single series.",
-      "title": "Chart title",
-      "title_placeholder": "Optional title or translation key"
-    },
-    "kpi": {
-      "caption": "Caption",
-      "caption_placeholder": "Caption text or translation key",
-      "format": "Value format",
-      "format_text": "Text",
-      "format_number": "Number",
-      "format_integer": "Integer",
-      "format_currency": "Currency",
-      "format_percent": "Percent",
-      "format_date": "Date",
-      "format_datetime": "Date & time",
-      "format_boolean": "Yes / no"
-    },
-    "image": {
-      "source_mode": "Image source",
-      "source_static": "Upload",
-      "source_bound": "From data",
-      "upload": "Upload an image",
-      "uploading": "Uploading…",
-      "upload_failed": "Upload failed — try again.",
-      "asset_key": "Asset key",
-      "asset_key_placeholder": "MinIO object key",
-      "fit": "Fit",
-      "fit_contain": "Contain",
-      "fit_cover": "Cover",
-      "fit_fill": "Fill",
-      "alt_text": "Alt text",
-      "alt_placeholder": "Alt text or translation key"
-    },
-    "shape": {
-      "shape_kind": "Shape",
-      "kind_rectangle": "Rectangle",
-      "kind_line": "Line",
-      "kind_ellipse": "Ellipse"
-    },
-    "subreport": {
-      "referenced_report": "Referenced report",
-      "referenced_report_placeholder": "Select a report to embed",
-      "no_reports": "No other reports available"
-    },
-    "queryBuilder": {
-      "validationError": "Validation Error",
-      "nameRequired": "A data source name is required.",
-      "modelsRequired": "At least one model must be selected.",
-      "columnsRequired": "At least one column must be selected.",
-      "saveSuccess": "Success",
-      "updatedSuccess": "Data source updated successfully.",
-      "createdSuccess": "Data source created successfully.",
-      "saveError": "Save Error",
-      "saveErrorDesc": "Could not save query definition.",
-      "cancel": "Cancel",
-      "saving": "Saving…",
-      "confirm": "Confirm",
-      "editTitle": "Edit Data Source",
-      "createTitle": "Build Data Source",
-      "loadingDetails": "Loading details…",
-      "nameLabel": "Data Source Name",
-      "namePlaceholder": "Enter data source name…",
-      "descLabel": "Description",
-      "descPlaceholder": "Optional description…",
-      "selectModelsTitle": "1. Select Models",
-      "selectModelsSubtitle": "Choose the data entities to include in this report.",
-      "primaryModelTag": "Primary",
-      "relationsTitle": "2. Define Relationships",
-      "relationsSubtitle": "Select the paths connecting your selected models.",
-      "loadingAiRelations": "AI is suggesting relationships…",
-      "fallbackNoticeTitle": "AI Suggestions Unavailable",
-      "fallbackNoticeDesc": "Fell back to local statically valid connectable paths.",
-      "noRelationsFound": "No relationships found between selected models.",
-      "relationIncluded": "Included",
-      "relationExcluded": "Excluded",
-      "columnsTitle": "3. Configure Columns",
-      "columnsSubtitle": "Include and reorder reportable fields for the report canvas.",
-      "activeColumns": "Active Columns",
-      "reorderHint": "Use up/down buttons to reorder",
-      "noActiveColumns": "No active columns. Select at least one.",
-      "hideColumn": "Hide Column",
-      "availableColumns": "Available Columns",
-      "allColumnsActive": "All columns are active.",
-      "showColumn": "Show Column",
-      "models": {
-        "beneficiary": "Beneficiary",
-        "beneficiaryDesc": "Beneficiary records and categories",
-        "office": "Office",
-        "officeDesc": "Regional and local offices",
-        "user": "User",
-        "userDesc": "System operators and staff",
-        "dms": "Document (DMS)",
-        "dmsDesc": "DMS files and scan status"
-      }
-    }
-  },
   "reports": {
     "searchPlaceholder": "Search…",
     "signature": {
       "preparing": "Preparing signature…",
-      "clear":"Clear",
+      "clear": "Clear",
       "typedPlaceholder": "Your name",
       "title": "Sign report",
       "tabDraw": "Draw",
@@ -10754,6 +10737,401 @@
       "duplicateLang": "Duplicate language",
       "duplicateLangMsg": "This language already exists.",
       "exportReady": "Export ready"
+    }
+  },
+  "logHours": {
+    "title": "Log hours",
+    "logBtn": "+ Log hours",
+    "searchPlaceholder": "Search…",
+    "loadError": "Could not load activity events. Please try again.",
+    "empty": "No activity events found. Log your first session above.",
+    "col": {
+      "date": "Date / time",
+      "kind": "Kind",
+      "beneficiary": "Beneficiary",
+      "activity": "Activity",
+      "center": "Center",
+      "hours": "Hours",
+      "specialists": "Caseworker(s)"
+    }
+  },
+  "validations": {
+    "title": "Validations",
+    "loadError": "Failed to load pending validations.",
+    "empty": "No forms pending validation.",
+    "col": {
+      "beneficiary": "Beneficiary",
+      "form": "Form",
+      "submittedAt": "Submitted",
+      "submittedBy": "Submitted by",
+      "actions": "Actions"
+    },
+    "action": {
+      "approve": "Approve",
+      "reject": "Reject"
+    },
+    "toast": {
+      "approved": "Form approved.",
+      "approveFailed": "Could not approve the form.",
+      "rejected": "Form rejected.",
+      "rejectFailed": "Could not reject the form."
+    },
+    "rejectDialog": {
+      "title": "Reject form",
+      "reasonLabel": "Reason (required)",
+      "reasonPlaceholder": "Enter a reason for rejection…",
+      "reasonRequired": "A reason is required.",
+      "cancel": "Cancel",
+      "confirm": "Reject"
+    }
+  },
+  "outcomes": {
+    "common": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "add": "Add",
+      "create": "Create",
+      "save": "Save",
+      "edit": "Edit",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "back": "Back",
+      "loading": "Loading…",
+      "notFound": "Not found"
+    },
+    "indicators": {
+      "title": "Indicators",
+      "description": "Outcome indicators measured on scales and bound to form fields.",
+      "empty": "No indicators found.",
+      "columns": {
+        "code": "Code",
+        "name": "Name",
+        "domain": "Domain",
+        "scale": "Scale",
+        "status": "Status"
+      },
+      "fields": {
+        "code": "Code",
+        "name": "Name",
+        "domain": "Domain",
+        "domainPlaceholder": "Optional (e.g. family, safety)",
+        "scale": "Default scale",
+        "scalePlaceholder": "Select a scale…"
+      },
+      "actions": {
+        "create": "New indicator"
+      },
+      "dialog": {
+        "titleCreate": "Create indicator",
+        "titleEdit": "Edit indicator"
+      },
+      "confirm": {
+        "deleteTitle": "Delete indicator",
+        "deleteMessage": "Delete {name}? This cannot be undone."
+      },
+      "toast": {
+        "created": "Indicator created.",
+        "updated": "Indicator updated.",
+        "deleted": "Indicator deleted."
+      }
+    },
+    "bindings": {
+      "title": "Field bindings",
+      "empty": "No field bindings yet.",
+      "columns": {
+        "form": "Form",
+        "fieldName": "Field",
+        "scale": "Scale",
+        "valueMap": "Value map"
+      },
+      "fields": {
+        "formDefinition": "Form",
+        "formDefinitionPlaceholder": "Select a form…",
+        "formDefinitionIdPlaceholder": "Form definition ID",
+        "fieldName": "Field name",
+        "fieldNamePlaceholder": "e.g. overall_rating",
+        "scale": "Scale",
+        "valueMap": "Value map",
+        "valueMapHint": "(optional)",
+        "valueMapPlaceholder": "{\"A\":\"1\",\"B\":\"2\"}"
+      },
+      "actions": {
+        "add": "Add binding"
+      },
+      "dialog": {
+        "title": "Add field binding"
+      },
+      "confirm": {
+        "deleteTitle": "Remove binding",
+        "deleteMessage": "Remove binding for field \"{field}\"?"
+      },
+      "errors": {
+        "invalidValueMap": "Value map is not valid JSON."
+      },
+      "toast": {
+        "created": "Binding added.",
+        "deleted": "Binding removed."
+      }
+    },
+    "scales": {
+      "title": "Measurement scales",
+      "description": "Scales define the response options used to measure outcome indicators.",
+      "empty": "No scales found.",
+      "columns": {
+        "code": "Code",
+        "name": "Name",
+        "kind": "Kind"
+      },
+      "fields": {
+        "kind": "Kind"
+      },
+      "options": {
+        "title": "Scale options",
+        "empty": "No options defined.",
+        "columns": {
+          "sortOrder": "Order",
+          "code": "Code",
+          "label": "Label",
+          "rank": "Rank",
+          "isNA": "N/A"
+        },
+        "actions": {
+          "add": "Add option"
+        },
+        "dialog": {
+          "titleCreate": "Create option",
+          "titleEdit": "Edit option"
+        },
+        "fields": {
+          "code": "Code",
+          "label": "Label",
+          "rank": "Rank",
+          "rankPlaceholder": "Optional numeric rank",
+          "sortOrder": "Sort order",
+          "isNA": "Not applicable (N/A)"
+        },
+        "confirm": {
+          "deleteTitle": "Delete option",
+          "deleteMessage": "Delete option \"{code}\"? This cannot be undone."
+        },
+        "toast": {
+          "created": "Option created.",
+          "updated": "Option updated.",
+          "deleted": "Option deleted."
+        }
+      }
+    }
+  },
+  "insights": {
+    "nav": "Insights",
+    "caseloadSnapshot": {
+      "title": "Caseload Snapshot",
+      "loadError": "Could not load caseload data.",
+      "kpi": {
+        "totalActive": "Total Active",
+        "idle14": "Idle ≥ 14 days",
+        "idle30": "Idle ≥ 30 days"
+      },
+      "col": {
+        "name": "Name",
+        "office": "Office",
+        "center": "Center",
+        "lastActivity": "Last Activity",
+        "idleDays": "Idle Days",
+        "status": "Status"
+      },
+      "status": {
+        "active": "Active",
+        "idle14": "Idle 14d+",
+        "idle30": "Idle 30d+",
+        "noActivity": "No activity"
+      },
+      "empty": "No active cases found."
+    },
+    "activeByServiceOffice": {
+      "title": "Active by Service & Office",
+      "loadError": "Could not load chart data.",
+      "serviceTitle": "Enrollments by Service",
+      "officeTitle": "Cases per Office",
+      "col": {
+        "label": "Label",
+        "count": "Count"
+      },
+      "empty": "No data available."
+    },
+    "enrollmentFlow": {
+      "title": "Enrollment Flow",
+      "loadError": "Could not load enrollment trend data.",
+      "kpi": {
+        "totalIntakes": "Total Intakes",
+        "totalFinalized": "Total Finalized"
+      },
+      "intakesLabel": "New intakes (12 weeks)",
+      "finalizedLabel": "Forms finalized (12 weeks)",
+      "empty": "No trend data available."
+    },
+    "formsCompletion": {
+      "title": "Forms Completion",
+      "loadError": "Could not load forms data.",
+      "kpi": {
+        "pending": "Pending Validation",
+        "finalizedThisWeek": "Finalized This Week",
+        "avgDays": "Avg. Days to Finalize",
+        "completionRate": "Completion Rate"
+      },
+      "col": {
+        "status": "Status",
+        "count": "Count"
+      },
+      "empty": "No form data available."
+    },
+    "ageGender": {
+      "title": "Age & Gender Distribution",
+      "loadError": "Could not load distribution data.",
+      "kpi": {
+        "total": "Total",
+        "male": "Male",
+        "female": "Female",
+        "other": "Other / Unknown"
+      },
+      "male": "Male",
+      "female": "Female",
+      "pyramidTitle": "Age–Gender Pyramid",
+      "col": {
+        "ageGroup": "Age Group",
+        "male": "Male",
+        "female": "Female",
+        "other": "Other",
+        "total": "Total"
+      },
+      "empty": "No demographic data available."
+    },
+    "recentActivity": {
+      "title": "Recent Team Activity",
+      "loadError": "Could not load activity feed.",
+      "col": {
+        "when": "When",
+        "actor": "Actor",
+        "module": "Module",
+        "action": "Action",
+        "target": "Target"
+      },
+      "empty": "No recent activity found."
+    },
+    "monthlyStats": {
+      "title": "Monthly Statistics",
+      "description": "Case, enrollment, activity hours and demographics summary for a selected month",
+      "pickMonth": "Select month",
+      "printBtn": "Print / PDF",
+      "sectionCasesByStatus": "Cases by status",
+      "sectionEnrollments": "Enrollments by service",
+      "sectionActivityHours": "Activity hours trend",
+      "sectionDemographics": "Age & gender distribution",
+      "col": {
+        "status": "Status",
+        "count": "Count",
+        "service": "Service",
+        "enrollments": "Enrollments",
+        "week": "Week",
+        "hours": "Hours",
+        "ageGroup": "Age group",
+        "gender": "Gender"
+      },
+      "empty": "No data available for the selected month.",
+      "loadError": "Failed to load monthly statistics.",
+      "sectionMonthKpis": "Monthly figures",
+      "sectionSnapshot": "Current snapshot",
+      "kpi": {
+        "newBeneficiaries": "New beneficiaries",
+        "enrollmentsStarted": "Enrollments started",
+        "enrollmentsClosed": "Enrollments closed",
+        "formsApproved": "Forms approved",
+        "activityHours": "Activity hours"
+      }
+    },
+    "outcomeTrend": {
+      "title": "Outcome Trend",
+      "description": "Quarterly average progression for a selected outcome indicator",
+      "pickIndicator": "Select indicator",
+      "noIndicatorSelected": "Select an indicator to view its progression over time.",
+      "chartTitle": "Quarterly average",
+      "col": {
+        "quarter": "Quarter",
+        "avgValue": "Average value"
+      },
+      "empty": "No measurement data found for this indicator.",
+      "loadError": "Failed to load outcome trend data."
+    },
+    "outcomeChange": {
+      "title": "Outcome Change by Indicator",
+      "description": "Average delta (improvement or decline) per indicator across all beneficiaries",
+      "chartTitle": "Avg. change per indicator",
+      "col": {
+        "indicator": "Indicator",
+        "avgDelta": "Avg. delta",
+        "beneficiaries": "Beneficiaries"
+      },
+      "empty": "No outcome change data available.",
+      "loadError": "Failed to load outcome change data."
+    },
+    "riskByOffice": {
+      "title": "Risk by Office",
+      "description": "Stacked distribution of beneficiary risk levels per office",
+      "chartTitle": "Risk level distribution by office",
+      "col": {
+        "office": "Office",
+        "total": "Total",
+        "none": "None",
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "critical": "Critical"
+      },
+      "empty": "No risk data available.",
+      "loadError": "Failed to load risk-by-office data."
+    },
+    "pathwayEngagement": {
+      "title": "Pathway Engagement",
+      "description": "Number of active engagements per intervention pathway",
+      "chartTitle": "Engagements by pathway",
+      "col": {
+        "pathway": "Pathway",
+        "engagements": "Engagements"
+      },
+      "empty": "No pathway engagement data available.",
+      "loadError": "Failed to load pathway engagement data."
+    },
+    "index": {
+      "title": "Insights & reports",
+      "subtitle": "Pre-built case-management and outcome reports.",
+      "groups": {
+        "cases": "Cases",
+        "activity": "Activity",
+        "outcomes": "Outcomes"
+      }
+    },
+    "enums": {
+      "risk": {
+        "notAssessed": "Not assessed",
+        "none": "None",
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High",
+        "critical": "Critical"
+      },
+      "formStatus": {
+        "draft": "Draft",
+        "pendingApproval": "Pending approval",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "notStarted": "Not started"
+      },
+      "caseStatus": {
+        "open": "Open",
+        "closed": "Closed",
+        "archived": "Archived",
+        "none": "(none)"
+      }
     }
   }
 }

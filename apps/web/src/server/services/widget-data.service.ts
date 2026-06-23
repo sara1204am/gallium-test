@@ -17,6 +17,19 @@ import type { RequestContext } from '../http/context';
 import { BadRequestError } from '../http/errors';
 import { resolveOfficeScope } from '../auth/office-scope';
 import {
+  caseKpis,
+  avgOutcomeImprovement,
+  casesByStatus,
+  enrollmentsByServiceChart,
+  casesPerOfficeChart,
+  riskDistribution,
+  riskTrend,
+  outcomeChangeByIndicator,
+  engagementsByPathwayChart,
+  newIntakesTrend,
+  formsFinalizedTrend,
+} from './analytics.service';
+import {
   countBeneficiaries,
   groupByOffice,
   groupByStatus,
@@ -309,6 +322,30 @@ const RESOLVERS: Partial<Record<WidgetType, Resolver>> = {
   'kpi.library': (ctx) => kpiLibrary(ctx),
   'kpi.notifications': (ctx) => kpiNotifications(ctx),
   'kpi.formCompletion': (ctx, input) => kpiFormCompletion(ctx, input),
+  // Casper case-management KPIs (sub-project E2)
+  'kpi.casesActive': async (ctx) => {
+    const result = await caseKpis(ctx);
+    return { value: result.activeCases, label: 'active cases', tone: 'blue', icon: 'pi-briefcase', drill: '/beneficiaries' } satisfies KpiData;
+  },
+  'kpi.enrollmentsActive': async (ctx) => {
+    const result = await caseKpis(ctx);
+    return { value: result.activeEnrollments, label: 'active enrollments', tone: 'green', icon: 'pi-id-card', drill: '/beneficiaries' } satisfies KpiData;
+  },
+  'kpi.formsPendingValidation': async (ctx) => {
+    const result = await caseKpis(ctx);
+    return { value: result.formsPendingValidation, label: 'forms pending validation', tone: 'amber', icon: 'pi-clock', drill: '/validations' } satisfies KpiData;
+  },
+  'kpi.avgOutcomeImprovement': (ctx) => avgOutcomeImprovement(ctx),
+  // Casper case-management charts (sub-project E2)
+  'chart.casesByStatus': (ctx) => casesByStatus(ctx),
+  'chart.enrollmentsByService': (ctx) => enrollmentsByServiceChart(ctx),
+  'chart.casesByOffice': (ctx) => casesPerOfficeChart(ctx),
+  'chart.riskDistribution': (ctx) => riskDistribution(ctx),
+  'chart.riskTrend': (ctx) => riskTrend(ctx),
+  'chart.outcomeChangeByIndicator': (ctx) => outcomeChangeByIndicator(ctx),
+  'chart.engagementsByPathway': (ctx) => engagementsByPathwayChart(ctx),
+  'chart.newIntakesTrend': (ctx) => newIntakesTrend(ctx),
+  'chart.formsFinalizedTrend': (ctx) => formsFinalizedTrend(ctx),
   'list.recentDocuments': (ctx, input) => listRecentDocuments(ctx, input),
   'list.recentBeneficiaries': (ctx, input) => listRecentBeneficiaries(ctx, input),
   'list.topViewed': (ctx, input) => listTopViewed(ctx, input),

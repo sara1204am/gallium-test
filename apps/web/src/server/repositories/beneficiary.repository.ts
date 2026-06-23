@@ -26,6 +26,7 @@ const BENEFICIARY_SORT_FIELDS: SortFieldConfig = {
   lastName: {},
   email: {},
   username: {},
+  caseCode: {},
   status: {},
   genderCt: {},
   gradeLevel: {},
@@ -40,6 +41,8 @@ const BENEFICIARY_FILTER_FIELDS: FilterFieldConfig = {
   lastName: { type: 'text' },
   email: { type: 'text' },
   username: { type: 'text' },
+  caseCode: { type: 'text' },
+  caseType: { type: 'select' },
   status: { type: 'select' },
   genderCt: { type: 'select' },
   gradeLevel: { type: 'select' },
@@ -69,6 +72,12 @@ const DEFAULT_SELECT = {
   addressCountryCt: true,
   tags: true,
   profilePhotoDmsId: true,
+  caseCode: true,
+  caseStatus: true,
+  caseType: true,
+  assignedWorkerId: true,
+  referralDate: true,
+  riskLevelCt: true,
   createdAt: true,
   softDelete: true,
   office: { select: { id: true, name: true, code: true } },
@@ -94,6 +103,12 @@ export type BeneficiaryRow = {
   addressCountryCt: string | null;
   tags: string[];
   profilePhotoDmsId: string | null;
+  caseCode: string | null;
+  caseStatus: string | null;
+  caseType: string | null;
+  assignedWorkerId: string | null;
+  referralDate: Date | null;
+  riskLevelCt: string | null;
   createdAt: Date | null;
   softDelete: boolean | null;
   office: { id: string; name: string | null; code: string } | null;
@@ -238,6 +253,42 @@ export async function trendByDay(
   return rows.map((r) => ({ date: r.date.toISOString().slice(0, 10), count: Number(r.count) }));
 }
 
+/** Group beneficiary counts by riskLevelCt (for the risk-distribution pie chart). */
+export async function groupByRiskLevel(
+  prisma: PrismaClient,
+  opts: { officeIds?: string[] } = {},
+): Promise<Array<{ riskLevelCt: string | null; count: number }>> {
+  const rows = (await prisma.beneficiary.groupBy({
+    by: ['riskLevelCt'],
+    where: {
+      softDelete: false,
+      ...(opts.officeIds ? { officeId: { in: opts.officeIds } } : {}),
+    },
+    _count: { _all: true },
+  })) as unknown as Array<{ riskLevelCt: string | null; _count: { _all: number } }>;
+  return rows.map((r) => ({ riskLevelCt: r.riskLevelCt, count: r._count._all }));
+}
+
+/** Group beneficiary counts by officeId AND riskLevelCt (for the risk-by-office stacked chart). */
+export async function groupByOfficeRisk(
+  prisma: PrismaClient,
+  opts: { officeIds?: string[] } = {},
+): Promise<Array<{ officeId: string | null; riskLevelCt: string | null; count: number }>> {
+  const rows = (await prisma.beneficiary.groupBy({
+    by: ['officeId', 'riskLevelCt'],
+    where: {
+      softDelete: false,
+      ...(opts.officeIds ? { officeId: { in: opts.officeIds } } : {}),
+    },
+    _count: { _all: true },
+  })) as unknown as Array<{
+    officeId: string | null;
+    riskLevelCt: string | null;
+    _count: { _all: number };
+  }>;
+  return rows.map((r) => ({ officeId: r.officeId, riskLevelCt: r.riskLevelCt, count: r._count._all }));
+}
+
 /**
  * Form-completion rate over beneficiary form assignments = completed / total.
  * Scoped via the related `beneficiary.officeId IN officeIds`. Returns the raw
@@ -324,7 +375,7 @@ export async function findBeneficiaryById(
 }
 
 export async function createBeneficiary(
-  prisma: PrismaClient,
+  prisma: PrismaClient | Prisma.TransactionClient,
   data: {
     firstName: string;
     lastName: string;
@@ -344,6 +395,11 @@ export async function createBeneficiary(
     addressCountryCt?: string;
     tags?: string[];
     profilePhotoDmsId?: string | null;
+    caseCode?: string | null;
+    caseType?: string;
+    assignedWorkerId?: string | null;
+    referralDate?: Date | null;
+    riskLevelCt?: string;
   },
 ): Promise<BeneficiaryRow> {
   return prisma.beneficiary.create({
@@ -366,6 +422,11 @@ export async function createBeneficiary(
       ...(data.addressCountryCt !== undefined && { addressCountryCt: data.addressCountryCt }),
       ...(data.tags !== undefined && { tags: data.tags }),
       ...(data.profilePhotoDmsId !== undefined && { profilePhotoDmsId: data.profilePhotoDmsId }),
+      ...(data.caseCode !== undefined && { caseCode: data.caseCode }),
+      ...(data.caseType !== undefined && { caseType: data.caseType }),
+      ...(data.assignedWorkerId !== undefined && { assignedWorkerId: data.assignedWorkerId }),
+      ...(data.referralDate !== undefined && { referralDate: data.referralDate }),
+      ...(data.riskLevelCt !== undefined && { riskLevelCt: data.riskLevelCt }),
       status: 'active',
       updatedAt: Date.now(),
     },
@@ -396,6 +457,10 @@ export async function updateBeneficiary(
     addressCountryCt: string;
     tags: string[];
     profilePhotoDmsId: string | null;
+    caseType: string;
+    assignedWorkerId: string | null;
+    referralDate: Date;
+    riskLevelCt: string;
   }>,
 ): Promise<BeneficiaryRow> {
   return prisma.beneficiary.update({
@@ -420,6 +485,10 @@ export async function updateBeneficiary(
       ...(data.addressCountryCt !== undefined && { addressCountryCt: data.addressCountryCt }),
       ...(data.tags !== undefined && { tags: data.tags }),
       ...(data.profilePhotoDmsId !== undefined && { profilePhotoDmsId: data.profilePhotoDmsId }),
+      ...(data.caseType !== undefined && { caseType: data.caseType }),
+      ...(data.assignedWorkerId !== undefined && { assignedWorkerId: data.assignedWorkerId }),
+      ...(data.referralDate !== undefined && { referralDate: data.referralDate }),
+      ...(data.riskLevelCt !== undefined && { riskLevelCt: data.riskLevelCt }),
       updatedAt: Date.now(),
     },
     select: DEFAULT_SELECT,

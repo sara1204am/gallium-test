@@ -1,7 +1,7 @@
 import type { CatalogChangedEvent } from '@ga10/shared';
 import type { RequestContext } from '../http/context';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
-import { QC_TTL } from '../query-cache';
+import { getRuntimeValue } from '../system-settings/runtime';
 import { enforce } from '../auth/acl';
 import {
   findAllCatalogs,
@@ -98,7 +98,9 @@ async function syncStructuralDependency(
 export async function listCatalogsService(ctx: RequestContext): Promise<CatalogRow[]> {
   await requireCatalogRead(ctx);
   const cacheKey = ctx.qc.key('catalog', {});
-  return ctx.qc.wrap(cacheKey, QC_TTL.catalog, () => findAllCatalogs(ctx.prisma));
+  // Configurable TTL (D8): falls back to QC_TTL.catalog (600 s) when unset.
+  const ttl = await getRuntimeValue(ctx, 'cache_ttl_catalog');
+  return ctx.qc.wrap(cacheKey, ttl, () => findAllCatalogs(ctx.prisma));
 }
 
 export async function getCatalogService(

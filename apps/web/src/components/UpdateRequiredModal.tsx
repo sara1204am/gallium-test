@@ -1,6 +1,6 @@
 'use client';
 
-import { useSerwist } from '@serwist/next/react';
+import { useSerwist } from '@serwist/turbopack/react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 import { AppDialog } from '@/components/ui/AppDialog';

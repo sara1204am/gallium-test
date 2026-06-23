@@ -26,6 +26,11 @@ const baseFields = {
   tags: tagsField,
   // FK to the dms row holding the profile photo; null clears it.
   profilePhotoDmsId: z.string().max(50).nullable().optional(),
+  // Case management fields (Casper slice 1).
+  caseType: z.string().max(50).optional(),
+  assignedWorkerId: z.string().max(50).optional().nullable(),
+  referralDate: optionalDate,
+  riskLevelCt: z.string().max(50).optional(),
 };
 
 export const beneficiaryCreateSchema = z

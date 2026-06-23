@@ -28,13 +28,18 @@ export const widgetToneEnum = z.enum([
 
 // ─── Widget taxonomy ─────────────────────────────────────────────────────────
 
-/** The 14 catalog widget types plus `custom` for AI-generated widgets. */
+/** Catalog widget types (original 14 + Casper case-management E2) plus `custom` for AI-generated widgets. */
 export const widgetTypeEnum = z.enum([
   'kpi.beneficiaries',
   'kpi.documents',
   'kpi.library',
   'kpi.notifications',
   'kpi.formCompletion',
+  // Casper case-management KPIs (sub-project E2)
+  'kpi.casesActive',
+  'kpi.enrollmentsActive',
+  'kpi.formsPendingValidation',
+  'kpi.avgOutcomeImprovement',
   'list.recentDocuments',
   'list.recentBeneficiaries',
   'list.topViewed',
@@ -43,6 +48,16 @@ export const widgetTypeEnum = z.enum([
   'chart.beneficiariesByOffice',
   'chart.beneficiariesByStatus',
   'chart.beneficiaryTrend',
+  // Casper case-management charts (sub-project E2)
+  'chart.casesByStatus',
+  'chart.enrollmentsByService',
+  'chart.casesByOffice',
+  'chart.riskDistribution',
+  'chart.riskTrend',
+  'chart.outcomeChangeByIndicator',
+  'chart.engagementsByPathway',
+  'chart.newIntakesTrend',
+  'chart.formsFinalizedTrend',
   'feed.activity',
   'custom',
 ]);

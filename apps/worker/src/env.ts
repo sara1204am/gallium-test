@@ -45,6 +45,12 @@ const schema = z.object({
   AI_KEY: z.string().optional(),
   AI_BASE_URL: z.string().optional(),
   AI_EMBEDDING_MODEL: z.string().optional(),
+  // Embedding override — embeddings may live on a different provider than chat
+  // (e.g. chat via a gateway, embeddings via Google AI Studio). Mirrors
+  // apps/web/src/server/ai/env.ts. Each falls back to its AI_* counterpart.
+  AI_EMBEDDING_KEY: z.string().optional(),
+  AI_EMBEDDING_BASE_URL: z.string().optional(),
+  AI_EMBEDDING_DIMS: z.coerce.number().int().positive().default(1536),
   // Legacy fallbacks (deprecated).
   OPENAI_API_KEY: z.string().optional(),
   OPENAI_BASE_URL: z.string().optional(),
@@ -178,4 +184,14 @@ export const env = {
   AI_BASE_URL: normalizeBaseUrl(firstNonEmpty(parsed.AI_BASE_URL, parsed.OPENAI_BASE_URL)),
   AI_EMBEDDING_MODEL:
     firstNonEmpty(parsed.AI_EMBEDDING_MODEL, parsed.OPENAI_EMBEDDING_MODEL) ?? 'text-embedding-3-small',
+  AI_EMBEDDING_KEY: firstNonEmpty(
+    parsed.AI_EMBEDDING_KEY,
+    parsed.AI_KEY,
+    parsed.OPENAI_API_KEY,
+    parsed.ANTHROPIC_API_KEY,
+  ),
+  AI_EMBEDDING_BASE_URL: normalizeBaseUrl(
+    firstNonEmpty(parsed.AI_EMBEDDING_BASE_URL, parsed.AI_BASE_URL, parsed.OPENAI_BASE_URL),
+  ),
+  AI_EMBEDDING_DIMS: parsed.AI_EMBEDDING_DIMS,
 };

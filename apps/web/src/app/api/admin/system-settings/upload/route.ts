@@ -8,18 +8,22 @@ import {
   uploadSystemAsset,
 } from '@/server/system-settings/upload';
 import { enqueueFaviconResize } from '@/server/queues/system-settings.queue';
+import { getRuntimeValue } from '@/server/system-settings/runtime';
+
+const MB = 1024 * 1024;
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export const POST = withAuth(
-  async ({ req, claims }) => {
+  async ({ req, ctx, claims }) => {
     const form = await req.formData();
     const field = uploadFieldSchema.parse(form.get('field'));
     const file = form.get('file');
     if (!(file instanceof File)) throw new ValidationError('file_missing');
     const buffer = Buffer.from(await file.arrayBuffer());
-    const result = await uploadSystemAsset(field, file.name, buffer, file.type);
+    const maxBytes = (await getRuntimeValue(ctx, 'upload_max_bytes_branding')) * MB;
+    const result = await uploadSystemAsset(field, file.name, buffer, file.type, maxBytes);
     if (field === 'favicon') {
       await enqueueFaviconResize(result.key, claims.sub);
     }

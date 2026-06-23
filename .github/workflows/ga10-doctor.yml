@@ -1,18 +1,20 @@
-# ga10_doctor — static repo health gate. Runs on every PR + on push to main.
-# Fast (no DB, no network) so it sits in the critical path of every change.
+# ga10_doctor — static repo health gate. Runs on the release PR (→ master) and
+# on push to dev (post-merge). Fast (no DB, no network). Feature PRs into `dev`
+# are not CI-gated; validation runs on the dev → master PR.
 
 name: ga10 doctor
 
 on:
   pull_request:
+    branches: [master]
     types: [opened, synchronize, reopened]
   push:
-    branches: [dev, master]
+    branches: [dev]
 
 jobs:
   doctor:
     name: repo health scan
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -23,21 +25,32 @@ jobs:
         run: node scripts/ga10-doctor/index.mjs
       # Consolidated here (was a separate pr-validate job): grep for JSX text that
       # looks like hardcoded English, bypassing useTranslations().
-      - name: Detect hardcoded UI strings
+      #
+      # ADVISORY (non-blocking): the repo carries a known i18n backlog, so this
+      # surfaces candidates as ::warning:: and exits 0 rather than failing the
+      # release PR. To promote it to a hard gate: clear the candidates (translate
+      # or annotate `// i18n-ok`), then change the trailing `exit 0` to `exit 1`.
+      #
+      # NB: previously used `--exclude-path`, which grep does NOT support — grep
+      # rejected the option, produced no output, and the check was a silent no-op.
+      # Fixed to valid `--exclude` / `--exclude-dir` flags.
+      - name: Detect hardcoded UI strings (advisory)
         run: |
           set +e
           HITS=$(grep -rn \
             --include="*.tsx" \
-            --exclude-path="*/stories/*" \
-            --exclude-path="*/seed.*" \
             --exclude="*.test.tsx" \
+            --exclude="*.stories.tsx" \
+            --exclude="seed.*" \
+            --exclude-dir="stories" \
             -P '(?<=>)[A-Z][a-z]{2,}(?=[^a-z<]*</)' \
             apps/web/src/app apps/web/src/components \
             | grep -v '// i18n-ok' \
             | grep -v 'biome-ignore' \
           )
           if [ -n "$HITS" ]; then
-            echo "::error::Possible hardcoded UI strings found (use useTranslations() or add // i18n-ok):"
+            COUNT=$(echo "$HITS" | wc -l)
+            echo "::warning::$COUNT possible hardcoded UI strings (advisory; use useTranslations() or add // i18n-ok):"
             echo "$HITS"
-            exit 1
           fi
+          exit 0

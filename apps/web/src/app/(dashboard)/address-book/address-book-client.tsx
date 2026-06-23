@@ -13,6 +13,7 @@ import { MultiSelect } from 'primereact/multiselect';
 import { Dropdown } from 'primereact/dropdown';
 import { ProgressBar } from 'primereact/progressbar';
 import { useToast } from '@/context/ToastContext';
+import { useUxSettings } from '@/context/UxSettingsContext';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { ProgressSpinner } from 'primereact/progressspinner';
@@ -60,6 +61,7 @@ function getAvatarColor(name: string) {
 // ─── Avatar ───────────────────────────────────────────────────────────────────
 
 function Avatar({ hash, name, size = 36, status }: { hash: string | null; name: string; size?: number; status?: boolean }) {
+  const { disableExternalAvatars } = useUxSettings();
   const initials = name.split(' ').filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   const color = getAvatarColor(name);
   const dot = status !== undefined && (
@@ -69,7 +71,7 @@ function Avatar({ hash, name, size = 36, status }: { hash: string | null; name: 
       border: '2px solid #fff',
     }} />
   );
-  if (hash) {
+  if (hash && !disableExternalAvatars) {
     return (
       <div style={{ position: 'relative', display: 'inline-block', flexShrink: 0 }}>
         {/* biome-ignore lint/performance/noImgElement: external gravatar */}

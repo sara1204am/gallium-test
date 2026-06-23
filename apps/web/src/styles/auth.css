@@ -353,13 +353,28 @@
 .auth-root .muted-link { color: var(--c-muted); font-weight: 600; }
 .auth-root .muted-link:hover { color: var(--c-fg); }
 
-/* footer rows */
-.auth-root .auth-footrow { font-size: 13.5px; color: var(--c-muted); display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+/* grouped recovery help affordance */
+.auth-root .auth-help {
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  margin-top: 4px; text-align: center;
+}
+.auth-root .auth-help-lead { font-size: 12.5px; font-weight: 600; color: var(--c-muted); }
+.auth-root .auth-help-links {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 6px; font-size: 13.5px;
+}
+
+/* beneficiary portal entry (different audience) */
 .auth-root .beneficiary-link {
   margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--c-border);
-  display: flex; align-items: center; justify-content: center; gap: 7px;
-  font-size: 13.5px; color: var(--c-muted); flex-wrap: wrap;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  font-size: 13.5px; color: var(--c-muted); text-align: center;
 }
+.auth-root .beneficiary-cta {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+}
+.auth-root .beneficiary-cta svg { transition: transform .15s; }
+.auth-root .beneficiary-cta:hover svg { transform: translateX(2px); }
 
 /* ============================================================
    REMEMBER ME (switch)

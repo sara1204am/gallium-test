@@ -37,7 +37,7 @@ const MOCK_AMENDMENT_1 = {
   previousValues: { nombre: 'Alice', edad: '30' },
   newValues:      { nombre: 'Bob',   edad: '30' },
   changedFields:  ['nombre'],
-  amendedBy: 'admin@example.com',
+  amendedBy: 'admin@ga10.com',
   reason: 'Typo correction',
   amendedAt: NOW,
 };
@@ -48,7 +48,7 @@ const MOCK_AMENDMENT_2 = {
   previousValues: { nombre: 'Bob', edad: '30' },
   newValues:      { nombre: 'Bob', edad: '31' },
   changedFields:  ['edad'],
-  amendedBy: 'admin@example.com',
+  amendedBy: 'admin@ga10.com',
   reason: 'Correct age',
   amendedAt: NOW,
 };
@@ -59,7 +59,7 @@ const MOCK_AMENDMENT_3 = {
   previousValues: { nombre: 'Bob', edad: '31' },
   newValues:      { nombre: 'Carlos', edad: '31' },
   changedFields:  ['nombre'],
-  amendedBy: 'admin@example.com',
+  amendedBy: 'admin@ga10.com',
   reason: null,
   amendedAt: NOW,
 };
@@ -195,7 +195,7 @@ test.describe('Form Engine — Amendments', () => {
     // page-level route that returns a non-admin user for the session check.
     void page.route('**/api/auth/me', (route: Route) => {
       return json(route, {
-        user: { id: 'user-2', email: 'viewer@example.com', roles: [] },
+        user: { id: 'user-2', email: 'viewer@ga10.com', roles: [] },
       });
     });
 

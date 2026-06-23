@@ -4,7 +4,7 @@ on:
   # Security scanning runs nightly + post-merge, not on every PR (rarely changes
   # per-PR and is slow). On-demand via workflow_dispatch.
   push:
-    branches: [dev, master]
+    branches: [dev]
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
@@ -12,6 +12,9 @@ on:
 jobs:
   semgrep:
     name: Static analysis
+    # Stays on ubuntu-latest: this is a nightly/post-merge scan (push:dev +
+    # schedule), not a PR gate, and its Alpine `container:` image is incompatible
+    # with the self-hosted runner's Node injection (musl node not provisioned).
     runs-on: ubuntu-latest
     container:
       image: semgrep/semgrep

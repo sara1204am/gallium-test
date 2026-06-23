@@ -4,6 +4,7 @@ import { notificationQueue } from './notification.queue';
 import { dmsScanQueue } from './dms-scan.queue';
 import { reportGenerateQueue } from './report-generate.queue';
 import { embedBeneficiaryQueue } from './embed-beneficiary.queue';
+import { embedSearchQueue } from './embed-search.queue';
 import { embedDmsChunkQueue } from './embed-dms-chunk.queue';
 import { embedLibraryQueue } from './embed-library.queue';
 import { entityAuditQueue } from './entity-audit.queue';
@@ -39,6 +40,7 @@ export const MONITORED_QUEUES: ReadonlyArray<MonitoredQueue> = [
   { name: 'dms-scan', queue: dmsScanQueue },
   { name: 'report-generate', queue: reportGenerateQueue },
   { name: 'embed-beneficiary', queue: embedBeneficiaryQueue },
+  { name: 'embed-search', queue: embedSearchQueue },
   { name: 'embed-dms-chunk', queue: embedDmsChunkQueue },
   { name: 'embed-library', queue: embedLibraryQueue },
   { name: 'entity-audit', queue: entityAuditQueue },

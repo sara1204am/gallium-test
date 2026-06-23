@@ -7,6 +7,7 @@ export interface SearchHit {
   entityId: string;
   score: number;
   excerpt: string;
+  officeId: string | null;
 }
 
 /** Upsert a search_index row and set its embedding atomically. */
@@ -53,10 +54,19 @@ export async function semanticSearch(
   },
   replicaPrisma?: PrismaClient | null,
 ): Promise<SearchHit[]> {
-  const limit = Math.min(params.limit ?? 20, 100);
+  // Safety ceiling only — the route handler already clamps to the configurable
+  // `search_max_limit`. Raised 100→500 so it never silently caps below a raised
+  // setting (fixes the old 50/100 gate disagreement).
+  const limit = Math.min(params.limit ?? 20, 500);
   const readClient = replicaPrisma ?? prisma;
 
-  type Row = { entity_type: string; entity_id: string; score: number; excerpt: string };
+  type Row = {
+    entity_type: string;
+    entity_id: string;
+    score: number;
+    excerpt: string;
+    office_id: string | null;
+  };
 
   let rows: Row[];
 
@@ -65,7 +75,8 @@ export async function semanticSearch(
       Prisma.sql`
         SELECT entity_type, entity_id,
                (1 - (embedding <=> ${params.vectorStr}::vector))::float AS score,
-               LEFT(content, 200) AS excerpt
+               LEFT(content, 200) AS excerpt,
+               office_id
         FROM   search_index
         WHERE  embedding IS NOT NULL
           AND  entity_type = ANY(${params.entityTypes}::text[])
@@ -79,7 +90,8 @@ export async function semanticSearch(
       Prisma.sql`
         SELECT entity_type, entity_id,
                (1 - (embedding <=> ${params.vectorStr}::vector))::float AS score,
-               LEFT(content, 200) AS excerpt
+               LEFT(content, 200) AS excerpt,
+               office_id
         FROM   search_index
         WHERE  embedding IS NOT NULL
           AND  entity_type = ANY(${params.entityTypes}::text[])
@@ -92,7 +104,8 @@ export async function semanticSearch(
       Prisma.sql`
         SELECT entity_type, entity_id,
                (1 - (embedding <=> ${params.vectorStr}::vector))::float AS score,
-               LEFT(content, 200) AS excerpt
+               LEFT(content, 200) AS excerpt,
+               office_id
         FROM   search_index
         WHERE  embedding IS NOT NULL
           AND  office_id = ${params.officeId}
@@ -105,7 +118,8 @@ export async function semanticSearch(
       Prisma.sql`
         SELECT entity_type, entity_id,
                (1 - (embedding <=> ${params.vectorStr}::vector))::float AS score,
-               LEFT(content, 200) AS excerpt
+               LEFT(content, 200) AS excerpt,
+               office_id
         FROM   search_index
         WHERE  embedding IS NOT NULL
         ORDER  BY embedding <=> ${params.vectorStr}::vector
@@ -119,6 +133,7 @@ export async function semanticSearch(
     entityId: r.entity_id,
     score: r.score,
     excerpt: r.excerpt,
+    officeId: r.office_id,
   }));
 }
 

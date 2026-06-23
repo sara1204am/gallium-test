@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { BeneficiaryListClient } from './beneficiary-list-client';
+import { NewBeneficiaryButton } from './NewBeneficiaryButton';
 import { ReportButton } from '@/components/reports/viewer/ReportButton';
 
 export const metadata = { title: 'Beneficiaries — Gallium' };
@@ -22,9 +23,7 @@ export default async function BeneficiariesPage() {
               label={tReports('roster.action')}
               output="pdf"
             />
-            <Link href="/beneficiaries/new" style={styles.addBtn}>
-              {t('beneficiaries.addBtn')}
-            </Link>
+            <NewBeneficiaryButton label={t('beneficiaries.addBtn')} />
           </div>
         </div>
       </header>
@@ -41,15 +40,5 @@ const styles: Record<string, React.CSSProperties> = {
   crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13 },
   titleRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   title: { margin: 0, fontSize: 22, fontWeight: 600 },
-  addBtn: {
-    background: 'var(--color-primary)',
-    color: 'var(--color-primary-fg)',
-    border: 'none',
-    borderRadius: 'var(--radius)',
-    padding: '8px 14px',
-    fontSize: 14,
-    fontWeight: 500,
-    textDecoration: 'none',
-  },
   browserWrapper: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' },
 };

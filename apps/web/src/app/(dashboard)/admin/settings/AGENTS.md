@@ -10,7 +10,7 @@ settings/
 │   ├── page.tsx               # RSC shell (force-dynamic): breadcrumb/title + <AiSettingsClient/>
 │   └── ai-settings-client.tsx # 'use client' — AI capability toggles + monthly spend/budget card
 └── theme/
-    └── page.tsx               # STUB: server redirect('/admin/system-settings/themes'). No UI here.
+    └── page.tsx               # STUB: server redirect('/admin/system-settings/appearance'). No UI here.
 ```
 
 There is no `settings/page.tsx` index — only the two sub-routes above.
@@ -29,4 +29,4 @@ There is no `settings/page.tsx` index — only the two sub-routes above.
 ## Conventions
 
 - **i18n:** `useTranslations('adminPages')`, keys under `settings.ai.*` (`tiers.{1,2,3}`/`columns.*`/budget strings/errors).
-- **Note:** the primary AI settings surface referenced elsewhere is `/admin/ai-settings`; this `settings/ai` page is a thin admin view over the same `office_ai_settings` data. The user-facing theme picker now lives at `/admin/system-settings/themes` (this `theme/page.tsx` only redirects there).
+- **Note:** the primary AI settings surface referenced elsewhere is `/admin/ai-settings`; this `settings/ai` page is a thin admin view over the same `office_ai_settings` data. The user-facing theme picker now lives at `/admin/system-settings/appearance` (this `theme/page.tsx` only redirects there).

@@ -1,6 +1,6 @@
 # AGENTS.md — apps/web/src/app
 
-Next.js 15 App Router: pages, layouts, Route Handlers, Server Actions.
+Next.js 16 App Router: pages, layouts, Route Handlers, Server Actions.
 
 ## Layout
 

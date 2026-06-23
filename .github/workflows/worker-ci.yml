@@ -7,9 +7,10 @@ name: Worker CI
 on:
   # NOT run on PRs: pr-validate already typechecks/builds/tests/lints the worker
   # via `pnpm -r` (web + worker + shared). This post-merge job avoids duplicating
-  # that on every PR; runs on push to dev/master and on demand.
+  # that on every PR; runs on push to dev (post-merge) and on demand. Not on
+  # master push — master only receives already-validated code via the release PR.
   push:
-    branches: [dev, master]
+    branches: [dev]
     paths:
       - 'apps/worker/**'
       - 'packages/shared/**'

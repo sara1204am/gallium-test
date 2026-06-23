@@ -29,9 +29,12 @@ export async function uploadSystemAsset(
   filename: string,
   buffer: Buffer,
   declaredMime: string,
+  // Branding upload size cap in bytes. Defaults to the code constant (D8); the
+  // route passes the runtime `upload_max_bytes_branding` value when available.
+  maxBytes: number = UPLOAD_MAX_BYTES,
 ): Promise<UploadResult> {
-  if (buffer.byteLength > UPLOAD_MAX_BYTES) {
-    throw new ValidationError({ error: 'file_too_large', maxBytes: UPLOAD_MAX_BYTES });
+  if (buffer.byteLength > maxBytes) {
+    throw new ValidationError({ error: 'file_too_large', maxBytes });
   }
   if (!(UPLOAD_ALLOWED_MIMES as readonly string[]).includes(declaredMime)) {
     throw new ValidationError({ error: 'mime_not_allowed' });

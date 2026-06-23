@@ -1,6 +1,6 @@
 // CRIT-4 — per-request Content-Security-Policy nonce.
 //
-// The middleware (`apps/web/middleware.ts`) generates a fresh nonce on
+// The middleware (`apps/web/src/middleware.ts`) generates a fresh nonce on
 // every request and stamps it on the response as both `Content-Security-
 // Policy` and `x-nonce`. These tests pin the contract the rest of the
 // platform depends on: any inline <script>/<style> we want to allow must
@@ -12,7 +12,7 @@
 // staff-protected branch.
 import { describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
-import { middleware } from '../../middleware';
+import { middleware } from '../middleware';
 
 function makeReq(pathname: string, search = ''): NextRequest {
   return new NextRequest(new URL(`http://localhost:3000${pathname}${search}`));
@@ -42,14 +42,16 @@ describe('CRIT-4 — middleware CSP nonce', () => {
     expect(csp).toMatch(/script-src [^;]*'strict-dynamic'/);
   });
 
-  it('keeps style-src permissive (PrimeReact + Tailwind v4 require unsafe-inline)', async () => {
+  it('keeps style-src on unsafe-inline WITHOUT a nonce (inline style attrs must work)', async () => {
     const res = await middleware(makeReq('/login'));
     const csp = getCsp(res);
-    // style-src carries both the nonce (for components that opt in) and
-    // 'unsafe-inline' (so PrimeReact/Tailwind runtime style injection is
-    // not blocked). The `unsafe-inline` is documented in middleware.ts.
-    expect(csp).toMatch(/style-src [^;]*'nonce-[^']+'/);
+    // style-src MUST rely on 'unsafe-inline' and MUST NOT carry a nonce: per the
+    // CSP spec a nonce makes the browser ignore 'unsafe-inline', and React inline
+    // `style={…}` attributes (app-wide + PrimeReact + Tailwind v4 runtime
+    // injection) cannot carry a nonce — a nonce here would block every inline
+    // style. See the buildCsp comment in middleware.ts.
     expect(csp).toMatch(/style-src [^;]*'unsafe-inline'/);
+    expect(csp).not.toMatch(/style-src [^;]*'nonce-/);
   });
 
   it('locks down object-src, base-uri, form-action, frame-ancestors', async () => {

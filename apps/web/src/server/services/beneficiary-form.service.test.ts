@@ -4,6 +4,11 @@ import type { PrismaClient } from '@prisma/client';
 vi.mock('../queues/notification.queue', () => ({
   notificationQueue: { add: vi.fn() },
 }));
+vi.mock('../auth/acl', () => ({ enforce: vi.fn().mockResolvedValue(false) }));
+vi.mock('../auth/office-scope', () => ({ resolveOfficeScope: vi.fn().mockResolvedValue([]) }));
+vi.mock('./beneficiary-access', () => ({
+  assertBeneficiaryAccess: vi.fn().mockResolvedValue({ id: 'b1', officeId: 'o1' }),
+}));
 
 import {
   assignForm,
@@ -68,6 +73,7 @@ describe('beneficiary-form.service — assignForm', () => {
   it('creates a pending assignment and enqueues a notification', async () => {
     vi.mocked(prisma.form_definition.findUnique).mockResolvedValue({
       id: 'fd1', name: 'Intake', slug: 'intake', status: 'active', softDelete: false,
+      approvalRequired: false, approverRoles: null,
     } as never);
     vi.mocked(prisma.beneficiary_form_assignment.create).mockResolvedValue({
       id: 'a1',
@@ -78,6 +84,9 @@ describe('beneficiary-form.service — assignForm', () => {
       completedAt: null,
       status: 'pending',
       note: null,
+      formStatus: null,
+      approvalRequired: false,
+      approverRoles: null,
     } as never);
 
     const row = await assignForm(ctx, 'u1', { beneficiaryId: 'b1', formDefinitionId: 'fd1' });
@@ -89,10 +98,12 @@ describe('beneficiary-form.service — assignForm', () => {
   it('swallows notification enqueue failures', async () => {
     vi.mocked(prisma.form_definition.findUnique).mockResolvedValue({
       id: 'fd1', name: 'Intake', slug: 'intake', status: 'active', softDelete: false,
+      approvalRequired: false, approverRoles: null,
     } as never);
     vi.mocked(prisma.beneficiary_form_assignment.create).mockResolvedValue({
       id: 'a1', beneficiaryId: 'b1', formDefinitionId: 'fd1', assignedAt: new Date(),
       dueAt: null, completedAt: null, status: 'pending', note: null,
+      formStatus: null, approvalRequired: false, approverRoles: null,
     } as never);
     vi.mocked(notificationQueue.add).mockRejectedValue(new Error('redis down'));
 
@@ -111,7 +122,11 @@ describe('beneficiary-form.service — listAssignmentsForBeneficiary', () => {
         id: 'a1', beneficiaryId: 'b1', formDefinitionId: 'fd1',
         assignedAt: new Date('2026-01-01'), dueAt: null, completedAt: null,
         status: 'pending', note: null,
+        formStatus: null, approvalRequired: false, approverRoles: [],
+        approvedBy: null, approvedAt: null, rejectionReason: null,
         formDefinition: { name: 'Intake', slug: 'intake' },
+        approver: null,
+        beneficiary: { officeId: 'o1' },
       },
     ] as never);
 

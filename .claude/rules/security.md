@@ -2,7 +2,7 @@
 paths:
   - "apps/web/src/server/**/*.ts"
   - "apps/web/src/app/api/**/*.ts"
-  - "apps/web/middleware.ts"
+  - "apps/web/src/middleware.ts"
   - "apps/web/next.config.ts"
 ---
 

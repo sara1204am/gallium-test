@@ -6,6 +6,8 @@ import { Providers } from '@/components/Providers';
 import { SyncWorkerProvider } from '@/components/SyncWorkerProvider';
 import { buildContext } from '@/server/http/context';
 import { getSystemBranding } from '@/server/services/system-settings.service';
+import { getRuntimeSettings } from '@/server/system-settings/runtime';
+import { setDateTimeConfig, type DateFormat, type TimeFormat } from '@/lib/format/datetime-config';
 // globals.css MUST load before the PrimeReact CSS: it declares the cascade
 // `@layer` order so PrimeReact's `@layer primereact` outranks Tailwind v4's
 // Preflight (`@layer base`). Reorder these and inputs/buttons lose their style.
@@ -32,6 +34,17 @@ const plusJakarta = Plus_Jakarta_Sans({
   variable: '--font-auth',
   display: 'swap',
 });
+
+// The whole app renders per-request: the root layout reads the locale/timezone
+// from cookies+headers (next-intl cookie strategy, no [locale] routing),
+// `generateMetadata` reads DB-backed branding, and almost every page is already
+// `force-dynamic`. Next 16's stricter static export otherwise tries to
+// prerender the few public pages (login, /auth/recover, …) that transitively
+// call `getTranslations()`/`cookies()` and fails. Declaring the root segment
+// dynamic makes the app's real rendering model explicit and covers every route.
+// (When Cache Components / PPR are adopted per-module, replace this with
+// `'use cache'` on the static shells — see the Next 16 ADR.)
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const ctx = buildContext({ ip: 'system' });
@@ -80,6 +93,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const locale = await getLocale();
   const messages = await getMessages();
   const timeZone = await getTimeZone();
+  // Runtime UX settings, applied on reload via Providers (D4). Reads the same
+  // cached `system:settings:v1` key as branding; fail-safe to code defaults.
+  const rt = await getRuntimeSettings(buildContext({ ip: 'system' }));
+  // Set the SERVER module instance of the datetime config so RSCs that format
+  // dates during SSR match the client (Providers sets the client instance). The
+  // server/client module graphs are separate, so both calls are needed.
+  setDateTimeConfig({
+    dateFormat: rt.get('loc_date_format', 'long') as DateFormat,
+    timeFormat: rt.get('loc_time_format', '24h') as TimeFormat,
+    timeZone: rt.get('loc_timezone', 'UTC'),
+  });
   return (
     // suppressHydrationWarning: THEME_INIT mutates <html>'s data-theme/data-mode
     // before hydration from localStorage, which the server can't read. The
@@ -101,6 +125,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           messages={messages}
           timeZone={timeZone ?? 'UTC'}
           enableSw={process.env.ENABLE_SW !== '0'}
+          uxFontFamily={rt.get('ux_font_family', 'system')}
+          uxEnableTransitions={rt.get('ux_enable_transitions', true)}
+          uxDisableExternalAvatars={rt.get('ux_disable_external_avatars', false)}
+          pageSizeDefault={rt.get('page_size_default', 25)}
+          pageSizeMax={rt.get('page_size_max', 100)}
+          catalogMaxAgeMs={rt.get('cache_catalog_client_max_age_ms', 604_800_000)}
+          locDateFormat={rt.get('loc_date_format', 'long')}
+          locTimeFormat={rt.get('loc_time_format', '24h')}
+          locTimezone={rt.get('loc_timezone', 'UTC')}
         >
           {/* SyncWorkerProvider connects the SharedWorker sync engine but only
               starts flush/pull once the session is authenticated (SYN-004). */}

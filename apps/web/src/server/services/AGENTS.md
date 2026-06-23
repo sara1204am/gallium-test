@@ -41,7 +41,7 @@
   `ai-voice-fill.service.ts`, `ai-budget.service.ts`. Subdirs: `forge/`
   (4-stage AI codegen → always Draft), `translations/` (Translation Manager),
   `notifications/`.
-- **Reports** — `report-definition.service.ts`, `report-runner.service.ts`.
+- **Reports** — `report-template.service.ts`, `report-generate.service.ts`.
 - **Portal** — `portal.service.ts`, `portal-auth.service.ts`,
   `person-account.service.ts` (magic-link + OTP), and the per-area
   `portal-{dashboard,documents,forms,calendar,certificates,library,

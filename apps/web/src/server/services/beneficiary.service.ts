@@ -1,11 +1,11 @@
 import bcrypt from 'bcryptjs';
 import type { RequestContext } from '../http/context';
-import { QC_TTL } from '../query-cache';
-import { ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../http/errors';
 import { enforce } from '../auth/acl';
 import { resolveOfficeScope, narrowOfficeScope } from '../auth/office-scope';
 import { createListService } from './_list/create-list-service';
 import { collectAllRows, pickExportColumns, type ExportColumn } from './_list/list-export';
+import { getRuntimeValue } from '../system-settings/runtime';
 import { getHiddenColumnsForRole, pickEffectiveRole } from './browser-column-permissions';
 import { parseSort, decodeFilterParam } from '../http/schemas/list-query';
 import { findCatalogByCode, findItemsByCatalog } from '../repositories/catalog.repository';
@@ -24,6 +24,7 @@ import {
   type BeneficiaryRow,
 } from '../repositories/beneficiary.repository';
 import { setBeneficiaryStatus } from './beneficiary-status.service';
+import { allocateCaseCode } from './case-code';
 
 export type { BeneficiaryRow };
 
@@ -46,6 +47,10 @@ export interface BeneficiaryCreateInput {
   addressCountryCt?: string;
   tags?: string[];
   profilePhotoDmsId?: string | null;
+  caseType?: string;
+  assignedWorkerId?: string | null;
+  referralDate?: string;
+  riskLevelCt?: string;
 }
 
 export interface BeneficiaryUpdateInput {
@@ -68,6 +73,30 @@ export interface BeneficiaryUpdateInput {
   addressCountryCt?: string;
   tags?: string[];
   profilePhotoDmsId?: string | null;
+  caseType?: string;
+  assignedWorkerId?: string | null;
+  referralDate?: string;
+  riskLevelCt?: string;
+}
+
+/**
+ * Assert that `assignedWorkerId` belongs to the beneficiary's office.
+ * Only runs when both values are non-null/undefined. Throws BadRequestError
+ * with code 'assigned_worker_not_in_office' otherwise.
+ * This is deliberately lenient: if officeId is absent we skip the check
+ * (beneficiaries without an office are not office-scoped).
+ */
+async function assertWorkerInOffice(
+  prisma: RequestContext['prisma'],
+  assignedWorkerId: string | null | undefined,
+  officeId: string | null | undefined,
+): Promise<void> {
+  if (!assignedWorkerId || !officeId) return;
+  const link = await prisma.user_office.findFirst({
+    where: { userId: assignedWorkerId, officeId, softDelete: false },
+    select: { userId: true },
+  });
+  if (!link) throw new BadRequestError('assigned_worker_not_in_office');
 }
 
 /** Trim + lowercase-dedupe free-form tags (T5: collapse duplicates/whitespace). */
@@ -92,7 +121,7 @@ function normalizeTags(tags?: string[]): string[] | undefined {
 export const listBeneficiariesService = createListService<BeneficiaryListQuery, BeneficiaryRow, BeneficiaryListParams>({
   resource: 'beneficiary:*',
   cacheEntity: 'beneficiary',
-  ttl: QC_TTL.beneficiary,
+  ttlSettingKey: 'cache_ttl_beneficiary',
   columnModule: 'beneficiaries',
   buildParams: ({ query, scope, sort, filterGroups }) => ({
     cursor: query.cursor,
@@ -193,7 +222,7 @@ export async function exportBeneficiariesService(
       },
     });
     return { rows: page.rows, nextCursor: page.nextCursor };
-  });
+  }, await getRuntimeValue(ctx, 'export_row_cap'));
 
   return { columns, rows, capped };
 }
@@ -228,28 +257,39 @@ export async function createBeneficiaryService(
     throw new ConflictError('username_taken');
   }
 
+  // Validate that the assigned worker belongs to the beneficiary's office.
+  await assertWorkerInOffice(ctx.prisma, input.assignedWorkerId, input.officeId);
+
   const passwordHash = await bcrypt.hash(input.password, 12);
   const birthDate = input.birthDate ? new Date(input.birthDate) : undefined;
 
-  const row = await createBeneficiary(ctx.prisma, {
-    firstName: input.firstName,
-    lastName: input.lastName,
-    email: input.email,
-    username: input.username,
-    passwordHash,
-    genderCt: input.genderCt,
-    gradeLevel: input.gradeLevel,
-    cityCt: input.cityCt,
-    teacherCt: input.teacherCt,
-    birthDate,
-    photo: input.photo,
-    objectField: input.objectField,
-    officeId: input.officeId,
-    maritalStatusCt: input.maritalStatusCt,
-    educationLevelCt: input.educationLevelCt,
-    addressCountryCt: input.addressCountryCt,
-    tags: normalizeTags(input.tags),
-    profilePhotoDmsId: input.profilePhotoDmsId,
+  const row = await ctx.prisma.$transaction(async (tx) => {
+    const caseCode = await allocateCaseCode(tx, input.officeId ?? null);
+    return createBeneficiary(tx, {
+      firstName: input.firstName,
+      lastName: input.lastName,
+      email: input.email,
+      username: input.username,
+      passwordHash,
+      genderCt: input.genderCt,
+      gradeLevel: input.gradeLevel,
+      cityCt: input.cityCt,
+      teacherCt: input.teacherCt,
+      birthDate,
+      photo: input.photo,
+      objectField: input.objectField,
+      officeId: input.officeId,
+      maritalStatusCt: input.maritalStatusCt,
+      educationLevelCt: input.educationLevelCt,
+      addressCountryCt: input.addressCountryCt,
+      tags: normalizeTags(input.tags),
+      profilePhotoDmsId: input.profilePhotoDmsId,
+      caseCode,
+      caseType: input.caseType,
+      assignedWorkerId: input.assignedWorkerId ?? null,
+      referralDate: input.referralDate ? new Date(input.referralDate) : null,
+      riskLevelCt: input.riskLevelCt,
+    });
   });
 
   ctx.logger.info({ id: row.id, email: row.email }, 'beneficiary.create');
@@ -280,6 +320,13 @@ export async function updateBeneficiaryService(
   // office outside its own scope.
   if (input.officeId && officeIds && !officeIds.includes(input.officeId)) {
     throw new ForbiddenError('beneficiary_office_reassign_denied');
+  }
+
+  // Validate that the assigned worker belongs to the beneficiary's (effective) office.
+  // The effective officeId is the incoming value if being changed, else the existing one.
+  if (input.assignedWorkerId !== undefined) {
+    const effectiveOfficeId = input.officeId !== undefined ? input.officeId : existing.officeId;
+    await assertWorkerInOffice(ctx.prisma, input.assignedWorkerId, effectiveOfficeId);
   }
 
   if (input.email && input.email !== existing.email) {
@@ -316,6 +363,10 @@ export async function updateBeneficiaryService(
     addressCountryCt: input.addressCountryCt,
     tags: normalizeTags(input.tags),
     profilePhotoDmsId: input.profilePhotoDmsId,
+    caseType: input.caseType,
+    assignedWorkerId: input.assignedWorkerId,
+    referralDate: input.referralDate ? new Date(input.referralDate) : undefined,
+    riskLevelCt: input.riskLevelCt,
   });
 
   ctx.logger.info({ id, changes: Object.keys(input) }, 'beneficiary.update');

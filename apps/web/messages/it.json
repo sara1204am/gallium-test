@@ -16,7 +16,27 @@
     "noMatches": "Nessun risultato",
     "hintNavigate": "↑↓ naviga",
     "hintOpen": "↵ apri",
-    "hintClose": "Esc chiudi"
+    "hintClose": "Esc chiudi",
+    "loading": "[TODO] Searching…",
+    "filterHint": "[TODO] Keep typing to search…",
+    "clearFilter": "[TODO] Clear filter",
+    "recents": "[TODO] Recent",
+    "quickAccess": "[TODO] Quick access",
+    "navigation": "[TODO] Navigation",
+    "records": "[TODO] Records",
+    "groupBeneficiaries": "[TODO] Beneficiaries",
+    "groupDocuments": "[TODO] Documents",
+    "groupForms": "[TODO] Forms",
+    "groupReports": "[TODO] Reports",
+    "semanticLabel": "[TODO] Semantic",
+    "semanticToggle": "[TODO] Toggle semantic search",
+    "semanticResults": "[TODO] Semantic results",
+    "semanticDenied": "[TODO] Semantic search isn't available for your account.",
+    "hintSemantic": "[TODO] ⌘⇧K semantic",
+    "groupOffices": "[TODO] Offices",
+    "groupUsers": "[TODO] Users",
+    "error": "[TODO] Something went wrong. Please try again.",
+    "seeAll": "[TODO] See all results"
   },
   "aiAgentChat": {
     "conversationLabel": "Conversazione con l'agente",
@@ -3416,7 +3436,20 @@
         "language": "Language",
         "branding": "Branding",
         "login": "Login",
-        "consent": "Consent"
+        "consent": "Consent",
+        "uploads": "[TODO] Uploads",
+        "search": "[TODO] Search & Data",
+        "ux": "[TODO] UX",
+        "performance": "[TODO] Performance",
+        "formats": "Data e ora"
+      },
+      "domains": {
+        "appearance": "Aspetto",
+        "access": "Accesso",
+        "localization": "Localizzazione",
+        "performance": "Prestazioni",
+        "data": "Dati e ricerca",
+        "files": "File"
       },
       "themes": {
         "title": "Default theme",
@@ -3548,6 +3581,88 @@
         "save": "Save consent",
         "saving": "Saving…",
         "saved": "Style saved"
+      },
+      "uploads": {
+        "description": "[TODO] Maximum file sizes for uploads. Limits are defaults; specific callers may set their own.",
+        "branding": "[TODO] Branding assets (logos, favicon)",
+        "brandingHint": "[TODO] Default 2 MB.",
+        "dms": "[TODO] Documents (DMS)",
+        "dmsHint": "[TODO] Default 100 MB.",
+        "avatar": "[TODO] Profile photo",
+        "avatarHint": "[TODO] Default 5 MB.",
+        "save": "[TODO] Save upload limits",
+        "saving": "[TODO] Saving…",
+        "saved": "[TODO] Upload limits saved"
+      },
+      "search": {
+        "description": "[TODO] Search, list pagination and export limits.",
+        "minChars": "[TODO] Minimum query length",
+        "defaultLimit": "[TODO] Default result limit",
+        "maxLimit": "[TODO] Maximum result limit",
+        "maxLimitHint": "[TODO] Unifies the search cap across the API and the index.",
+        "pageDefault": "[TODO] Default page size",
+        "pageHint": "[TODO] Applies where a list does not set its own size.",
+        "pageMax": "[TODO] Maximum page size",
+        "exportCap": "[TODO] Export row cap",
+        "exportHint": "[TODO] Hard ceiling on exported rows.",
+        "rows": "[TODO] rows",
+        "orderError": "[TODO] Maximum must be ≥ default ≥ minimum, and max page size ≥ default page size.",
+        "save": "[TODO] Save search settings",
+        "saving": "[TODO] Saving…",
+        "saved": "[TODO] Search settings saved"
+      },
+      "ux": {
+        "description": "[TODO] Interface defaults applied on the next reload.",
+        "font": "[TODO] Font family",
+        "fonts": {
+          "system": "[TODO] System UI",
+          "inter": "[TODO] Inter",
+          "lato": "[TODO] Lato",
+          "roboto": "[TODO] Roboto",
+          "poppins": "[TODO] Poppins",
+          "noto": "[TODO] Noto Sans"
+        },
+        "transitions": "[TODO] Enable UI transitions",
+        "disableAvatars": "[TODO] Disable external avatar images",
+        "save": "[TODO] Save UX settings",
+        "saving": "[TODO] Saving…",
+        "saved": "[TODO] UX settings saved"
+      },
+      "performance": {
+        "description": "[TODO] Cache lifetimes. Higher values reduce load but serve staler data; 0 disables the cache.",
+        "catalogTtl": "[TODO] Catalog cache (server)",
+        "beneficiaryTtl": "[TODO] Beneficiary list cache (server)",
+        "clientMaxAge": "[TODO] Catalog cache (browser)",
+        "clientMaxAgeHint": "[TODO] Applies to clients loaded after the change.",
+        "searchTtl": "[TODO] Quick-search cache",
+        "zeroDisables": "[TODO] 0 disables this cache.",
+        "seconds": "[TODO] s",
+        "days": "[TODO] days",
+        "save": "[TODO] Save performance settings",
+        "saving": "[TODO] Saving…",
+        "saved": "[TODO] Performance settings saved"
+      },
+      "formats": {
+        "description": "Come vengono mostrate date e ore in tutta l'app. Si applica al prossimo ricaricamento.",
+        "dateFormat": "Formato data",
+        "dateFormats": {
+          "dmy": "Giorno/Mese/Anno (02/06/2026)",
+          "mdy": "Mese/Giorno/Anno (06/02/2026)",
+          "iso": "ISO (2026-06-02)",
+          "long": "Esteso (02 giu 2026)"
+        },
+        "timeFormat": "Formato ora",
+        "timeFormats": {
+          "24h": "24 ore (14:30)",
+          "12h": "12 ore (02:30 PM)"
+        },
+        "timezone": "Fuso orario",
+        "timezoneHint": "Nome del fuso orario IANA, ad es. UTC, America/La_Paz, Europe/Madrid.",
+        "invalidTz": "Fuso orario sconosciuto.",
+        "preview": "Anteprima",
+        "save": "Salva formati",
+        "saving": "Salvataggio…",
+        "saved": "Formati salvati"
       }
     },
     "users": {
@@ -3673,7 +3788,9 @@
         "signOut": "[TODO] Sign out",
         "signedOutTitle": "[TODO] Signed out",
         "signedOutBody": "[TODO] Session cleared."
-      }
+      },
+      "beneficiaryPortalLink": "Accedi al portale",
+      "troubleSigningIn": "Problemi ad accedere?"
     },
     "signup": {
       "title": "Crea il tuo account",
@@ -4690,7 +4807,6 @@
       "aiAgent": "[TODO] AI Agent",
       "notifications": "[TODO] Notifications",
       "settings": "[TODO] Settings",
-      "reportDesigner": "Report Designer",
       "formEngine": "Form Engine",
       "bugReports": "[TODO] Bug reports",
       "translations": "Traduzioni",
@@ -4702,7 +4818,12 @@
       "docTypes": "[TODO] Document types",
       "donationItems": "[TODO] Donation items",
       "aiUsage": "[TODO] AI usage",
-      "inbox": "[TODO] Inbox"
+      "inbox": "[TODO] Inbox",
+      "logHours": "[TODO] Log hours",
+      "validations": "[TODO] Validations",
+      "indicators": "[TODO] Indicators",
+      "measurementScales": "[TODO] Measurement scales",
+      "insights": "[TODO] Insights"
     },
     "search": {
       "open": "[TODO] Open search",
@@ -4731,7 +4852,8 @@
     "pin": "Fissa",
     "unpin": "Rimuovi",
     "notifications": "Notifiche",
-    "aiAssistant": "Assistente IA"
+    "aiAssistant": "Assistente IA",
+    "loading": "Caricamento…"
   },
   "home": {
     "welcome": "[TODO] Welcome, {name}",
@@ -6075,363 +6197,6 @@
       "failed": "Non riuscito",
       "refresh": "Aggiorna",
       "lastRefreshed": "Ultimo aggiornamento: {date}"
-    }
-  },
-  "reportDesigner": {
-    "gallery": {
-      "breadcrumbRoot": "[TODO] Gallium",
-      "title": "[TODO] Report Designer",
-      "description": "[TODO] Build dynamic, banded reports — start blank, from a template, or with AI.",
-      "newReport": "[TODO] New report",
-      "loadError": "[TODO] Could not load reports.",
-      "emptyState": "[TODO] No reports yet.",
-      "emptyStateCta": "[TODO] Create your first report",
-      "count": "[TODO] {count, plural, =0 {No reports} one {# report} other {# reports}}",
-      "tabReports": "[TODO] Reports",
-      "tabTemplates": "[TODO] Templates",
-      "search": "[TODO] Search reports",
-      "openDesigner": "[TODO] Open in designer",
-      "useTemplate": "[TODO] Use this template",
-      "statusDraft": "[TODO] Draft",
-      "statusPublished": "[TODO] Published",
-      "kindTemplate": "[TODO] Template",
-      "queryLabel": "[TODO] Source",
-      "versionLabel": "[TODO] v{version}",
-      "deleteConfirm": "[TODO] Delete this report? This cannot be undone.",
-      "deleteError": "[TODO] Could not delete the report.",
-      "deleteSuccess": "[TODO] Report deleted successfully.",
-      "delete": "[TODO] Delete",
-      "kindCustomQuery": "[TODO] Custom Query",
-      "runReport": "[TODO] Run"
-    },
-    "startDialog": {
-      "title": "[TODO] Create a report",
-      "qbTitle": "[TODO] Crea sorgente dati",
-      "qbDescription": "[TODO] Seleziona visivamente modelli e relazioni per generare una sorgente dati personalizzata.",
-      "blankTitle": "[TODO] Start blank",
-      "blankDescription": "[TODO] An empty banded canvas you build from scratch.",
-      "templateTitle": "[TODO] Start from a template",
-      "templateDescription": "[TODO] Clone a curated layout for a data source.",
-      "aiTitle": "[TODO] Generate with AI",
-      "aiDescription": "[TODO] Let an AI agent propose a layout from your data.",
-      "pickTemplate": "[TODO] Pick a template",
-      "pickDataSource": "[TODO] Pick a data source",
-      "create": "[TODO] Create",
-      "generating": "[TODO] Generating layout…",
-      "aiError": "[TODO] AI could not generate a layout. Starting from a blank canvas."
-    },
-    "designer": {
-      "breadcrumbRoot": "[TODO] Report Designer",
-      "untitledReport": "[TODO] Untitled report",
-      "namePlaceholder": "[TODO] Report name…",
-      "loadError": "[TODO] Could not load this report.",
-      "back": "[TODO] Reports",
-      "save": "[TODO] Save",
-      "saving": "[TODO] Saving…",
-      "create": "[TODO] Create",
-      "publish": "[TODO] Publish",
-      "published": "[TODO] Published",
-      "unsaved": "[TODO] Unsaved changes",
-      "savedAt": "[TODO] Saved · v{version}",
-      "saveError": "[TODO] Could not save the report.",
-      "nameRequired": "[TODO] A report name is required.",
-      "editDataSource": "[TODO] Modifica sorgente dati",
-      "generateAi": "[TODO] Generate with AI",
-      "previewToggle": "[TODO] Preview",
-      "designToggle": "[TODO] Design",
-      "dataSource": "[TODO] Data source",
-      "page": "[TODO] Page",
-      "pageSize": "[TODO] Page size",
-      "orientation": "[TODO] Orientation",
-      "portrait": "[TODO] Portrait",
-      "landscape": "[TODO] Landscape"
-    },
-    "palette": {
-      "title": "[TODO] Elements",
-      "dragHint": "[TODO] Drag an element onto a band.",
-      "label": "[TODO] Label / text",
-      "field": "[TODO] Data field",
-      "table": "[TODO] Table",
-      "chart": "[TODO] Chart",
-      "kpi": "[TODO] KPI card",
-      "image": "[TODO] Image",
-      "shape": "[TODO] Shape",
-      "subreport": "[TODO] Subreport",
-      "pageBreak": "[TODO] Page break"
-    },
-    "canvas": {
-      "title": "[TODO] Canvas",
-      "empty": "[TODO] Drag an element from the palette onto a band.",
-      "bandEmpty": "[TODO] Drop elements here",
-      "selectElement": "[TODO] Select element",
-      "removeElement": "[TODO] Remove element",
-      "elementLabel": "[TODO] {type} element"
-    },
-    "bands": {
-      "title": "[TODO] Title",
-      "pageHeader": "[TODO] Page header",
-      "detail": "[TODO] Detail",
-      "summary": "[TODO] Summary",
-      "pageFooter": "[TODO] Page footer",
-      "heightLabel": "[TODO] Height",
-      "repeatsOver": "[TODO] Repeats over",
-      "detailHint": "[TODO] The detail band repeats once per data row.",
-      "collapse": "[TODO] Collapse band",
-      "expand": "[TODO] Expand band"
-    },
-    "inspector": {
-      "title": "[TODO] Inspector",
-      "noSelection": "[TODO] Select an element to edit its properties.",
-      "positionSection": "[TODO] Position & size",
-      "x": "[TODO] X",
-      "y": "[TODO] Y",
-      "width": "[TODO] Width",
-      "height": "[TODO] Height",
-      "bandSection": "[TODO] Band",
-      "bandAssignment": "[TODO] Assigned band",
-      "elementSection": "[TODO] Element",
-      "bindingSection": "[TODO] Data binding",
-      "elementSlotPending": "[TODO] Element-specific properties load here.",
-      "bindingSlotPending": "[TODO] Data-binding controls load here.",
-      "element_label": "[TODO] Label",
-      "element_text": "[TODO] Text",
-      "element_field": "[TODO] Data field",
-      "element_table": "[TODO] Table",
-      "element_chart": "[TODO] Chart",
-      "element_kpi": "[TODO] KPI card",
-      "element_image": "[TODO] Image",
-      "element_shape": "[TODO] Shape",
-      "element_subreport": "[TODO] Subreport",
-      "element_pageBreak": "[TODO] Page break"
-    },
-    "preview": {
-      "title": "[TODO] Live preview",
-      "loading": "[TODO] Rendering preview…",
-      "error": "[TODO] Could not render the preview.",
-      "empty": "[TODO] Add elements and bind a data source to see a preview.",
-      "refresh": "[TODO] Refresh",
-      "stale": "[TODO] Preview may be out of date."
-    },
-    "elements": {
-      "label_placeholder": "[TODO] Empty label",
-      "field_unbound": "[TODO] Unbound field",
-      "table_no_columns": "[TODO] No columns configured",
-      "table_empty": "[TODO] No data",
-      "table_sample_empty": "[TODO] No sample rows",
-      "chart_unbound": "[TODO] Bind a data source to plot this chart",
-      "chart_empty": "[TODO] No data to plot",
-      "kpi_default_label": "[TODO] Metric",
-      "image_placeholder": "[TODO] No image — choose a source",
-      "image_missing": "[TODO] Image unavailable",
-      "subreport_title": "[TODO] Subreport",
-      "subreport_unbound": "[TODO] No report selected",
-      "page_break": "[TODO] Page break"
-    },
-    "binding": {
-      "binding_mode": "[TODO] Binding mode",
-      "bind_to_column": "[TODO] Column",
-      "bind_to_variable": "[TODO] Variable",
-      "clear_binding": "[TODO] Clear binding",
-      "data_source": "[TODO] Data source",
-      "data_source_placeholder": "[TODO] Select a data source",
-      "no_data_sources": "[TODO] No data sources on this canvas",
-      "column": "[TODO] Column",
-      "column_placeholder": "[TODO] Select a column",
-      "no_columns": "[TODO] No columns available",
-      "numeric_only_hint": "[TODO] Only numeric columns can be aggregated.",
-      "variable": "[TODO] Variable",
-      "variable_placeholder": "[TODO] Select a variable",
-      "no_variables": "[TODO] No variables defined"
-    },
-    "expression": {
-      "kind": "[TODO] Expression type",
-      "kind_aggregate": "[TODO] Aggregate",
-      "kind_field": "[TODO] Field reference",
-      "kind_variable": "[TODO] Variable reference",
-      "function": "[TODO] Function",
-      "fn_sum": "[TODO] Sum",
-      "fn_avg": "[TODO] Average",
-      "fn_count": "[TODO] Count",
-      "fn_min": "[TODO] Minimum",
-      "fn_max": "[TODO] Maximum",
-      "over_data_source": "[TODO] Over data source",
-      "aggregate_column": "[TODO] Aggregate column",
-      "data_source": "[TODO] Data source",
-      "field_column": "[TODO] Column",
-      "column_placeholder": "[TODO] Select a column",
-      "variable": "[TODO] Variable",
-      "variable_placeholder": "[TODO] Select a variable",
-      "no_variables": "[TODO] No variables defined",
-      "no_numeric_columns": "[TODO] No numeric columns available",
-      "preview_label": "[TODO] Expression",
-      "expr_error_no_data_source": "[TODO] The referenced data source no longer exists.",
-      "expr_error_column_required": "[TODO] This function needs a column.",
-      "expr_error_unknown_column": "[TODO] The referenced column no longer exists.",
-      "expr_error_not_aggregatable": "[TODO] This column cannot be aggregated.",
-      "expr_error_unknown_variable": "[TODO] The referenced variable no longer exists."
-    },
-    "style": {
-      "section_title": "[TODO] Appearance",
-      "font_size": "[TODO] Font size",
-      "font_weight": "[TODO] Weight",
-      "weight_normal": "[TODO] Normal",
-      "weight_bold": "[TODO] Bold",
-      "text_color": "[TODO] Text color",
-      "background_color": "[TODO] Background",
-      "text_align": "[TODO] Alignment",
-      "align_left": "[TODO] Left",
-      "align_center": "[TODO] Center",
-      "align_right": "[TODO] Right",
-      "align_justify": "[TODO] Justify",
-      "border_width": "[TODO] Border width",
-      "padding": "[TODO] Padding"
-    },
-    "label": {
-      "text": "[TODO] Text content",
-      "text_placeholder": "[TODO] Enter text or a translation key",
-      "text_hint": "[TODO] Use {{column}} tokens to insert row values, or a translation key."
-    },
-    "field": {
-      "format": "[TODO] Value format",
-      "format_text": "[TODO] Text",
-      "format_number": "[TODO] Number",
-      "format_integer": "[TODO] Integer",
-      "format_currency": "[TODO] Currency",
-      "format_percent": "[TODO] Percent",
-      "format_date": "[TODO] Date",
-      "format_datetime": "[TODO] Date & time",
-      "format_boolean": "[TODO] Yes / no"
-    },
-    "table": {
-      "data_source": "[TODO] Data source",
-      "data_source_placeholder": "[TODO] Select a data source",
-      "no_data_sources": "[TODO] No data sources on this canvas",
-      "columns": "[TODO] Columns",
-      "add_column": "[TODO] Add column",
-      "no_columns": "[TODO] No columns yet — add one.",
-      "column_key": "[TODO] Source column",
-      "column_placeholder": "[TODO] Select a column",
-      "header": "[TODO] Header",
-      "header_placeholder": "[TODO] Header text or translation key",
-      "width": "[TODO] Width",
-      "align": "[TODO] Align",
-      "align_left": "[TODO] Left",
-      "align_center": "[TODO] Center",
-      "align_right": "[TODO] Right",
-      "move_up": "[TODO] Move column up",
-      "move_down": "[TODO] Move column down",
-      "remove_column": "[TODO] Remove column"
-    },
-    "chart": {
-      "chart_type": "[TODO] Chart type",
-      "type_bar": "[TODO] Bar",
-      "type_line": "[TODO] Line",
-      "type_area": "[TODO] Area",
-      "type_pie": "[TODO] Pie",
-      "type_donut": "[TODO] Donut",
-      "data_source": "[TODO] Data source",
-      "data_source_placeholder": "[TODO] Select a data source",
-      "no_data_sources": "[TODO] No data sources on this canvas",
-      "category_column": "[TODO] Category column",
-      "category_placeholder": "[TODO] Select the category column",
-      "value_column": "[TODO] Value column",
-      "value_columns": "[TODO] Value columns",
-      "value_columns_placeholder": "[TODO] Select one or more numeric columns",
-      "no_numeric_columns": "[TODO] No numeric columns available",
-      "single_series_hint": "[TODO] Pie and donut charts plot a single series.",
-      "title": "[TODO] Chart title",
-      "title_placeholder": "[TODO] Optional title or translation key"
-    },
-    "kpi": {
-      "caption": "[TODO] Caption",
-      "caption_placeholder": "[TODO] Caption text or translation key",
-      "format": "[TODO] Value format",
-      "format_text": "[TODO] Text",
-      "format_number": "[TODO] Number",
-      "format_integer": "[TODO] Integer",
-      "format_currency": "[TODO] Currency",
-      "format_percent": "[TODO] Percent",
-      "format_date": "[TODO] Date",
-      "format_datetime": "[TODO] Date & time",
-      "format_boolean": "[TODO] Yes / no"
-    },
-    "image": {
-      "source_mode": "[TODO] Image source",
-      "source_static": "[TODO] Upload",
-      "source_bound": "[TODO] From data",
-      "upload": "[TODO] Upload an image",
-      "uploading": "[TODO] Uploading…",
-      "upload_failed": "[TODO] Upload failed — try again.",
-      "asset_key": "[TODO] Asset key",
-      "asset_key_placeholder": "[TODO] MinIO object key",
-      "fit": "[TODO] Fit",
-      "fit_contain": "[TODO] Contain",
-      "fit_cover": "[TODO] Cover",
-      "fit_fill": "[TODO] Fill",
-      "alt_text": "[TODO] Alt text",
-      "alt_placeholder": "[TODO] Alt text or translation key"
-    },
-    "shape": {
-      "shape_kind": "[TODO] Shape",
-      "kind_rectangle": "[TODO] Rectangle",
-      "kind_line": "[TODO] Line",
-      "kind_ellipse": "[TODO] Ellipse"
-    },
-    "subreport": {
-      "referenced_report": "[TODO] Referenced report",
-      "referenced_report_placeholder": "[TODO] Select a report to embed",
-      "no_reports": "[TODO] No other reports available"
-    },
-    "queryBuilder": {
-      "validationError": "[TODO] Errore di validazione",
-      "nameRequired": "[TODO] È richiesto il nome della sorgente dati.",
-      "modelsRequired": "[TODO] Selezionare almeno un modello.",
-      "columnsRequired": "[TODO] Selezionare almeno una colonna.",
-      "saveSuccess": "[TODO] Successo",
-      "updatedSuccess": "[TODO] Sorgente dati aggiornata con successo.",
-      "createdSuccess": "[TODO] Sorgente dati creata con successo.",
-      "saveError": "[TODO] Errore di salvataggio",
-      "saveErrorDesc": "[TODO] Impossibile salvare la definizione della query.",
-      "cancel": "[TODO] Annulla",
-      "saving": "[TODO] Salvataggio…",
-      "confirm": "[TODO] Conferma",
-      "editTitle": "[TODO] Modifica sorgente dati",
-      "createTitle": "[TODO] Crea sorgente dati",
-      "loadingDetails": "[TODO] Caricamento dettagli…",
-      "nameLabel": "[TODO] Nome sorgente dati",
-      "namePlaceholder": "[TODO] Inserisci il nome della sorgente dati…",
-      "descLabel": "[TODO] Descrizione",
-      "descPlaceholder": "[TODO] Descrizione opzionale…",
-      "selectModelsTitle": "[TODO] 1. Seleziona modelli",
-      "selectModelsSubtitle": "[TODO] Scegli le entità di dati da includere in questo report.",
-      "primaryModelTag": "[TODO] Primario",
-      "relationsTitle": "[TODO] 2. Definisci relazioni",
-      "relationsSubtitle": "[TODO] Seleziona i percorsi che collegano i modelli selezionati.",
-      "loadingAiRelations": "[TODO] L'IA sta suggerendo le relazioni…",
-      "fallbackNoticeTitle": "[TODO] Suggerimenti IA non disponibili",
-      "fallbackNoticeDesc": "[TODO] Utilizzo di percorsi staticamente validi locali.",
-      "noRelationsFound": "[TODO] Nessuna relazione trovata tra i modelli selezionati.",
-      "relationIncluded": "[TODO] Incluso",
-      "relationExcluded": "[TODO] Escluso",
-      "columnsTitle": "[TODO] 3. Configura colonne",
-      "columnsSubtitle": "[TODO] Includi e riordina i campi per il report.",
-      "activeColumns": "[TODO] Colonne attive",
-      "reorderHint": "[TODO] Usa i pulsanti su/giù per riordinare",
-      "noActiveColumns": "[TODO] Nessuna colonna attiva. Selezionane almeno una.",
-      "hideColumn": "[TODO] Nascondi colonna",
-      "availableColumns": "[TODO] Colonne disponibili",
-      "allColumnsActive": "[TODO] Tutte le colonne sono attive.",
-      "showColumn": "[TODO] Mostra colonna",
-      "models": {
-        "beneficiary": "[TODO] Beneficiario",
-        "beneficiaryDesc": "[TODO] Record e categorie di beneficiari",
-        "office": "[TODO] Ufficio",
-        "officeDesc": "[TODO] Uffici regionali e locali",
-        "user": "[TODO] Utente",
-        "userDesc": "[TODO] Operatori di sistema e personale",
-        "dms": "[TODO] Documento (DMS)",
-        "dmsDesc": "[TODO] File DMS e stato della scansione"
-      }
     }
   },
   "reports": {
@@ -8207,7 +7972,10 @@
       "liveTitle": "Another staff member is viewing",
       "addNote": "Add note",
       "notes": "Notes",
-      "edit": "Edit"
+      "edit": "Edit",
+      "caseCode": "Codice caso",
+      "addCenter": "[TODO] Add Center",
+      "logHours": "[TODO] Log hours"
     },
     "tabs": {
       "summary": "Summary",
@@ -8221,7 +7989,9 @@
       "pathways": "[TODO] Pathways",
       "requiredDocs": "[TODO] Required docs",
       "hours": "[TODO] Hours",
-      "donations": "[TODO] Donations"
+      "donations": "[TODO] Donations",
+      "people": "[TODO] People",
+      "outcomes": "[TODO] Outcomes"
     },
     "summary": {
       "firstName": "First name",
@@ -8243,7 +8013,12 @@
       "completenessSub": "{filled} of {total} fields completed",
       "maritalStatus": "Marital status",
       "educationLevel": "Education level",
-      "country": "Country"
+      "country": "Country",
+      "primaryContact": "[TODO] Primary contact",
+      "activityTitle": "[TODO] Recent activity",
+      "activityViewAll": "[TODO] View all",
+      "activityEmpty": "[TODO] No recent activity.",
+      "system": "[TODO] System"
     },
     "notes": {
       "addTitle": "Add note",
@@ -8284,7 +8059,8 @@
       "cancelPlacement": "Cancel placement",
       "sharedWith": "Shared with the <b>{office}</b> team",
       "sharedSub": "Everyone who can manage this beneficiary sees and edits these notes.",
-      "yourOffice": "your office"
+      "yourOffice": "your office",
+      "saveFailed": "Impossibile salvare la nota"
     },
     "forms": {
       "title": "Custom forms",
@@ -8326,7 +8102,30 @@
       "saved": "Response saved",
       "saveFailed": "Could not save the response.",
       "loadFailed": "Could not load the form.",
-      "openPublic": "Open public link"
+      "openPublic": "Open public link",
+      "approval": {
+        "status": {
+          "draft": "[TODO] Draft",
+          "pending_approval": "[TODO] Pending approval",
+          "approved": "[TODO] Approved",
+          "rejected": "[TODO] Rejected"
+        },
+        "approve": "[TODO] Approve",
+        "reject": "[TODO] Reject",
+        "approved": "[TODO] Response approved",
+        "rejected": "[TODO] Response rejected",
+        "rejectTitle": "[TODO] Reject response",
+        "rejectHint": "[TODO] Please provide a reason for rejection. The submitter will be notified.",
+        "reasonLabel": "[TODO] Reason",
+        "reasonPlaceholder": "[TODO] Explain why this response is being rejected…",
+        "approvedBy": "[TODO] Approved by {name}",
+        "rejectedReason": "[TODO] Rejected: {reason}"
+      },
+      "draftSaved": "[TODO] Draft saved",
+      "saveDraft": "[TODO] Save draft",
+      "submitForApproval": "[TODO] Submit for approval",
+      "sentForApproval": "[TODO] Sent for validation",
+      "close": "[TODO] Close"
     },
     "docs": {
       "title": "Documents",
@@ -8477,6 +8276,63 @@
         "scheduledAt": "[TODO] Scheduled",
         "tags": "[TODO] Tags"
       }
+    },
+    "people": {
+      "title": "[TODO] People & contacts",
+      "desc": "[TODO] Family members, guardians, and other contacts linked to this beneficiary.",
+      "add": "[TODO] Add person",
+      "addTitle": "[TODO] Add contact",
+      "editTitle": "[TODO] Edit contact",
+      "firstName": "[TODO] First name",
+      "lastName": "[TODO] Last name",
+      "relationship": "[TODO] Relationship",
+      "selectRelationship": "[TODO] Select relationship…",
+      "primaryContact": "[TODO] Primary contact",
+      "phone": "[TODO] Phone",
+      "email": "[TODO] Email",
+      "notes": "[TODO] Notes",
+      "cancel": "[TODO] Cancel",
+      "save": "[TODO] Save",
+      "saving": "[TODO] Saving…",
+      "created": "[TODO] Contact added",
+      "updated": "[TODO] Contact updated",
+      "deleted": "[TODO] Contact deleted",
+      "saveFailed": "[TODO] Failed to save contact",
+      "deleteFailed": "[TODO] Failed to delete contact",
+      "loadFailed": "[TODO] Failed to load contacts",
+      "confirmDelete": "[TODO] Delete {name}? This cannot be undone.",
+      "primaryBadge": "[TODO] Primary",
+      "emptyTitle": "[TODO] No contacts yet",
+      "emptyDesc": "[TODO] Add family members, guardians, or emergency contacts.",
+      "editAriaLabel": "[TODO] Edit {name}",
+      "deleteAriaLabel": "[TODO] Delete {name}",
+      "loading": "[TODO] Loading…"
+    },
+    "outcomes": {
+      "title": "[TODO] Outcomes",
+      "desc": "[TODO] Measurement results tracked over time",
+      "loading": "[TODO] Loading…",
+      "emptyTitle": "[TODO] No outcomes recorded",
+      "emptyDesc": "[TODO] Outcomes appear once a form with indicator bindings is approved",
+      "riskLabel": "[TODO] Risk level",
+      "tableTitle": "[TODO] Indicator summary",
+      "tableColIndicator": "[TODO] Indicator",
+      "tableColLatestValue": "[TODO] Latest value",
+      "tableColDate": "[TODO] Date",
+      "tableColCount": "[TODO] Readings",
+      "chartTitle": "[TODO] Trend",
+      "chartNoData": "[TODO] No trend data for this indicator",
+      "selectIndicatorPlaceholder": "[TODO] Select an indicator",
+      "indicatorLabel": "[TODO] Indicator",
+      "loadError": "[TODO] Error loading outcomes"
+    },
+    "risk": {
+      "none": "[TODO] None",
+      "low": "[TODO] Low",
+      "medium": "[TODO] Medium",
+      "high": "[TODO] High",
+      "critical": "[TODO] Critical",
+      "risk": "[TODO] Risk"
     }
   },
   "offices": {
@@ -10702,10 +10558,15 @@
       "title": "[TODO] Pathways",
       "empty": "[TODO] No pathways yet.",
       "subscribe": "[TODO] Subscribe to pathway",
-      "pathwayIdPlaceholder": "[TODO] Pathway id",
       "close": "[TODO] Close",
       "open": "[TODO] Open",
-      "closed": "[TODO] Closed"
+      "closed": "[TODO] Closed",
+      "pathwayPickerPlaceholder": "[TODO] Select a pathway…",
+      "pathwayFilterPlaceholder": "[TODO] Search pathways…",
+      "subscribed": "Iscritto al percorso",
+      "subscribeFailed": "Impossibile iscriversi al percorso",
+      "closeFailed": "Impossibile chiudere il percorso",
+      "closedToast": "Percorso chiuso"
     },
     "lifecycle": {
       "status": "[TODO] Case status",
@@ -10717,7 +10578,8 @@
       "archive": "[TODO] Archive",
       "unarchive": "[TODO] Unarchive",
       "closeBlocked": "[TODO] Cannot close: {count} active enrollment(s) remain.",
-      "reasonPlaceholder": "[TODO] Reason (optional)"
+      "reasonPlaceholder": "[TODO] Reason (optional)",
+      "closeBlockedDetail": "Impossibile chiudere: {activeEnrollments} iscrizione(i) attiva(e), {missingRequiredDocs} documento(i) mancante(i)."
     },
     "docs": {
       "title": "[TODO] Required documents",
@@ -10731,8 +10593,110 @@
       "direct": "[TODO] Direct",
       "indirect": "[TODO] Indirect",
       "total": "[TODO] Total",
-      "log": "[TODO] Log",
-      "activityIdPlaceholder": "[TODO] Activity id"
+      "logActivity": "[TODO] Log activity"
+    },
+    "addCenter": {
+      "modal": {
+        "title": "[TODO] Add Center enrollment"
+      },
+      "page": {
+        "title": "[TODO] Add Center enrollment"
+      },
+      "fields": {
+        "center": "[TODO] Center",
+        "centerPlaceholder": "[TODO] Select a center…",
+        "enrollmentReason": "[TODO] Enrollment reason",
+        "selectPlaceholder": "[TODO] Select…",
+        "recommendedBy": "[TODO] Recommended by",
+        "recommendedByPlaceholder": "[TODO] Name or organization",
+        "notes": "[TODO] Notes",
+        "notesPlaceholder": "[TODO] Any additional notes…"
+      },
+      "submit": "[TODO] Enroll",
+      "saving": "[TODO] Enrolling…",
+      "loadingCenters": "[TODO] Loading centers…",
+      "noCentersAvailable": "[TODO] No centers available (all are already active)."
+    },
+    "centerTab": {
+      "statusOpen": "Aperto",
+      "statusClosed": "Chiuso",
+      "enrolledOn": "Iscritto il",
+      "enrolledBy": "Iscritto da",
+      "enrollmentReason": "Motivo iscrizione",
+      "closureReason": "Motivo chiusura",
+      "closedOn": "Chiuso il",
+      "recommendedBy": "Raccomandato da",
+      "notes": "Note",
+      "services": "Servizi",
+      "activity": "Feed attività",
+      "activityEmpty": "Nessuna attività registrata.",
+      "activityDate": "Data",
+      "activityName": "Attività",
+      "activityHours": "Ore",
+      "activityKind": "Tipo",
+      "actionClose": "Chiudi iscrizione",
+      "actionReenroll": "Riscrivi",
+      "closureReasonLabel": "Motivo chiusura (opzionale)",
+      "closureReasonPlaceholder": "Seleziona…",
+      "confirmClose": "Chiudere questa iscrizione?",
+      "confirmCloseBody": "Il beneficiario verrà disiscritto da questo centro.",
+      "confirmCloseYes": "Chiudi iscrizione",
+      "confirmCloseNo": "Annulla",
+      "closing": "Chiusura…",
+      "reenrolling": "Reiscrizione…",
+      "addActivity": "+ Aggiungi attività",
+      "errorLoad": "Impossibile caricare il feed: {detail}",
+      "closed": "Iscrizione chiusa",
+      "closeFailed": "Impossibile chiudere l'iscrizione",
+      "reenrolled": "Beneficiario reiscritto",
+      "reenrollFailed": "Impossibile reiscrivere il beneficiario"
+    },
+    "enrollmentsOverview": {
+      "title": "Iscrizioni centri",
+      "addCenter": "Aggiungi centro",
+      "empty": "Nessuna iscrizione.",
+      "statusOpen": "Aperta",
+      "statusClosed": "Chiusa",
+      "enrolledOn": "Iscritto il",
+      "viewDetails": "Vedi dettagli"
+    },
+    "logActivityDialog": {
+      "title": "[TODO] Log activity",
+      "beneficiary": "[TODO] Beneficiary",
+      "beneficiaryPlaceholder": "[TODO] Search beneficiary…",
+      "center": "[TODO] Center",
+      "centerPlaceholder": "[TODO] Select center…",
+      "activity": "[TODO] Activity",
+      "activityPlaceholder": "[TODO] Select activity…",
+      "loadingActivities": "[TODO] Loading activities…",
+      "noActivities": "[TODO] No activities available.",
+      "kind": "[TODO] Kind",
+      "kindDirect": "[TODO] Direct",
+      "kindIndirect": "[TODO] Indirect",
+      "eventDate": "[TODO] Date / time",
+      "specialists": "[TODO] Specialists",
+      "specialistsPlaceholder": "[TODO] Select specialists…",
+      "hours": "[TODO] Hours",
+      "deliveryMode": "[TODO] Delivery mode",
+      "deliveryModePlaceholder": "[TODO] Select mode…",
+      "locationDetail": "[TODO] Location detail",
+      "locationDetailPlaceholder": "[TODO] e.g. Room 3, Home visit…",
+      "notes": "[TODO] Notes",
+      "notesPlaceholder": "[TODO] Optional notes…",
+      "submit": "[TODO] Log activity",
+      "saving": "[TODO] Logging…",
+      "cancel": "[TODO] Cancel",
+      "duplicateWarning": "[TODO] Possible duplicate: a similar event was found for this activity on the same date.",
+      "loadingSpecialists": "[TODO] Loading specialists…",
+      "errorLoad": "[TODO] Could not load data: {detail}",
+      "groupSession": "[TODO] Group session",
+      "groupSessionHint": "[TODO] Center & activity based on first beneficiary",
+      "groupBeneficiaries": "[TODO] Beneficiaries",
+      "groupAddBeneficiaryPlaceholder": "[TODO] Search and add beneficiary…",
+      "groupRemoveBeneficiary": "[TODO] Remove {name}",
+      "groupCascadeNote": "[TODO] Center and activity options are based on the first (highlighted) beneficiary. The backend validates enrollment for all.",
+      "logged": "Attività registrata",
+      "logFailed": "Impossibile registrare l'attività"
     }
   },
   "docTypes": {
@@ -10749,8 +10713,16 @@
       "empty": "[TODO] No donations recorded yet.",
       "record": "[TODO] Record",
       "delete": "[TODO] Delete",
-      "itemIdPlaceholder": "[TODO] Donation item id",
-      "notesPlaceholder": "[TODO] Notes (optional)"
+      "notesPlaceholder": "[TODO] Notes (optional)",
+      "itemLabel": "[TODO] Item",
+      "itemPlaceholder": "[TODO] Select an item…",
+      "itemFilterPlaceholder": "[TODO] Search items…",
+      "qtyLabel": "[TODO] Quantity",
+      "notesLabel": "[TODO] Notes",
+      "recorded": "Donazione registrata",
+      "recordFailed": "Impossibile registrare la donazione",
+      "deleted": "Donazione eliminata",
+      "deleteFailed": "Impossibile eliminare la donazione"
     }
   },
   "aiUsage": {
@@ -10838,6 +10810,401 @@
       "passkeyError": "Impossibile verificare con la passkey. Riprova o usa la password.",
       "usePassword": "Usa la password",
       "usePasskey": "Usa la passkey"
+    }
+  },
+  "logHours": {
+    "title": "[TODO] Log hours",
+    "logBtn": "[TODO] + Log hours",
+    "searchPlaceholder": "[TODO] Search…",
+    "loadError": "[TODO] Could not load activity events.",
+    "empty": "[TODO] No activity events found.",
+    "col": {
+      "date": "[TODO] Date / time",
+      "kind": "[TODO] Kind",
+      "beneficiary": "[TODO] Beneficiary",
+      "activity": "[TODO] Activity",
+      "center": "[TODO] Center",
+      "hours": "[TODO] Hours",
+      "specialists": "[TODO] Caseworker(s)"
+    }
+  },
+  "validations": {
+    "title": "[TODO] Validations",
+    "loadError": "[TODO] Failed to load pending validations.",
+    "empty": "[TODO] No forms pending validation.",
+    "col": {
+      "beneficiary": "[TODO] Beneficiary",
+      "form": "[TODO] Form",
+      "submittedAt": "[TODO] Submitted",
+      "submittedBy": "[TODO] Submitted by",
+      "actions": "[TODO] Actions"
+    },
+    "action": {
+      "approve": "[TODO] Approve",
+      "reject": "[TODO] Reject"
+    },
+    "toast": {
+      "approved": "[TODO] Form approved.",
+      "approveFailed": "[TODO] Could not approve the form.",
+      "rejected": "[TODO] Form rejected.",
+      "rejectFailed": "[TODO] Could not reject the form."
+    },
+    "rejectDialog": {
+      "title": "[TODO] Reject form",
+      "reasonLabel": "[TODO] Reason (required)",
+      "reasonPlaceholder": "[TODO] Enter a reason for rejection…",
+      "reasonRequired": "[TODO] A reason is required.",
+      "cancel": "[TODO] Cancel",
+      "confirm": "[TODO] Reject"
+    }
+  },
+  "outcomes": {
+    "common": {
+      "active": "[TODO] Active",
+      "inactive": "[TODO] Inactive",
+      "add": "[TODO] Add",
+      "create": "[TODO] Create",
+      "save": "[TODO] Save",
+      "edit": "[TODO] Edit",
+      "delete": "[TODO] Delete",
+      "cancel": "[TODO] Cancel",
+      "back": "[TODO] Back",
+      "loading": "[TODO] Loading…",
+      "notFound": "[TODO] Not found"
+    },
+    "indicators": {
+      "title": "[TODO] Indicators",
+      "description": "[TODO] Outcome indicators measured on scales and bound to form fields.",
+      "empty": "[TODO] No indicators found.",
+      "columns": {
+        "code": "[TODO] Code",
+        "name": "[TODO] Name",
+        "domain": "[TODO] Domain",
+        "scale": "[TODO] Scale",
+        "status": "[TODO] Status"
+      },
+      "fields": {
+        "code": "[TODO] Code",
+        "name": "[TODO] Name",
+        "domain": "[TODO] Domain",
+        "domainPlaceholder": "[TODO] Optional (e.g. family, safety)",
+        "scale": "[TODO] Default scale",
+        "scalePlaceholder": "[TODO] Select a scale…"
+      },
+      "actions": {
+        "create": "[TODO] New indicator"
+      },
+      "dialog": {
+        "titleCreate": "[TODO] Create indicator",
+        "titleEdit": "[TODO] Edit indicator"
+      },
+      "confirm": {
+        "deleteTitle": "[TODO] Delete indicator",
+        "deleteMessage": "[TODO] Delete {name}? This cannot be undone."
+      },
+      "toast": {
+        "created": "[TODO] Indicator created.",
+        "updated": "[TODO] Indicator updated.",
+        "deleted": "[TODO] Indicator deleted."
+      }
+    },
+    "bindings": {
+      "title": "[TODO] Field bindings",
+      "empty": "[TODO] No field bindings yet.",
+      "columns": {
+        "form": "[TODO] Form",
+        "fieldName": "[TODO] Field",
+        "scale": "[TODO] Scale",
+        "valueMap": "[TODO] Value map"
+      },
+      "fields": {
+        "formDefinition": "[TODO] Form",
+        "formDefinitionPlaceholder": "[TODO] Select a form…",
+        "formDefinitionIdPlaceholder": "[TODO] Form definition ID",
+        "fieldName": "[TODO] Field name",
+        "fieldNamePlaceholder": "[TODO] e.g. overall_rating",
+        "scale": "[TODO] Scale",
+        "valueMap": "[TODO] Value map",
+        "valueMapHint": "[TODO] (optional)",
+        "valueMapPlaceholder": "[TODO] {\"A\":\"1\",\"B\":\"2\"}"
+      },
+      "actions": {
+        "add": "[TODO] Add binding"
+      },
+      "dialog": {
+        "title": "[TODO] Add field binding"
+      },
+      "confirm": {
+        "deleteTitle": "[TODO] Remove binding",
+        "deleteMessage": "[TODO] Remove binding for field \"{field}\"?"
+      },
+      "errors": {
+        "invalidValueMap": "[TODO] Value map is not valid JSON."
+      },
+      "toast": {
+        "created": "[TODO] Binding added.",
+        "deleted": "[TODO] Binding removed."
+      }
+    },
+    "scales": {
+      "title": "[TODO] Measurement scales",
+      "description": "[TODO] Scales define the response options used to measure outcome indicators.",
+      "empty": "[TODO] No scales found.",
+      "columns": {
+        "code": "[TODO] Code",
+        "name": "[TODO] Name",
+        "kind": "[TODO] Kind"
+      },
+      "fields": {
+        "kind": "[TODO] Kind"
+      },
+      "options": {
+        "title": "[TODO] Scale options",
+        "empty": "[TODO] No options defined.",
+        "columns": {
+          "sortOrder": "[TODO] Order",
+          "code": "[TODO] Code",
+          "label": "[TODO] Label",
+          "rank": "[TODO] Rank",
+          "isNA": "[TODO] N/A"
+        },
+        "actions": {
+          "add": "[TODO] Add option"
+        },
+        "dialog": {
+          "titleCreate": "[TODO] Create option",
+          "titleEdit": "[TODO] Edit option"
+        },
+        "fields": {
+          "code": "[TODO] Code",
+          "label": "[TODO] Label",
+          "rank": "[TODO] Rank",
+          "rankPlaceholder": "[TODO] Optional numeric rank",
+          "sortOrder": "[TODO] Sort order",
+          "isNA": "[TODO] Not applicable (N/A)"
+        },
+        "confirm": {
+          "deleteTitle": "[TODO] Delete option",
+          "deleteMessage": "[TODO] Delete option \"{code}\"? This cannot be undone."
+        },
+        "toast": {
+          "created": "[TODO] Option created.",
+          "updated": "[TODO] Option updated.",
+          "deleted": "[TODO] Option deleted."
+        }
+      }
+    }
+  },
+  "insights": {
+    "nav": "[TODO] Insights",
+    "caseloadSnapshot": {
+      "title": "[TODO] Caseload Snapshot",
+      "loadError": "[TODO] Could not load caseload data.",
+      "kpi": {
+        "totalActive": "[TODO] Total Active",
+        "idle14": "[TODO] Idle ≥ 14 days",
+        "idle30": "[TODO] Idle ≥ 30 days"
+      },
+      "col": {
+        "name": "[TODO] Name",
+        "office": "[TODO] Office",
+        "center": "[TODO] Center",
+        "lastActivity": "[TODO] Last Activity",
+        "idleDays": "[TODO] Idle Days",
+        "status": "[TODO] Status"
+      },
+      "status": {
+        "active": "[TODO] Active",
+        "idle14": "[TODO] Idle 14d+",
+        "idle30": "[TODO] Idle 30d+",
+        "noActivity": "[TODO] No activity"
+      },
+      "empty": "[TODO] No active cases found."
+    },
+    "activeByServiceOffice": {
+      "title": "[TODO] Active by Service & Office",
+      "loadError": "[TODO] Could not load chart data.",
+      "serviceTitle": "[TODO] Enrollments by Service",
+      "officeTitle": "[TODO] Cases per Office",
+      "col": {
+        "label": "[TODO] Label",
+        "count": "[TODO] Count"
+      },
+      "empty": "[TODO] No data available."
+    },
+    "enrollmentFlow": {
+      "title": "[TODO] Enrollment Flow",
+      "loadError": "[TODO] Could not load enrollment trend data.",
+      "kpi": {
+        "totalIntakes": "[TODO] Total Intakes",
+        "totalFinalized": "[TODO] Total Finalized"
+      },
+      "intakesLabel": "[TODO] New intakes (12 weeks)",
+      "finalizedLabel": "[TODO] Forms finalized (12 weeks)",
+      "empty": "[TODO] No trend data available."
+    },
+    "formsCompletion": {
+      "title": "[TODO] Forms Completion",
+      "loadError": "[TODO] Could not load forms data.",
+      "kpi": {
+        "pending": "[TODO] Pending Validation",
+        "finalizedThisWeek": "[TODO] Finalized This Week",
+        "avgDays": "[TODO] Avg. Days to Finalize",
+        "completionRate": "[TODO] Completion Rate"
+      },
+      "col": {
+        "status": "[TODO] Status",
+        "count": "[TODO] Count"
+      },
+      "empty": "[TODO] No form data available."
+    },
+    "ageGender": {
+      "title": "[TODO] Age & Gender Distribution",
+      "loadError": "[TODO] Could not load distribution data.",
+      "kpi": {
+        "total": "[TODO] Total",
+        "male": "[TODO] Male",
+        "female": "[TODO] Female",
+        "other": "[TODO] Other / Unknown"
+      },
+      "male": "[TODO] Male",
+      "female": "[TODO] Female",
+      "pyramidTitle": "[TODO] Age–Gender Pyramid",
+      "col": {
+        "ageGroup": "[TODO] Age Group",
+        "male": "[TODO] Male",
+        "female": "[TODO] Female",
+        "other": "[TODO] Other",
+        "total": "[TODO] Total"
+      },
+      "empty": "[TODO] No demographic data available."
+    },
+    "recentActivity": {
+      "title": "[TODO] Recent Team Activity",
+      "loadError": "[TODO] Could not load activity feed.",
+      "col": {
+        "when": "[TODO] When",
+        "actor": "[TODO] Actor",
+        "module": "[TODO] Module",
+        "action": "[TODO] Action",
+        "target": "[TODO] Target"
+      },
+      "empty": "[TODO] No recent activity found."
+    },
+    "monthlyStats": {
+      "title": "[TODO] Monthly Statistics",
+      "description": "[TODO] Case, enrollment, activity hours and demographics summary for a selected month",
+      "pickMonth": "[TODO] Select month",
+      "printBtn": "[TODO] Print / PDF",
+      "sectionCasesByStatus": "[TODO] Cases by status",
+      "sectionEnrollments": "[TODO] Enrollments by service",
+      "sectionActivityHours": "[TODO] Activity hours trend",
+      "sectionDemographics": "[TODO] Age & gender distribution",
+      "col": {
+        "status": "[TODO] Status",
+        "count": "[TODO] Count",
+        "service": "[TODO] Service",
+        "enrollments": "[TODO] Enrollments",
+        "week": "[TODO] Week",
+        "hours": "[TODO] Hours",
+        "ageGroup": "[TODO] Age group",
+        "gender": "[TODO] Gender"
+      },
+      "empty": "[TODO] No data available for the selected month.",
+      "loadError": "[TODO] Failed to load monthly statistics.",
+      "sectionMonthKpis": "Dati mensili",
+      "sectionSnapshot": "Panoramica attuale",
+      "kpi": {
+        "newBeneficiaries": "Nuovi beneficiari",
+        "enrollmentsStarted": "Iscrizioni avviate",
+        "enrollmentsClosed": "Iscrizioni chiuse",
+        "formsApproved": "Moduli approvati",
+        "activityHours": "Ore di attività"
+      }
+    },
+    "outcomeTrend": {
+      "title": "[TODO] Outcome Trend",
+      "description": "[TODO] Quarterly average progression for a selected outcome indicator",
+      "pickIndicator": "[TODO] Select indicator",
+      "noIndicatorSelected": "[TODO] Select an indicator to view its progression over time.",
+      "chartTitle": "[TODO] Quarterly average",
+      "col": {
+        "quarter": "[TODO] Quarter",
+        "avgValue": "[TODO] Average value"
+      },
+      "empty": "[TODO] No measurement data found for this indicator.",
+      "loadError": "[TODO] Failed to load outcome trend data."
+    },
+    "outcomeChange": {
+      "title": "[TODO] Outcome Change by Indicator",
+      "description": "[TODO] Average delta (improvement or decline) per indicator across all beneficiaries",
+      "chartTitle": "[TODO] Avg. change per indicator",
+      "col": {
+        "indicator": "[TODO] Indicator",
+        "avgDelta": "[TODO] Avg. delta",
+        "beneficiaries": "[TODO] Beneficiaries"
+      },
+      "empty": "[TODO] No outcome change data available.",
+      "loadError": "[TODO] Failed to load outcome change data."
+    },
+    "riskByOffice": {
+      "title": "[TODO] Risk by Office",
+      "description": "[TODO] Stacked distribution of beneficiary risk levels per office",
+      "chartTitle": "[TODO] Risk level distribution by office",
+      "col": {
+        "office": "[TODO] Office",
+        "total": "[TODO] Total",
+        "none": "[TODO] None",
+        "low": "[TODO] Low",
+        "medium": "[TODO] Medium",
+        "high": "[TODO] High",
+        "critical": "[TODO] Critical"
+      },
+      "empty": "[TODO] No risk data available.",
+      "loadError": "[TODO] Failed to load risk-by-office data."
+    },
+    "pathwayEngagement": {
+      "title": "[TODO] Pathway Engagement",
+      "description": "[TODO] Number of active engagements per intervention pathway",
+      "chartTitle": "[TODO] Engagements by pathway",
+      "col": {
+        "pathway": "[TODO] Pathway",
+        "engagements": "[TODO] Engagements"
+      },
+      "empty": "[TODO] No pathway engagement data available.",
+      "loadError": "[TODO] Failed to load pathway engagement data."
+    },
+    "index": {
+      "title": "[TODO] Insights & reports",
+      "subtitle": "[TODO] Pre-built case-management and outcome reports.",
+      "groups": {
+        "cases": "[TODO] Cases",
+        "activity": "[TODO] Activity",
+        "outcomes": "[TODO] Outcomes"
+      }
+    },
+    "enums": {
+      "risk": {
+        "notAssessed": "[TODO] Not assessed",
+        "none": "[TODO] None",
+        "low": "[TODO] Low",
+        "medium": "[TODO] Medium",
+        "high": "[TODO] High",
+        "critical": "[TODO] Critical"
+      },
+      "formStatus": {
+        "draft": "[TODO] Draft",
+        "pendingApproval": "[TODO] Pending approval",
+        "approved": "[TODO] Approved",
+        "rejected": "[TODO] Rejected",
+        "notStarted": "[TODO] Not started"
+      },
+      "caseStatus": {
+        "open": "[TODO] Open",
+        "closed": "[TODO] Closed",
+        "archived": "[TODO] Archived",
+        "none": "[TODO] (none)"
+      }
     }
   }
 }

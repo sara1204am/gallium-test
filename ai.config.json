@@ -1,0 +1,30 @@
+{
+  "$comment": "Convention file for `pnpm ai:start`. Auto-discovery works without it; edit to override sources or add new component types (e.g. plugins, connectors). See scripts/ai-start/AGENTS.md.",
+  "stateFile": ".ai-start-state.json",
+  "reportDir": ".",
+  "componentTypes": [
+    {
+      "type": "skill",
+      "source": { "kind": "glob", "pattern": ".claude/skills/*/SKILL.md" },
+      "descriptionFrom": "frontmatter.description"
+    },
+    {
+      "type": "agent",
+      "source": {
+        "kind": "manifest",
+        "path": "scripts/orchestration/manifest.json",
+        "select": "depends_on.empty"
+      },
+      "descriptionFrom": "responsibilities[0]"
+    },
+    {
+      "type": "sub-agent",
+      "source": {
+        "kind": "manifest",
+        "path": "scripts/orchestration/manifest.json",
+        "select": "depends_on.nonEmpty"
+      },
+      "descriptionFrom": "responsibilities[0]"
+    }
+  ]
+}

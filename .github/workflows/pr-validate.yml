@@ -1,13 +1,16 @@
 name: PR Validator
 
 on:
+  # Gates the release PR (→ master). Feature PRs into `dev` are NOT CI-gated;
+  # all validation runs once, on the dev → master pull request.
   pull_request:
+    branches: [master]
     types: [opened, synchronize, reopened]
 
 jobs:
   biome:
     name: Biome lint
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -25,7 +28,7 @@ jobs:
 
   typecheck:
     name: TypeScript
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -48,7 +51,7 @@ jobs:
 
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -79,7 +82,7 @@ jobs:
           MINIO_SECRET_KEY: 'ci-build-secret-key'
           MINIO_BUCKET: 'ci-build-bucket'
           # tsc's type-check during `next build` OOMs Node's default ~2 GB heap
-          # on this codebase; ubuntu-latest has ~16 GB, so give generous headroom.
+          # on this codebase; the self-hosted runner has ample RAM, so give headroom.
           NODE_OPTIONS: '--max-old-space-size=6144'
       - name: Build worker
         working-directory: apps/worker
@@ -90,7 +93,7 @@ jobs:
 
   unit-tests:
     name: Unit tests
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -112,3 +115,5 @@ jobs:
       - name: Run unit tests (worker)
         working-directory: apps/worker
         run: pnpm test
+      - name: Run unit tests (root scripts)
+        run: pnpm version:test

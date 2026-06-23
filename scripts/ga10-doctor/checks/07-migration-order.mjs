@@ -11,6 +11,12 @@ import { rel } from '../util.mjs';
 
 const MIGRATIONS_DIR = 'apps/web/prisma/migrations';
 
+// Intentional non-schema folders that live under migrations/ but are NOT
+// timestamped Prisma migrations (e.g. one-shot TS backfills with an empty
+// migration.sql kept here to avoid Prisma P3015). They are exempt from the
+// timestamp-prefix rule. See migrations/backfill/migration.sql for the rationale.
+const NON_MIGRATION_FOLDERS = new Set(['backfill']);
+
 export default {
   id: 'migration-order',
   label: 'Prisma migrations are well-formed',
@@ -29,6 +35,7 @@ export default {
     const seen = new Set();
     let prev = '';
     for (const name of folders) {
+      if (NON_MIGRATION_FOLDERS.has(name)) continue;
       const match = name.match(/^(\d+)_/);
       if (!match) {
         issues.push({

@@ -221,6 +221,18 @@
             "type": "string",
             "maxLength": 255
           },
+          "maritalStatusCt": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "educationLevelCt": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "addressCountryCt": {
+            "type": "string",
+            "maxLength": 50
+          },
           "birthDate": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
@@ -236,7 +248,44 @@
           },
           "officeId": {
             "type": "string",
-            "format": "uuid"
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50,
+              "pattern": "^[\\p{L}\\p{N} _-]+$"
+            },
+            "maxItems": 50
+          },
+          "profilePhotoDmsId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 50
+          },
+          "caseType": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "assignedWorkerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 50
+          },
+          "referralDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "riskLevelCt": {
+            "type": "string",
+            "maxLength": 50
           }
         },
         "required": [
@@ -301,6 +350,18 @@
             "type": "string",
             "maxLength": 255
           },
+          "maritalStatusCt": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "educationLevelCt": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "addressCountryCt": {
+            "type": "string",
+            "maxLength": 50
+          },
           "birthDate": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
@@ -316,7 +377,44 @@
           },
           "officeId": {
             "type": "string",
-            "format": "uuid"
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50,
+              "pattern": "^[\\p{L}\\p{N} _-]+$"
+            },
+            "maxItems": 50
+          },
+          "profilePhotoDmsId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 50
+          },
+          "caseType": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "assignedWorkerId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 50
+          },
+          "referralDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "riskLevelCt": {
+            "type": "string",
+            "maxLength": 50
           }
         },
         "additionalProperties": false
@@ -454,7 +552,8 @@
           },
           "parentId": {
             "type": "string",
-            "format": "uuid"
+            "minLength": 1,
+            "maxLength": 50
           },
           "name": {
             "type": "string",
@@ -975,8 +1074,7 @@
           "limit": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 50,
-            "default": 20
+            "maximum": 500
           },
           "entityTypes": {
             "type": "array",
@@ -1378,7 +1476,8 @@
         "parameters": [
           {
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 512
             },
             "required": false,
             "name": "cursor",
@@ -1416,6 +1515,15 @@
           {
             "schema": {
               "type": "string",
+              "maxLength": 8192
+            },
+            "required": false,
+            "name": "filter",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "enum": [
                 "active",
                 "inactive"
@@ -1428,7 +1536,8 @@
           {
             "schema": {
               "type": "string",
-              "format": "uuid"
+              "minLength": 1,
+              "maxLength": 50
             },
             "required": false,
             "name": "officeId",
@@ -1521,6 +1630,18 @@
                     "type": "string",
                     "maxLength": 255
                   },
+                  "maritalStatusCt": {
+                    "type": "string",
+                    "maxLength": 50
+                  },
+                  "educationLevelCt": {
+                    "type": "string",
+                    "maxLength": 50
+                  },
+                  "addressCountryCt": {
+                    "type": "string",
+                    "maxLength": 50
+                  },
                   "birthDate": {
                     "type": "string",
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
@@ -1536,7 +1657,44 @@
                   },
                   "officeId": {
                     "type": "string",
-                    "format": "uuid"
+                    "minLength": 1,
+                    "maxLength": 50
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 50,
+                      "pattern": "^[\\p{L}\\p{N} _-]+$"
+                    },
+                    "maxItems": 50
+                  },
+                  "profilePhotoDmsId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 50
+                  },
+                  "caseType": {
+                    "type": "string",
+                    "maxLength": 50
+                  },
+                  "assignedWorkerId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 50
+                  },
+                  "referralDate": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "riskLevelCt": {
+                    "type": "string",
+                    "maxLength": 50
                   }
                 },
                 "required": [
@@ -1697,6 +1855,18 @@
                     "type": "string",
                     "maxLength": 255
                   },
+                  "maritalStatusCt": {
+                    "type": "string",
+                    "maxLength": 50
+                  },
+                  "educationLevelCt": {
+                    "type": "string",
+                    "maxLength": 50
+                  },
+                  "addressCountryCt": {
+                    "type": "string",
+                    "maxLength": 50
+                  },
                   "birthDate": {
                     "type": "string",
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
@@ -1712,7 +1882,44 @@
                   },
                   "officeId": {
                     "type": "string",
-                    "format": "uuid"
+                    "minLength": 1,
+                    "maxLength": 50
+                  },
+                  "tags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 50,
+                      "pattern": "^[\\p{L}\\p{N} _-]+$"
+                    },
+                    "maxItems": 50
+                  },
+                  "profilePhotoDmsId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 50
+                  },
+                  "caseType": {
+                    "type": "string",
+                    "maxLength": 50
+                  },
+                  "assignedWorkerId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 50
+                  },
+                  "referralDate": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "riskLevelCt": {
+                    "type": "string",
+                    "maxLength": 50
                   }
                 },
                 "additionalProperties": false
@@ -1866,7 +2073,8 @@
                   },
                   "parentId": {
                     "type": "string",
-                    "format": "uuid"
+                    "minLength": 1,
+                    "maxLength": 50
                   },
                   "name": {
                     "type": "string",
@@ -2504,8 +2712,7 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 50,
-              "default": 20
+              "maximum": 500
             },
             "required": false,
             "name": "limit",
