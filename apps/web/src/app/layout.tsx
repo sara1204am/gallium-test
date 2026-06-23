@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import { getLocale, getMessages, getTimeZone } from 'next-intl/server';
 import NextTopLoader from 'nextjs-toploader';
@@ -90,6 +91,11 @@ const THEME_INIT = `(function(){
 })();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // CRIT-4: the production CSP is `script-src 'self' 'nonce-…' 'strict-dynamic'`,
+  // so this blocking THEME_INIT <script> MUST carry the per-request nonce the
+  // middleware stamped on `x-nonce` — otherwise the browser blocks it and the
+  // pre-paint theme init silently fails (console CSP error on every page).
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   const locale = await getLocale();
   const messages = await getMessages();
   const timeZone = await getTimeZone();
@@ -112,7 +118,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} className={plusJakarta.variable} suppressHydrationWarning>
       <head>
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: THEME_INIT is a hardcoded constant; no user input */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#2563eb" />
