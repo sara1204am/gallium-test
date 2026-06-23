@@ -1,6 +1,6 @@
 {
   "name": "ga10-demo",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "description": "Gallium monorepo — Next.js full-stack migration",
   "packageManager": "pnpm@9.15.0",
