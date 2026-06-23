@@ -75,9 +75,17 @@ function toDto(user: UserWithAuth): AuthUserDto {
 }
 
 async function setProfileImageUrl(dto: AuthUserDto, key: string | null): Promise<void> {
-  if (key) {
-    dto.profileImage = await storage.presign(key, 'get', 86400);
+  if (!key) return;
+  // Some profile images are already absolute URLs (seeded demo avatars from
+  // i.pravatar.cc, OAuth/imported avatars) rather than MinIO object keys.
+  // Presigning those produces an invalid object name (MinIO rejects keys with
+  // '://', '?', etc. → XMinioInvalidObjectName) and a broken image. Return an
+  // absolute URL as-is; only presign real storage keys.
+  if (/^https?:\/\//i.test(key)) {
+    dto.profileImage = key;
+    return;
   }
+  dto.profileImage = await storage.presign(key, 'get', 86400);
 }
 
 async function issueTokens(user: UserWithAuth): Promise<AuthTokens> {
