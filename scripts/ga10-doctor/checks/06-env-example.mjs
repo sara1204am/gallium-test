@@ -42,7 +42,10 @@ export default {
       exampleKeys = new Set(
         exampleText
           .split('\n')
-          .map((l) => l.match(/^\s*([A-Z][A-Z0-9_]+)\s*=/))
+          // Count both active (`KEY=`) and commented (`# KEY=`) lines: a
+          // commented entry still documents an optional var for a fresh
+          // checkout, which is the whole point of the mirror.
+          .map((l) => l.match(/^\s*#?\s*([A-Z][A-Z0-9_]+)\s*=/))
           .filter((m) => m)
           .map((m) => m[1]),
       );
