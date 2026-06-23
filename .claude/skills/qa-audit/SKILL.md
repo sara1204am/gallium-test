@@ -1,0 +1,185 @@
+---
+description: The full-app QA audit for this repo. Runs a cheap deterministic gate (typecheck/lint/DB/tests/static) then an INTERACTION-DRIVEN deep pass per module (CRUD round-trips, combined filters verified against the result-set, valid+invalid payloads, anonymous + role-scoped flows, CRUD with DB read-back), then adversarially verifies every P0/P1 to kill false positives. Asks TOTAL vs PER-MODULE when invoked with no argument; total auto-discovers every module, per-module audits one module at higher depth. The cheap gate's result auto-scales the token spend. Finds real bugs the unit/e2e suites missed and tests what was never tested. Produces ONE self-contained report (QA-REPORT.md) and leaves no debug artifacts. Flow DB → Functional → UX → UI. Run before a release, after a big merge, or to vet a branch.
+---
+
+# QA Audit
+
+The QA audit for this repo. Two halves, fused:
+
+- a **cheap deterministic gate** (typecheck, lint, DB validate/drift, clean-DB checks, unit tests, static) that catches structural P0s for ~0 agent tokens, then
+- an **interaction-driven deep pass** that drives real behavior per module — CRUD round-trips, **combined filters verified against the result-set** (not the HTTP status), **valid AND invalid** payloads, **anonymous + role-scoped** flows, CRUD with **DB read-back** — the only thing that finds the bugs a page-load/status-code walk cannot see, then
+- a mandatory **adversarial verify** stage: every P0/P1 candidate is re-run by 2 independent skeptics prompted to refute, so confirmed findings aren't plausible-but-wrong.
+
+Goals, explicitly: surface **real bugs the unit/e2e tests miss**, **test what was never tested**, spend **as few tokens as the situation allows**, and leave behind **one clean, self-contained report — nothing else**.
+
+> Stack facts (verify against code if stale): web app = `@ga10/web`, dev/e2e port **3650**, ~565 route handlers under `apps/web/src/app/api/**/route.ts`, Vitest units, Playwright e2e in `apps/web/e2e/*.spec.ts`, Prisma schema `apps/web/prisma/schema.prisma`, i18n `apps/web/messages/*.json` (en/es/fr/de/it/pt/ar; untranslated keys prefixed `[TODO]`/`[NEEDS REVIEW]`). Staff vs portal sessions use different JWT audiences (`aud:portal`). Seed creds: staff `<role>@ga10.com` / `sample` (incl. `admin@ga10.com`, `superadmin@ga10.com`); portal beneficiaries e.g. `ana.rivera11` / `sample` via `POST /api/portal/login {usernameOrEmail,password}`. Staff login: `POST /api/auth/login {email,password}` → httpOnly `ga10_token`/`ga10_refresh`/`ga10_csrf`; send `x-csrf-token` (= the csrf cookie) on mutations.
+
+## Inputs & the TOTAL-vs-MODULE decision
+
+The skill is invoked as `/qa-audit [arg]`. Resolve scope from `arg`:
+
+1. **`arg` names a module** (e.g. `reports`, `module:portal`, `forms`) → run a **per-module deep audit** of that module at **higher depth** (see *Per-module mode*). Skip the questions.
+2. **`arg` is `total` / `all` / `full`** → run a **total audit** (auto-discover every module). Skip the questions.
+3. **`arg` is empty / ambiguous** → **ASK** with `AskUserQuestion`:
+   - **Q1 — "¿Auditoría total o por módulo?"** options: **Total (revisa todo)** | **Por módulo (más profundo en uno)**.
+   - If **Por módulo** → first run **Stage B discovery** (cheap) to get the live module list, then **ASK Q2 — "¿Qué módulo?"**. Because there are ~36 API groups (too many for 4 options), present the **highest-value modules as the 4 quick options** (`forms+form-engine`, `reports`, `beneficiaries`, `admin`) and rely on **"Other"** for the rest — and **list every discovered module name in the question text** so the user can type any of them into Other. Map the answer to one module key.
+
+A `+<N>k` token directive (e.g. `/qa-audit +500k`) raises the deep-pass fan-out/depth; with no directive the run self-scales to a lean default.
+
+This is a confirmation the rubric *does* allow (genuine scope ambiguity — total vs one module changes the whole run). Do not ask anything else; everything below proceeds without prompting (except the one destructive-DB caveat).
+
+## Severity rubric
+
+| Sev | Meaning | Ship impact |
+| --- | --- | --- |
+| **P0** | Broken core flow, data-corruption risk, server-side validation **bypass** (invalid payload persisted), build/typecheck/migration failure, crash, auth bypass | **Blocks ship** |
+| **P1** | Functional defect with a workaround, failing non-smoke test, missing validation surfaced wrongly (e.g. **500 instead of 400**), UX dead-end, role mis-scoping | Fix before ship if feasible |
+| **P2** | Cosmetic, silent-degradation nit (200 with the wrong rows), inconsistency, warning, i18n `[TODO]`, perf nit | Track, non-blocking |
+
+Map raw output to severity, don't inflate. A failed `typecheck`/migration/seed = **P0**. A `400`-should-be returned as **`500` = P1**. An invalid payload that **persists = P0**.
+
+---
+
+## Flow
+
+### Stage A — Deterministic gate (cheap; ~0 agent tokens — just classify command output)
+
+Run these, capture output, classify. Independent commands can run concurrently. **Known environment gotchas are baked in below — heed them so you don't waste a turn rediscovering them.**
+
+```
+pnpm typecheck                                   # any error → P0
+pnpm lint                                        # errors → P1, warns/infos → P2
+node scripts/qa-audit/db-checks.mjs --json       # prisma validate + drift + destructive-DDL (there is NO `pnpm qa:db` script)
+pnpm test                                        # unit/integration; fails → P0/P1 by criticality
+pnpm doctor:json   ;  pnpm knip:check  ;  pnpm format:check
+```
+
+**Gotchas (observed; treat as priors, re-confirm cheaply):**
+- **No `pnpm qa:db` script exists** — call `node scripts/qa-audit/db-checks.mjs --json` directly. It runs `prisma validate` (fail → P0), schema↔migration drift (`migrate diff --exit-code`; status 2 → P0), destructive-DDL scan (DROP TABLE/COLUMN → P2). Parse JSON: `error`→P0, `warn`→P2.
+- **Drift is often "not checked"** — `db-checks.mjs` passes an empty shadow URL (parent process doesn't load `.env`). To verify drift manually you need a **reachable empty shadow DB**: `docker exec ga10-postgres psql -U ga10 -d ga10 -c "CREATE DATABASE ga10_shadow_qa;"` then `prisma migrate diff … --shadow-database-url postgresql://ga10:ga10dev@localhost:5433/ga10_shadow_qa --exit-code`. If it stays unverifiable, log it P2, don't fabricate a P0.
+- **Root `db:*` scripts are broken on pnpm 9.15** (missing `exec` → "None of the selected packages has a 'prisma' script"). Use `pnpm --filter @ga10/web db:reset|db:seed` (web's own scripts: `dotenv -e ../../.env -- prisma migrate reset --force` / `tsx prisma/seed.ts`). The broken root scripts are themselves a **P1** finding.
+- **`pnpm doctor:json` crashes on Windows** (`ERR_UNSUPPORTED_ESM_URL_SCHEME`, raw `D:\` into `import()`) → log *Not run*, not an app P0.
+- **`pnpm knip:check`** — `knip` is often not installed → log *Not run*.
+- **Unit tests:** expect 4 `session-channel` failures (BroadcastChannel not delivered in jsdom — env limitation → P1, quarantine candidate). The 570k-line jsdom CSS-parse flood is noise.
+- **Verify DB is seeded** non-destructively before the deep pass: `docker exec -i ga10-postgres psql -U ga10 -d ga10 -t` with `select count(*) from beneficiary;` etc. (table `"user"` is a reserved word — quote it). If already seeded & healthy, **do NOT run a destructive `db:reset`** (the sandbox blocks it anyway and it wipes local data).
+- **Start the app** (`pnpm dev:web`, port 3650) if not already serving; confirm `GET http://localhost:3650` → 200 before the deep pass. **Stop the dev server you started at the end** (it locks log files / the port).
+
+### Stage A-gate — let the gate decide the deep-pass budget
+
+- **Gate found a build/typecheck/migration/seed P0** → the app may not build, but the dev server usually still runs (turbopack transpiles without full type-checking). **Cap the deep pass to the critical subset** (forms/form-engine, reports, beneficiaries, admin, portal, catalogs) instead of a full fan-out — don't burn tokens deep-auditing a tree that won't compile.
+- **Gate clean, or only P1/P2** → full fan-out across all discovered modules.
+- **Per-module mode** → the gate still runs (cheap, useful context) but the deep pass targets the one chosen module at higher depth.
+
+### Stage B — Discovery (cheap: list, don't read)
+
+- API module groups = the immediate child dirs of `apps/web/src/app/api/` (≈36: `activity-events, address-book, admin, ai, analytics, auth, beneficiaries, browser-presets, bug-reports, catalogs, dashboards, dms, docs, form-engine, forms, health, i18n, inbox, library, log, notifications, portal, push, reports, search, staff, sync, system, system-browser-views, telemetry, theme, translations, upload, user, version`).
+- Page route groups under `apps/web/src/app/(dashboard)/**` and `apps/web/src/app/portal/**`.
+- For each in-scope module, list its existing specs (`apps/web/e2e/**`, `**/*.test.ts(x)`) so the deep pass targets **what those specs DON'T cover** (the whole point: "test what wasn't tested").
+
+### Stage C — Deep interaction-driven pass (where the tokens go, and the real bugs hide)
+
+Orchestrate via the **Workflow** tool (invoking this skill is the explicit opt-in). Each module agent is **INTERACTION-FIRST** — it exercises behavior, not status codes — and is given (1) the module's route handlers + service/repository, (2) the list of its existing specs. It must attempt, where supported:
+
+- **CRUD round-trip** — create → read-back → update → read-back → delete → read-back-404; assert the **data persisted/changed/disappeared**, not just `2xx`.
+- **Combined / stacked filters verified against the RESULT-SET** — named + advanced (base64-JSON) combos; assert **every returned row satisfies every condition**, disjoint filters return disjoint sets. A `200` with the wrong rows is the bug.
+- **Validation with valid AND invalid payloads** — missing-required, wrong-type, unknown-field. Invalid must be **4xx with field errors, never 500, never silent-accept**. `500` on bad input = **P1**; invalid payload **persisted** = **P0**.
+- **Anonymous / public flows** — repeat key reads/writes with an **EMPTY cookie jar**. Protected → 401; intended-public (single-use form links, public reports, CRL/verify) must be **reachable** (a 401 on a real public flow = **P0**). A Playwright/admin-cookie context masks this — force a clean jar.
+- **Role-scoping cross-check** — same read as `admin@ga10.com` vs the seeded `super_admin` vs a portal beneficiary; compare row counts. A role silently seeing 0 rows is a real bug.
+- **The untested gaps** — `test.skip`, wrong-shape fixtures, specs asserting HTTP status instead of data.
+
+**Token discipline (the "spend less" half):** prefer **API-level** drivers (`curl.exe` + a per-agent cookie jar, or `APIRequestContext`) over a browser for Functional/DB — reserve the browser for Stage D; force **structured output** (schema below) — data, not prose; feed each agent the existing-spec list so it doesn't re-test green paths; clean up every temp record/spec created; **no commits**.
+
+**Known priors to confirm/refute fast (do not assume still-true — re-test against the live app):**
+- **`instanceof ZodError` across the `@ga10/shared` bundle boundary** → 500-not-400 on schema-invalid input in form-engine submit AND the whole portal surface (Next bundles a separate `zod` instance). One structural fix covers both.
+- **`PUBLIC_PATHS` omissions** (`middleware.ts:81-123`) block documented-public endpoints: `/f`, `/api/forms/public` (a P0 — anonymous form flow dead), `/api/reports/verify`, `/api/reports/pki/crl`.
+- **Public standalone submit** persists schema-invalid/unknown fields (no `buildResponseSchema` re-check) → becomes an anonymous P0 once `PUBLIC_PATHS` is fixed.
+- **Role-name string match** `['admin','superadmin']` vs the seeded `super_admin` → super-admin sees 0 report rows (`office-scope.ts:43`).
+- **`admin-user` schema** validates role/office ids as `.uuid()` but they're `VarChar(50)` → role/office assignment always 400 (the offices module already fixed this in `schemas/office.ts`).
+- **Silent-degradation P2s:** malformed advanced filter swallowed (200, full list); non-whitelisted field dropped from AND group; sort by non-whitelisted field flips direction; `activeOnly` `z.coerce.boolean()` coerces every string to true.
+- **CSP avatar block** (UI P2): MinIO presigned avatar on `http://localhost:9200/…` violates `img-src … https:`; key is double-wrapped.
+- **Widespread `es` i18n `[TODO]`** (UX P2): ~2179 `[TODO]` + ~90 `[NEEDS REVIEW]` in the bundle; visible leakage on `/beneficiaries/new` and module chrome.
+- **Portal `session_expired` redirect** — was a prior P0; last run it was **FIXED**. Re-confirm.
+
+Per-module finding schema (force it): `{ module, layer:'DB'|'Functional'|'UX'|'UI', severity:'P0'|'P1'|'P2', title, evidence (request + actual response/row-count/DB read-back), path, repro, missedByTests:boolean }`.
+
+### Per-module mode (higher depth)
+
+When the scope is a single module, trade breadth for depth: instead of 1 agent, fan out **3–4 agents on that one module**, each a different lens — (a) CRUD + validation (valid/invalid/edge), (b) filters/pagination/sort verified against the result-set, (c) auth + anonymous + role-scope + IDOR/tenancy, (d) that module's UX/UI (its routes' console/i18n/modals/states). Then the same adversarial verify. Also pull the module's full route list and hit **every** endpoint, not a sample.
+
+### Stage D — UX / UI pass (Playwright MCP, lean)
+
+Drive `mcp__playwright__*` across a **representative route per in-scope module** (not all 47 with full snapshots — the token trap). Per route: capture **console** errors (CSP avatar block, `IntlError`); count `[TODO]`/`[NEEDS REVIEW]` via `browser_evaluate` on **`document.body.innerText`** (NOT a raw `fetch` of the route — that returns the whole RSC message bundle and over-counts ~2179); check empty/loading/error states (slow first paint ≠ hang); open the module's primary **modal** (z-index above tables, typography matches); confirm primary actions aren't dead-ends (intercepting modal routes that keep the URL are by-design). **Walk the portal** (`aud:portal`) too. Take screenshots **only as transient evidence** — they are summarized into the report as text and then deleted (see *Output*).
+
+### Stage E — Adversarial verify (kill false positives — non-optional)
+
+For every **P0/P1 candidate**, spawn 2–3 verifiers, each prompted to **REFUTE** (default `refuted:true` if uncertain), re-running the repro against the live app. Keep majority-confirmed; downgrade/drop the rest with a note. P2 cosmetics may skip heavy verify. Verify against the **result-set / persisted data / clean-context repro**, not the original claim — the verifier may also **correct severity** (last run: 1 P0→P1, 2 P1→P2).
+
+### Stage F — Consolidate → the ONE report
+
+Merge gate + confirmed deep + Stage-D findings into the structure below. Sort by severity. Mark deep-only findings `🔬`. Embed all evidence **inline as text** (so the report is self-contained — no file pointers). Include the two value-prop sections.
+
+---
+
+## Output — one self-contained report, nothing else
+
+Produce exactly **one file**, in a folder **whose name encodes the scope** so total and per-module runs are distinguishable at a glance:
+
+- **Total audit** → `qa-output/audit-total-<YYYY-MM-DD_HH-mm-ss>/QA-REPORT.md`
+- **Per-module audit** → `qa-output/audit-<module>-<YYYY-MM-DD_HH-mm-ss>/QA-REPORT.md` (e.g. `audit-beneficiaries-…`, `audit-reports-…`; for the `forms+form-engine` combo use `audit-forms-…`).
+
+(`<scope>` = `total` or the audited module's key; timestamp = finish time.) The report's `Scope:` line must match the folder. **No screenshots, no raw logs, no debug artifacts are left behind** — the report must stand alone with evidence quoted inline.
+
+Recipe:
+1. Work in a temp scratch dir (the session scratchpad, or `qa-output/_run-tmp/`) for raw logs/screenshots during the run.
+2. When done, write `QA-REPORT.md` into `qa-output/audit-<scope>-<finish-ts>/`, quoting the key evidence (command excerpts, console strings, response bodies, row counts) **as text**.
+3. **Delete the scratch dir and every screenshot/raw log.** Verify `qa-output/audit-<scope>-<ts>/` contains only `QA-REPORT.md`. Never write anything to the repo root.
+
+`qa-output/` and `.playwright-mcp/` are git-ignored (this skill ensures both are in `.gitignore`). If the Playwright MCP wrote a `.playwright-mcp/` dir, delete its contents at the end.
+
+### Report format
+
+```markdown
+# QA Audit Report — Gallium (`@ga10/web`) — <SCOPE>
+<!-- <SCOPE> = "TOTAL (all modules)" or "Module: <name>" — must match the folder name and the Scope: line -->
+
+- **Scope:** Total | Per-module: <name>
+- **Branch / commit:** <branch> @ <short-sha>
+- **App under test:** :3650 live; DB seed state (row counts)
+- **Method:** gate → discovery → interaction deep pass (N modules) → M adversarial verifiers
+- **Verdict:** ✅ READY | ⚠️ READY WITH RISKS | ⛔ BLOCKED (n× P0)
+
+## Gate (Stage A) — deterministic
+| Check | Result | Sev |
+…(typecheck/lint/db/tests/static, with the P0 root-cause spelled out)
+
+## Summary
+| Layer | P0 | P1 | P2 |  (DB / Functional / UX / UI)
+
+## 1. DB / ## 2. Functional / ## 3. UX / ## 4. UI
+Each P0/P1 as: **What** (with the actual request + response/row-count), **Root cause**, **Impact**, **Fix**, **Verification** (CONFIRMED/severity-corrected), **Where** (`path:line`). P2s as one-liners with `path:line`.
+
+## Bugs the individual tests MISSED   (why each survived the suite)
+## What was NOT tested before — now exercised
+## Cross-cutting themes
+## Modules covered / NOT covered
+## Not run / skipped
+## Recommended fix order
+```
+
+The **Verdict** is `⛔ BLOCKED` if any P0 exists, `⚠️` if only P1, else `✅`.
+
+## Rules
+
+- `.claude/rules/prompts-confirmation.md` — the only prompts are the **TOTAL-vs-MODULE** question (no arg) and a one-time confirm before a **destructive `db:reset`** if the DB target isn't clearly local/ephemeral. Everything else proceeds.
+- **Never commit or push.** Leave findings/changes in the working tree; clean up every temp record/spec the deep agents create.
+- **Every finding needs evidence** quoted inline — command excerpt, `file:line`, result-set/persisted-data proof. No evidence → hypothesis or drop it.
+- **Verify before you flag** — result-set over status code, clean cookie jar over a cookie-carrying context, persisted data over response shape.
+- Classify by the rubric — `500`-on-bad-input is P1, a persisted invalid payload is P0; don't inflate WARNs to P0 or bury a bypass as P2.
+- **Leave the workspace clean** — one report, no screenshots/logs, dev server you started stopped, scratch deleted.
+
+## Validation (the skill worked if…)
+
+- Exactly one file exists: `qa-output/audit-<scope>-<finish-ts>/QA-REPORT.md` (folder name encodes `total` or the module key, matching the report's `Scope:` line), self-contained (evidence inline, no dangling file refs); no screenshots/raw logs anywhere; repo root clean; `qa-output/` + `.playwright-mcp/` git-ignored.
+- The Verdict matches the P0 count.
+- The deep pass covered the intended scope (all modules for total; one module at higher depth for per-module), and the "Bugs the tests missed" + "What was not tested before" sections are populated (or explicitly state none).
+- False positives were refuted in Stage E, not shipped.

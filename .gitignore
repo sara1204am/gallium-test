@@ -18,6 +18,8 @@ apps/web/e2e/.auth/*.json
 .pnpm-store
 # pnpm-lock.yaml intentionally tracked for reproducible CI builds
 tmp/
+qa-output/
+.playwright-mcp/
 
 # OPFS / uploads (dev only)
 apps/web/uploads
