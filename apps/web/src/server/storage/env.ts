@@ -1,7 +1,19 @@
 import { z } from 'zod';
 
 const schema = z.object({
+  // Internal endpoint for server→MinIO traffic (put/get/head/delete). In prod
+  // this is the in-cluster host (e.g. http://minio:9000), unreachable from a
+  // browser.
   MINIO_ENDPOINT: z.string().url(),
+  // Browser-reachable endpoint used ONLY to sign presigned GET/PUT URLs handed
+  // to the client (avatars, DMS downloads). Must be the public HTTPS host that
+  // the reverse proxy routes to MinIO with the SAME path-style layout
+  // (/<bucket>/<key>), e.g. https://files.ga10.tutator.dev. When unset, presign
+  // falls back to MINIO_ENDPOINT — fine for local dev (localhost:9000) but in
+  // prod it bakes the internal host into the URL → ERR_NAME_NOT_RESOLVED in the
+  // browser (the broken-avatar bug). SigV4 signs over the host, so this MUST be
+  // the exact host the browser ultimately hits.
+  MINIO_PUBLIC_ENDPOINT: z.string().url().optional(),
   MINIO_ACCESS_KEY: z.string().min(1),
   MINIO_SECRET_KEY: z.string().min(1),
   MINIO_BUCKET: z.string().min(1),
