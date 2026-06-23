@@ -6,7 +6,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { Readable } from 'node:stream';
-import { s3Client } from './client';
+import { s3Client, presignClient } from './client';
 import { storageEnv } from './env';
 
 export interface Storage {
@@ -49,7 +49,10 @@ class MinioStorage implements Storage {
       op === 'put'
         ? new PutObjectCommand({ Bucket: storageEnv.MINIO_BUCKET, Key: key })
         : new GetObjectCommand({ Bucket: storageEnv.MINIO_BUCKET, Key: key });
-    return getSignedUrl(s3Client, command, { expiresIn: ttlSec });
+    // Sign with the browser-reachable endpoint (MINIO_PUBLIC_ENDPOINT) so the
+    // URL host resolves from the client; falls back to the internal client when
+    // unset (local dev).
+    return getSignedUrl(presignClient, command, { expiresIn: ttlSec });
   }
 
   async exists(key: string): Promise<boolean> {
