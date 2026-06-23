@@ -59,17 +59,6 @@ jobs:
         uses: actions/checkout@v4
 
       # ----------------------------------------------------------------
-      # 1b. Bump version (WRITE only) — must run BEFORE the build so
-      #     `next build` bakes the new version into /api/version (prebuild
-      #     regenerates version.generated.ts from version.txt). The commit+push
-      #     happens later (step 6b) so the version only lands on master if the
-      #     build succeeds. Validates semver and aborts on a corrupt version.txt.
-      # ----------------------------------------------------------------
-      - name: Bump version (write)
-        if: github.ref == 'refs/heads/master'
-        run: node scripts/bump-version.mjs patch
-
-      # ----------------------------------------------------------------
       # 2. Setup pnpm + Node
       # ----------------------------------------------------------------
       - name: Setup pnpm
@@ -79,6 +68,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      # ----------------------------------------------------------------
+      # 1b. Bump version (WRITE only) — must run AFTER Setup Node (the
+      #     self-hosted runner's default PATH `node` is too old to parse this
+      #     ESM .mjs script) but BEFORE the build, so `next build` bakes the new
+      #     version into /api/version (prebuild regenerates version.generated.ts
+      #     from version.txt). The commit+push happens later (step 5b) so the
+      #     version only lands on master if the build succeeds. Validates semver
+      #     and aborts on a corrupt version.txt.
+      # ----------------------------------------------------------------
+      - name: Bump version (write)
+        if: github.ref == 'refs/heads/master'
+        run: node scripts/bump-version.mjs patch
 
       # ----------------------------------------------------------------
       # 3. Install dependencies
