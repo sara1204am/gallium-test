@@ -43,10 +43,14 @@ export function useWebSocket(options?: UseWebSocketOptions): UseWebSocketReturn 
     // Publish to the shared store (UX-005) so the connectivity reconciler and
     // <WsStatusBanner /> read WS health without each owning a socket.
     const store = useWsStore.getState();
+    // 'connected' clears the drop timestamp; 'idle' (not even attempting — e.g.
+    // a public page) also clears it so a stale timestamp from an earlier drop
+    // can't make the connectivity reconciler flash "unstable" once we stop
+    // trying. Only a real 'disconnected' records (or keeps) the drop time.
     const wsDisconnectedSince =
       s === 'disconnected'
         ? (store.wsDisconnectedSince ?? Date.now())
-        : s === 'connected'
+        : s === 'connected' || s === 'idle'
           ? null
           : store.wsDisconnectedSince;
     store.set({ status: s, wsDisconnectedSince });
@@ -87,7 +91,10 @@ export function useWebSocket(options?: UseWebSocketOptions): UseWebSocketReturn 
       // (and broadcast `session_ended` cross-tab). Skip entirely — the effect
       // re-runs (fresh mount) after the next login, mirroring the guard below.
       if (typeof window !== 'undefined' && isPublicPage(window.location.pathname)) {
-        updateStatus('disconnected');
+        // 'idle', not 'disconnected': we are deliberately NOT connecting here, so
+        // this must not look like a WS outage to the connectivity reconciler
+        // (which would otherwise flip to "unstable" after 10s).
+        updateStatus('idle');
         return;
       }
       // Session already known dead: the HTTP layer owns the eviction + redirect.
