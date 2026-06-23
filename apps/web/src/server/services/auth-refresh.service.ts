@@ -34,6 +34,9 @@ import { env } from '../env';
 import { logger } from '../logger';
 
 const REFRESH_TTL_MS = env.REFRESH_TOKEN_TTL_DAYS * 86_400_000;
+// Window during which re-presenting a just-rotated token is a benign concurrent
+// duplicate (mint a sibling) rather than stolen-token replay (revoke family).
+const ROTATION_GRACE_MS = env.REFRESH_ROTATION_GRACE_SEC * 1000;
 
 export interface RefreshTokenInput {
   userId: string;
@@ -131,14 +134,60 @@ export async function rotateRefreshToken(
       throw new CompromiseDetectedError();
     }
 
-    // Expired or already-revoked → reuse-detection. Revoke the whole family.
-    if (existing.expiresAt < now || existing.revokedAt) {
+    // Expired → the session is genuinely over. Revoke the family defensively
+    // (every token in it is past TTL anyway) and reject.
+    if (existing.expiresAt < now) {
+      await revokeFamily(tx, existing.familyId, 'compromised', now);
+      await revokeSessionByFamilyId(tx, existing.familyId, 'compromised', now);
+      logger.error(
+        { familyId: existing.familyId, userId: existing.userId, reason: 'expired' },
+        'refresh: expired token, family revoked',
+      );
+      throw new CompromiseDetectedError();
+    }
+
+    // Already revoked → distinguish a benign duplicate rotation from theft.
+    //
+    // Under READ COMMITTED the find→revoke→create sequence is NOT serialized
+    // against a concurrent rotation of the SAME token: if an earlier rotation
+    // has already committed by the time this caller's `findByTokenHash` runs,
+    // we read `revokedAt` set (reason='rotated') and the optimistic
+    // `revokeIfActive` guard below never even gets a chance. Treating that as
+    // theft cascade-revokes the family and logs the user out — the production
+    // "session expired right after entering" bug. Real-world triggers: a second
+    // browser window (incognito shares cookies), the two independent client
+    // refresh single-flights (lib/api/client.ts + lib/auth/refresh-client.ts),
+    // the sync engine + UI both 401-ing at access-token expiry, or a network
+    // retry of the refresh POST.
+    //
+    // So: a token revoked by a CLEAN rotation within REFRESH_ROTATION_GRACE_SEC
+    // is the same legitimate client racing/retrying — mint a sibling in the
+    // same family and let the session live. Only a token revoked OUTSIDE the
+    // grace window, or for any reason other than 'rotated' (e.g. an already
+    // 'compromised' family), is genuine stolen-token replay → revoke the family.
+    if (existing.revokedAt) {
+      const rotatedWithinGrace =
+        existing.revokedReason === 'rotated' &&
+        now.getTime() - existing.revokedAt.getTime() <= ROTATION_GRACE_MS;
+      if (rotatedWithinGrace) {
+        logger.warn(
+          { familyId: existing.familyId, userId: existing.userId, reason: 'duplicate-rotation-within-grace' },
+          'refresh: duplicate of a just-rotated token within grace, minting sibling',
+        );
+        const fresh = await issue(tx, {
+          userId: existing.userId,
+          userAgent: ctx.userAgent,
+          ip: ctx.ip,
+          familyId: existing.familyId,
+        });
+        return { ...fresh, userId: existing.userId };
+      }
       await revokeFamily(tx, existing.familyId, 'compromised', now);
       // AUTH-005: cascade the aggregate session row so the admin viewer
       // reflects the compromise immediately.
       await revokeSessionByFamilyId(tx, existing.familyId, 'compromised', now);
       logger.error(
-        { familyId: existing.familyId, userId: existing.userId, reason: 'already-revoked-or-expired' },
+        { familyId: existing.familyId, userId: existing.userId, reason: 'reuse-after-grace' },
         'refresh: reuse detected, family revoked',
       );
       throw new CompromiseDetectedError();

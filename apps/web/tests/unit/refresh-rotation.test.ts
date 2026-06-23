@@ -173,6 +173,38 @@ describe('rotateRefreshToken — concurrency', () => {
     // Both callers minted a token (winner via the normal path, loser as a sibling).
     expect(repo.createRefreshToken).toHaveBeenCalledTimes(2);
   });
+
+  it('a duplicate of a JUST-rotated token (read AFTER the prior commit) within the grace window mints a sibling, not a compromise', async () => {
+    // Staggered concurrency: the prior rotation already committed, so this
+    // caller's read observes revokedAt set with reason='rotated'. Under READ
+    // COMMITTED this is the common case (a second browser window — incognito
+    // shares cookies — or the two client refresh single-flights, or a network
+    // retry). It must NOT kill the family; the legitimate client just gets a
+    // fresh sibling token. Regression guard for the prod "session expired right
+    // after entering" bug.
+    repo.findByTokenHash.mockResolvedValue(
+      liveRow({ revokedAt: new Date(), revokedReason: 'rotated' }),
+    );
+
+    const out = await rotateRefreshToken(prisma, 'just-rotated', ctx);
+
+    expect(out.token).toBeTruthy();
+    expect(out.familyId).toBe('fam-1');
+    expect(repo.revokeFamily).not.toHaveBeenCalled();
+    expect(repo.createRefreshToken).toHaveBeenCalledTimes(1);
+  });
+
+  it('a token rotated LONG ago (outside the grace window) is still treated as theft and revokes the family', async () => {
+    repo.findByTokenHash.mockResolvedValue(
+      liveRow({ revokedAt: new Date(Date.now() - 3_600_000), revokedReason: 'rotated' }),
+    );
+
+    await expect(rotateRefreshToken(prisma, 'stale-rotated', ctx)).rejects.toBeInstanceOf(
+      CompromiseDetectedError,
+    );
+    expect(repo.revokeFamily).toHaveBeenCalledWith(tx, 'fam-1', 'compromised', expect.any(Date));
+    expect(repo.createRefreshToken).not.toHaveBeenCalled();
+  });
 });
 
 describe('revokeAllForUser', () => {
