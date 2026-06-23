@@ -299,6 +299,19 @@ jobs:
       # ----------------------------------------------------------------
       - name: Health check
         run: |
+          # Portable retry loop: the self-hosted runner's curl predates
+          # --retry-all-errors (curl <7.71), which errored out (exit 2) before
+          # ever probing the endpoint. A bash loop with --fail is version-agnostic.
           sleep 20
-          curl --fail --retry 10 --retry-delay 5 --retry-all-errors \
-            ${{ secrets.NEXT_PUBLIC_APP_URL }}/api/health
+          URL="${{ secrets.NEXT_PUBLIC_APP_URL }}/api/health"
+          for i in $(seq 1 10); do
+            if curl --fail --silent --show-error "$URL"; then
+              echo ""
+              echo "Health check passed on attempt $i"
+              exit 0
+            fi
+            echo "Attempt $i failed; retrying in 5s..."
+            sleep 5
+          done
+          echo "Health check failed after 10 attempts"
+          exit 1
