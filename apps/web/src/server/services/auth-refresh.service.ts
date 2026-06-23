@@ -38,6 +38,14 @@ const REFRESH_TTL_MS = env.REFRESH_TOKEN_TTL_DAYS * 86_400_000;
 // Window during which re-presenting a just-rotated token is a benign concurrent
 // duplicate (mint a sibling) rather than stolen-token replay (revoke family).
 const ROTATION_GRACE_MS = env.REFRESH_ROTATION_GRACE_SEC * 1000;
+// Hard cap for the chain-aware benign check below. A live rotation chain head
+// only proves the session is alive, NOT that the presented token wasn't stolen,
+// so the chain check must NOT extend the benign window for the whole session —
+// that would let a stolen, already-rotated token mint siblings undetected for as
+// long as the legitimate client keeps rotating. Bound it to a few minutes so a
+// genuine slow-network/long-backoff retry still passes while a later replay is
+// caught as reuse. Derived from the grace so it scales with config.
+const ROTATION_CHAIN_MAX_MS = ROTATION_GRACE_MS * 10;
 
 export interface RefreshTokenInput {
   userId: string;
@@ -170,37 +178,45 @@ export async function rotateRefreshToken(
     //
     // So: a token revoked by a CLEAN rotation is the same legitimate client
     // racing/retrying when EITHER (a) it was rotated within
-    // REFRESH_ROTATION_GRACE_SEC (time-based fallback) OR (b) the rotation CHAIN
-    // is still alive — i.e. the row it was `replacedByHash`-linked to is itself
-    // still active. The chain check is robust to slow networks / long client
-    // backoffs that blow past the time grace: as long as the head of the chain
-    // has not yet been revoked, this is a benign duplicate/retry, not theft.
-    // Only a token revoked for a non-'rotated' reason (e.g. an already
-    // 'compromised' family), or whose chain head is also dead AND outside the
-    // grace window, is genuine stolen-token replay → revoke the family.
+    // REFRESH_ROTATION_GRACE_SEC (short time grace for the common ms–seconds
+    // race), OR (b) the rotation CHAIN head is still alive AND the rotation was
+    // recent (within ROTATION_CHAIN_MAX_MS) — covering a slower network/backoff
+    // retry while still bounding exposure. Both conditions are time-bounded on
+    // purpose: an alive chain head proves the SESSION is alive, not that this
+    // token wasn't stolen, so an unbounded chain check would let a stolen,
+    // already-rotated token mint siblings undetected for the whole session.
+    // Anything else — a non-'rotated' reason (e.g. an already 'compromised'
+    // family), a dead chain head, or a replay past the bounds — is genuine
+    // stolen-token replay → revoke the family.
     if (existing.revokedAt) {
+      const revokedAgeMs = now.getTime() - existing.revokedAt.getTime();
       const rotatedWithinGrace =
-        existing.revokedReason === 'rotated' &&
-        now.getTime() - existing.revokedAt.getTime() <= ROTATION_GRACE_MS;
+        existing.revokedReason === 'rotated' && revokedAgeMs <= ROTATION_GRACE_MS;
 
       // Chain-aware check: follow `replacedByHash` to the replacement row. If it
-      // exists, is not revoked, and is not expired, the rotation chain head is
-      // alive — a legit duplicate/retry rather than reuse of a dead token.
-      let chainHeadActive = false;
-      if (existing.revokedReason === 'rotated' && existing.replacedByHash) {
+      // exists, is not revoked, is not expired, AND the rotation is recent
+      // enough, the chain is a live, recent legit duplicate/retry — not reuse of
+      // a dead/old token. The recency bound is what keeps this from weakening
+      // reuse detection for the lifetime of the session.
+      let chainBenign = false;
+      if (
+        existing.revokedReason === 'rotated' &&
+        existing.replacedByHash &&
+        revokedAgeMs <= ROTATION_CHAIN_MAX_MS
+      ) {
         const replacement = await findByTokenHash(tx, existing.replacedByHash);
-        chainHeadActive =
+        chainBenign =
           replacement !== null &&
           replacement.revokedAt === null &&
           replacement.expiresAt >= now;
       }
 
-      if (rotatedWithinGrace || chainHeadActive) {
+      if (rotatedWithinGrace || chainBenign) {
         logger.warn(
           {
             familyId: existing.familyId,
             userId: existing.userId,
-            reason: chainHeadActive
+            reason: chainBenign
               ? 'duplicate-rotation-chain-active'
               : 'duplicate-rotation-within-grace',
           },

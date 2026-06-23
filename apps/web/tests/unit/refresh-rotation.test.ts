@@ -220,18 +220,19 @@ describe('rotateRefreshToken — concurrency', () => {
 });
 
 describe('rotateRefreshToken — chain-aware reuse detection', () => {
-  it('a reused rotated token whose replacement is STILL ACTIVE mints a sibling (no compromise) even outside the time grace', async () => {
-    // The presented token was rotated LONG ago (outside REFRESH_ROTATION_GRACE_SEC),
-    // so the time-grace fallback does NOT apply. But it carries a
-    // `replacedByHash` link, and the replacement row is still active (alive
-    // chain head) — so this is a legit duplicate/retry on a slow client, not
-    // theft. Follow the chain → mint a sibling, family NOT revoked.
+  it('a reused rotated token whose replacement is STILL ACTIVE mints a sibling (no compromise) past the time grace but within the chain window', async () => {
+    // The presented token was rotated ~60s ago: past REFRESH_ROTATION_GRACE_SEC
+    // (default 30s) so the time-grace fallback does NOT apply, but still within
+    // the bounded chain window (ROTATION_CHAIN_MAX_MS = 10x the grace = ~5min).
+    // It carries a `replacedByHash` link and the replacement row is still active
+    // (alive chain head) — a legit duplicate/retry on a slow client, not theft.
+    // Follow the chain → mint a sibling, family NOT revoked.
     repo.findByTokenHash.mockImplementation(async (_db: unknown, hash: string) => {
       if (hash === 'replacement-hash') {
         return liveRow({ id: 'rt-2', tokenHash: 'replacement-hash' }); // active
       }
       return liveRow({
-        revokedAt: new Date(Date.now() - 3_600_000), // an hour ago, outside grace
+        revokedAt: new Date(Date.now() - 60_000), // 60s ago: past grace, within chain window
         revokedReason: 'rotated',
         replacedByHash: 'replacement-hash',
       });
@@ -243,6 +244,29 @@ describe('rotateRefreshToken — chain-aware reuse detection', () => {
     expect(out.familyId).toBe('fam-1');
     expect(repo.revokeFamily).not.toHaveBeenCalled();
     expect(repo.createRefreshToken).toHaveBeenCalledTimes(1);
+  });
+
+  it('a reused rotated token with an ALIVE chain head but rotated LONG ago (past the chain window) is theft → family revoked', async () => {
+    // Security bound: an alive chain head proves the session is alive, not that
+    // this token wasn't stolen. A replay an hour after rotation is past
+    // ROTATION_CHAIN_MAX_MS, so the chain check must NOT save it — it is treated
+    // as stolen-token replay and the family is revoked.
+    repo.findByTokenHash.mockImplementation(async (_db: unknown, hash: string) => {
+      if (hash === 'replacement-hash') {
+        return liveRow({ id: 'rt-2', tokenHash: 'replacement-hash' }); // still active
+      }
+      return liveRow({
+        revokedAt: new Date(Date.now() - 3_600_000), // an hour ago: past the chain window
+        revokedReason: 'rotated',
+        replacedByHash: 'replacement-hash',
+      });
+    });
+
+    await expect(
+      rotateRefreshToken(prisma, 'reused-chain-alive-but-old', ctx),
+    ).rejects.toBeInstanceOf(CompromiseDetectedError);
+    expect(repo.revokeFamily).toHaveBeenCalledWith(tx, 'fam-1', 'compromised', expect.any(Date));
+    expect(repo.createRefreshToken).not.toHaveBeenCalled();
   });
 
   it('a reused rotated token whose replacement is ALSO revoked AND outside the grace is theft → family revoked', async () => {
