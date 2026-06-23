@@ -25,6 +25,7 @@ vi.mock('@/lib/sync/sync.client', () => ({
 }));
 
 import { authedFetch, refreshOnce, __resetRefreshClient } from './refresh-client';
+import { call } from '@/lib/api/client';
 
 function mockFetch(impl: (input: RequestInfo | URL) => Promise<Response> | Response) {
   vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => Promise.resolve(impl(input))));
@@ -113,5 +114,40 @@ describe('authedFetch — eviction policy', () => {
     );
     await expect(authedFetch('/api/data')).rejects.toThrow('network_error');
     expect(notifySessionExpired).not.toHaveBeenCalled();
+  });
+});
+
+describe('unified single-flight — call() + authedFetch share one refresh', () => {
+  it('fires only ONE /api/auth/refresh when both paths 401 concurrently', async () => {
+    // Block the refresh so both 401s land while it is still in flight, proving
+    // the data-layer (`authedFetch`) and the generic API client (`call`) share
+    // the same `refreshing` promise rather than each owning a private copy.
+    let resolveRefresh: (r: Response) => void = () => {};
+    let refreshHits = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/api/auth/refresh')) {
+          refreshHits += 1;
+          return new Promise<Response>((r) => {
+            resolveRefresh = r;
+          });
+        }
+        // Every data request first sees a 401, then 200 after rotation.
+        return Promise.resolve(ok(refreshHits === 0 ? 401 : 200));
+      }),
+    );
+
+    const viaAuthedFetch = authedFetch('/api/data');
+    const viaCall = call('/api/data');
+    // Let both original requests resolve to 401 and queue onto refreshOnce.
+    await Promise.resolve();
+    await Promise.resolve();
+    resolveRefresh(ok(200));
+
+    const [resp] = await Promise.all([viaAuthedFetch, viaCall]);
+    expect(resp.status).toBe(200);
+    expect(refreshHits).toBe(1);
   });
 });

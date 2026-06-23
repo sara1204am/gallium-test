@@ -272,11 +272,18 @@ jobs:
               # offices, Casbin policies, catalogs, sample DMS/forms/library/alerts.
               # Sources the runtime env (DB/Redis/MinIO) the same way the PM2 step
               # does, so storage.put() can reach MinIO for the sample DMS objects.
+              # Optional skip: set RUN_SEED_ON_DEPLOY=false in /run/env/app.env to
+              # skip on routine deploys (the seed is idempotent but slow). Defaults
+              # to true → no behavior change. Migrations above always run regardless.
               docker exec "$CONTAINER" sh -c "
                 set -a
                 [ -f /run/env/app.env ] && . /run/env/app.env
                 set +a
-                cd /repo && pnpm --filter @ga10/web exec tsx prisma/seed.ts
+                if [ \"\${RUN_SEED_ON_DEPLOY:-true}\" != \"false\" ]; then
+                  cd /repo && pnpm --filter @ga10/web exec tsx prisma/seed.ts
+                else
+                  echo '==> Skipping seed (RUN_SEED_ON_DEPLOY=false)'
+                fi
               "
 
               echo "==> Restarting PM2"

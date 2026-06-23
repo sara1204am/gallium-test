@@ -10,8 +10,17 @@ import { notifySessionExpired } from '@/lib/auth/session-expired';
 
 /** Worker close code for an auth failure (missing/expired/invalid token). */
 const CLOSE_AUTH_FAILED = 4401;
-/** Backoff before re-attempting a dropped connection. */
-const RECONNECT_MS = 5_000;
+/**
+ * Exponential reconnect backoff. A worker restart (every deploy) drops the WS;
+ * the connectivity store flips to "unstable" after 10s of WS-down while HTTP is
+ * fine (see lib/sync/connectivity.ts WS_UNSTABLE_AFTER_MS). A flat 5s backoff
+ * could cross that window on a brief blip, so start small and grow: ~1s, ~2s,
+ * ~4s, ~8s, capped at ~10s, each ±20% jittered. Reset to the initial delay on a
+ * successful 'connected'.
+ */
+const RECONNECT_INITIAL_MS = 1_000;
+const RECONNECT_MAX_MS = 10_000;
+const RECONNECT_JITTER = 0.2;
 /** Access-token TTL is 15 min; refresh proactively past 10 min, skip-connect past 15. */
 const PROACTIVE_REFRESH_AGE_SEC = 600;
 const EXPIRED_AGE_SEC = 900;
@@ -63,10 +72,19 @@ export function useWebSocket(options?: UseWebSocketOptions): UseWebSocketReturn 
     let ws: WebSocket | null = null;
     let dead = false;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    // Current (un-jittered) backoff delay; doubles each retry, caps at the max,
+    // and resets to the initial value on a successful 'connected'.
+    let backoffMs = RECONNECT_INITIAL_MS;
 
-    const scheduleReconnect = (ms: number) => {
+    const scheduleReconnect = () => {
       if (dead) return;
-      reconnectTimer = setTimeout(() => { if (!dead) connect(); }, ms);
+      // Apply ±jitter so many tabs reconnecting after a worker restart don't
+      // stampede the socket on the same tick.
+      const jitter = backoffMs * RECONNECT_JITTER * (Math.random() * 2 - 1);
+      const delay = Math.max(0, backoffMs + jitter);
+      // Grow for the next attempt; capped so we stay under the unstable window.
+      backoffMs = Math.min(backoffMs * 2, RECONNECT_MAX_MS);
+      reconnectTimer = setTimeout(() => { if (!dead) connect(); }, delay);
     };
 
     // Drive a single coalesced silent refresh and act on the outcome: a fresh
@@ -78,7 +96,7 @@ export function useWebSocket(options?: UseWebSocketOptions): UseWebSocketReturn 
         if (dead) return;
         if (result === 'rotated') connect();
         else if (result === 'rejected') notifySessionExpired();
-        else scheduleReconnect(RECONNECT_MS);
+        else scheduleReconnect();
       })();
     };
 
@@ -128,7 +146,10 @@ export function useWebSocket(options?: UseWebSocketOptions): UseWebSocketReturn 
         ws = new WebSocket(wsUrl as string);
 
         ws.onopen = () => {
-          if (!dead) updateStatus('connected');
+          if (dead) return;
+          // Healthy again: reset the backoff so the next drop starts fast.
+          backoffMs = RECONNECT_INITIAL_MS;
+          updateStatus('connected');
         };
 
         ws.onclose = (e) => {
@@ -138,7 +159,7 @@ export function useWebSocket(options?: UseWebSocketOptions): UseWebSocketReturn 
           // refresh-or-evict so a re-minted token reconnects and a dead session
           // evicts. Any other close (network drop) just backs off and retries.
           if (e.code === CLOSE_AUTH_FAILED) refreshOrEvict();
-          else scheduleReconnect(RECONNECT_MS);
+          else scheduleReconnect();
         };
 
         ws.onerror = () => {
@@ -158,7 +179,7 @@ export function useWebSocket(options?: UseWebSocketOptions): UseWebSocketReturn 
         };
       } catch {
         if (!dead) updateStatus('disconnected');
-        scheduleReconnect(RECONNECT_MS);
+        scheduleReconnect();
       }
     }
 

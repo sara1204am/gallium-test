@@ -131,7 +131,11 @@ function buildUserCreate(role: SeededRole, passwordHash: string) {
     address: faker.location.streetAddress({ useFullAddress: true }),
     phone: faker.phone.number(),
     birthDate: faker.date.birthdate({ min: 25, max: 55, mode: 'age' }),
-    profileImage: `https://i.pravatar.cc/150?u=${email}`,
+    // profileImage is treated as an object-storage KEY that the auth service
+    // presigns; it only presigns real storage keys. Storing an EXTERNAL URL
+    // here breaks avatars in prod, so leave it null and let the UI fall back to
+    // initials/placeholder.
+    profileImage: null,
     emailVerified: true,
     verificationToken: null,
     verificationTokenExpiresAt: null,

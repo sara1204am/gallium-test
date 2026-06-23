@@ -4,7 +4,7 @@
 
 import { isPublicPage } from '@/lib/auth/public-pages';
 import { notifySessionExpired } from '@/lib/auth/session-expired';
-import type { RefreshResult } from '@/lib/auth/refresh-client';
+import { refreshOnce, type RefreshResult } from '@/lib/auth/refresh-client';
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, public details?: unknown) {
@@ -57,28 +57,13 @@ export function redirectOnUnauthorized(): void {
 
 // Sync v2 (F4, AUTH-005): coalesced single-flight silent refresh. A 401 from
 // any `call()` triggers at most one `/api/auth/refresh` rotation shared across
-// concurrent callers; on success the original request is retried once. Kept
-// inline here (no worker import) so the generic API client stays light — the
-// richer `authedFetch` (lib/auth/refresh-client.ts) additionally pauses the
-// sync engine and is used by the data layer.
-let refreshing: Promise<RefreshResult> | null = null;
-
-async function refreshOnce(): Promise<RefreshResult> {
-  if (refreshing) return refreshing;
-  refreshing = (async (): Promise<RefreshResult> => {
-    try {
-      const res = await fetch('/api/auth/refresh', { method: 'POST', credentials: 'include' });
-      return res.ok ? 'rotated' : 'rejected';
-    } catch {
-      return 'network';
-    } finally {
-      setTimeout(() => {
-        refreshing = null;
-      }, 100);
-    }
-  })();
-  return refreshing;
-}
+// concurrent callers; on success the original request is retried once. The
+// single-flight `refreshOnce` is shared with `authedFetch` (the richer data-
+// layer fetch that additionally pauses the sync engine) by importing it from
+// `lib/auth/refresh-client` — so a 401 hitting both code paths in one browser
+// context coalesces onto ONE in-flight rotation instead of churning two tokens.
+// The import is light: `refreshOnce` only does a `fetch`; the sync-engine pull
+// lives behind `authedFetch`'s lazy `onSessionExpired`, not at module load.
 
 function isRefreshPath(path: string): boolean {
   return path.includes('/api/auth/refresh') || path.includes('/api/auth/login');
