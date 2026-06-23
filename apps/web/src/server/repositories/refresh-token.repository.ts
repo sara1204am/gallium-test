@@ -60,6 +60,28 @@ export async function revokeIfActive(
   return count;
 }
 
+/**
+ * Like {@link revokeIfActive}, but also stamps the OLD row with the hash of the
+ * token that replaces it (`replacedByHash`). This links a rotation into a chain
+ * so a later duplicate/retry can be recognised as benign by following the chain
+ * head (chain-aware reuse detection) rather than relying solely on a time grace.
+ * Returns the number of rows affected (0 = already revoked / not found), used by
+ * the service as the optimistic-concurrency guard.
+ */
+export async function revokeIfActiveWithReplacement(
+  db: Db,
+  oldHash: string,
+  replacedByHash: string,
+  reason: string,
+  now: Date,
+): Promise<number> {
+  const { count } = await db.refresh_token.updateMany({
+    where: { tokenHash: oldHash, revokedAt: null },
+    data: { revokedAt: now, revokedReason: reason, replacedByHash },
+  });
+  return count;
+}
+
 /** Cascade-revoke every live token in a family (reuse-detection / logout-all). */
 export async function revokeFamily(
   db: Db,

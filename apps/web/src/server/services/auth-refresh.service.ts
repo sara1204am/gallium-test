@@ -21,6 +21,7 @@ import {
   revokeAllForUser as revokeAllForUserRepo,
   revokeFamily,
   revokeIfActive,
+  revokeIfActiveWithReplacement,
 } from '../repositories/refresh-token.repository';
 import { revokeSessionByFamilyId, revokeAllSessionsForUser } from '../repositories/session.repository';
 import {
@@ -70,10 +71,17 @@ interface IssueCtx {
   userAgent: string;
   ip: string;
   familyId: string;
+  /**
+   * Pre-generated opaque token. The winner rotation path generates the token
+   * FIRST so it can stamp `replacedByHash` on the old row before persisting the
+   * new row — both must use the SAME token. Omit (login / sibling mints) to let
+   * `issue` generate a fresh one.
+   */
+  token?: string;
 }
 
 async function issue(db: Db, ctx: IssueCtx): Promise<RefreshTokenOutput> {
-  const token = generateOpaqueToken();
+  const token = ctx.token ?? generateOpaqueToken();
   const expiresAt = new Date(Date.now() + REFRESH_TTL_MS);
   await createRefreshToken(db, {
     userId: ctx.userId,
@@ -160,19 +168,43 @@ export async function rotateRefreshToken(
     // the sync engine + UI both 401-ing at access-token expiry, or a network
     // retry of the refresh POST.
     //
-    // So: a token revoked by a CLEAN rotation within REFRESH_ROTATION_GRACE_SEC
-    // is the same legitimate client racing/retrying — mint a sibling in the
-    // same family and let the session live. Only a token revoked OUTSIDE the
-    // grace window, or for any reason other than 'rotated' (e.g. an already
-    // 'compromised' family), is genuine stolen-token replay → revoke the family.
+    // So: a token revoked by a CLEAN rotation is the same legitimate client
+    // racing/retrying when EITHER (a) it was rotated within
+    // REFRESH_ROTATION_GRACE_SEC (time-based fallback) OR (b) the rotation CHAIN
+    // is still alive — i.e. the row it was `replacedByHash`-linked to is itself
+    // still active. The chain check is robust to slow networks / long client
+    // backoffs that blow past the time grace: as long as the head of the chain
+    // has not yet been revoked, this is a benign duplicate/retry, not theft.
+    // Only a token revoked for a non-'rotated' reason (e.g. an already
+    // 'compromised' family), or whose chain head is also dead AND outside the
+    // grace window, is genuine stolen-token replay → revoke the family.
     if (existing.revokedAt) {
       const rotatedWithinGrace =
         existing.revokedReason === 'rotated' &&
         now.getTime() - existing.revokedAt.getTime() <= ROTATION_GRACE_MS;
-      if (rotatedWithinGrace) {
+
+      // Chain-aware check: follow `replacedByHash` to the replacement row. If it
+      // exists, is not revoked, and is not expired, the rotation chain head is
+      // alive — a legit duplicate/retry rather than reuse of a dead token.
+      let chainHeadActive = false;
+      if (existing.revokedReason === 'rotated' && existing.replacedByHash) {
+        const replacement = await findByTokenHash(tx, existing.replacedByHash);
+        chainHeadActive =
+          replacement !== null &&
+          replacement.revokedAt === null &&
+          replacement.expiresAt >= now;
+      }
+
+      if (rotatedWithinGrace || chainHeadActive) {
         logger.warn(
-          { familyId: existing.familyId, userId: existing.userId, reason: 'duplicate-rotation-within-grace' },
-          'refresh: duplicate of a just-rotated token within grace, minting sibling',
+          {
+            familyId: existing.familyId,
+            userId: existing.userId,
+            reason: chainHeadActive
+              ? 'duplicate-rotation-chain-active'
+              : 'duplicate-rotation-within-grace',
+          },
+          'refresh: benign duplicate of a just-rotated token, minting sibling',
         );
         const fresh = await issue(tx, {
           userId: existing.userId,
@@ -193,8 +225,21 @@ export async function rotateRefreshToken(
       throw new CompromiseDetectedError();
     }
 
+    // Generate the new token FIRST so we can stamp its hash onto the old row as
+    // `replacedByHash` (the rotation-chain link). The SAME token is then
+    // persisted below, so the chain pointer and the new row always agree.
+    const newToken = generateOpaqueToken();
+    const newTokenHash = hashToken(newToken);
+
     // Optimistic-concurrency revoke: only one racing caller flips revoked_at.
-    const revoked = await revokeIfActive(tx, oldHash, 'rotated', now);
+    // On the winning flip we also record the chain link (`replacedByHash`).
+    const revoked = await revokeIfActiveWithReplacement(
+      tx,
+      oldHash,
+      newTokenHash,
+      'rotated',
+      now,
+    );
     if (revoked === 0) {
       // Lost the race — another request already rotated this exact token in
       // the same transaction. This is a CONCURRENT rotation (legitimate),
@@ -219,11 +264,14 @@ export async function rotateRefreshToken(
       return { ...fresh, userId: existing.userId };
     }
 
+    // Winner: persist the new token row using the SAME token whose hash was
+    // just stamped onto the old row as `replacedByHash`.
     const fresh = await issue(tx, {
       userId: existing.userId,
       userAgent: ctx.userAgent,
       ip: ctx.ip,
       familyId: existing.familyId,
+      token: newToken,
     });
     return { ...fresh, userId: existing.userId };
   });

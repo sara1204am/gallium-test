@@ -2637,6 +2637,7 @@ model refresh_token {
   expiresAt     DateTime  @map("expires_at") @db.Timestamp(0)
   revokedAt     DateTime? @map("revoked_at") @db.Timestamp(0)
   revokedReason String?   @map("revoked_reason") @db.VarChar(50)
+  replacedByHash String?  @map("replaced_by_hash") @db.VarChar(128)
 
   user user @relation(fields: [userId], references: [id], onDelete: Cascade)
 
