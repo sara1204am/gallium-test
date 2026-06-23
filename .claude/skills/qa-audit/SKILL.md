@@ -22,7 +22,7 @@ The skill is invoked as `/qa-audit [arg]`. Resolve scope from `arg`:
 2. **`arg` is `total` / `all` / `full`** → run a **total audit** (auto-discover every module). Skip the questions.
 3. **`arg` is empty / ambiguous** → **ASK** with `AskUserQuestion`:
    - **Q1 — "¿Auditoría total o por módulo?"** options: **Total (revisa todo)** | **Por módulo (más profundo en uno)**.
-   - If **Por módulo** → first run **Stage B discovery** (cheap) to get the live module list, then **ASK Q2 — "¿Qué módulo?"**. Because there are ~36 API groups (too many for 4 options), present the **highest-value modules as the 4 quick options** (`forms+form-engine`, `reports`, `beneficiaries`, `admin`) and rely on **"Other"** for the rest — and **list every discovered module name in the question text** so the user can type any of them into Other. Map the answer to one module key.
+   - If **Por módulo** → first run **Stage B discovery** (cheap) to get the **user-facing module tree**, then **ASK Q2 — "¿Qué módulo?"**. The options must be the **sections/sub-modules the user actually sees in the nav** (from `nav-config.ts`, grouped Operations / Tools / Administration — e.g. `beneficiaries`, `dms`, `reports`, `library`, `inbox`, `offices`, `users`, `alerts`, `consent`, `catalogs`, `form-engine`, `anonymizer`, `translations`, `system-settings`, …), **plus** the `portal` tree. NOT the raw `/api/` folder list — a domain like `offices`/`users` lives under `/api/admin/*` and must still appear as its own selectable module. Because the tree has ~30 items (too many for 4 options), present **4 high-value quick options** and rely on **"Other"** for the rest, and **list the full nav tree (grouped by section) in the question text** so the user can type any item into Other. Map the answer to one module key + its routes (Stage B resolves the page href and the API group(s)).
 
 A `+<N>k` token directive (e.g. `/qa-audit +500k`) raises the deep-pass fan-out/depth; with no directive the run self-scales to a lean default.
 
@@ -30,13 +30,15 @@ This is a confirmation the rubric *does* allow (genuine scope ambiguity — tota
 
 ## Severity rubric
 
-| Sev | Meaning | Ship impact |
-| --- | --- | --- |
-| **P0** | Broken core flow, data-corruption risk, server-side validation **bypass** (invalid payload persisted), build/typecheck/migration failure, crash, auth bypass | **Blocks ship** |
-| **P1** | Functional defect with a workaround, failing non-smoke test, missing validation surfaced wrongly (e.g. **500 instead of 400**), UX dead-end, role mis-scoping | Fix before ship if feasible |
-| **P2** | Cosmetic, silent-degradation nit (200 with the wrong rows), inconsistency, warning, i18n `[TODO]`, perf nit | Track, non-blocking |
+Every finding carries **both** the technical level **and** a human severity band (`Alta` / `Media` / `Baja`) — they map 1:1, so report the pair, e.g. `[P0 · Alta]`, `[P1 · Media]`, `[P2 · Baja]`.
 
-Map raw output to severity, don't inflate. A failed `typecheck`/migration/seed = **P0**. A `400`-should-be returned as **`500` = P1**. An invalid payload that **persists = P0**.
+| Sev | Banda | Meaning | Ship impact |
+| --- | --- | --- | --- |
+| **P0** | **Alta** (crítica) | Broken core flow, data-corruption risk, server-side validation **bypass** (invalid payload persisted), build/typecheck/migration failure, crash, auth bypass | **Blocks ship** |
+| **P1** | **Media** | Functional defect with a workaround, failing non-smoke test, missing validation surfaced wrongly (e.g. **500 instead of 400**), UX dead-end, role mis-scoping | Fix before ship if feasible |
+| **P2** | **Baja** | Cosmetic, silent-degradation nit (200 with the wrong rows), inconsistency, warning, i18n `[TODO]`, perf nit | Track, non-blocking |
+
+Map raw output to severity, don't inflate. A failed `typecheck`/migration/seed = **P0 · Alta**. A `400`-should-be returned as **`500` = P1 · Media**. An invalid payload that **persists = P0 · Alta**.
 
 ---
 
@@ -72,9 +74,12 @@ pnpm doctor:json   ;  pnpm knip:check  ;  pnpm format:check
 
 ### Stage B — Discovery (cheap: list, don't read)
 
-- API module groups = the immediate child dirs of `apps/web/src/app/api/` (≈36: `activity-events, address-book, admin, ai, analytics, auth, beneficiaries, browser-presets, bug-reports, catalogs, dashboards, dms, docs, form-engine, forms, health, i18n, inbox, library, log, notifications, portal, push, reports, search, staff, sync, system, system-browser-views, telemetry, theme, translations, upload, user, version`).
-- Page route groups under `apps/web/src/app/(dashboard)/**` and `apps/web/src/app/portal/**`.
-- For each in-scope module, list its existing specs (`apps/web/e2e/**`, `**/*.test.ts(x)`) so the deep pass targets **what those specs DON'T cover** (the whole point: "test what wasn't tested").
+The **module list is the user-facing section tree**, not the API folder layout. Derive it from the nav config so a domain that lives under `/api/admin/*` (offices, users, alerts, …) still shows up as its own module:
+
+- **Source of truth = `apps/web/src/components/AppShell/nav-config.ts` → `NAV_CATEGORIES`** (sections: `home`, `operations`, `tools`, `administration`; each `link(href, …)` is a selectable module — `/beneficiaries`, `/dms`, `/reports`, `/library`, `/inbox`, `/admin/offices`, `/admin/users`, `/admin/alerts`, `/admin/consent`, `/admin/catalogs`, `/admin/form-engine`, `/admin/anonymizer`, `/admin/translations`, `/admin/system-settings`, …). Read this file; it is the menu the user sees. Add **`portal`** (the `/portal/*` tree, `aud:portal`) as one more module — it's a separate nav not in `NAV_CATEGORIES`.
+- **Resolve the chosen module to its routes:** the nav `href` is the **page route** (under `apps/web/src/app/(dashboard)<href>/` or `/portal<href>`); the **API surface** is the matching group — `/admin/offices` → `apps/web/src/app/api/admin/offices/**`, `/beneficiaries` → `apps/web/src/app/api/beneficiaries/**`, etc. (strip a leading `/admin/` only when there's no `/api/admin/...`; some domains sit at `/api/<x>`). List the module's full route handlers + its page(s).
+- **TOTAL mode** still sweeps **every** `/api/**/route.ts` group (incl. non-nav/system ones like `auth`, `sync`, `search`, `health`) so nothing is missed; the nav tree is for **per-module selection** and for labelling.
+- For the in-scope module(s), list existing specs (`apps/web/e2e/**`, `**/*.test.ts(x)`) so the deep pass targets **what those specs DON'T cover** (the point: "test what wasn't tested").
 
 ### Stage C — Deep interaction-driven pass (where the tokens go, and the real bugs hide)
 
@@ -153,9 +158,11 @@ Recipe:
 …(typecheck/lint/db/tests/static, with the P0 root-cause spelled out)
 
 ## Summary
-| Layer | P0 | P1 | P2 |  (DB / Functional / UX / UI)
+| Layer | P0 · Alta | P1 · Media | P2 · Baja |   (rows: DB / Functional / UX / UI; the header keeps the level↔band pair)
+…plus a one-line totals line: **Total — Alta: n · Media: n · Baja: n**.
 
 ## 1. DB / ## 2. Functional / ## 3. UX / ## 4. UI
+Each finding's heading shows the **pair**: `[P0 · Alta]`, `[P1 · Media]`, `[P2 · Baja]` (deep-only findings also tagged `🔬`).
 Each P0/P1 as: **What** (with the actual request + response/row-count), **Root cause**, **Impact**, **Fix**, **Verification** (CONFIRMED/severity-corrected), **Where** (`path:line`). P2s as one-liners with `path:line`.
 
 ## Bugs the individual tests MISSED   (why each survived the suite)
