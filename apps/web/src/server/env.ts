@@ -42,6 +42,18 @@ const schema = z.object({
   // refresh token lives 30 d and rotates on every use.
   ACCESS_TOKEN_TTL_SEC: z.coerce.number().int().positive().default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  // Rotation grace: a refresh token revoked by an *immediately preceding*
+  // rotation (reason='rotated') that is presented again WITHIN this window is a
+  // benign concurrent/duplicate use of the same legitimate client — a second
+  // browser window (incognito shares cookies), the two client refresh
+  // single-flights, the sync engine + UI both hitting a 401 at access-token
+  // expiry, or a network retry. The server mints a sibling token in the same
+  // family instead of cascade-revoking the family (which logged users out
+  // spuriously). Only a token revoked OUTSIDE this window — or for any reason
+  // other than a clean rotation — is treated as stolen-token replay. Keep this
+  // short: it is the window during which a stolen just-rotated token would also
+  // be honored once.
+  REFRESH_ROTATION_GRACE_SEC: z.coerce.number().int().nonnegative().default(30),
 
   // MIN-1: token / code TTLs. Were hardcoded inside each service; now
   // configurable so production can tighten/loosen without a code change.
