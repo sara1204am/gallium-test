@@ -232,58 +232,69 @@ export function ValidationsClient() {
 
   return (
     <>
-      <DataTable
-        value={rows}
-        loading={isLoading}
-        sortField="submittedAt"
-        sortOrder={-1}
-        paginator
-        rows={25}
-        rowsPerPageOptions={[10, 25, 50]}
-        removableSort
-        emptyMessage={
-          <div style={S.empty}>
-            <i className="pi pi-check-square" style={{ fontSize: 32, color: 'var(--color-muted)', marginBottom: 8 }} />
-            <p style={{ margin: 0, fontSize: 14, color: 'var(--color-muted)' }}>{t('empty')}</p>
-          </div>
-        }
-        style={{ fontSize: 13 }}
-        size="small"
-        stripedRows
-      >
-        <Column
-          field="beneficiary.lastName"
-          header={t('col.beneficiary')}
-          body={beneficiaryBody}
-          sortable
-          style={{ minWidth: 200 }}
-        />
-        <Column
-          field="formName"
-          header={t('col.form')}
-          sortable
-          style={{ minWidth: 200 }}
-        />
-        <Column
-          field="submittedAt"
-          header={t('col.submittedAt')}
-          body={submittedAtBody}
-          sortable
-          style={{ minWidth: 160 }}
-        />
-        <Column
-          field="submittedBy"
-          header={t('col.submittedBy')}
-          body={submittedByBody}
-          sortable
-          style={{ minWidth: 160 }}
-        />
-        <Column
-          header={t('col.actions')}
-          body={actionsBody}
-          style={{ minWidth: 200 }}
-        />
-      </DataTable>
+      {/* Bound the height so `scrollHeight="flex"` scrolls ONLY the table body
+          and keeps the header + paginator pinned, instead of the whole page
+          scrolling. The `g-db-table` class wires the flex-fill + sticky opaque
+          header + paginator chrome through prime-datatable-gallium.css (same as
+          the DataBrowser tables); the page shell already provides the
+          flex:1/min-height:0 box. */}
+      <div style={{ flex: 1, minHeight: 0, width: '100%', display: 'flex', flexDirection: 'column' }}>
+        <DataTable
+          value={rows}
+          loading={isLoading}
+          className="g-db-table"
+          scrollable
+          scrollHeight="flex"
+          sortField="submittedAt"
+          sortOrder={-1}
+          paginator
+          rows={25}
+          rowsPerPageOptions={[10, 25, 50]}
+          removableSort
+          emptyMessage={
+            <div style={S.empty}>
+              <i className="pi pi-check-square" style={{ fontSize: 32, color: 'var(--color-muted)', marginBottom: 8 }} />
+              <p style={{ margin: 0, fontSize: 14, color: 'var(--color-muted)' }}>{t('empty')}</p>
+            </div>
+          }
+          style={{ fontSize: 13 }}
+          size="small"
+          stripedRows
+        >
+          <Column
+            field="beneficiary.lastName"
+            header={t('col.beneficiary')}
+            body={beneficiaryBody}
+            sortable
+            style={{ minWidth: 200 }}
+          />
+          <Column
+            field="formName"
+            header={t('col.form')}
+            sortable
+            style={{ minWidth: 200 }}
+          />
+          <Column
+            field="submittedAt"
+            header={t('col.submittedAt')}
+            body={submittedAtBody}
+            sortable
+            style={{ minWidth: 160 }}
+          />
+          <Column
+            field="submittedBy"
+            header={t('col.submittedBy')}
+            body={submittedByBody}
+            sortable
+            style={{ minWidth: 160 }}
+          />
+          <Column
+            header={t('col.actions')}
+            body={actionsBody}
+            style={{ minWidth: 200 }}
+          />
+        </DataTable>
+      </div>
 
       <RejectDialog
         visible={rejectTarget !== null}

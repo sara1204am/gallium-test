@@ -117,8 +117,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // attributes, so children are still hydration-checked.
     <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} className={plusJakarta.variable} suppressHydrationWarning>
       <head>
+        {/* suppressHydrationWarning: browsers strip the `nonce` content attribute
+            from the DOM after parsing (an HTML-spec CSP measure), so on the client
+            `getAttribute('nonce')` reads `''` while the server rendered the real
+            nonce. React 19 has no nonce hydration special-case, so without this it
+            flags an unavoidable, harmless attribute mismatch on every page (the
+            blocking script has already executed at parse time). Mirrors the portal
+            layout's nonce'd script. The <html> suppressHydrationWarning above only
+            covers <html>'s own attributes, not this child <script>. */}
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: THEME_INIT is a hardcoded constant; no user input */}
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#2563eb" />

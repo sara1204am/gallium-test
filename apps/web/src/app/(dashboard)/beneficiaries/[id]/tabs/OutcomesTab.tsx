@@ -142,6 +142,10 @@ export function OutcomesTab({ beneficiaryId, riskLevelCt }: Props) {
 
   const chartOptions = useMemo(() => ({
     responsive: true,
+    // Without this, chart.js keeps its default 2:1 aspect ratio off the fixed
+    // 280px wrapper height (~560px wide) and ignores the container width. Every
+    // other chart in the app sets it false to fill the parent — match them.
+    maintainAspectRatio: false,
     plugins: { legend: { position: 'bottom' as const } },
     scales: { y: { beginAtZero: false } },
   }), []);

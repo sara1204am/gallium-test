@@ -11209,5 +11209,11 @@
     "common": {
       "print": "[TODO] Print / PDF"
     }
+  },
+  "notFound": {
+    "title": "Pagina non trovata",
+    "subtitle": "La pagina che stai cercando non esiste o è stata spostata.",
+    "goToDashboard": "Vai alla dashboard",
+    "goBack": "Indietro"
   }
 }

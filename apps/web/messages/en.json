@@ -11136,5 +11136,11 @@
         "none": "(none)"
       }
     }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "subtitle": "The page you’re looking for doesn’t exist or has been moved.",
+    "goToDashboard": "Go to dashboard",
+    "goBack": "Go back"
   }
 }

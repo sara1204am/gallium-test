@@ -25,7 +25,8 @@ that route directory instead (per `.claude/rules/react-patterns.md`).
     `Ga10Upload/`, `UserAvatar/`, `RecentItems/`, `ForbiddenView/`, `tracking/`, `CommandPalette/`.
 - Shared primitives at top level (no subdir): `EmptyState`, `PageSkeleton`, `TableSkeleton`,
   `DeleteConfirmDialog`, `Providers`, `QueryProvider`, `ThemeSelector`, `AIGate`,
-  `CommandPalette.tsx`, and others.
+  `CommandPalette.tsx`, `NotFoundBackButton` (the root `app/not-found.tsx` client island —
+  `router.back()` with a home fallback), and others.
 
 ## Conventions
 
