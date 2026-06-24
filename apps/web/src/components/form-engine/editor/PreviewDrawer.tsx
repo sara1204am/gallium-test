@@ -62,7 +62,6 @@ export function PreviewDrawer({
   const toast = useToast();
   const [mode, setMode] = useState<PreviewMode>('form');
   const [device, setDevice] = useState<PreviewDevice>('desktop');
-  const [expanded, setExpanded] = useState(false);
   const [seed, setSeed] = useState<number>(() => Date.now() >>> 0);
 
   const fields = useMemo(
@@ -81,7 +80,6 @@ export function PreviewDrawer({
   useEffect(() => {
     if (visible) {
       setSeed(Date.now() >>> 0);
-      setExpanded(false);
     }
   }, [visible]);
 
@@ -103,9 +101,7 @@ export function PreviewDrawer({
       setDevice={setDevice}
       seed={seed}
       onRegenerate={regenerate}
-      expanded={expanded}
-      onExpand={() => setExpanded(true)}
-      onCollapse={() => setExpanded(false)}
+      onClose={onHide}
       onSubmit={handleSubmit}
     />
   );
@@ -117,14 +113,9 @@ export function PreviewDrawer({
       showHeader={false}
       modal
       dismissableMask
-      maximized={expanded}
       contentClassName="fe-modal-content fe-ed-preview-dialog-content"
       className="fe-modal fe-ed-preview-dialog"
-      style={
-        expanded
-          ? undefined
-          : { width: 'min(1200px, 94vw)', height: 'min(860px, 90vh)' }
-      }
+      style={{ width: 'min(1200px, 94vw)', height: 'min(860px, 90vh)' }}
     >
       {/* The Dialog portals to <body>; the `.fe-scope` wrapper restores the
           editor + renderer CSS scope inside the portaled subtree. */}
@@ -150,9 +141,7 @@ interface PreviewBodyProps {
   setDevice: (d: PreviewDevice) => void;
   seed: number;
   onRegenerate: () => void;
-  expanded: boolean;
-  onExpand: () => void;
-  onCollapse: () => void;
+  onClose: () => void;
   onSubmit: () => void;
 }
 
@@ -167,9 +156,7 @@ function PreviewBody({
   setDevice,
   seed,
   onRegenerate,
-  expanded,
-  onExpand,
-  onCollapse,
+  onClose,
   onSubmit,
 }: PreviewBodyProps) {
   const t = useTranslations('formEngine.editor.preview');
@@ -214,12 +201,12 @@ function PreviewBody({
         />
         <Button
           type="button"
-          icon={expanded ? 'pi pi-window-minimize' : 'pi pi-window-maximize'}
+          icon="pi pi-times"
           text
           rounded
-          onClick={expanded ? onCollapse : onExpand}
-          aria-label={expanded ? t('collapse') : t('expand')}
-          tooltip={expanded ? t('collapse') : t('expand')}
+          onClick={onClose}
+          aria-label={t('close')}
+          tooltip={t('close')}
           tooltipOptions={{ position: 'bottom' }}
           className="fe-ed-preview-iconbtn"
         />

@@ -36,6 +36,8 @@ export interface FieldListRowProps {
   /** Disable drag reorder (e.g. while searching, or read-only). */
   reorderDisabled: boolean;
   readOnly: boolean;
+  /** Nesting depth (0 top-level, 1 inside a container group). */
+  depth?: number;
   /** Render the bulk-select checkbox (multi-select mode). */
   bulkSelectable?: boolean;
   /** Whether this row is part of the current bulk selection. */
@@ -59,6 +61,7 @@ function FieldListRowComponent({
   catalogName,
   reorderDisabled,
   readOnly,
+  depth = 0,
   bulkSelectable = false,
   bulkSelected = false,
   onToggleBulk,
@@ -89,11 +92,15 @@ function FieldListRowComponent({
   const required = isRequired(row.element);
 
   return (
-    <li
+    // biome-ignore lint/a11y/useSemanticElements: rows render inside group wrappers (not as direct <ul> children), so role="listitem" is used instead of <li>
+    <div
+      role="listitem"
       ref={setNodeRef}
       className={`fe-ed-row${section ? ' is-section' : ''}${
-        selected ? ' is-selected' : ''
-      }${bulkSelected ? ' is-bulk-selected' : ''}`}
+        container ? ' is-container' : ''
+      }${depth > 0 ? ' is-nested' : ''}${selected ? ' is-selected' : ''}${
+        bulkSelected ? ' is-bulk-selected' : ''
+      }`}
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
@@ -252,7 +259,7 @@ function FieldListRowComponent({
           aria-label={t('delete')}
         />
       </span>
-    </li>
+    </div>
   );
 }
 

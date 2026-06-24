@@ -5339,7 +5339,8 @@
         "dataType": "[TODO] Type",
         "seedLabel": "[TODO] seed",
         "boolYes": "[TODO] Yes",
-        "boolNo": "[TODO] No"
+        "boolNo": "[TODO] No",
+        "close": "[TODO] Close"
       },
       "restore": "[TODO] Restore",
       "backToLatest": "[TODO] Back to latest",
@@ -5930,7 +5931,8 @@
         "content": "[TODO] Content",
         "logicValidation": "[TODO] Logic & validation",
         "appearance": "[TODO] Appearance"
-      }
+      },
+      "emptyGroup": "[TODO] Empty group — drag fields here."
     },
     "sample": {
       "section": {

@@ -29,7 +29,6 @@ import { AppDialog } from '@/components/ui/AppDialog';
 import {
   isAuthoringContainer,
   isLeafField,
-  type FieldElement,
   type FormElement,
   type LeafField,
 } from '@ga10/shared';
@@ -59,6 +58,7 @@ import {
 import { aiErrorMessage } from './ai-errors';
 import { useFormSchema } from './useFormSchema';
 import { collectKeys } from './field-element';
+import { elementAt, findLoc, flattenForRender } from './group-tree';
 import { EditorToolbar } from './EditorToolbar';
 import { StructureTree } from './StructureTree';
 import { CenterPanel, type CenterTab } from './CenterPanel';
@@ -221,9 +221,10 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
   const issueCids = useMemo(() => {
     const known = new Set(knownKeys);
     const bad = new Set<string>();
-    for (const row of elements) {
-      if (!isLeafField(row.element)) continue;
-      const f = row.element;
+    // Walk top-level AND nested rows so grouped fields raise the issue badge too.
+    for (const r of flattenForRender(elements)) {
+      if (!isLeafField(r.element)) continue;
+      const f = r.element;
       const exprs = [
         f.validators?.constraint,
         f.validators?.relevant,
@@ -232,7 +233,7 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
       const hasUnknownRef = exprs.some((expr) =>
         extractRefs(expr).some((ref) => !known.has(ref)),
       );
-      if (hasUnknownRef || exprValidity[row.cid] === false) bad.add(row.cid);
+      if (hasUnknownRef || exprValidity[r.id] === false) bad.add(r.id);
     }
     return bad;
   }, [elements, knownKeys, exprValidity]);
@@ -309,11 +310,14 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
   // ── Selected element ─────────────────────────────────────────────────────────
   const selection = useMemo(() => {
     if (!selectedCid) return null;
-    const row = elements.find((e) => e.cid === selectedCid);
+    // Resolve top-level OR nested (grouped) rows by their render id.
+    const loc = findLoc(elements, selectedCid);
+    if (!loc) return null;
+    const el = elementAt(elements, loc);
     // The Field Detail panel edits leaf fields / sections; layout containers have
     // no editable field properties, so a container selection yields no detail.
-    if (!row || isAuthoringContainer(row.element)) return null;
-    return { cid: row.cid, element: row.element };
+    if (!el || isAuthoringContainer(el)) return null;
+    return { cid: selectedCid, element: el };
   }, [elements, selectedCid]);
 
   // ── Add field / section, then select the new element ─────────────────────────

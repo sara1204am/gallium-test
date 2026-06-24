@@ -83,17 +83,17 @@ export function AddFieldModal({
       transitionOptions={{ disabled: true } as object}
     >
       <div className="fe-scope fe-ed-addfield">
-        <div className="fe-ed-field fe-ed-addfield-search">
-          <span className="p-input-icon-left" style={{ width: '100%' }}>
-            <i className="pi pi-search" aria-hidden />
+        <div className="fe-ed-addfield-search">
+          <div className="fe-ed-search">
+            <i className="pi pi-search fe-ed-search-icon" aria-hidden />
             <InputText
               ref={searchRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('addMenu.searchPlaceholder')}
-              className="w-full"
+              aria-label={t('addMenu.searchPlaceholder')}
             />
-          </span>
+          </div>
         </div>
 
         <div className="fe-ed-addfield-body">

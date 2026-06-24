@@ -43,6 +43,16 @@ import {
   type EditorElement,
 } from './field-element';
 import { renameKeyInElements } from './rename-refs';
+import {
+  duplicateAt,
+  elementAt,
+  findLoc,
+  moveOnto,
+  moveWithinSlot,
+  removeAt,
+  replaceAt,
+  transferCid,
+} from './group-tree';
 /** Toolbar save-state machine. */
 export type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'error';
 
@@ -74,7 +84,7 @@ export interface UseFormSchemaResult {
   duplicateElement: (cid: string) => void;
   removeElement: (cid: string) => void;
   moveElement: (cid: string, direction: -1 | 1) => void;
-  reorder: (fromCid: string, toCid: string) => void;
+  reorder: (fromCid: string, toCid: string, intoContainer?: boolean) => void;
   /** Wrap the selected top-level rows into a layout container (R11). */
   wrapSelection: (cids: ReadonlySet<string>, type: AuthoringContainer['type']) => void;
   /** Flatten a container (by cid) back to top-level rows. */
@@ -224,22 +234,27 @@ export function useFormSchema(
     [commit, elements, readOnly],
   );
 
+  // `id` may address a top-level row (EditorElement cid) OR a row nested inside
+  // a container (group-tree `cidFor`). All mutators below resolve the location
+  // via the group-tree helpers so grouped fields are first-class.
   const updateElement = useCallback(
-    (cid: string, next: FieldElement) => {
+    (id: string, next: FieldElement) => {
       if (readOnly) return;
+      const loc = findLoc(elements, id);
+      if (!loc) return;
+      const prev = elementAt(elements, loc);
+
+      // Preserve the nested render id across the swap so selection survives edits.
+      if (prev) transferCid(prev, next);
 
       // Reference-aware key rename: if a leaf's `key` changed, rewrite every
       // `{old}` token in the OTHER elements' constraint/relevant/calculation so
       // expressions keep referencing this field — all in one atomic update.
-      const prev = elements.find((e) => e.cid === cid)?.element;
       const oldKey =
         prev && isLeafField(prev) && isLeafField(next) ? prev.key : null;
       const newKey = oldKey != null && isLeafField(next) ? next.key : null;
 
-      // First swap in the edited element, then rewrite refs across the schema.
-      const swapped = elements.map((e) =>
-        e.cid === cid ? { ...e, element: next } : e,
-      );
+      const swapped = replaceAt(elements, loc, next);
 
       if (oldKey != null && newKey != null && oldKey !== newKey) {
         const schema = swapped.map((e) => e.element);
@@ -266,64 +281,46 @@ export function useFormSchema(
   );
 
   const duplicateElement = useCallback(
-    (cid: string) => {
+    (id: string) => {
       if (readOnly) return;
-      const idx = elements.findIndex((e) => e.cid === cid);
-      const src = elements[idx];
-      if (idx < 0 || !src) return;
-      const clone = cloneElement(src.element);
-      const newCid = nextCid();
+      const loc = findLoc(elements, id);
+      if (!loc) return;
+      const src = elementAt(elements, loc);
+      if (!src) return;
+      const clone = cloneElement(src);
       if (isLeafField(clone)) {
         const keys = collectKeys(elements);
         clone.key = uniqueCopyKey(clone.key, keys);
         // A duplicate is a NEW field identity.
         clone.uid = undefined;
       }
-      const next = [
-        ...elements.slice(0, idx + 1),
-        { cid: newCid, element: clone },
-        ...elements.slice(idx + 1),
-      ];
-      commit(next);
+      commit(duplicateAt(elements, id, clone));
     },
     [commit, elements, readOnly],
   );
 
   const removeElement = useCallback(
-    (cid: string) => {
+    (id: string) => {
       if (readOnly) return;
-      commit(elements.filter((e) => e.cid !== cid));
+      const loc = findLoc(elements, id);
+      if (!loc) return;
+      commit(removeAt(elements, loc).next);
     },
     [commit, elements, readOnly],
   );
 
   const moveElement = useCallback(
-    (cid: string, direction: -1 | 1) => {
+    (id: string, direction: -1 | 1) => {
       if (readOnly) return;
-      const idx = elements.findIndex((e) => e.cid === cid);
-      if (idx < 0) return;
-      const target = idx + direction;
-      if (target < 0 || target >= elements.length) return;
-      const next = elements.slice();
-      const [moved] = next.splice(idx, 1);
-      if (!moved) return;
-      next.splice(target, 0, moved);
-      commit(next);
+      commit(moveWithinSlot(elements, id, direction));
     },
     [commit, elements, readOnly],
   );
 
   const reorder = useCallback(
-    (fromCid: string, toCid: string) => {
-      if (readOnly || fromCid === toCid) return;
-      const from = elements.findIndex((e) => e.cid === fromCid);
-      const to = elements.findIndex((e) => e.cid === toCid);
-      if (from < 0 || to < 0) return;
-      const next = elements.slice();
-      const [moved] = next.splice(from, 1);
-      if (!moved) return;
-      next.splice(to, 0, moved);
-      commit(next);
+    (fromId: string, toId: string, intoContainer = false) => {
+      if (readOnly || fromId === toId) return;
+      commit(moveOnto(elements, fromId, toId, { intoContainer }));
     },
     [commit, elements, readOnly],
   );

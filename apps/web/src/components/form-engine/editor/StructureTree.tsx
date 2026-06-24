@@ -318,9 +318,9 @@ function LeafRow({
         aria-current={selected}
       >
         <i
-          className={elementIcon(row.element)}
+          className={`${elementIcon(row.element)} fe-ed-tree-type-icon`}
           aria-hidden
-          style={{ fontSize: 12, color: 'var(--fe-ink-3)' }}
+          style={{ fontSize: 12 }}
         />
         <span className="fe-ed-tree-label">{label}</span>
         {required && (

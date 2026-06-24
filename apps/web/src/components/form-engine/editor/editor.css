@@ -186,6 +186,37 @@
   border: none;
   background: transparent;
 }
+/* Flexbox splitter — panes grow (flex: size 1 0) so they always fill 100%. */
+.fe-scope .fe-splitter-panel {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.fe-scope .fe-splitter-gutter {
+  align-self: stretch;
+  background: var(--fe-line);
+  transition: background 0.12s ease;
+  position: relative;
+}
+.fe-scope .fe-splitter-gutter:hover,
+.fe-scope .fe-splitter-gutter:active {
+  background: var(--fe-accent);
+}
+/* A subtle centered grip dotted indicator on the gutter. */
+.fe-scope .fe-splitter.is-horizontal .fe-splitter-gutter::before {
+  content: '';
+  position: absolute;
+  inset-block: 50%;
+  inset-inline: 50%;
+  width: 2px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--fe-ink-4) 60%, transparent);
+}
+.fe-scope .fe-splitter-gutter:hover::before {
+  background: var(--fe-surface);
+}
 .fe-scope .fe-ed-pane {
   display: flex;
   flex-direction: column;
@@ -255,34 +286,42 @@
 .fe-scope .fe-ed-tree-row.is-leaf {
   padding-inline-start: 2px;
 }
-/* Drag grip — shared by leaf + section rows, revealed on row hover/focus. */
+/* Drag grip — shared by leaf + section rows. Always visible but visually
+ * subordinate (faint, cool gray) so it reads as a separate affordance from the
+ * field-type icon; brightens on hover/focus. */
 .fe-scope .fe-ed-tree-handle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
+  width: 18px;
   flex-shrink: 0;
+  margin-inline-end: 2px;
   background: none;
   border: none;
   padding: 0;
-  color: var(--fe-ink-3);
+  color: var(--fe-ink-4);
   cursor: grab;
   touch-action: none;
-  opacity: 0;
-  transition: opacity 0.12s ease;
+  opacity: 0.6;
+  transition: opacity 0.12s ease, color 0.12s ease;
 }
 .fe-scope .fe-ed-tree-row:hover .fe-ed-tree-handle,
 .fe-scope .fe-ed-tree-handle:focus-visible {
   opacity: 1;
+  color: var(--fe-ink-2);
 }
 .fe-scope .fe-ed-tree-handle:disabled {
   cursor: default;
-  opacity: 0;
+  opacity: 0.3;
+}
+/* Field-type icon — accent-tinted so it's clearly distinct from the grey grip. */
+.fe-scope .fe-ed-tree-type-icon {
+  color: color-mix(in oklab, var(--fe-accent) 55%, var(--fe-ink-3));
 }
 .fe-scope .fe-ed-tree-main {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex: 1;
   min-width: 0;
   padding: 6px 8px;
@@ -453,6 +492,7 @@
   padding: 16px;
 }
 .fe-scope .fe-ed-addfield-search {
+  display: flex;
   flex-shrink: 0;
   margin-bottom: 12px;
 }
@@ -528,6 +568,38 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+/* ── Field groups (containers rendered with their nested child rows) ──────── */
+.fe-scope .fe-ed-group {
+  border: 1px solid var(--fe-line);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--fe-accent) 4%, var(--fe-surface));
+  overflow: hidden;
+}
+.fe-scope .fe-ed-group > .fe-ed-row.is-container {
+  border: none;
+  border-radius: 0;
+  background: color-mix(in oklab, var(--fe-accent) 9%, var(--fe-surface));
+  border-bottom: 1px solid var(--fe-line);
+}
+.fe-scope .fe-ed-group-children {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  margin-inline-start: 12px;
+  border-inline-start: 2px solid color-mix(in oklab, var(--fe-accent) 35%, transparent);
+}
+.fe-scope .fe-ed-group-children > .fe-ed-row {
+  background: var(--fe-surface);
+}
+.fe-scope .fe-ed-group-empty {
+  margin: 0;
+  padding: 4px 6px;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--fe-ink-3);
 }
 .fe-scope .fe-ed-row {
   display: flex;
@@ -2610,6 +2682,13 @@
 .fe-modal .fe-ed-preview {
   height: 100%;
   min-height: 0;
+}
+/* Preview is a flex column so its header/mode/hint rows stay fixed and only the
+ * `.fe-ed-preview-body` scrolls. */
+.fe-modal .fe-ed-preview {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 .fe-modal .fe-ed-profiles {
   display: flex;
