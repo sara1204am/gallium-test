@@ -4,14 +4,14 @@
 - **Branch / commit:** `feat/skill-qa` @ `858b8958`
 - **App under test:** live dev server on http://localhost:3650; docker stack healthy; DB seed — 10 documents (+10 versions), all in the single HQ office; tables `dms`/`dms_version`/`dms_chunk`/`dms_log`/`dms_def`.
 - **Method:** repo-wide deterministic gate (carried from the same-commit runs) → dms deep pass via 4 lens agents (CRUD+upload/confirm-validation · parse/versions/bulk/summary · auth/anon/IDOR-tenancy · UX-UI) driving the real HTTP API + presigned-MinIO PUT/GET as admin/editor/viewer/auditor + an anonymous jar, with DB + Redis(BullMQ) read-back → 8 adversarial verifiers.
-- **Severity bands:** every finding shows the level↔band pair — **P0 · Alta**, **P1 · Media**, **P2 · Baja**.
+- **Severity bands:** every finding shows the level↔band pair — **P0 · High**, **P1 · Medium**, **P2 · Low**.
 - **Run cost:** 18 agents, ~1.14M agent tokens, ~42 min for the deep pass.
 
 ## Verdict: ⛔ BLOCKED — 1× P0 (repo-wide gate)
 
-The module's **metadata/auth baseline is solid**, but the **file-handling surface has 4 confirmed P1 (Media)** — a real **authorization bypass on `parse`**, a **hollow upload validation gate** (no magic-byte, no real AV), a **dev upload break** (CSP), and **broad i18n leakage**. The ship-blocker is the repo-wide typecheck **P0 · Alta** carried from the gate. Adversarial verify **confirmed all 4 P1** (parse-no-authz verified down to the enqueued BullMQ jobs in Redis).
+The module's **metadata/auth baseline is solid**, but the **file-handling surface has 4 confirmed P1 (Medium)** — a real **authorization bypass on `parse`**, a **hollow upload validation gate** (no magic-byte, no real AV), a **dev upload break** (CSP), and **broad i18n leakage**. The ship-blocker is the repo-wide typecheck **P0 · High** carried from the gate. Adversarial verify **confirmed all 4 P1** (parse-no-authz verified down to the enqueued BullMQ jobs in Redis).
 
-| Layer | P0 · Alta | P1 · Media | P2 · Baja |
+| Layer | P0 · High | P1 · Medium | P2 · Low |
 | --- | --- | --- | --- |
 | DB | 0 | 0 | 1 |
 | Functional | 0 | 2 | 4 |
@@ -19,7 +19,7 @@ The module's **metadata/auth baseline is solid**, but the **file-handling surfac
 | UI | 0 | 1 | 1 |
 | **Module total** | **0** | **4** | **7** |
 
-**Totals — Alta: 0 · Media: 4 · Baja: 7** (module). Including the repo-wide gate: **Alta: 1 · Media: 7 · Baja: 8**.
+**Totals — High: 0 · Medium: 4 · Low: 7** (module). Including the repo-wide gate: **High: 1 · Medium: 7 · Low: 8**.
 
 > **Healthy (verified, no finding):** init/metadata validation is solid (mime + extension whitelist, 100MB cap, strict unknown-field, negative/zero/float size → 400; **`ZodError` → 400 not 500**); **anonymous → 401** on all 11 endpoints; **CSRF-missing → 403**; **restore is admin-gated** (viewer/editor → 403); **download/detail/update/delete/versions all `resolveOfficeScope` and presign the MinIO object AFTER the authz lookup** — no presign-before-authz leak, no cross-office read via those paths; **audit writes record `user_id`** (dms 10/10 — unlike offices); version add/confirm/download round-trip + ordering correct; **cross-doc version download IDOR blocked** (404); bulk enforces write ACL + its affected-count matches reality.
 
@@ -29,18 +29,18 @@ The module's **metadata/auth baseline is solid**, but the **file-handling surfac
 
 | Check | Result | Sev |
 | --- | --- | --- |
-| `pnpm typecheck` | **98 errors** — duplicate `ioredis`/bullmq `TS2345`; build blocked | **P0 · Alta** |
-| `pnpm lint` | 8 errors / 1342 warnings / 256 infos | P1 · Media / P2 · Baja |
-| `pnpm test` | 4 failed (`session-channel` BroadcastChannel/jsdom), 2425 passed | P1 · Media |
-| root `db:*` scripts | broken on pnpm 9.15 (missing `exec`) | P1 · Media |
-| `db-checks.mjs` | `prisma validate` ✓; 36 destructive-DDL warns; drift unverified | P2 · Baja |
+| `pnpm typecheck` | **98 errors** — duplicate `ioredis`/bullmq `TS2345`; build blocked | **P0 · High** |
+| `pnpm lint` | 8 errors / 1342 warnings / 256 infos | P1 · Medium / P2 · Low |
+| `pnpm test` | 4 failed (`session-channel` BroadcastChannel/jsdom), 2425 passed | P1 · Medium |
+| root `db:*` scripts | broken on pnpm 9.15 (missing `exec`) | P1 · Medium |
+| `db-checks.mjs` | `prisma validate` ✓; 36 destructive-DDL warns; drift unverified | P2 · Low |
 | doctor:json / knip | Windows ESM crash / not installed | Not run |
 
 ---
 
 ## 1. DB
 
-### [P2 · Baja] DB · `GET /api/dms/summary` counts diverge from the list (PENDING inflation + no office scope)
+### [P2 · Low] DB · `GET /api/dms/summary` counts diverge from the list (PENDING inflation + no office scope)
 - **What:** `GET /api/dms/summary` (admin) → `total:10`, but `GET /api/dms` → `total:8`. The diff = 2 never-confirmed `PENDING` uploads the listing hides (`scanStatus:{not:'PENDING'}`) but `summarize()` counts. `summarize()` also injects **no `officeId`** filter (the list does), so a scoped user gets **cross-office** totals.
 - **Root cause:** `summarize()` filters only `{softDelete:false}` — no `scanStatus` exclusion, no office scope — while `listAll`/`countDms` apply both.
 - **Impact:** the dashboard/header reports a count the user can't reconcile with the list, and (latent, single seed office) leaks cross-office aggregate counts.
@@ -49,9 +49,9 @@ The module's **metadata/auth baseline is solid**, but the **file-handling surfac
 
 ## 2. Functional
 
-### P1 · Media
+### P1 · Medium
 
-### [P1 · Media] Functional/Security · `POST /api/dms/[id]/parse` has NO authorization — ACL bypass + missing office-scope IDOR
+### [P1 · Medium] Functional/Security · `POST /api/dms/[id]/parse` has NO authorization — ACL bypass + missing office-scope IDOR
 - **What:** The parse route is the **only `[id]` handler** that calls **neither `requireRead/requireWrite` nor `resolveOfficeScope`** — it does `ctx.prisma.dms.findUnique({where:{id,softDelete:false}})` directly. Live: `auditor@ga10.com` (zero dms permissions — **403** on GET detail/download/versions) and `viewer` (read-only — 403 on PATCH/DELETE) **both** got **200 `{jobId, parseStatus:'QUEUED'}`** on a real PDF — a **write by a denied role**. Redis read-back: `bull:parse-doc:<jobId>` rows with `userId: seed-ur-auditor` / `seed-ur-viewer` sitting in `parse-doc:wait`. A non-existent id → 404 (not 403), proving **existence alone** gates the route — no ACL.
 - **Root cause:** `withAuth()` with no `roles` option + raw Prisma access; every sibling op routes through `dms.service.ts` which gates with `requireRead/requireWrite + resolveOfficeScope('dms:*')`.
 - **Impact:** broken access control — any authenticated user (any role, any office) can mutate `parseStatus` and enqueue OCR/parse worker jobs on **any** document by id → **cross-tenant tamper + worker/AI resource abuse + queue-flood DoS** (also non-idempotent + unaudited, below). Not P0: the parse output lands in `parsed.json` (behind the ACL'd GET), so no direct byte exfiltration to the attacker.
@@ -59,42 +59,42 @@ The module's **metadata/auth baseline is solid**, but the **file-handling surfac
 - **Verification:** CONFIRMED by all verifiers (code + HTTP + Redis-job read-back).
 - **Where:** `apps/web/src/app/api/dms/[id]/parse/route.ts:15-38`
 
-### [P1 · Media] Functional/Security · Upload `confirm` does no magic-byte check and no real AV scan — disguised/oversized content stored & served as a trusted type
+### [P1 · Medium] Functional/Security · Upload `confirm` does no magic-byte check and no real AV scan — disguised/oversized content stored & served as a trusted type
 - **What:** `POST /api/dms/[id]/confirm` (and the version confirm) only does `storage.exists()` then `scanStatus = /eicar/i.test(fileName) ? 'INFECTED' : 'CLEAN'` — a **regex on the client-supplied filename**, not the bytes. mime/size are the client-declared init values, never re-derived. Live: `POST /api/dms {fileName:'disguised.pdf', fileMime:'application/pdf', fileSize:40}` → presigned PUT of 47 plain-text bytes (`…<script>alert(1)</script>`) → confirm → **`{scanStatus:'CLEAN'}`**; `GET …/download` serves the literal text as `application/pdf`. Declared `fileSize=40` vs real **47** → no size reconciliation, so the 100MB cap (checked only against the client number at init) is **bypassable by under-declaring**.
 - **Impact:** content-type confusion (arbitrary bytes served under a trusted declared mime), **real AV bypass** (only files literally named `eicar` are flagged; actual malware passes CLEAN), and size-cap bypass. `X-Content-Type-Options: nosniff` prevents direct in-browser XSS, so it's a **defense-in-depth/compliance gap** (malware storage/distribution) rather than a live exploit — but it violates `.claude/rules/security.md` ("validate mime type AND magic bytes (file-type)… run a virus scan") and `storage.md`.
 - **Fix:** re-derive mime via `file-type` magic bytes on the stored object, reconcile the actual size against the cap, and run the real AV (ClamAV) job before marking CLEAN.
 - **Verification:** CONFIRMED (one verifier weighed P2 for the nosniff mitigation; the majority + the size-cap/AV-bypass facets hold it at P1).
 - **Where:** `apps/web/src/server/services/dms.service.ts:283-328` (`confirmUpload`) + `:523-581` (`confirmVersionUpload`)
 
-### P2 · Baja (Functional)
+### P2 · Low (Functional)
 
-- **[P2 · Baja] Parse job is not idempotent** — 3 consecutive `POST …/parse` on the same (already-QUEUED) doc returned `jobId 1,2,3`, each re-enqueuing a BullMQ job with no `already QUEUED/PROCESSING` guard / 409 → queue-flood (compounds the parse-authz finding). — `apps/web/src/app/api/dms/[id]/parse/route.ts:27-37`
-- **[P2 · Baja] Parse runs before the AV scan** — the route never checks `scanStatus`; `POST …/parse` on a `PENDING` (unscanned, disguised) doc → 200 QUEUED, so the worker parses a file that hasn't passed AV (download/version-download both block PENDING/INFECTED — parse doesn't). — `apps/web/src/app/api/dms/[id]/parse/route.ts:18-26`
-- **[P2 · Baja] Version history omits the base version (v1); original orphaned** — initial upload creates the `dms` row but **no `dms_version` row**; after adding v2, `GET …/versions` lists only v2, v1 is not downloadable, and its MinIO object is orphaned (`promoteVersion` repoints `dms.filePath` to v2). Version history starts at v2; the original revision is unrecoverable. — `apps/web/src/server/services/dms.service.ts:467-515`
-- **[P2 · Baja] `editor` role can't list the documents it can mutate** — the seed gives `editor` only `['dms:*','write']`; `requireRead` needs `read`, so `editor GET /api/dms` → **403 `dms_read_denied`** (admin/viewer/super → 200). Fail-closed (not a security hole) but a role-matrix inconsistency. — `apps/web/prisma/seed.ts`
+- **[P2 · Low] Parse job is not idempotent** — 3 consecutive `POST …/parse` on the same (already-QUEUED) doc returned `jobId 1,2,3`, each re-enqueuing a BullMQ job with no `already QUEUED/PROCESSING` guard / 409 → queue-flood (compounds the parse-authz finding). — `apps/web/src/app/api/dms/[id]/parse/route.ts:27-37`
+- **[P2 · Low] Parse runs before the AV scan** — the route never checks `scanStatus`; `POST …/parse` on a `PENDING` (unscanned, disguised) doc → 200 QUEUED, so the worker parses a file that hasn't passed AV (download/version-download both block PENDING/INFECTED — parse doesn't). — `apps/web/src/app/api/dms/[id]/parse/route.ts:18-26`
+- **[P2 · Low] Version history omits the base version (v1); original orphaned** — initial upload creates the `dms` row but **no `dms_version` row**; after adding v2, `GET …/versions` lists only v2, v1 is not downloadable, and its MinIO object is orphaned (`promoteVersion` repoints `dms.filePath` to v2). Version history starts at v2; the original revision is unrecoverable. — `apps/web/src/server/services/dms.service.ts:467-515`
+- **[P2 · Low] `editor` role can't list the documents it can mutate** — the seed gives `editor` only `['dms:*','write']`; `requireRead` needs `read`, so `editor GET /api/dms` → **403 `dms_read_denied`** (admin/viewer/super → 200). Fail-closed (not a security hole) but a role-matrix inconsistency. — `apps/web/prisma/seed.ts`
 
 ## 3. UX
 
-### [P1 · Media] UX · Document upload is dead in dev — CSP `connect-src` blocks the XHR PUT to MinIO
+### [P1 · Medium] UX · Document upload is dead in dev — CSP `connect-src` blocks the XHR PUT to MinIO
 - **What:** The presigned PUT target is `http://localhost:9200` (`MINIO_ENDPOINT`), but the dev CSP `connect-src` is `'self' ws: wss: https:` (**no `http:`**), so `DmsUploadDialog`'s `xhr.open('PUT', init.uploadUrl)` is blocked. Live `securitypolicyviolation`: `{directive:'connect-src', blockedURI:'http://localhost:9200/…?…x-id=PutObject'}` → `TypeError: Failed to fetch`. The user sees progress reach ~15% then **"Error durante la subida. Inténtalo de nuevo."** with no path to success. (A server-side curl PUT to the same URL → 200, proving only the browser CSP blocks it.)
 - **Impact:** **every presigned browser upload fails in dev** — the core "add a document" flow is unusable locally. Dev-only (a prod **https** MinIO endpoint is covered by the `https:` source).
 - **Fix:** add the dev MinIO origin to `connect-src` (or serve MinIO over https in dev / proxy uploads through a same-origin endpoint).
 - **Verification:** CONFIRMED by both verifiers (real-browser `securitypolicyviolation` + server-side PUT 200 control).
 - **Where:** `apps/web/src/middleware.ts` (`buildCsp` `connect-src`) + `apps/web/src/components/dms/DmsUploadDialog.tsx`
 
-### [P2 · Baja] UX · Inline PDF/image preview blocked + viewer fails silently (no `onError`)
+### [P2 · Low] UX · Inline PDF/image preview blocked + viewer fails silently (no `onError`)
 - `buildCsp` has **no `frame-src`**, so the MinIO-origin PDF `<iframe>` falls back to `default-src 'self'` and is blocked **even over https in prod** (origin ≠ self); `img-src` lacks `http`, so image previews break in dev. `DmsPreviewDialog` renders `<iframe>/<img>` with **no `onError`**, so the viewer pane just shows blank (only the sidebar download works). — `apps/web/src/middleware.ts` (missing `frame-src`) + `apps/web/src/components/dms/DmsPreviewDialog.tsx`
 
 ## 4. UI
 
-### [P1 · Media] UI/i18n · `[TODO]` leakage across `/dms` — 29 keys render literal English to ES users
+### [P1 · Medium] UI/i18n · `[TODO]` leakage across `/dms` — 29 keys render literal English to ES users
 - **What:** The `dashboardPages.dms` subtree has **29 `[TODO]`-prefixed keys** rendered verbatim in ES. Confirmed live (Playwright innerText + the **DB-merged catalog** `GET /api/i18n/catalog?lang=es`, which proves the DB publish does **not** override them): every grid scan chip shows `[TODO] Clean` (×8), card preview `[TODO] Preview is not available for this file type.` (×8), the upload modal (`[TODO] Upload document / Drop a file here… / Up to 100 MB / Attach to / Nothing / Upload`), and the preview dialog (`[TODO] File/Size/Type/Category/Attached to/Uploaded/TAGS/Download to view`).
 - **Impact:** broad user-visible English leakage across the **whole module** for ES users (the default locale). Cosmetic (no functional/security impact) but module-wide.
 - **Fix:** translate the `dashboardPages.dms.*` keys in `es.json` (+ peers) and re-publish the DB catalog.
 - **Verification:** CONFIRMED by both verifiers (static + live merged catalog + rendered DOM).
 - **Where:** `apps/web/messages/es.json` (`dashboardPages.dms.*` — 29 keys, lines ~1275-1340)
 
-### [P2 · Baja] UI · App-shell `[TODO]` strings visible on `/dms` in ES
+### [P2 · Low] UI · App-shell `[TODO]` strings visible on `/dms` in ES
 - The global topbar/AI-launcher chrome renders `[TODO] Search…`, `[TODO] Help & support`, `[TODO] Hide/Open AI assistant`, `[TODO] Ask the assistant ⌘J` on every `/dms` visit (app-shell namespace, outside dms; recurs on every module's pages). — `apps/web/messages/es.json` (app-shell namespace)
 
 ---

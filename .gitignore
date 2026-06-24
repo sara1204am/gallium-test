@@ -61,7 +61,10 @@ docs/demo/
 docs/superpowers/plans/*
 !docs/superpowers/plans/2026-06-16-confirm-action-modal.md
 
-# QA-audit local artifacts (sensitive / stray — never committed)
+# QA-audit reports are COMMITTED, durable docs under docs/qa/ (not ignored).
+# Only these stray/sensitive local scratch artifacts a run may drop stay ignored:
 dbhub.toml
 login-state.png
 apps/web/package-lock.json
+qa-output/            # legacy run-output location (superseded by docs/qa/); transient if it reappears
+docs/qa/_run-tmp/     # per-run scratch (raw logs/screenshots) — deleted at end of a run

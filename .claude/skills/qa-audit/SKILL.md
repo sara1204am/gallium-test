@@ -1,5 +1,5 @@
 ---
-description: The full-app QA audit for this repo. Runs a cheap deterministic gate (typecheck/lint/DB/tests/static) then an INTERACTION-DRIVEN deep pass per module (CRUD round-trips, combined filters verified against the result-set, valid+invalid payloads, anonymous + role-scoped flows, CRUD with DB read-back), then adversarially verifies every P0/P1 to kill false positives. Asks TOTAL vs PER-MODULE when invoked with no argument; total auto-discovers every module, per-module audits one module at higher depth. The cheap gate's result auto-scales the token spend. Finds real bugs the unit/e2e suites missed and tests what was never tested. Produces ONE self-contained report (QA-REPORT.md) and leaves no debug artifacts. Flow DB → Functional → UX → UI. Run before a release, after a big merge, or to vet a branch.
+description: The full-app QA audit for this repo. Runs a cheap deterministic gate (typecheck/lint/DB/tests/static) then an INTERACTION-DRIVEN deep pass per module (CRUD round-trips, combined filters verified against the result-set, valid+invalid payloads, anonymous + role-scoped flows, CRUD with DB read-back), then adversarially verifies every P0/P1 to kill false positives. Asks TOTAL vs PER-MODULE when invoked with no argument; total auto-discovers every module, per-module audits one module at higher depth. The cheap gate's result auto-scales the token spend. Finds real bugs the unit/e2e suites missed and tests what was never tested. Produces a committed, machine-iterable report set under docs/qa/ (stable per-module path + history snapshot + findings.json + shared-issues.md, stable finding IDs, copy-paste repros, acceptance tests) and leaves no debug artifacts. Flow DB → Functional → UX → UI. Run before a release, after a big merge, or to vet a branch.
 ---
 
 # QA Audit
@@ -10,7 +10,7 @@ The QA audit for this repo. Two halves, fused:
 - an **interaction-driven deep pass** that drives real behavior per module — CRUD round-trips, **combined filters verified against the result-set** (not the HTTP status), **valid AND invalid** payloads, **anonymous + role-scoped** flows, CRUD with **DB read-back** — the only thing that finds the bugs a page-load/status-code walk cannot see, then
 - a mandatory **adversarial verify** stage: every P0/P1 candidate is re-run by 2 independent skeptics prompted to refute, so confirmed findings aren't plausible-but-wrong.
 
-Goals, explicitly: surface **real bugs the unit/e2e tests miss**, **test what was never tested**, spend **as few tokens as the situation allows**, and leave behind **one clean, self-contained report — nothing else**.
+Goals, explicitly: surface **real bugs the unit/e2e tests miss**, **test what was never tested**, spend **as few tokens as the situation allows**, and leave behind a **clean, fix-ready, machine-iterable report set under `docs/qa/`** — durable committed docs an AI (or a human) can resolve from, not throwaway scratch.
 
 > Stack facts (verify against code if stale): web app = `@ga10/web`, dev/e2e port **3650**, ~565 route handlers under `apps/web/src/app/api/**/route.ts`, Vitest units, Playwright e2e in `apps/web/e2e/*.spec.ts`, Prisma schema `apps/web/prisma/schema.prisma`, i18n `apps/web/messages/*.json` (en/es/fr/de/it/pt/ar; untranslated keys prefixed `[TODO]`/`[NEEDS REVIEW]`). Staff vs portal sessions use different JWT audiences (`aud:portal`). Seed creds: staff `<role>@ga10.com` / `sample` (incl. `admin@ga10.com`, `superadmin@ga10.com`); portal beneficiaries e.g. `ana.rivera11` / `sample` via `POST /api/portal/login {usernameOrEmail,password}`. Staff login: `POST /api/auth/login {email,password}` → httpOnly `ga10_token`/`ga10_refresh`/`ga10_csrf`; send `x-csrf-token` (= the csrf cookie) on mutations.
 
@@ -21,8 +21,8 @@ The skill is invoked as `/qa-audit [arg]`. Resolve scope from `arg`:
 1. **`arg` names a module** (e.g. `reports`, `module:portal`, `forms`) → run a **per-module deep audit** of that module at **higher depth** (see *Per-module mode*). Skip the questions.
 2. **`arg` is `total` / `all` / `full`** → run a **total audit** (auto-discover every module). Skip the questions.
 3. **`arg` is empty / ambiguous** → **ASK** with `AskUserQuestion`:
-   - **Q1 — "¿Auditoría total o por módulo?"** options: **Total (revisa todo)** | **Por módulo (más profundo en uno)**.
-   - If **Por módulo** → first run **Stage B discovery** (cheap) to get the **user-facing module tree**, then **ASK Q2 — "¿Qué módulo?"**. The options must be the **sections/sub-modules the user actually sees in the nav** (from `nav-config.ts`, grouped Operations / Tools / Administration — e.g. `beneficiaries`, `dms`, `reports`, `library`, `inbox`, `offices`, `users`, `alerts`, `consent`, `catalogs`, `form-engine`, `anonymizer`, `translations`, `system-settings`, …), **plus** the `portal` tree. NOT the raw `/api/` folder list — a domain like `offices`/`users` lives under `/api/admin/*` and must still appear as its own selectable module. Because the tree has ~30 items (too many for 4 options), present **4 high-value quick options** and rely on **"Other"** for the rest, and **list the full nav tree (grouped by section) in the question text** so the user can type any item into Other. Map the answer to one module key + its routes (Stage B resolves the page href and the API group(s)).
+   - **Q1 — "Total audit or per-module?"** options: **Total (audit everything)** | **Per-module (deeper on one)**.
+   - If **Per-module** → first run **Stage B discovery** (cheap) to get the **user-facing module tree**, then **ASK Q2 — "Which module?"**. The options must be the **sections/sub-modules the user actually sees in the nav** (from `nav-config.ts`, grouped Operations / Tools / Administration — e.g. `beneficiaries`, `dms`, `reports`, `library`, `inbox`, `offices`, `users`, `alerts`, `consent`, `catalogs`, `form-engine`, `anonymizer`, `translations`, `system-settings`, …), **plus** the `portal` tree. NOT the raw `/api/` folder list — a domain like `offices`/`users` lives under `/api/admin/*` and must still appear as its own selectable module. Because the tree has ~30 items (too many for 4 options), present **4 high-value quick options** and rely on **"Other"** for the rest, and **list the full nav tree (grouped by section) in the question text** so the user can type any item into Other. Map the answer to one module key + its routes (Stage B resolves the page href and the API group(s)).
 
 A `+<N>k` token directive (e.g. `/qa-audit +500k`) raises the deep-pass fan-out/depth; with no directive the run self-scales to a lean default.
 
@@ -30,15 +30,15 @@ This is a confirmation the rubric *does* allow (genuine scope ambiguity — tota
 
 ## Severity rubric
 
-Every finding carries **both** the technical level **and** a human severity band (`Alta` / `Media` / `Baja`) — they map 1:1, so report the pair, e.g. `[P0 · Alta]`, `[P1 · Media]`, `[P2 · Baja]`.
+Every finding carries **both** the technical level **and** a human severity band (`High` / `Medium` / `Low`) — they map 1:1, so report the pair, e.g. `[P0 · High]`, `[P1 · Medium]`, `[P2 · Low]`.
 
-| Sev | Banda | Meaning | Ship impact |
+| Sev | Band | Meaning | Ship impact |
 | --- | --- | --- | --- |
-| **P0** | **Alta** (crítica) | Broken core flow, data-corruption risk, server-side validation **bypass** (invalid payload persisted), build/typecheck/migration failure, crash, auth bypass | **Blocks ship** |
-| **P1** | **Media** | Functional defect with a workaround, failing non-smoke test, missing validation surfaced wrongly (e.g. **500 instead of 400**), UX dead-end, role mis-scoping | Fix before ship if feasible |
-| **P2** | **Baja** | Cosmetic, silent-degradation nit (200 with the wrong rows), inconsistency, warning, i18n `[TODO]`, perf nit | Track, non-blocking |
+| **P0** | **High** (critical) | Broken core flow, data-corruption risk, server-side validation **bypass** (invalid payload persisted), build/typecheck/migration failure, crash, auth bypass | **Blocks ship** |
+| **P1** | **Medium** | Functional defect with a workaround, failing non-smoke test, missing validation surfaced wrongly (e.g. **500 instead of 400**), UX dead-end, role mis-scoping | Fix before ship if feasible |
+| **P2** | **Low** | Cosmetic, silent-degradation nit (200 with the wrong rows), inconsistency, warning, i18n `[TODO]`, perf nit | Track, non-blocking |
 
-Map raw output to severity, don't inflate. A failed `typecheck`/migration/seed = **P0 · Alta**. A `400`-should-be returned as **`500` = P1 · Media**. An invalid payload that **persists = P0 · Alta**.
+Map raw output to severity, don't inflate. A failed `typecheck`/migration/seed = **P0 · High**. A `400`-should-be returned as **`500` = P1 · Medium**. An invalid payload that **persists = P0 · High**.
 
 ---
 
@@ -119,33 +119,50 @@ Drive `mcp__playwright__*` across a **representative route per in-scope module**
 
 For every **P0/P1 candidate**, spawn 2–3 verifiers, each prompted to **REFUTE** (default `refuted:true` if uncertain), re-running the repro against the live app. Keep majority-confirmed; downgrade/drop the rest with a note. P2 cosmetics may skip heavy verify. Verify against the **result-set / persisted data / clean-context repro**, not the original claim — the verifier may also **correct severity** (last run: 1 P0→P1, 2 P1→P2).
 
-### Stage F — Consolidate → the ONE report
+### Stage F — Consolidate → the report set under `docs/qa/`
 
-Merge gate + confirmed deep + Stage-D findings into the structure below. Sort by severity. Mark deep-only findings `🔬`. Embed all evidence **inline as text** (so the report is self-contained — no file pointers). Include the two value-prop sections.
+Merge gate + confirmed deep + Stage-D findings into the structure below. Sort by severity. Mark deep-only findings `🔬`. Embed all evidence **inline as text** (so the report stands alone — no dangling pointers). Include the two value-prop sections. Then produce the machine-readable + cross-module companions (see *Output*). Each finding MUST carry:
+
+- **A stable ID** — `<PREFIX>-<P0|P1|P2>-NNN`, numbered within each severity in document order. The prefix is the module key uppercased/abbreviated and **stays constant across runs** so an ID survives re-audits: `TOT` (total), `BEN` (beneficiaries), `OFF` (offices), `USR` (user), `DMS` (dms), `FE` (form-engine), `RPT` (reports), `INB` (inbox); for a new module pick a short stable prefix and record it in `findings.json`. Put the ID at the **start of the heading**: `### [BEN-P1-001] [P1 · Medium] …`. Reuse the same ID for the same defect on a re-run.
+- **A copy-pasteable Repro block** (every P0/P1) — a fenced, runnable snippet derived from the evidence (`curl.exe` + cookie jar + `x-csrf-token`, empty jar for anon flows, `docker exec ga10-postgres psql …`, or concrete browser/DOM steps for UI/i18n), with `# expect: … → actual: …`.
+- **An Acceptance test** (every `missedByTests` finding) — the exact regression assertion to add that would catch it.
+- **A shared tag** when the finding is one of the systemic issues — append `(shared: SHARED-00X)` to the heading and link `../shared-issues.md#shared-00x`. Maintain the shared registry (see priors list — ioredis dedupe, ZodError-bundle, `super_admin`, `PUBLIC_PATHS`, CSP×MinIO, magic-byte+AV, `[TODO]` i18n) so a cross-module bug is written once and referenced everywhere.
+
+Add a **line-number caveat** callout right after the metadata block: line numbers are as-of the run's commit and may have drifted — the **function/symbol name is the primary anchor**.
 
 ---
 
-## Output — one self-contained report, nothing else
+## Output — committed, iterable docs under `docs/qa/`
 
-Produce exactly **one file**, in a folder **whose name encodes the scope** so total and per-module runs are distinguishable at a glance:
+QA reports are **durable committed docs**, not scratch. They live under `docs/qa/` with a **stable per-scope path the next run OVERWRITES** (so the folder is always "current state"), plus a `history/` snapshot for the audit trail, plus machine-readable + cross-module companions:
 
-- **Total audit** → `qa-output/audit-total-<YYYY-MM-DD_HH-mm-ss>/QA-REPORT.md`
-- **Per-module audit** → `qa-output/audit-<module>-<YYYY-MM-DD_HH-mm-ss>/QA-REPORT.md` (e.g. `audit-beneficiaries-…`, `audit-reports-…`; for the `forms+form-engine` combo use `audit-forms-…`).
+```
+docs/qa/
+  README.md                       # index: latest status per module + global fix order (update it)
+  shared-issues.md                # systemic findings deduped (fix once, listed per shared key)
+  findings.json                   # machine-readable companion — ALL findings, stable IDs, status, acceptance tests
+  modules/<module>.md             # STABLE path, overwritten each run = always current (per-module audits)
+  total.md                        # STABLE path for the total audit
+  history/<YYYY-MM-DD>_<scope>/QA-REPORT.md   # archived verbatim snapshot of this run
+```
 
-(`<scope>` = `total` or the audited module's key; timestamp = finish time.) The report's `Scope:` line must match the folder. **No screenshots, no raw logs, no debug artifacts are left behind** — the report must stand alone with evidence quoted inline.
+`<scope>` = `total` or the audited module's key (for the `forms+form-engine` combo use `form-engine`). The report's `Scope:` line must match its filename.
 
-Recipe:
-1. Work in a temp scratch dir (the session scratchpad, or `qa-output/_run-tmp/`) for raw logs/screenshots during the run.
-2. When done, write `QA-REPORT.md` into `qa-output/audit-<scope>-<finish-ts>/`, quoting the key evidence (command excerpts, console strings, response bodies, row counts) **as text**.
-3. **Delete the scratch dir and every screenshot/raw log.** Verify `qa-output/audit-<scope>-<ts>/` contains only `QA-REPORT.md`. Never write anything to the repo root.
+Recipe (per run):
+1. Work in a temp scratch dir (the session scratchpad, or `docs/qa/_run-tmp/`) for raw logs/screenshots during the run.
+2. Write the **current** report to its stable path — `docs/qa/total.md` (total) or `docs/qa/modules/<module>.md` (per-module) — **overwriting** the previous one. Quote evidence (command excerpts, console strings, response bodies, row counts) **inline as text**. Apply the Stage-F per-finding requirements (stable IDs, repro blocks, acceptance tests, shared tags, line caveat).
+3. Write a **verbatim snapshot** of the same report to `docs/qa/history/<finish-date>_<scope>/QA-REPORT.md` (the audit trail — never overwritten).
+4. **Update `docs/qa/findings.json`** — upsert this run's findings by stable ID (preserve any `status` already set to `in-progress`/`fixed`/`wontfix`; new defects get `open`). Keep the `sharedIssues` map current.
+5. **Update `docs/qa/shared-issues.md`** for any systemic finding (add/extend the relevant `SHARED-00X` entry and its affected-IDs list) and **`docs/qa/README.md`** (the status row + counts for this scope, and the global fix order).
+6. **Delete the scratch dir and every screenshot/raw log.** Verify no stray debug artifacts remain. Never write anything to the repo root.
 
-`qa-output/` and `.playwright-mcp/` are git-ignored (this skill ensures both are in `.gitignore`). If the Playwright MCP wrote a `.playwright-mcp/` dir, delete its contents at the end.
+`docs/qa/` is **committed** (these are the deliverable). Only true local scratch stays ignored — `docs/qa/_run-tmp/`, `.playwright-mcp/`, `dbhub.toml`, `login-state.png` (this skill ensures those are in `.gitignore`, and that `docs/qa/**` is NOT ignored). If the Playwright MCP wrote a `.playwright-mcp/` dir, delete its contents at the end. **Do not commit** — leave the updated docs in the working tree for the user to review (per the no-commit rule below).
 
 ### Report format
 
 ```markdown
 # QA Audit Report — Gallium (`@ga10/web`) — <SCOPE>
-<!-- <SCOPE> = "TOTAL (all modules)" or "Module: <name>" — must match the folder name and the Scope: line -->
+<!-- <SCOPE> = "TOTAL (all modules)" or "Module: <name>" — must match the filename and the Scope: line -->
 
 - **Scope:** Total | Per-module: <name>
 - **Branch / commit:** <branch> @ <short-sha>
@@ -153,17 +170,19 @@ Recipe:
 - **Method:** gate → discovery → interaction deep pass (N modules) → M adversarial verifiers
 - **Verdict:** ✅ READY | ⚠️ READY WITH RISKS | ⛔ BLOCKED (n× P0)
 
+> **Line-number caveat:** line numbers are as-of commit `<sha>` and may have drifted. The **function/symbol name is the primary anchor**; the line is a hint — locate by symbol.
+
 ## Gate (Stage A) — deterministic
 | Check | Result | Sev |
 …(typecheck/lint/db/tests/static, with the P0 root-cause spelled out)
 
 ## Summary
-| Layer | P0 · Alta | P1 · Media | P2 · Baja |   (rows: DB / Functional / UX / UI; the header keeps the level↔band pair)
-…plus a one-line totals line: **Total — Alta: n · Media: n · Baja: n**.
+| Layer | P0 · High | P1 · Medium | P2 · Low |   (rows: DB / Functional / UX / UI; the header keeps the level↔band pair)
+…plus a one-line totals line: **Total — High: n · Medium: n · Low: n**.
 
 ## 1. DB / ## 2. Functional / ## 3. UX / ## 4. UI
-Each finding's heading shows the **pair**: `[P0 · Alta]`, `[P1 · Media]`, `[P2 · Baja]` (deep-only findings also tagged `🔬`).
-Each P0/P1 as: **What** (with the actual request + response/row-count), **Root cause**, **Impact**, **Fix**, **Verification** (CONFIRMED/severity-corrected), **Where** (`path:line`). P2s as one-liners with `path:line`.
+Each finding's heading shows the **stable ID + the pair**: `### [BEN-P1-001] [P1 · Medium] …` (P2 one-liners: `- **[BEN-P2-001]** [P2 · Low] …`; deep-only findings also tagged `🔬`; systemic ones append `(shared: SHARED-00X)`).
+Each P0/P1 as: **What** (actual request + response/row-count), then a fenced **Repro:** block (copy-pasteable, `# expect: … → actual: …`), **Root cause**, **Impact**, **Fix**, **Verification** (CONFIRMED/severity-corrected), **Where** (`path:symbol` — symbol is the anchor), and **Acceptance test:** (`exact regression assertion`) when `missedByTests`. P2s as one-liners with `path:symbol`.
 
 ## Bugs the individual tests MISSED   (why each survived the suite)
 ## What was NOT tested before — now exercised
@@ -172,6 +191,8 @@ Each P0/P1 as: **What** (with the actual request + response/row-count), **Root c
 ## Not run / skipped
 ## Recommended fix order
 ```
+
+Then update the companions: `docs/qa/findings.json` (upsert by ID, preserve `status`), `docs/qa/shared-issues.md` (systemic findings), and `docs/qa/README.md` (status row + global fix order). See *Output*.
 
 The **Verdict** is `⛔ BLOCKED` if any P0 exists, `⚠️` if only P1, else `✅`.
 
@@ -186,7 +207,10 @@ The **Verdict** is `⛔ BLOCKED` if any P0 exists, `⚠️` if only P1, else `�
 
 ## Validation (the skill worked if…)
 
-- Exactly one file exists: `qa-output/audit-<scope>-<finish-ts>/QA-REPORT.md` (folder name encodes `total` or the module key, matching the report's `Scope:` line), self-contained (evidence inline, no dangling file refs); no screenshots/raw logs anywhere; repo root clean; `qa-output/` + `.playwright-mcp/` git-ignored.
+- The current report is at its **stable path** — `docs/qa/total.md` or `docs/qa/modules/<module>.md` (matching the report's `Scope:` line), overwriting the prior one — and a **verbatim snapshot** exists at `docs/qa/history/<finish-date>_<scope>/QA-REPORT.md`. Both are self-contained (evidence inline, no dangling file refs).
+- `docs/qa/findings.json` was upserted (every finding has a **stable ID**, `status`, and — where `missedByTests` — an `acceptanceTest`; prior `status` values preserved); `docs/qa/shared-issues.md` and `docs/qa/README.md` reflect this run.
+- Every P0/P1 has a copy-pasteable **Repro** block; systemic findings carry a `(shared: SHARED-00X)` tag + link.
+- No screenshots/raw logs/scratch left anywhere (`docs/qa/_run-tmp/` deleted); repo root clean; `docs/qa/**` is committed (NOT git-ignored), `.playwright-mcp/`/scratch are.
 - The Verdict matches the P0 count.
 - The deep pass covered the intended scope (all modules for total; one module at higher depth for per-module), and the "Bugs the tests missed" + "What was not tested before" sections are populated (or explicitly state none).
 - False positives were refuted in Stage E, not shipped.
