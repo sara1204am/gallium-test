@@ -35,15 +35,26 @@ import { InsightsScaffold } from '../_lib/insights-scaffold';
 // ── Print styles ───────────────────────────────────────────────────────────────
 const PRINT_STYLES = `
 @media print {
-  nav, aside, header.app-header, [data-testid="app-sidebar"],
+  nav, aside, header[class], [data-testid="app-sidebar"],
   [class*="sidebar"], [class*="topbar"], [class*="nav-"],
   .p-sidebar, .p-menubar, .no-print {
+    /* header[class] hides the app shell's topbar (a classed <header>); the
+       report's own title header is inline-styled with no class, so it prints. */
     display: none !important;
   }
   body, html, main {
     width: 100% !important;
     max-width: 100% !important;
+    height: auto !important;
     overflow: visible !important;
+  }
+  /* The staff app shell wraps content in fixed-height (h-screen) overflow-hidden
+     flex columns, and the report pages add their own overflow:hidden shell. Any
+     of these clips the printout to a single screen — blank/cut pages. Unclip
+     EVERY ancestor so the report flows and paginates across pages. */
+  body * {
+    overflow: visible !important;
+    max-height: none !important;
   }
   .print-container {
     padding: 0 !important;
