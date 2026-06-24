@@ -11205,6 +11205,9 @@
         "archived": "[TODO] Archived",
         "none": "[TODO] (none)"
       }
+    },
+    "common": {
+      "print": "[TODO] Print / PDF"
     }
   }
 }

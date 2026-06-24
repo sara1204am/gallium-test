@@ -10924,6 +10924,9 @@
   },
   "insights": {
     "nav": "Insights",
+    "common": {
+      "print": "Print / PDF"
+    },
     "caseloadSnapshot": {
       "title": "Caseload Snapshot",
       "loadError": "Could not load caseload data.",
