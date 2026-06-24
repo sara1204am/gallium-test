@@ -35,27 +35,26 @@ import { InsightsScaffold } from '../_lib/insights-scaffold';
 // ── Print styles ───────────────────────────────────────────────────────────────
 const PRINT_STYLES = `
 @media print {
+  /* 1. Hide all app chrome + fixed overlays so only the report prints. The app
+     topbar is a classed <header>; the report's own title header is inline-styled
+     (no class) and survives. [class~="fixed"] matches the Tailwind fixed
+     utility token — the PWA install banner + floating FABs — without touching
+     the report or its title. */
   nav, aside, header[class], [data-testid="app-sidebar"],
   [class*="sidebar"], [class*="topbar"], [class*="nav-"],
-  [class*="fab"], [class*="-fab"], .p-sidebar, .p-menubar, .no-print {
-    /* header[class] hides the app shell's topbar (a classed <header>); the
-       report's own title header is inline-styled with no class, so it prints. */
+  [class*="fab"], [class~="fixed"], [class*="nextjs"], [id*="nextjs"],
+  .p-sidebar, .p-menubar, .no-print {
     display: none !important;
   }
-  body, html, main {
-    width: 100% !important;
-    max-width: 100% !important;
-    height: auto !important;
-    overflow: visible !important;
-  }
-  /* The staff app shell + report shell wrap the printable content in fixed-height
-     (h-screen / flex:1) overflow:hidden flex columns. overflow:visible alone is
-     not enough — the real paginating print engine still drops everything past the
-     first page. Flatten EVERY ancestor of the printable container to plain,
-     auto-height block flow (no flex, no fixed height, no clipping, no transform)
-     so the whole report paginates across pages. */
-  :has(> .print-container),
-  *:has(.print-container) {
+
+  /* 2. The app shell + report shell wrap the report in fixed-height (h-screen /
+     flex:1) overflow:hidden flex columns that clip the printout to one screen.
+     Flatten the report's whole ancestor chain to plain, auto-height block flow
+     (targeted by class — the page body div carries .ms-print-shell) so the
+     report stays in normal flow and paginates reliably across pages. */
+  html, body, main,
+  [class*="h-screen"], [class*="overflow-hidden"], [class*="overflow-y-auto"],
+  .ms-print-shell, .ins-scaffold, .ins-scroll, .ins-fill {
     display: block !important;
     width: auto !important;
     height: auto !important;
@@ -65,15 +64,11 @@ const PRINT_STYLES = `
     position: static !important;
     flex: none !important;
     transform: none !important;
+    background: #fff !important;
   }
-  .print-container {
-    padding: 0 !important;
-    overflow: visible !important;
-  }
-  .print-section {
-    page-break-inside: avoid;
-    break-inside: avoid;
-  }
+
+  .print-container { padding: 0 !important; overflow: visible !important; }
+  .print-section { page-break-inside: avoid; break-inside: avoid; }
 }
 `;
 

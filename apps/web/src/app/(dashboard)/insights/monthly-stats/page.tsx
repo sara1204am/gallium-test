@@ -17,7 +17,7 @@ export default async function MonthlyStatsPage() {
         </div>
         <p style={styles.desc}>{t('description')}</p>
       </header>
-      <div style={styles.body}>
+      <div className="ms-print-shell" style={styles.body}>
         <MonthlyStatsClient />
       </div>
     </main>
