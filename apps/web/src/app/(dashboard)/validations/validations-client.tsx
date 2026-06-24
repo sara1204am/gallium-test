@@ -233,24 +233,16 @@ export function ValidationsClient() {
   return (
     <>
       {/* Bound the height so `scrollHeight="flex"` scrolls ONLY the table body
-          and keeps the header + paginator (footer) pinned, instead of the whole
-          page scrolling. Mirrors the library ResourceTable pattern. The page
-          shell (`page.tsx` body) already provides the flex:1/min-height:0 box. */}
-      <div
-        className="val-dt"
-        style={{ flex: 1, minHeight: 0, width: '100%', display: 'flex', flexDirection: 'column' }}
-      >
-        <style>{`
-          .val-dt .p-datatable { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-          .val-dt .p-datatable-wrapper { flex: 1; min-height: 0; overflow: auto; }
-          /* Sticky header — opaque bg so scrolling rows don't bleed through. */
-          .val-dt .p-datatable-thead > tr > th { background: var(--color-surface, #fff); }
-          /* Pin the paginator (footer) below the scroll region. */
-          .val-dt .p-paginator { flex-shrink: 0; border-top: 1px solid var(--color-border); }
-        `}</style>
+          and keeps the header + paginator pinned, instead of the whole page
+          scrolling. The `g-db-table` class wires the flex-fill + sticky opaque
+          header + paginator chrome through prime-datatable-gallium.css (same as
+          the DataBrowser tables); the page shell already provides the
+          flex:1/min-height:0 box. */}
+      <div style={{ flex: 1, minHeight: 0, width: '100%', display: 'flex', flexDirection: 'column' }}>
         <DataTable
           value={rows}
           loading={isLoading}
+          className="g-db-table"
           scrollable
           scrollHeight="flex"
           sortField="submittedAt"
