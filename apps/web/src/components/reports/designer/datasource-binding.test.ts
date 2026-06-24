@@ -25,6 +25,10 @@ describe('normalizedDatasourceId', () => {
     expect(normalizedDatasourceId(el('text', {}, 'nombre'), one)).toBe('real-1');
   });
 
+  it('binds an unbound element that has only a formula to the sole datasource (aggregates need rows)', () => {
+    expect(normalizedDatasourceId({ ...el('text'), formula: 'AVG(ds.saldo)' }, one)).toBe('real-1');
+  });
+
   it('leaves a table that already has a datasource untouched', () => {
     expect(normalizedDatasourceId(el('table', { datasourceId: 'real-1' }), one)).toBeNull();
   });

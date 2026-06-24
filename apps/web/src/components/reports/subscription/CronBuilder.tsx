@@ -268,7 +268,7 @@ export default function CronBuilder({ value, onChange, timezone = 'America/La_Pa
             </div>
             {onTimezoneChange && (
               <div className="flex flex-col gap-2 mt-4">
-                <label className="text-sm font-semibold text-[var(--color-fg)]">{t('timezoneLabel') || 'Timezone'}</label>
+                <label className="text-sm font-semibold text-[var(--color-fg)]">{t('timezoneTitle')}</label>
                 <Dropdown
                   value={timezone}
                   onChange={(e) => onTimezoneChange(e.value as string)}

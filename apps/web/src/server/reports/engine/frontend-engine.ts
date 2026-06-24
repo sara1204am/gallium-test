@@ -157,6 +157,9 @@ async function renderElement(
   data: Record<string, unknown[]>,
 ): Promise<React.ReactElement | null> {
   if (!el.visible) return null;
+  // Display condition applies to EVERY element type (not just the `conditional`
+  // wrapper): a falsy condition hides the element, matching the live preview.
+  if (!evaluateConditional(el.conditionalExpr, sourceRow(el, data))) return null;
 
   const s = elementStyle(el);
 

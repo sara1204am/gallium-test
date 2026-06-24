@@ -43,6 +43,18 @@ describe('resolveCanvasForRender (P1-5)', () => {
     expect(resolved.binding).toBeUndefined();
   });
 
+  it('bakes the formula value into props.value too (number/qr/barcode read value, not text)', async () => {
+    const canvas = canvasWith([
+      el({ id: 'avg', type: 'number', formula: 'AVG(ds.saldo)', props: { datasourceId: 'ds1' } }),
+    ]);
+    const data = { ds1: [{ saldo: 100 }, { saldo: 50 }, { saldo: 0 }] };
+
+    const out = await resolveCanvasForRender(canvas, { system, data });
+    const resolved = out.pages[0]!.elements[0]!;
+    expect(resolved.props['value']).toBe(50); // (100+50+0)/3, kept raw so the number element formats it
+    expect(resolved.binding).toBeUndefined();
+  });
+
   it('resolves system tokens but leaves data tokens for the renderer', async () => {
     const canvas = canvasWith([
       el({ id: 't', props: { text: '{{currentUser.name}} — {{beneficiary.nombre}}' } }),

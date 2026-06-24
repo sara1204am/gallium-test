@@ -148,6 +148,11 @@ export function ReportCanvas({
   }
 
   const currentPage = canvasState.pages.find((p) => p.id === canvasState.selectedPageId) ?? canvasState.pages[0];
+  // 1-based index of the page on screen, so a page-number element shows the real
+  // page it sits on (e.g. "2 de 3"), not a hardcoded "1". Header/footer print on
+  // every page, but the designer shows one at a time — use the visible page.
+  const pageNumberIndex = Math.max(1, canvasState.pages.findIndex((p) => p.id === currentPage?.id) + 1);
+  const totalPages = canvasState.pages.length;
   const pageDim = currentPage ? getPageDimensions(currentPage) : { w: 595, h: 842 };
   const pageWidthPx = pageDim.w * PT_TO_PX * zoom;
   const pageHeightPx = pageDim.h * PT_TO_PX * zoom;
@@ -417,6 +422,7 @@ export function ReportCanvas({
                           pageDimensions={{ w: pageDim.w, h: headerZone.height }}
                         >
                           <ElementRenderer element={el} mode="design" mockData={mockData}
+                            pageIndex={pageNumberIndex} totalPages={totalPages}
                             onUpdate={(patch) => dispatch({ type: 'UPDATE_ELEMENT', pageId: '__header__', elementId: el.id, patch })}
                           />
                         </CanvasElementHost>
@@ -518,6 +524,7 @@ export function ReportCanvas({
                       pageDimensions={pageDim}
                     >
                       <ElementRenderer element={el} mode="design" mockData={mockData}
+                        pageIndex={pageNumberIndex} totalPages={totalPages}
                         onUpdate={(patch) => dispatch({ type: 'UPDATE_ELEMENT', pageId: currentPage.id, elementId: el.id, patch })}
                       />
                     </CanvasElementHost>
@@ -595,6 +602,7 @@ export function ReportCanvas({
                           pageDimensions={{ w: pageDim.w, h: footerZone.height }}
                         >
                           <ElementRenderer element={el} mode="design" mockData={mockData}
+                            pageIndex={pageNumberIndex} totalPages={totalPages}
                             onUpdate={(patch) => dispatch({ type: 'UPDATE_ELEMENT', pageId: '__footer__', elementId: el.id, patch })}
                           />
                         </CanvasElementHost>

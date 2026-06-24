@@ -1,6 +1,6 @@
 'use client';
 import React, { useEffect, useRef } from 'react';
-import type { CanvasElement } from '@ga10/shared';
+import { evalElementFormula, type CanvasElement } from '@ga10/shared';
 import JsBarcode from 'jsbarcode';
 
 interface BarcodeElementProps {
@@ -17,7 +17,7 @@ const FORMAT_MAP: Record<string, string> = {
   CODE39:   'CODE39',
 };
 
-export const BarcodeElement = React.memo(function BarcodeElement({ element, mockData = {} }: BarcodeElementProps) {
+export const BarcodeElement = React.memo(function BarcodeElement({ element, mode, mockData = {} }: BarcodeElementProps) {
   const svgRef = useRef<SVGSVGElement>(null);
 
   const props = element.props as {
@@ -26,8 +26,19 @@ export const BarcodeElement = React.memo(function BarcodeElement({ element, mock
     showText?: boolean;
   };
 
+  const dsId = (element.props as { datasourceId?: string }).datasourceId;
+  const formulaRows = (dsId && Array.isArray(mockData[dsId]) ? mockData[dsId] : []) as Record<string, unknown>[];
+
+  // Value precedence (same as text/number): formula > binding > static value.
   let value = props.value ?? '123456789012';
-  if (element.binding && mockData[element.binding]) {
+  if (element.formula) {
+    if (mode === 'preview') {
+      const r = evalElementFormula(element.formula, formulaRows);
+      value = r && r.value != null ? String(r.value) : '';
+    } else {
+      value = element.formula;
+    }
+  } else if (element.binding && mockData[element.binding]) {
     value = String(mockData[element.binding]);
   }
   value = value.replace(/{{(\w+)}}/g, (_, key: string) => String(mockData[key] ?? key));

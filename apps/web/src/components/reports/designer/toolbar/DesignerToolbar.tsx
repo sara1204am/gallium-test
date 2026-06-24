@@ -312,7 +312,7 @@ export function DesignerToolbar({
           <Link
             href="/reports/templates"
             prefetch
-            title="Volver a plantillas"
+            title={tt('backToTemplates')}
             style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               width: 28, height: 28, flexShrink: 0,
@@ -357,14 +357,14 @@ export function DesignerToolbar({
 
         {/* ── Editar: delete · group · ungroup ── */}
         <Group label={tt('groupEdit')}>
-          <Btn icon="pi pi-trash" severity="danger" tooltip="Eliminar (Delete)"
+          <Btn icon="pi pi-trash" severity="danger" tooltip={tt('deleteEl')}
             disabled={!hasSelection}
             onClick={() => { if (!pageId) return; dispatch({ type: 'DELETE_ELEMENT', pageId, elementIds: selectedIds }); }}
           />
           <Btn
             icon="pi pi-objects-column"
             severity="secondary"
-            tooltip="Agrupar (Ctrl+G)"
+            tooltip={tt('group')}
             disabled={!canGroup}
             onClick={() => { if (!pageId) return; dispatch({ type: 'GROUP_ELEMENTS', pageId, elementIds: selectedIds }); }}
           />
@@ -372,7 +372,7 @@ export function DesignerToolbar({
             <Btn
               icon="pi pi-sitemap"
               severity="secondary"
-              tooltip="Desagrupar (Ctrl+Shift+G)"
+              tooltip={tt('ungroup')}
               disabled={!canUngroup}
               onClick={() => {
                 if (!pageId || !singleSelected) return;
@@ -387,33 +387,33 @@ export function DesignerToolbar({
         <Group label={tt('groupArrange')}>
           <ToolMenu
             triggerIcon="pi pi-align-center"
-            tooltip="Alineación horizontal"
+            tooltip={tt('alignH')}
             disabled={!hasSelection}
             options={[
-              { icon: 'pi pi-align-left', label: 'Alinear izquierda', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'left' }) },
-              { icon: 'pi pi-align-center', label: 'Centrar horizontal', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'center-h' }) },
-              { icon: 'pi pi-align-right', label: 'Alinear derecha', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'right' }) },
+              { icon: 'pi pi-align-left', label: tt('alignLeft'), onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'left' }) },
+              { icon: 'pi pi-align-center', label: tt('alignCenterH'), onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'center-h' }) },
+              { icon: 'pi pi-align-right', label: tt('alignRight'), onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'right' }) },
             ]}
           />
           <ToolMenu
             triggerIcon="pi pi-arrows-v"
-            tooltip="Alineación vertical"
+            tooltip={tt('alignV')}
             disabled={!hasSelection}
             options={[
-              { icon: 'pi pi-arrow-up', label: 'Alinear arriba', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'top' }) },
-              { icon: 'pi pi-minus', label: 'Centrar vertical', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'center-v' }) },
-              { icon: 'pi pi-arrow-down', label: 'Alinear abajo', onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'bottom' }) },
+              { icon: 'pi pi-arrow-up', label: tt('alignTop'), onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'top' }) },
+              { icon: 'pi pi-minus', label: tt('alignCenterV'), onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'center-v' }) },
+              { icon: 'pi pi-arrow-down', label: tt('alignBottom'), onSelect: () => dispatch({ type: 'ALIGN_ELEMENTS', pageId, elementIds: selectedIds, alignment: 'bottom' }) },
             ]}
           />
           <ToolMenu
             triggerIcon="pi pi-images"
-            tooltip="Capas"
+            tooltip={tt('layers')}
             disabled={!hasSelection}
             options={[
-              { icon: 'pi pi-angle-double-up', label: 'Traer al frente', onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'bring-to-front' }) },
-              { icon: 'pi pi-angle-up', label: 'Subir capa', onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'bring-forward' }) },
-              { icon: 'pi pi-angle-down', label: 'Bajar capa', onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'send-backward' }) },
-              { icon: 'pi pi-angle-double-down', label: 'Enviar al fondo', onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'send-to-back' }) },
+              { icon: 'pi pi-angle-double-up', label: tt('bringToFront'), onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'bring-to-front' }) },
+              { icon: 'pi pi-angle-up', label: tt('bringForward'), onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'bring-forward' }) },
+              { icon: 'pi pi-angle-down', label: tt('sendBackward'), onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'send-backward' }) },
+              { icon: 'pi pi-angle-double-down', label: tt('sendToBack'), onSelect: () => dispatch({ type: 'CHANGE_Z_ORDER', pageId, elementId: selectedIds[0]!, direction: 'send-to-back' }) },
             ]}
           />
         </Group>
@@ -430,7 +430,7 @@ export function DesignerToolbar({
           <Btn
             icon="pi pi-window-maximize"
             severity="secondary"
-            tooltip="Encabezado compartido"
+            tooltip={tt('sharedHeader')}
             style={canvasState.header?.enabled ? { color: 'var(--color-primary, #6366f1)' } : undefined}
             onClick={() => dispatch({ type: 'SET_ZONE', zone: 'header', enabled: !canvasState.header?.enabled })}
           />
@@ -482,7 +482,7 @@ export function DesignerToolbar({
 
         {/* ── Zoom: out · level · in · fit ── */}
         <Group label={tt('groupZoom')}>
-          <Btn icon="pi pi-search-minus" severity="secondary" tooltip="Zoom out (Ctrl+-)"
+          <Btn icon="pi pi-search-minus" severity="secondary" tooltip={tt('zoomOut')}
             onClick={() => onZoomChange(Math.max(MIN_ZOOM, zoom - 0.1))}
           />
           <span style={{ display: 'inline-flex', flexShrink: 0, width: 64, alignItems: 'center' }}>
@@ -494,7 +494,7 @@ export function DesignerToolbar({
               inputStyle={{ textAlign: 'center', fontSize: 12, padding: '2px 0', height: 28, width: '100%', background: 'transparent' }}
             />
           </span>
-          <Btn icon="pi pi-search-plus" severity="secondary" tooltip="Zoom in (Ctrl++)"
+          <Btn icon="pi pi-search-plus" severity="secondary" tooltip={tt('zoomIn')}
             onClick={() => onZoomChange(Math.min(MAX_ZOOM, zoom + 0.1))}
           />
           <Btn icon="pi pi-expand" severity="secondary" tooltip={tt('fitToPage')}
@@ -505,13 +505,13 @@ export function DesignerToolbar({
         {/* ── Historial: undo · redo ── */}
         <Group label={tt('groupHistory')}>
           <span style={{ position: 'relative', flexShrink: 0, display: 'inline-flex' }}>
-            <Btn icon="pi pi-undo" severity="secondary" tooltip="Deshacer (Ctrl+Z)"
+            <Btn icon="pi pi-undo" severity="secondary" tooltip={tt('undo')}
               disabled={!canUndo} onClick={() => dispatch({ type: 'UNDO' })}
             />
             {undoCount > 0 && <CountBadge value={undoCount > 9 ? '9+' : undoCount} />}
           </span>
           <span style={{ position: 'relative', flexShrink: 0, display: 'inline-flex' }}>
-            <Btn icon="pi pi-replay" severity="secondary" tooltip="Rehacer (Ctrl+Y)"
+            <Btn icon="pi pi-replay" severity="secondary" tooltip={tt('redo')}
               disabled={!canRedo} onClick={() => dispatch({ type: 'REDO' })}
             />
             {redoCount > 0 && <CountBadge value={redoCount > 9 ? '9+' : redoCount} />}
@@ -531,15 +531,15 @@ export function DesignerToolbar({
       }}>
         {/* View / data tools */}
         <Group label={tt('groupView')}>
-          <Btn icon="pi pi-question" severity="secondary" tooltip="Atajos de teclado (?)"
+          <Btn icon="pi pi-question" severity="secondary" tooltip={tt('shortcuts')}
             tooltipOptions={{ position: 'bottom' }}
             onClick={onShowShortcuts}
           />
-          <Btn icon="pi pi-database" severity="secondary" tooltip="Datasources"
+          <Btn icon="pi pi-database" severity="secondary" tooltip={tt('datasources')}
             tooltipOptions={{ position: 'bottom' }}
             onClick={onOpenData}
           />
-          <Btn icon="pi pi-eye" severity="secondary" tooltip="Vista previa (Ctrl+P)"
+          <Btn icon="pi pi-eye" severity="secondary" tooltip={tt('preview')}
             tooltipOptions={{ position: 'bottom' }}
             onClick={onPreview}
           />
@@ -619,7 +619,7 @@ export function DesignerToolbar({
             size="small"
             style={{ height: 30, width: 34, padding: 0, flexShrink: 0 }}
             loading={saveStatus === 'saving'}
-            tooltip="Guardar (Ctrl+S)"
+            tooltip={tt('save')}
             tooltipOptions={{ position: 'bottom' }}
             onClick={onSave}
           />

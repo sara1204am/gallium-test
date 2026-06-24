@@ -1,6 +1,7 @@
 'use client';
 // [WIZ-EPIC]
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import type { WizardColumn } from '../wizard.types';
 import { evaluateCalc } from './calc-eval';
 
@@ -38,6 +39,7 @@ function formatCell(val: unknown, type: WizardColumn['type'], currencyCode?: str
 }
 
 export function DataPreview({ columns, rows, loading = false, maxRows = 10, totalRows }: DataPreviewProps) {
+  const t = useTranslations('reports.wizard.dataPreview');
   const visibleCols = columns.filter((c) => c.visible);
   const displayRows = rows.slice(0, maxRows);
 
@@ -45,7 +47,7 @@ export function DataPreview({ columns, rows, loading = false, maxRows = 10, tota
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 0', gap: 8, color: 'var(--color-muted, #6b7280)' }}>
         <i className="pi pi-spin pi-spinner" style={{ fontSize: 18 }} />
-        <span style={{ fontSize: 13 }}>Cargando datos…</span>
+        <span style={{ fontSize: 13 }}>{t('loading')}</span>
       </div>
     );
   }
@@ -53,7 +55,7 @@ export function DataPreview({ columns, rows, loading = false, maxRows = 10, tota
   if (rows.length === 0) {
     return (
       <div style={{ textAlign: 'center', padding: '24px 0', color: 'var(--color-faint, #9ca3af)', fontSize: 13, fontStyle: 'italic', border: '1px dashed var(--color-border, #e5e7eb)', borderRadius: 8 }}>
-        Sin datos para mostrar
+        {t('noData')}
       </div>
     );
   }
@@ -65,11 +67,11 @@ export function DataPreview({ columns, rows, loading = false, maxRows = 10, tota
       {/* Badge */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
         <span style={{ fontSize: 12, color: 'var(--color-muted, #6b7280)' }}>
-          Mostrando <strong>{displayRows.length}</strong> de <strong>{total}</strong> filas
+          {t.rich('showing', { shown: displayRows.length, total, b: (c) => <strong>{c}</strong> })}
         </span>
         {visibleCols.length !== columns.length && (
           <span style={{ fontSize: 11, color: 'var(--color-faint, #9ca3af)' }}>
-            {columns.length - visibleCols.length} columna(s) ocultas
+            {t('hiddenColumns', { count: columns.length - visibleCols.length })}
           </span>
         )}
       </div>

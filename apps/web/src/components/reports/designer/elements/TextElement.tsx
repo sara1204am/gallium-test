@@ -1,7 +1,7 @@
 'use client';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { useTranslations, useMessages } from 'next-intl';
-import { translateLabel, resolvePath, interpolateTokens, resolveConditionalColors, type CanvasElement, type ColorRule } from '@ga10/shared';
+import { translateLabel, resolvePath, interpolateTokens, resolveConditionalColors, evalElementFormula, type CanvasElement, type ColorRule } from '@ga10/shared';
 import { boundRow } from './binding';
 
 // Highlight {{variable}} tokens with a subtle background
@@ -46,8 +46,23 @@ export const TextElement = React.memo(function TextElement({ element, mode, mock
   // Bind against the element's datasource row (keyed by props.datasourceId),
   // mirroring the backend renderer's resolveText so the preview matches the PDF.
   const row = boundRow(element, mockData);
+
+  // All rows of the element's datasource — a formula may aggregate (SUM/AVG/…).
+  const dsId = (element.props as { datasourceId?: string }).datasourceId;
+  const formulaRows = (dsId && Array.isArray(mockData[dsId]) ? mockData[dsId] : []) as Record<string, unknown>[];
+
   let displayContent = rawContent;
-  if (element.binding) {
+  if (element.formula) {
+    // Formula wins over binding/content (matches the server pre-pass, which bakes
+    // the formula into props.text and clears the binding). On the design canvas
+    // show the expression itself (no data yet); in preview show the computed value.
+    if (mode === 'design') {
+      displayContent = element.formula;
+    } else {
+      const r = evalElementFormula(element.formula, formulaRows);
+      displayContent = r && r.value != null ? String(r.value) : '';
+    }
+  } else if (element.binding) {
     const val = resolvePath(element.binding, row);
     if (val != null) {
       displayContent = String(val);
@@ -69,7 +84,7 @@ export const TextElement = React.memo(function TextElement({ element, mode, mock
 
   // Conditional color: first matching rule per target overrides the static style.
   // `{{value}}` = the element's bound value (or the shown text when not bound).
-  const condValue = element.binding ? resolvePath(element.binding, row) : displayContent;
+  const condValue = (!element.formula && element.binding) ? resolvePath(element.binding, row) : displayContent;
   const cond = resolveConditionalColors(element.props['colorRules'] as ColorRule[] | undefined, condValue, row);
 
   // Inicializa el contenido editable UNA SOLA VEZ cuando arranca el modo edición.
