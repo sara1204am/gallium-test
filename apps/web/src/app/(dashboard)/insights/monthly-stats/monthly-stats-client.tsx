@@ -37,7 +37,7 @@ const PRINT_STYLES = `
 @media print {
   nav, aside, header[class], [data-testid="app-sidebar"],
   [class*="sidebar"], [class*="topbar"], [class*="nav-"],
-  .p-sidebar, .p-menubar, .no-print {
+  [class*="fab"], [class*="-fab"], .p-sidebar, .p-menubar, .no-print {
     /* header[class] hides the app shell's topbar (a classed <header>); the
        report's own title header is inline-styled with no class, so it prints. */
     display: none !important;
@@ -48,13 +48,23 @@ const PRINT_STYLES = `
     height: auto !important;
     overflow: visible !important;
   }
-  /* The staff app shell wraps content in fixed-height (h-screen) overflow-hidden
-     flex columns, and the report pages add their own overflow:hidden shell. Any
-     of these clips the printout to a single screen — blank/cut pages. Unclip
-     EVERY ancestor so the report flows and paginates across pages. */
-  body * {
-    overflow: visible !important;
+  /* The staff app shell + report shell wrap the printable content in fixed-height
+     (h-screen / flex:1) overflow:hidden flex columns. overflow:visible alone is
+     not enough — the real paginating print engine still drops everything past the
+     first page. Flatten EVERY ancestor of the printable container to plain,
+     auto-height block flow (no flex, no fixed height, no clipping, no transform)
+     so the whole report paginates across pages. */
+  :has(> .print-container),
+  *:has(.print-container) {
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
     max-height: none !important;
+    overflow: visible !important;
+    position: static !important;
+    flex: none !important;
+    transform: none !important;
   }
   .print-container {
     padding: 0 !important;
