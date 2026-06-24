@@ -28,6 +28,10 @@
    chip, informational consequences callout, verification section, footer CTA).
    Scoped via the `.g-cad` root class so it does not affect other dialogs. */
 @import "../styles/confirm-action-dialog.css";
+/* 404 / not-found page — "Aurora atmospheric". Token-only; scoped under
+   `.nf-root`. Theme presets and dark mode flip automatically (no hardcoded
+   colors). See src/app/not-found.tsx and src/styles/not-found.css. */
+@import "../styles/not-found.css";
 
 /*
  * Make Tailwind's dark: variant respond to [data-mode="dark"] on <html>.
