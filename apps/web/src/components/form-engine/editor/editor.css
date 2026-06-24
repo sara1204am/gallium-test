@@ -8,12 +8,31 @@
  * mirrors correctly under RTL; PrimeIcons chevrons/arrows flip explicitly.
  */
 
-/* ── Shell ──────────────────────────────────────────────────────────────── */
+/* ── Shell ──────────────────────────────────────────────────────────────────
+ * Single scroll region: the editor fills the dashboard content scroller
+ * (AppShell's `<main class="overflow-y-auto">`, a definite-height flex child of
+ * an `h-screen` column) via a scoped flex chain, so the PAGE never scrolls —
+ * only the per-pane `.fe-ed-pane-scroll` / `.fe-ed-detail-scroll` do. The
+ * `:has()` guard limits the full-height behavior to editor pages, leaving the
+ * scroll-friendly Dashboard / Workbench routes untouched. */
+.fe-scope:has(.fe-ed-screen) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding-bottom: 20px;
+}
+.fe-scope .fe-ed-screen {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
 .fe-scope .fe-ed {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 220px);
-  min-height: 520px;
+  flex: 1;
+  min-height: 360px;
   border: 1px solid var(--fe-line);
   border-radius: var(--fe-radius-lg);
   background: var(--fe-surface);
@@ -208,8 +227,64 @@
 .fe-scope .fe-ed-tree-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   width: 100%;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  margin-bottom: 1px;
+}
+/* Section row is itself the clickable surface (hosts grip + collapse toggle). */
+.fe-scope .fe-ed-tree-row.is-section {
+  padding: 6px 8px 6px 4px;
+  cursor: pointer;
+  color: var(--fe-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.fe-scope .fe-ed-tree-row.is-section:hover {
+  background: var(--fe-surface-3);
+}
+.fe-scope .fe-ed-tree-row.is-section.is-selected {
+  background: color-mix(in oklab, var(--fe-accent) 12%, transparent);
+  border-color: var(--fe-accent);
+  color: var(--fe-accent);
+}
+/* Leaf row is a wrapper: [grip handle] [main clickable button]. */
+.fe-scope .fe-ed-tree-row.is-leaf {
+  padding-inline-start: 2px;
+}
+/* Drag grip — shared by leaf + section rows, revealed on row hover/focus. */
+.fe-scope .fe-ed-tree-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--fe-ink-3);
+  cursor: grab;
+  touch-action: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.fe-scope .fe-ed-tree-row:hover .fe-ed-tree-handle,
+.fe-scope .fe-ed-tree-handle:focus-visible {
+  opacity: 1;
+}
+.fe-scope .fe-ed-tree-handle:disabled {
+  cursor: default;
+  opacity: 0;
+}
+.fe-scope .fe-ed-tree-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
   padding: 6px 8px;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -219,15 +294,10 @@
   text-align: start;
   font-size: 12px;
 }
-.fe-scope .fe-ed-tree-row:hover {
+.fe-scope .fe-ed-tree-main:hover {
   background: var(--fe-surface-3);
 }
-.fe-scope .fe-ed-tree-row.is-section {
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-.fe-scope .fe-ed-tree-row.is-selected {
+.fe-scope .fe-ed-tree-row.is-leaf.is-selected .fe-ed-tree-main {
   background: color-mix(in oklab, var(--fe-accent) 12%, transparent);
   border-color: var(--fe-accent);
   color: var(--fe-accent);
@@ -372,20 +442,25 @@
   flex-shrink: 0;
 }
 
-/* Add-field menu. */
-.fe-scope .fe-ed-addmenu {
-  position: absolute;
-  inset-inline-end: 0;
-  top: calc(100% + 6px);
-  z-index: 30;
-  width: 380px;
-  max-height: 60vh;
+/* Add-field modal — the grouped type grid lives inside `.fe-ed-addfield`
+ * (the shared `.fe-modal` shell); the search row stays pinned while the grid
+ * scrolls and the section-break entry pins to the bottom. */
+.fe-scope .fe-ed-addfield {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: min(620px, 78vh);
+  padding: 16px;
+}
+.fe-scope .fe-ed-addfield-search {
+  flex-shrink: 0;
+  margin-bottom: 12px;
+}
+.fe-scope .fe-ed-addfield-body {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 12px;
-  background: var(--fe-surface);
-  border: 1px solid var(--fe-line);
-  border-radius: 12px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+  padding-inline-end: 2px;
 }
 .fe-scope .fe-ed-addmenu-group {
   margin-bottom: 12px;
@@ -400,8 +475,13 @@
 }
 .fe-scope .fe-ed-addmenu-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
+}
+@media (max-width: 560px) {
+  .fe-scope .fe-ed-addmenu-grid {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 .fe-scope .fe-ed-addmenu-item {
   display: flex;
@@ -671,19 +751,59 @@
   font-size: 11px;
   color: var(--fe-ink-3);
 }
-.fe-scope .fe-ed-detail-tabs {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
-  padding: 10px 16px 0;
-  border-bottom: 1px solid var(--fe-line);
-  overflow-x: auto;
-}
 .fe-scope .fe-ed-detail-scroll {
   flex: 1;
   overflow-y: auto;
+  padding: 0;
+}
+/* ── Collapsible detail sections (replace the former 5-tab strip) ─────────── */
+.fe-scope .fe-ed-section {
+  border-bottom: 1px solid var(--fe-line);
+}
+.fe-scope .fe-ed-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 16px;
+  background: var(--fe-surface-2);
+  border: none;
+  cursor: pointer;
+  text-align: start;
+  color: var(--fe-ink-2);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.fe-scope .fe-ed-section-head:hover {
+  color: var(--fe-ink);
+}
+.fe-scope .fe-ed-section-head:focus-visible {
+  outline: 2px solid var(--fe-accent);
+  outline-offset: -2px;
+}
+.fe-scope .fe-ed-section-caret {
+  font-size: 11px;
+  color: var(--fe-ink-3);
+}
+.fe-scope .fe-ed-section-icon {
+  font-size: 12px;
+  color: var(--fe-accent);
+}
+.fe-scope .fe-ed-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.fe-scope .fe-ed-section-body {
   padding: 16px;
+}
+.fe-scope .fe-ed-section.is-collapsed .fe-ed-section-body {
+  display: none;
+}
+[dir='rtl'] .fe-scope .fe-ed-section.is-collapsed .fe-ed-section-caret {
+  transform: scaleX(-1);
 }
 .fe-scope .fe-ed-field {
   margin-bottom: 16px;
@@ -1094,59 +1214,7 @@
   color: var(--fe-accent);
 }
 
-/* ── Theme popover ─────────────────────────────────────────────────────── */
-.fe-scope .fe-ed-theme-popover .p-overlaypanel-content,
-.fe-ed-theme-popover .p-overlaypanel-content {
-  padding: 0;
-}
-.fe-scope .fe-ed-theme-popover-body,
-.fe-ed-theme-popover-body {
-  width: 260px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.fe-scope .fe-ed-theme-title {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--fe-ink);
-}
-.fe-scope .fe-ed-theme-subtitle {
-  margin: 0;
-  font-size: 11px;
-  color: var(--fe-ink-3);
-}
-.fe-scope .fe-ed-theme-section {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.fe-scope .fe-ed-theme-swatches {
-  display: flex;
-  gap: 6px;
-}
-.fe-scope .fe-ed-theme-accent-dot {
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  border: 2px solid transparent;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), inset 0 0 0 2px var(--fe-surface);
-  cursor: pointer;
-}
-.fe-scope .fe-ed-theme-accent-dot.is-on {
-  border-color: var(--fe-ink);
-}
-
-/* ── Drawers ────────────────────────────────────────────────────────────── */
-.fe-scope .fe-ed-drawer .p-sidebar-content {
-  padding: 0;
-}
-/* `.fe-ed-preview` styles live below in the "Preview drawer" block — they
- * intentionally take the column-flex shell wholesale and override any stray
- * rules from this generic Drawers section. */
-
+/* ── Version history (rendered inside the History modal) ─────────────────── */
 .fe-scope .fe-ed-versions {
   display: flex;
   flex-direction: column;
@@ -2515,3 +2583,41 @@
 .fe-ed-bulkbar-count { font-weight: 600; margin-inline-end: auto; }
 .fe-ed-row-check { margin-inline-end: 0.4rem; }
 .is-bulk-selected { outline: 2px solid var(--ga10-form-accent, var(--primary-color, #6366f1)); outline-offset: -2px; border-radius: 6px; }
+
+/* ── Shared Form-Engine modal chrome ─────────────────────────────────────────
+ * One overlay language: Preview / History / Profiles / Add-field / Catalog all
+ * render through `AppDialog` with `.fe-modal`. The dialog portals OUTSIDE the
+ * `.fe-scope` subtree, so chrome rules here are intentionally unscoped; each
+ * modal body re-enters `.fe-scope` via an inner wrapper that owns its padding
+ * (content padding is 0 so bodies control their own rhythm). */
+.p-dialog.fe-modal {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--fe-radius-lg, 14px);
+  overflow: hidden;
+}
+.p-dialog.fe-modal .p-dialog-header {
+  padding: 15px 18px;
+}
+.p-dialog.fe-modal .p-dialog-content.fe-modal-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+/* Bodies that scroll internally take the full content box. */
+.fe-modal .fe-ed-profiles,
+.fe-modal .fe-ed-preview {
+  height: 100%;
+  min-height: 0;
+}
+.fe-modal .fe-ed-profiles {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  overflow-y: auto;
+}
+.fe-modal .fe-ed-versions {
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+}

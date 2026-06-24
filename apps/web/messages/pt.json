@@ -5613,7 +5613,8 @@
         },
         "searchPlaceholder": "[TODO] Search field types…",
         "sectionTitle": "[TODO] Section break",
-        "sectionHint": "[TODO] Group the fields that follow."
+        "sectionHint": "[TODO] Group the fields that follow.",
+        "title": "[TODO] Add a field"
       },
       "columnBindings": "[TODO] Bound to {count} field(s)",
       "aiPhase8Note": "[TODO] AI generation is coming in a later release. This dialog is a preview of the experience.",
@@ -5912,7 +5913,9 @@
         "scopeIdRequired": "[TODO] Scope is required.",
         "unknownError": "[TODO] Something went wrong.",
         "confirmYes": "[TODO] Yes",
-        "confirmNo": "[TODO] No"
+        "confirmNo": "[TODO] No",
+        "scopeIdPlaceholder": "Selecionar…",
+        "scopeIdEmpty": "Nenhuma opção encontrada."
       },
       "container": {
         "row": "[TODO] Row",
@@ -5921,6 +5924,11 @@
         "wizard": "[TODO] Wizard",
         "childCount": "[TODO] {count, plural, one {# field} other {# fields}}",
         "ungroup": "[TODO] Ungroup"
+      },
+      "section": {
+        "content": "[TODO] Content",
+        "logicValidation": "[TODO] Logic & validation",
+        "appearance": "[TODO] Appearance"
       }
     },
     "sample": {

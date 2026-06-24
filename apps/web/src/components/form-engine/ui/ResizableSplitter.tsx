@@ -21,6 +21,24 @@ import {
 
 const STORAGE_PREFIX = 'fe.splitter.';
 
+/**
+ * Renormalize panel sizes so they sum to exactly 100. PrimeReact's `Splitter`
+ * applies each `size` as a flex-basis percentage with no flex-grow, so any
+ * array that doesn't sum to 100 (e.g. a stale localStorage entry left over from
+ * a drag, where the gutter math drifts below 100) renders an unfilled dead band
+ * in the layout. Normalizing on every read + resize-end keeps the three panes
+ * filling the container and self-heals corrupt persisted values.
+ */
+function normalizeSizes(sizes: number[]): number[] {
+  const safe = sizes.map((n) => (Number.isFinite(n) && n > 0 ? n : 0));
+  const total = safe.reduce((acc, n) => acc + n, 0);
+  if (total <= 0) {
+    const even = 100 / safe.length;
+    return safe.map(() => even);
+  }
+  return safe.map((n) => (n / total) * 100);
+}
+
 function readSizes(key: string, expected: number): number[] | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -32,7 +50,7 @@ function readSizes(key: string, expected: number): number[] | null {
       parsed.length === expected &&
       parsed.every((n) => typeof n === 'number' && Number.isFinite(n))
     ) {
-      return parsed as number[];
+      return normalizeSizes(parsed as number[]);
     }
   } catch {
     // Corrupt entry — fall back to defaults.
@@ -71,8 +89,9 @@ export function ResizableSplitter({
   children,
 }: ResizableSplitterProps) {
   // Read saved sizes once on mount (after hydration) so SSR + client agree on
-  // the default, then snap to the persisted layout.
-  const [sizes, setSizes] = useState<number[]>(defaultSizes);
+  // the default, then snap to the persisted layout. Defaults are normalized too
+  // so callers can pass any ratio array and the panes always fill the container.
+  const [sizes, setSizes] = useState<number[]>(() => normalizeSizes(defaultSizes));
 
   useEffect(() => {
     const saved = readSizes(storageKey, defaultSizes.length);
@@ -83,8 +102,9 @@ export function ResizableSplitter({
 
   const handleResizeEnd = useCallback(
     (e: SplitterResizeEndEvent) => {
-      setSizes(e.sizes);
-      writeSizes(storageKey, e.sizes);
+      const next = normalizeSizes(e.sizes);
+      setSizes(next);
+      writeSizes(storageKey, next);
     },
     [storageKey],
   );

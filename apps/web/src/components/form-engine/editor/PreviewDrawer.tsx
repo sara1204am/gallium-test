@@ -1,12 +1,13 @@
 'use client';
 
-// Form Engine — Editor Preview drawer (faithful to the Claude Design prototype).
+// Form Engine — Editor Preview modal.
 //
-// A right-side drawer that mirrors the prototype's `LivePreview`:
+// A centered modal (`AppDialog`) that mirrors the prototype's `LivePreview`,
+// keeping the editor visible (dimmed) behind it so the page context is never
+// lost:
 //
 //   • Header with a 3-option device viewport switcher (desktop / tablet /
-//     mobile) and an Expand button that opens a centered Dialog for a
-//     full-screen preview.
+//     mobile) and an Expand button that maximizes the modal.
 //   • Mode toggle: Form / Data / JSON.
 //       - Form  — `Ga10FormsRenderer` over `toRenderFields(schema)` with sample
 //                 values pre-filled (see `preview-samples.ts`). A Regenerate
@@ -16,11 +17,10 @@
 //   • "Submit (preview)" stays sticky at the bottom of the form area. The
 //     renderer's RHF/Zod pipeline validates; a Toast announces the outcome.
 //
-// The drawer does NOT submit anywhere — it is a pure visual sandbox.
+// The modal does NOT submit anywhere — it is a pure visual sandbox.
 
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Sidebar } from 'primereact/sidebar';
 import { SelectButton } from 'primereact/selectbutton';
 import { Button } from 'primereact/button';
 import { AppDialog } from '@/components/ui/AppDialog';
@@ -111,36 +111,25 @@ export function PreviewDrawer({
   );
 
   return (
-    <>
-      <Sidebar
-        visible={visible}
-        onHide={onHide}
-        position="right"
-        className="fe-ed-drawer fe-ed-preview-drawer"
-        style={{ width: 'min(640px, 100vw)' }}
-        showCloseIcon
-        header={null}
-      >
-        {/* The Sidebar portals to <body>; the `.fe-scope` wrapper restores the
-            editor + renderer CSS scope inside the portaled subtree. */}
-        <div className="fe-scope fe-ed-preview">{body}</div>
-      </Sidebar>
-
-      <AppDialog
-        visible={expanded && visible}
-        onHide={() => setExpanded(false)}
-        showHeader={false}
-        modal
-        dismissableMask
-        contentClassName="fe-ed-preview-dialog-content"
-        className="fe-ed-preview-dialog"
-        style={{ width: 'min(1400px, 100%)', height: 'min(900px, 92vh)' }}
-      >
-        <div className="fe-scope fe-ed-preview fe-ed-preview-fullscreen">
-          {expanded && body}
-        </div>
-      </AppDialog>
-    </>
+    <AppDialog
+      visible={visible}
+      onHide={onHide}
+      showHeader={false}
+      modal
+      dismissableMask
+      maximized={expanded}
+      contentClassName="fe-modal-content fe-ed-preview-dialog-content"
+      className="fe-modal fe-ed-preview-dialog"
+      style={
+        expanded
+          ? undefined
+          : { width: 'min(1200px, 94vw)', height: 'min(860px, 90vh)' }
+      }
+    >
+      {/* The Dialog portals to <body>; the `.fe-scope` wrapper restores the
+          editor + renderer CSS scope inside the portaled subtree. */}
+      <div className="fe-scope fe-ed-preview">{body}</div>
+    </AppDialog>
   );
 }
 

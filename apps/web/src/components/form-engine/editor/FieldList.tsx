@@ -32,7 +32,7 @@ import {
   type EditorElement,
 } from './field-element';
 import { FieldListRow } from './FieldListRow';
-import { AddFieldMenu } from './AddFieldMenu';
+import { AddFieldModal } from './AddFieldModal';
 import type { FormEngineFieldType } from '@ga10/shared';
 
 export interface FieldListProps {
@@ -161,19 +161,19 @@ export function FieldList({
             label={t('addField')}
             size="small"
             disabled={readOnly}
-            onClick={() => setMenuOpen((o) => !o)}
-            aria-haspopup="menu"
+            onClick={() => setMenuOpen(true)}
+            aria-haspopup="dialog"
             aria-expanded={menuOpen}
           />
-          {menuOpen && (
-            <AddFieldMenu
-              onPick={onAddType}
-              onAddSection={onAddSection}
-              onClose={() => setMenuOpen(false)}
-            />
-          )}
         </div>
       </div>
+
+      <AddFieldModal
+        visible={menuOpen}
+        onHide={() => setMenuOpen(false)}
+        onPick={onAddType}
+        onAddSection={onAddSection}
+      />
 
       {!readOnly && bulkSelected.size > 0 && (
         <div className="fe-ed-bulkbar" role="toolbar" aria-label={t('fieldList')}>

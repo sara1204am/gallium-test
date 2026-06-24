@@ -7876,22 +7876,6 @@
         "rawLabel": "Raw expression",
         "rawHint": "Use $'{ref}' variables and formula.js functions."
       },
-      "theme": {
-        "open": "Theme",
-        "title": "Editor theme",
-        "subtitle": "Re-skin the Form Engine workspace. Settings are stored on this device.",
-        "accent": "Accent color",
-        "background": "Background",
-        "bgWarm": "Warm",
-        "bgCool": "Cool",
-        "bgPaper": "Paper",
-        "reset": "Reset",
-        "indigo": "Indigo",
-        "teal": "Teal",
-        "amber": "Amber",
-        "rose": "Rose",
-        "neutral": "Neutral"
-      },
       "aiDisabledToast": "AI capabilities are disabled in this workspace.",
       "linkedColumn": {
         "label": "Linked column",
@@ -8123,6 +8107,7 @@
       "restoreThisVersion": "Restore this version",
       "addFieldHint": "Pick a field type to add it to the end of the form.",
       "addMenu": {
+        "title": "Add a field",
         "group": {
           "basic": "Basic",
           "choice": "Choice",
@@ -8132,6 +8117,11 @@
         "searchPlaceholder": "Search field types…",
         "sectionTitle": "Section break",
         "sectionHint": "Group the fields that follow."
+      },
+      "section": {
+        "content": "Content",
+        "logicValidation": "Logic & validation",
+        "appearance": "Appearance"
       },
       "columnBindings": "Bound to {count} field(s)",
       "aiPhase8Note": "AI generation is coming in a later release. This dialog is a preview of the experience.",
@@ -8150,7 +8140,9 @@
         "scopeIdRequired": "Scope is required.",
         "unknownError": "Something went wrong.",
         "confirmYes": "Yes",
-        "confirmNo": "No"
+        "confirmNo": "No",
+        "scopeIdPlaceholder": "Select…",
+        "scopeIdEmpty": "No options found."
       },
       "catalogPicker": {
         "title": "Field options source",
