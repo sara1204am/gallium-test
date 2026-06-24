@@ -24,6 +24,7 @@ import { Column } from 'primereact/column';
 import { Chart as ChartJS, registerables } from 'chart.js';
 import { fetchRiskByOffice } from '@/lib/api/analytics';
 import type { RiskByOfficeDto } from '@/lib/api/analytics';
+import { InsightsScaffold } from '../_lib/insights-scaffold';
 
 ChartJS.register(...registerables);
 
@@ -168,7 +169,7 @@ export function RiskByOfficeClient() {
   }
 
   return (
-    <div>
+    <InsightsScaffold>
       {/* Stacked bar chart */}
       <h2 style={S.sectionTitle}>{t('chartTitle')}</h2>
       <div style={S.chartWrap}>
@@ -194,7 +195,7 @@ export function RiskByOfficeClient() {
           <Column field="total" header={t('col.total')} style={{ minWidth: 70, fontWeight: 600 }} sortable />
         </DataTable>
       </div>
-    </div>
+    </InsightsScaffold>
   );
 }
 

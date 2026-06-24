@@ -7,6 +7,7 @@ import { Chart as PrimeChart } from 'primereact/chart';
 import { Chart as ChartJS, registerables } from 'chart.js';
 import type { ChartData } from '@ga10/shared';
 import { fetchNewIntakesTrend, fetchFormsFinalizedTrend } from '@/lib/api/analytics';
+import { InsightsScaffold } from '../_lib/insights-scaffold';
 
 ChartJS.register(...registerables);
 
@@ -124,7 +125,7 @@ export function EnrollmentFlowClient() {
   );
 
   return (
-    <div>
+    <InsightsScaffold>
       {/* KPI row */}
       <div style={{ display: 'flex', gap: 12, marginBottom: 24, flexWrap: 'wrap' }}>
         <KpiTile label={t('kpi.totalIntakes')} value={totalIntakes} />
@@ -160,6 +161,6 @@ export function EnrollmentFlowClient() {
           ) : finalizedQuery.isLoading ? null : emptyNode}
         </div>
       </div>
-    </div>
+    </InsightsScaffold>
   );
 }

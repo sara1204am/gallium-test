@@ -30,5 +30,5 @@ const styles: Record<string, React.CSSProperties> = {
   crumb: { margin: 0, color: 'var(--color-muted)', fontSize: 13 },
   titleRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   title: { margin: 0, fontSize: 22, fontWeight: 600 },
-  body: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'auto', paddingBottom: 24 },
+  body: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' },
 };

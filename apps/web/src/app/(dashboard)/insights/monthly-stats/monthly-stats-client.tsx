@@ -30,6 +30,7 @@ import {
   fetchMonthlyStats,
 } from '@/lib/api/analytics';
 import { localizeChart } from '../_lib/localize-labels';
+import { InsightsScaffold } from '../_lib/insights-scaffold';
 
 // ── Print styles ───────────────────────────────────────────────────────────────
 const PRINT_STYLES = `
@@ -286,36 +287,37 @@ export function MonthlyStatsClient() {
   };
 
   return (
-    <>
+    <InsightsScaffold
+      controls={
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <div style={S.pickerWrap}>
+            <Calendar
+              value={month}
+              onChange={(e) => setMonth(e.value ?? null)}
+              view="month"
+              dateFormat="MM yy"
+              showButtonBar
+              style={{ fontSize: 13 }}
+              placeholder={t('pickMonth')}
+            />
+            {month && (
+              <span style={{ fontSize: 13, color: 'var(--color-muted)', marginLeft: 8 }}>
+                {labelMonth(month)}
+              </span>
+            )}
+          </div>
+          <Button
+            label={t('printBtn')}
+            icon="pi pi-print"
+            size="small"
+            outlined
+            onClick={() => window.print()}
+          />
+        </div>
+      }
+    >
       {/* Inject print styles */}
       <style>{PRINT_STYLES}</style>
-
-      {/* Controls bar — hidden during print */}
-      <div className="no-print" style={S.toolbar}>
-        <div style={S.pickerWrap}>
-          <Calendar
-            value={month}
-            onChange={(e) => setMonth(e.value ?? null)}
-            view="month"
-            dateFormat="MM yy"
-            showButtonBar
-            style={{ fontSize: 13 }}
-            placeholder={t('pickMonth')}
-          />
-          {month && (
-            <span style={{ fontSize: 13, color: 'var(--color-muted)', marginLeft: 8 }}>
-              {labelMonth(month)}
-            </span>
-          )}
-        </div>
-        <Button
-          label={t('printBtn')}
-          icon="pi pi-print"
-          size="small"
-          outlined
-          onClick={() => window.print()}
-        />
-      </div>
 
       {/* Printable content */}
       <div className="print-container">
@@ -377,21 +379,13 @@ export function MonthlyStatsClient() {
           />
         </div>
       </div>
-    </>
+    </InsightsScaffold>
   );
 }
 
 // ── Styles ─────────────────────────────────────────────────────────────────────
 
 const S: Record<string, React.CSSProperties> = {
-  toolbar: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    marginBottom: 16,
-    flexShrink: 0,
-  },
   pickerWrap: {
     display: 'flex',
     alignItems: 'center',
