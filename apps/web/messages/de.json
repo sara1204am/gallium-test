@@ -5923,7 +5923,8 @@
         "tabs": "[TODO] Tabs",
         "wizard": "[TODO] Wizard",
         "childCount": "[TODO] {count, plural, one {# field} other {# fields}}",
-        "ungroup": "[TODO] Ungroup"
+        "ungroup": "[TODO] Ungroup",
+        "column": "[TODO] Column"
       },
       "section": {
         "content": "[TODO] Content",

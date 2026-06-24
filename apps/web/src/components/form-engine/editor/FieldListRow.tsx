@@ -18,6 +18,7 @@ import { isAuthoringContainer, isLeafField, isSectionSentinel } from '@ga10/shar
 import {
   displayLabel,
   elementIcon,
+  fieldTypeLabelKey,
   flattenContainer,
   isRequired,
   type EditorElement,
@@ -84,7 +85,7 @@ function FieldListRowComponent({
     ? t('container.childCount', { count: childCount })
     : section
       ? t('sectionBreak')
-      : tType(row.element.type);
+      : tType(fieldTypeLabelKey(row.element.type));
   const required = isRequired(row.element);
 
   return (

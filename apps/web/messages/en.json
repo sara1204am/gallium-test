@@ -8182,6 +8182,7 @@
       },
       "container": {
         "row": "Row",
+        "column": "Column",
         "accordion": "Accordion",
         "tabs": "Tabs",
         "wizard": "Wizard",
