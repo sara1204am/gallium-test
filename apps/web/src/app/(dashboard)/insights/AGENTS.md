@@ -11,6 +11,7 @@ no CRUD here — every page only fetches aggregated, office-scoped numbers.
 insights/
 ├── AGENTS.md                       (this file)
 ├── page.tsx                        # index: links to the 11 reports
+├── _lib/insights-scaffold.tsx      # shared layout shell (docked controls + scroll region)
 ├── _lib/localize-labels.ts         # maps server enum codes → localized labels
 ├── caseload-snapshot/              # KPI snapshot
 ├── monthly-stats/                  # new intakes / finalized forms per month
@@ -28,6 +29,15 @@ insights/
 
 ## Conventions
 
+- **Layout:** every report `page.tsx` is a bounded flex column (`height:100%`,
+  `overflow:hidden`) with a pinned `header` (`flexShrink:0`) and a `body`
+  (`flex:1; minHeight:0; overflow:hidden`). The `*-client.tsx` return is wrapped
+  in `<InsightsScaffold>` (`_lib/insights-scaffold.tsx`), which owns the scroll
+  boundary below the header: an optional docked `controls` slot (Dropdown,
+  Calendar/Print, future filters) over a scroll region. Use `scroll={false}` +
+  the `.ins-table` helper (with `<DataTable scrollable scrollHeight="flex">`) for
+  table-first reports so the table fills the height with a sticky header + pinned
+  paginator. Do NOT make a report `body` scroll directly — the scaffold owns it.
 - **i18n:** namespace `insights.*` — one sub-namespace per report
   (`insights.caseloadSnapshot`, `insights.ageGender`, …) plus `insights.enums`
   for code→label maps. All strings via next-intl; keys exist in all 7 locales
