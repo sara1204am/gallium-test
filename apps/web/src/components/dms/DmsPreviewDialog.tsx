@@ -48,6 +48,10 @@ export function DmsPreviewDialog({
   const [url, setUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The inline <iframe>/<img> can still fail to render even with a valid URL
+  // (expired presign, network/CSP block). Track that so the pane falls back to
+  // the download affordance instead of showing a blank black rectangle.
+  const [previewBroken, setPreviewBroken] = useState(false);
   const [tab, setTab] = useState<PreviewTab>('details');
 
   // ── Version history (loaded lazily when the History tab is opened) ──
@@ -60,6 +64,7 @@ export function DmsPreviewDialog({
     setTab('details');
     setVersions(null);
     setVersionsError(null);
+    setPreviewBroken(false);
     if (!doc) {
       setUrl(null);
       setError(null);
@@ -302,22 +307,24 @@ export function DmsPreviewDialog({
           {error && (
             <p className="text-sm text-[var(--color-danger)] px-6 py-12">{error}</p>
           )}
-          {!loading && !error && url && supported && isPdf && (
+          {!loading && !error && url && supported && !previewBroken && isPdf && (
             <iframe
               src={url}
               title={doc.name}
+              onError={() => setPreviewBroken(true)}
               style={{ width: '100%', height: '80vh', border: 'none', background: '#fff' }}
             />
           )}
-          {!loading && !error && url && supported && isImage && (
+          {!loading && !error && url && supported && !previewBroken && isImage && (
             // biome-ignore lint/performance/noImgElement: preview uses short-TTL presigned MinIO URL
             <img
               src={url}
               alt={doc.name}
+              onError={() => setPreviewBroken(true)}
               style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain' }}
             />
           )}
-          {!loading && !error && url && !supported && (
+          {!loading && !error && url && (!supported || previewBroken) && (
             <div className="flex flex-col items-center gap-4 p-12 text-center">
               <i className="pi pi-file text-6xl text-white/40" aria-hidden="true" />
               <p className="text-white/70">{t('preview.unsupported')}</p>

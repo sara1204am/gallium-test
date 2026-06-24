@@ -175,16 +175,24 @@ export async function findById(
   });
 }
 
-// Aggregations for /reports. Three parallel queries (no $transaction needed
-// — these are read-only and don't need atomic isolation).
-export async function summarize(prisma: PrismaClient) {
+// Aggregations for the dashboard widget. Three parallel queries (no
+// $transaction needed — read-only). The base filter MUST match the listing
+// (`buildWhere`/`countDms`): exclude soft-deleted AND still-pending uploads,
+// and apply the caller's office scope — otherwise the summary count diverges
+// from the list and leaks cross-office aggregates.
+export async function summarize(prisma: PrismaClient, opts: { officeIds?: string[] } = {}) {
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const base: Prisma.dmsWhereInput = {
+    softDelete: false,
+    scanStatus: { not: 'PENDING' },
+    ...(opts.officeIds ? { officeId: { in: opts.officeIds } } : {}),
+  };
   const [total, last7Days, byCategoryRaw] = await Promise.all([
-    prisma.dms.count({ where: { softDelete: false } }),
-    prisma.dms.count({ where: { softDelete: false, createdAt: { gte: sevenDaysAgo } } }),
+    prisma.dms.count({ where: base }),
+    prisma.dms.count({ where: { ...base, createdAt: { gte: sevenDaysAgo } } }),
     prisma.dms.groupBy({
       by: ['categoryCt'],
-      where: { softDelete: false },
+      where: base,
       _count: true,
     }) as unknown as Promise<Array<{ categoryCt: string | null; _count: number }>>,
   ]);
@@ -284,7 +292,17 @@ export async function findByIdIncludeDeleted(
       ...SELECT_LIST,
       filePath: true,
       softDelete: true,
+      parseStatus: true,
     },
+  });
+}
+
+/** Flag a document as queued for parsing (idempotency + status tracking). */
+export async function markParseQueued(prisma: PrismaClient, id: string) {
+  return prisma.dms.update({
+    where: { id },
+    data: { parseStatus: 'QUEUED', updatedAt: Date.now() },
+    select: { id: true },
   });
 }
 
@@ -315,7 +333,7 @@ export async function updateMetadata(prisma: PrismaClient, id: string, input: Up
       ...(input.tags !== undefined ? { tags: input.tags } : {}),
       updatedAt: Date.now(),
     },
-    select: { ...SELECT_LIST, filePath: true, softDelete: true },
+    select: { ...SELECT_LIST, filePath: true, softDelete: true, parseStatus: true },
   });
 }
 
@@ -327,6 +345,39 @@ export interface CreatePendingVersionInput {
   filePath: string; // storage key
   fileMime: string;
   fileSize: number;
+}
+
+/**
+ * Materialize the base revision (v1) as a downloadable `dms_version` row.
+ * The initial upload only creates the `dms` row, so without this the original
+ * file is orphaned the moment a v2 is added (version history would start at v2
+ * and v1 would be unlistable / unrecoverable). Called once at confirm.
+ */
+export async function createInitialVersion(
+  prisma: PrismaClient,
+  input: {
+    documentId: string;
+    userId: string;
+    fileName: string;
+    filePath: string;
+    fileMime: string | null;
+    fileSize: number | null;
+    scanStatus: 'CLEAN' | 'INFECTED';
+  },
+) {
+  return prisma.dms_version.create({
+    data: {
+      documentId: input.documentId,
+      version: 1,
+      userId: input.userId,
+      fileName: input.fileName,
+      filePath: input.filePath,
+      fileMime: input.fileMime,
+      fileSize: input.fileSize,
+      scanStatus: input.scanStatus,
+    },
+    select: { id: true, version: true },
+  });
 }
 
 export async function createPendingVersion(prisma: PrismaClient, input: CreatePendingVersionInput) {

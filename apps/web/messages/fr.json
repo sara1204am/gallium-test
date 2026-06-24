@@ -1010,7 +1010,7 @@
         "download": "Télécharger",
         "delete": "Supprimer",
         "restore": "Restaurer",
-        "edit": "[TODO] Edit"
+        "edit": "Modifier"
       },
       "errors": {
         "loadFailed": "Échec du chargement.",
@@ -1022,8 +1022,8 @@
         "uploadFailed": "Échec du téléversement. Réessayez.",
         "uploadNotFound": "Le serveur n'a pas trouvé le fichier téléversé. Réessayez.",
         "unknown": "Erreur inconnue.",
-        "updateFailed": "[TODO] Could not save changes.",
-        "versionFailed": "[TODO] Could not upload the new version."
+        "updateFailed": "Impossible d’enregistrer les modifications.",
+        "versionFailed": "Impossible de téléverser la nouvelle version."
       },
       "detail": {
         "notFound": "Document introuvable.",
@@ -1040,71 +1040,71 @@
         "fieldUploadedBy": "Téléversé par",
         "fieldCreated": "Créé"
       },
-      "scanClean": "[TODO] Clean",
-      "scanInfected": "[TODO] Infected",
-      "scanPending": "[TODO] Pending",
+      "scanClean": "Sain",
+      "scanInfected": "Infecté",
+      "scanPending": "En attente",
       "bulkDelete": {
-        "action": "[TODO] Delete selected",
-        "title": "[TODO] Delete selected documents",
-        "body": "[TODO] Delete {count, plural, one {# document} other {# documents}}? This can be restored by an admin.",
-        "partial": "[TODO] Deleted {deleted} of {total}. Some documents could not be removed."
+        "action": "Supprimer la sélection",
+        "title": "Supprimer les documents sélectionnés",
+        "body": "Supprimer {count, plural, one {# document} other {# documents}} ? Un administrateur peut les restaurer.",
+        "partial": "{deleted} sur {total} supprimés. Certains documents n’ont pas pu être supprimés."
       },
       "preview": {
-        "unsupported": "[TODO] Preview is not available for this file type.",
-        "download": "[TODO] Download to view",
+        "unsupported": "L’aperçu n’est pas disponible pour ce type de fichier.",
+        "download": "Télécharger pour afficher",
         "metadata": {
-          "fileName": "[TODO] File",
-          "size": "[TODO] Size",
-          "mime": "[TODO] Type",
-          "category": "[TODO] Category",
-          "entity": "[TODO] Attached to",
-          "created": "[TODO] Uploaded",
-          "tags": "[TODO] Tags"
+          "fileName": "Fichier",
+          "size": "Taille",
+          "mime": "Type",
+          "category": "Catégorie",
+          "entity": "Rattaché à",
+          "created": "Téléversé",
+          "tags": "Étiquettes"
         },
         "tabs": {
-          "details": "[TODO] Details",
-          "history": "[TODO] History"
+          "details": "Détails",
+          "history": "Historique"
         }
       },
       "upload": {
-        "dialogTitle": "[TODO] Upload document",
-        "dropHint": "[TODO] Drop a file here or click to browse",
-        "dropSubhint": "[TODO] Up to 100 MB",
-        "submit": "[TODO] Upload",
-        "cancel": "[TODO] Cancel",
-        "categoryPlaceholder": "[TODO] Select or type a category…",
-        "tagsPlaceholder": "[TODO] Type and press Enter",
-        "entityPlaceholder": "[TODO] Search…",
-        "entityFilterPlaceholder": "[TODO] Type at least 2 characters",
-        "entityHint": "[TODO] Type to search",
-        "entityEmpty": "[TODO] No matches",
+        "dialogTitle": "Téléverser un document",
+        "dropHint": "Déposez un fichier ici ou cliquez pour parcourir",
+        "dropSubhint": "Jusqu’à 100 Mo",
+        "submit": "Téléverser",
+        "cancel": "Annuler",
+        "categoryPlaceholder": "Sélectionnez ou saisissez une catégorie…",
+        "tagsPlaceholder": "Saisissez et appuyez sur Entrée",
+        "entityPlaceholder": "Rechercher…",
+        "entityFilterPlaceholder": "Saisissez au moins 2 caractères",
+        "entityHint": "Saisissez pour rechercher",
+        "entityEmpty": "Aucun résultat",
         "field": {
-          "name": "[TODO] Name",
-          "description": "[TODO] Description",
-          "category": "[TODO] Category",
-          "tags": "[TODO] Tags",
-          "entity": "[TODO] Attach to",
+          "name": "Nom",
+          "description": "Description",
+          "category": "Catégorie",
+          "tags": "Étiquettes",
+          "entity": "Rattacher à",
           "entityKind": {
-            "none": "[TODO] Nothing",
-            "beneficiary": "[TODO] Beneficiary",
-            "office": "[TODO] Office"
+            "none": "Aucun",
+            "beneficiary": "Bénéficiaire",
+            "office": "Bureau"
           }
         },
         "errors": {
-          "fileRequired": "[TODO] Please pick a file first."
+          "fileRequired": "Veuillez d’abord choisir un fichier."
         }
       },
       "history": {
-        "empty": "[TODO] No previous versions.",
-        "version": "[TODO] v{n}",
-        "current": "[TODO] Current",
-        "download": "[TODO] Download this version"
+        "empty": "Aucune version précédente.",
+        "version": "v{n}",
+        "current": "Actuelle",
+        "download": "Télécharger cette version"
       },
       "edit": {
-        "dialogTitle": "[TODO] Edit document",
-        "submit": "[TODO] Save",
-        "replaceFileLabel": "[TODO] Replace file (new version)",
-        "replaceHint": "[TODO] Drop a file here or click to upload a new version (optional)"
+        "dialogTitle": "Modifier le document",
+        "submit": "Enregistrer",
+        "replaceFileLabel": "Remplacer le fichier (nouvelle version)",
+        "replaceHint": "Déposez un fichier ici ou cliquez pour téléverser une nouvelle version (facultatif)"
       }
     },
     "forms": {

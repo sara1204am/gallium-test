@@ -163,6 +163,7 @@ const CASBIN_POLICIES: Array<[string, string, string]> = [
   ['role:editor', 'pathway:*', 'read'],
   ['role:editor', 'donation:*', 'write'],
   ['role:editor', 'donation:*', 'read'],
+  ['role:editor', 'dms:*', 'read'],
   ['role:editor', 'dms:*', 'write'],
   ['role:editor', 'library:*', 'write'],
   ['role:editor', 'address-book:*', 'write'],

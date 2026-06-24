@@ -1272,30 +1272,30 @@
         "fieldUploadedBy": "Subido por",
         "fieldCreated": "Creado"
       },
-      "scanClean": "[TODO] Clean",
-      "scanInfected": "[TODO] Infected",
-      "scanPending": "[TODO] Pending",
+      "scanClean": "Limpio",
+      "scanInfected": "Infectado",
+      "scanPending": "Pendiente",
       "bulkDelete": {
-        "action": "[TODO] Delete selected",
-        "title": "[TODO] Delete selected documents",
-        "body": "[TODO] Delete {count, plural, one {# document} other {# documents}}? This can be restored by an admin.",
-        "partial": "[TODO] Deleted {deleted} of {total}. Some documents could not be removed."
+        "action": "Eliminar seleccionados",
+        "title": "Eliminar documentos seleccionados",
+        "body": "¿Eliminar {count, plural, one {# documento} other {# documentos}}? Un administrador puede restaurarlo.",
+        "partial": "Se eliminaron {deleted} de {total}. Algunos documentos no se pudieron eliminar."
       },
       "preview": {
-        "unsupported": "[TODO] Preview is not available for this file type.",
-        "download": "[TODO] Download to view",
+        "unsupported": "La vista previa no está disponible para este tipo de archivo.",
+        "download": "Descargar para ver",
         "tabs": {
           "details": "Detalles",
           "history": "Historial"
         },
         "metadata": {
-          "fileName": "[TODO] File",
-          "size": "[TODO] Size",
-          "mime": "[TODO] Type",
-          "category": "[TODO] Category",
-          "entity": "[TODO] Attached to",
-          "created": "[TODO] Uploaded",
-          "tags": "[TODO] Tags"
+          "fileName": "Archivo",
+          "size": "Tamaño",
+          "mime": "Tipo",
+          "category": "Categoría",
+          "entity": "Adjunto a",
+          "created": "Subido",
+          "tags": "Etiquetas"
         }
       },
       "history": {
@@ -1311,31 +1311,31 @@
         "replaceHint": "Arrastra un archivo aquí o haz clic para subir una nueva versión (opcional)"
       },
       "upload": {
-        "dialogTitle": "[TODO] Upload document",
-        "dropHint": "[TODO] Drop a file here or click to browse",
-        "dropSubhint": "[TODO] Up to 100 MB",
-        "submit": "[TODO] Upload",
+        "dialogTitle": "Subir documento",
+        "dropHint": "Arrastra un archivo aquí o haz clic para explorar",
+        "dropSubhint": "Hasta 100 MB",
+        "submit": "Subir",
         "cancel": "Cancelar",
         "categoryPlaceholder": "Selecciona o escribe una categoría…",
         "tagsPlaceholder": "Escribe y pulsa Enter",
-        "entityPlaceholder": "[TODO] Search…",
-        "entityFilterPlaceholder": "[TODO] Type at least 2 characters",
-        "entityHint": "[TODO] Type to search",
-        "entityEmpty": "[TODO] No matches",
+        "entityPlaceholder": "Buscar…",
+        "entityFilterPlaceholder": "Escribe al menos 2 caracteres",
+        "entityHint": "Escribe para buscar",
+        "entityEmpty": "Sin coincidencias",
         "field": {
           "name": "Nombre",
           "description": "Descripción",
           "category": "Categoría",
           "tags": "Etiquetas",
-          "entity": "[TODO] Attach to",
+          "entity": "Adjuntar a",
           "entityKind": {
-            "none": "[TODO] Nothing",
-            "beneficiary": "[TODO] Beneficiary",
-            "office": "[TODO] Office"
+            "none": "Nada",
+            "beneficiary": "Beneficiario",
+            "office": "Oficina"
           }
         },
         "errors": {
-          "fileRequired": "[TODO] Please pick a file first."
+          "fileRequired": "Por favor, selecciona primero un archivo."
         }
       }
     },

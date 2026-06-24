@@ -1010,7 +1010,7 @@
         "download": "تنزيل",
         "delete": "حذف",
         "restore": "استعادة",
-        "edit": "[TODO] Edit"
+        "edit": "تعديل"
       },
       "errors": {
         "loadFailed": "فشل التحميل.",
@@ -1022,8 +1022,8 @@
         "uploadFailed": "فشل الرفع أثناء النقل. حاول مرة أخرى.",
         "uploadNotFound": "لم يعثر الخادم على الملف المرفوع. حاول مرة أخرى.",
         "unknown": "خطأ غير معروف.",
-        "updateFailed": "[TODO] Could not save changes.",
-        "versionFailed": "[TODO] Could not upload the new version."
+        "updateFailed": "تعذّر حفظ التغييرات.",
+        "versionFailed": "تعذّر رفع النسخة الجديدة."
       },
       "detail": {
         "notFound": "المستند غير موجود.",
@@ -1040,71 +1040,71 @@
         "fieldUploadedBy": "تم الرفع بواسطة",
         "fieldCreated": "تاريخ الإنشاء"
       },
-      "scanClean": "[TODO] Clean",
-      "scanInfected": "[TODO] Infected",
-      "scanPending": "[TODO] Pending",
+      "scanClean": "سليم",
+      "scanInfected": "مصاب",
+      "scanPending": "قيد الانتظار",
       "bulkDelete": {
-        "action": "[TODO] Delete selected",
-        "title": "[TODO] Delete selected documents",
-        "body": "[TODO] Delete {count, plural, one {# document} other {# documents}}? This can be restored by an admin.",
-        "partial": "[TODO] Deleted {deleted} of {total}. Some documents could not be removed."
+        "action": "حذف المحدد",
+        "title": "حذف المستندات المحددة",
+        "body": "حذف {count, plural, one {# مستند} other {# مستندات}}؟ يمكن للمسؤول استعادتها.",
+        "partial": "تم حذف {deleted} من {total}. تعذّر إزالة بعض المستندات."
       },
       "preview": {
-        "unsupported": "[TODO] Preview is not available for this file type.",
-        "download": "[TODO] Download to view",
+        "unsupported": "المعاينة غير متوفرة لهذا النوع من الملفات.",
+        "download": "نزّل للعرض",
         "metadata": {
-          "fileName": "[TODO] File",
-          "size": "[TODO] Size",
-          "mime": "[TODO] Type",
-          "category": "[TODO] Category",
-          "entity": "[TODO] Attached to",
-          "created": "[TODO] Uploaded",
-          "tags": "[TODO] Tags"
+          "fileName": "ملف",
+          "size": "الحجم",
+          "mime": "النوع",
+          "category": "الفئة",
+          "entity": "مرفق بـ",
+          "created": "تم الرفع",
+          "tags": "الوسوم"
         },
         "tabs": {
-          "details": "[TODO] Details",
-          "history": "[TODO] History"
+          "details": "التفاصيل",
+          "history": "السجل"
         }
       },
       "upload": {
-        "dialogTitle": "[TODO] Upload document",
-        "dropHint": "[TODO] Drop a file here or click to browse",
-        "dropSubhint": "[TODO] Up to 100 MB",
-        "submit": "[TODO] Upload",
-        "cancel": "[TODO] Cancel",
-        "categoryPlaceholder": "[TODO] Select or type a category…",
-        "tagsPlaceholder": "[TODO] Type and press Enter",
-        "entityPlaceholder": "[TODO] Search…",
-        "entityFilterPlaceholder": "[TODO] Type at least 2 characters",
-        "entityHint": "[TODO] Type to search",
-        "entityEmpty": "[TODO] No matches",
+        "dialogTitle": "رفع مستند",
+        "dropHint": "أفلت ملفًا هنا أو انقر للتصفح",
+        "dropSubhint": "حتى 100 ميغابايت",
+        "submit": "رفع",
+        "cancel": "إلغاء",
+        "categoryPlaceholder": "اختر فئة أو اكتبها…",
+        "tagsPlaceholder": "اكتب ثم اضغط Enter",
+        "entityPlaceholder": "بحث…",
+        "entityFilterPlaceholder": "اكتب حرفين على الأقل",
+        "entityHint": "اكتب للبحث",
+        "entityEmpty": "لا توجد نتائج",
         "field": {
-          "name": "[TODO] Name",
-          "description": "[TODO] Description",
-          "category": "[TODO] Category",
-          "tags": "[TODO] Tags",
-          "entity": "[TODO] Attach to",
+          "name": "الاسم",
+          "description": "الوصف",
+          "category": "الفئة",
+          "tags": "الوسوم",
+          "entity": "إرفاق بـ",
           "entityKind": {
-            "none": "[TODO] Nothing",
-            "beneficiary": "[TODO] Beneficiary",
-            "office": "[TODO] Office"
+            "none": "لا شيء",
+            "beneficiary": "المستفيد",
+            "office": "المكتب"
           }
         },
         "errors": {
-          "fileRequired": "[TODO] Please pick a file first."
+          "fileRequired": "يرجى اختيار ملف أولاً."
         }
       },
       "history": {
-        "empty": "[TODO] No previous versions.",
-        "version": "[TODO] v{n}",
-        "current": "[TODO] Current",
-        "download": "[TODO] Download this version"
+        "empty": "لا توجد نسخ سابقة.",
+        "version": "الإصدار {n}",
+        "current": "الحالية",
+        "download": "تنزيل هذه النسخة"
       },
       "edit": {
-        "dialogTitle": "[TODO] Edit document",
-        "submit": "[TODO] Save",
-        "replaceFileLabel": "[TODO] Replace file (new version)",
-        "replaceHint": "[TODO] Drop a file here or click to upload a new version (optional)"
+        "dialogTitle": "تعديل المستند",
+        "submit": "حفظ",
+        "replaceFileLabel": "استبدال الملف (نسخة جديدة)",
+        "replaceHint": "أفلت ملفًا هنا أو انقر لرفع نسخة جديدة (اختياري)"
       }
     },
     "forms": {

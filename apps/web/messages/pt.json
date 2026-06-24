@@ -1010,7 +1010,7 @@
         "download": "Descarregar",
         "delete": "Eliminar",
         "restore": "Restaurar",
-        "edit": "[TODO] Edit"
+        "edit": "Editar"
       },
       "errors": {
         "loadFailed": "Falha ao carregar.",
@@ -1022,8 +1022,8 @@
         "uploadFailed": "Falha no carregamento. Tente novamente.",
         "uploadNotFound": "O servidor não encontrou o ficheiro carregado. Tente novamente.",
         "unknown": "Erro desconhecido.",
-        "updateFailed": "[TODO] Could not save changes.",
-        "versionFailed": "[TODO] Could not upload the new version."
+        "updateFailed": "Não foi possível salvar as alterações.",
+        "versionFailed": "Não foi possível enviar a nova versão."
       },
       "detail": {
         "notFound": "Documento não encontrado.",
@@ -1040,71 +1040,71 @@
         "fieldUploadedBy": "Carregado por",
         "fieldCreated": "Criado"
       },
-      "scanClean": "[TODO] Clean",
-      "scanInfected": "[TODO] Infected",
-      "scanPending": "[TODO] Pending",
+      "scanClean": "Limpo",
+      "scanInfected": "Infectado",
+      "scanPending": "Pendente",
       "bulkDelete": {
-        "action": "[TODO] Delete selected",
-        "title": "[TODO] Delete selected documents",
-        "body": "[TODO] Delete {count, plural, one {# document} other {# documents}}? This can be restored by an admin.",
-        "partial": "[TODO] Deleted {deleted} of {total}. Some documents could not be removed."
+        "action": "Excluir selecionados",
+        "title": "Excluir documentos selecionados",
+        "body": "Excluir {count, plural, one {# documento} other {# documentos}}? Um administrador pode restaurá-los.",
+        "partial": "{deleted} de {total} excluídos. Alguns documentos não puderam ser removidos."
       },
       "preview": {
-        "unsupported": "[TODO] Preview is not available for this file type.",
-        "download": "[TODO] Download to view",
+        "unsupported": "A pré-visualização não está disponível para este tipo de arquivo.",
+        "download": "Baixar para visualizar",
         "metadata": {
-          "fileName": "[TODO] File",
-          "size": "[TODO] Size",
-          "mime": "[TODO] Type",
-          "category": "[TODO] Category",
-          "entity": "[TODO] Attached to",
-          "created": "[TODO] Uploaded",
-          "tags": "[TODO] Tags"
+          "fileName": "Arquivo",
+          "size": "Tamanho",
+          "mime": "Tipo",
+          "category": "Categoria",
+          "entity": "Anexado a",
+          "created": "Enviado",
+          "tags": "Etiquetas"
         },
         "tabs": {
-          "details": "[TODO] Details",
-          "history": "[TODO] History"
+          "details": "Detalhes",
+          "history": "Histórico"
         }
       },
       "upload": {
-        "dialogTitle": "[TODO] Upload document",
-        "dropHint": "[TODO] Drop a file here or click to browse",
-        "dropSubhint": "[TODO] Up to 100 MB",
-        "submit": "[TODO] Upload",
-        "cancel": "[TODO] Cancel",
-        "categoryPlaceholder": "[TODO] Select or type a category…",
-        "tagsPlaceholder": "[TODO] Type and press Enter",
-        "entityPlaceholder": "[TODO] Search…",
-        "entityFilterPlaceholder": "[TODO] Type at least 2 characters",
-        "entityHint": "[TODO] Type to search",
-        "entityEmpty": "[TODO] No matches",
+        "dialogTitle": "Enviar documento",
+        "dropHint": "Solte um arquivo aqui ou clique para procurar",
+        "dropSubhint": "Até 100 MB",
+        "submit": "Enviar",
+        "cancel": "Cancelar",
+        "categoryPlaceholder": "Selecione ou digite uma categoria…",
+        "tagsPlaceholder": "Digite e pressione Enter",
+        "entityPlaceholder": "Pesquisar…",
+        "entityFilterPlaceholder": "Digite pelo menos 2 caracteres",
+        "entityHint": "Digite para pesquisar",
+        "entityEmpty": "Nenhum resultado",
         "field": {
-          "name": "[TODO] Name",
-          "description": "[TODO] Description",
-          "category": "[TODO] Category",
-          "tags": "[TODO] Tags",
-          "entity": "[TODO] Attach to",
+          "name": "Nome",
+          "description": "Descrição",
+          "category": "Categoria",
+          "tags": "Etiquetas",
+          "entity": "Anexar a",
           "entityKind": {
-            "none": "[TODO] Nothing",
-            "beneficiary": "[TODO] Beneficiary",
-            "office": "[TODO] Office"
+            "none": "Nada",
+            "beneficiary": "Beneficiário",
+            "office": "Escritório"
           }
         },
         "errors": {
-          "fileRequired": "[TODO] Please pick a file first."
+          "fileRequired": "Selecione um arquivo primeiro."
         }
       },
       "history": {
-        "empty": "[TODO] No previous versions.",
-        "version": "[TODO] v{n}",
-        "current": "[TODO] Current",
-        "download": "[TODO] Download this version"
+        "empty": "Nenhuma versão anterior.",
+        "version": "v{n}",
+        "current": "Atual",
+        "download": "Baixar esta versão"
       },
       "edit": {
-        "dialogTitle": "[TODO] Edit document",
-        "submit": "[TODO] Save",
-        "replaceFileLabel": "[TODO] Replace file (new version)",
-        "replaceHint": "[TODO] Drop a file here or click to upload a new version (optional)"
+        "dialogTitle": "Editar documento",
+        "submit": "Salvar",
+        "replaceFileLabel": "Substituir arquivo (nova versão)",
+        "replaceHint": "Solte um arquivo aqui ou clique para enviar uma nova versão (opcional)"
       }
     },
     "forms": {

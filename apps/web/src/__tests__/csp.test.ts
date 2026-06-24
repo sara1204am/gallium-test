@@ -63,6 +63,18 @@ describe('CRIT-4 — middleware CSP nonce', () => {
     expect(csp).toMatch(/frame-ancestors 'self'/);
   });
 
+  it('allows the MinIO storage origin on connect-src/img-src/frame-src (presigned upload + preview)', async () => {
+    // vitest.setup.ts pins MINIO_ENDPOINT=http://localhost:9000. The presigned
+    // upload PUT (connect-src), image preview (img-src) and PDF preview iframe
+    // (frame-src) all load from this cross-origin host — the dev http:// origin
+    // is not covered by the blanket `https:` source, so it must be listed.
+    const res = await middleware(makeReq('/login'));
+    const csp = getCsp(res);
+    expect(csp).toMatch(/connect-src [^;]*http:\/\/localhost:9000/);
+    expect(csp).toMatch(/img-src [^;]*http:\/\/localhost:9000/);
+    expect(csp).toMatch(/frame-src [^;]*http:\/\/localhost:9000/);
+  });
+
   it('enables upgrade-insecure-requests so http:// subresources upgrade automatically', async () => {
     const res = await middleware(makeReq('/login'));
     const csp = getCsp(res);

@@ -2,13 +2,21 @@
 // inline (dms:* read for list/download/summary; dms:* write for upload).
 import { randomUUID } from 'node:crypto';
 import type { RequestContext } from '../http/context';
-import { BadRequestError, ForbiddenError, NotFoundError, ValidationError } from '../http/errors';
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  HttpError,
+  NotFoundError,
+  ValidationError,
+} from '../http/errors';
 import { enforce as aclEnforce } from '../auth/acl';
 import { resolveOfficeScope } from '../auth/office-scope';
 import { createListService } from './_list/create-list-service';
 import type { DmsListQuery } from '../http/schemas/dms';
 import type { ListResult } from '../repositories/_list/types';
 import {
+  createInitialVersion,
   createPending,
   createPendingVersion,
   findById,
@@ -18,6 +26,7 @@ import {
   listAll,
   listVersions as listVersionsRepo,
   logAccess,
+  markParseQueued,
   markUploaded,
   promoteVersion,
   restoreDms,
@@ -28,9 +37,20 @@ import {
   type ListOpts,
 } from '../repositories/dms.repository';
 import { storage } from '../storage';
+import { getObjectRange, headObject } from '../storage/multipart';
+import { scanner } from '../scan';
+import { validateMagicBytes } from '../scan/magic-bytes';
 import { getRuntimeValue } from '../system-settings/runtime';
 import { embedDmsChunkQueue } from '../queues/embed-dms-chunk.queue';
+import { parseDocQueue } from '../queues/parse-doc.queue';
 import { env } from '../env';
+
+// Mime types the parse worker can extract text from (PDF + DOCX). A `.pdf`/`.docx`
+// extension is also accepted as a fallback when the stored mime is empty.
+const PARSEABLE_MIMES = new Set([
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+]);
 
 export interface DmsDto {
   id: string;
@@ -137,7 +157,9 @@ export async function summary(
   roles: string[],
 ): Promise<{ total: number; last7Days: number; byCategory: Array<{ category: string; count: number }> }> {
   await requireRead(roles);
-  return summarize(ctx.prisma);
+  // Same office scope the list applies, so the summary count reconciles with it.
+  const officeIds = await resolveOfficeScope(ctx, 'dms:*');
+  return summarize(ctx.prisma, { officeIds });
 }
 
 export interface DownloadResult {
@@ -182,10 +204,144 @@ export async function getDownloadUrl(
   return { url, expiresInSec: DOWNLOAD_TTL_SEC, fileName: doc.fileName, fileMime: doc.fileMime ?? null };
 }
 
+// ─── Parse (text extraction) ──────────────────────────────────────────────────
+
+export interface EnqueueParseResult {
+  jobId: string;
+  parseStatus: 'QUEUED';
+}
+
+/**
+ * Queue a document for text extraction. Unlike the previous route-level
+ * implementation (raw Prisma, no ACL), this enforces the same gate every other
+ * `dms` mutation uses: `dms:* write` + office-scope. It also refuses to parse a
+ * file that hasn't cleared AV (mirrors the download gate) and is idempotent — a
+ * doc already QUEUED/PROCESSING returns 409 instead of flooding the queue.
+ */
+export async function enqueueParse(
+  ctx: RequestContext,
+  roles: string[],
+  userId: string,
+  documentId: string,
+): Promise<EnqueueParseResult> {
+  await requireWrite(roles);
+  // Multitenancy: only documents inside the caller's office scope are parseable.
+  const officeIds = await resolveOfficeScope(ctx, 'dms:*');
+  const doc = await findByIdIncludeDeleted(ctx.prisma, documentId, { officeIds });
+  if (!doc || doc.softDelete) throw new NotFoundError('dms_not_found');
+
+  // Never hand an unscanned/infected file to the parse worker.
+  if (doc.scanStatus === 'INFECTED') throw new ForbiddenError('file_infected');
+  if (doc.scanStatus === 'PENDING') throw new ForbiddenError('file_scan_pending');
+
+  const mime = doc.fileMime ?? '';
+  const isParseable =
+    PARSEABLE_MIMES.has(mime) || doc.filePath.endsWith('.pdf') || doc.filePath.endsWith('.docx');
+  if (!isParseable) throw new HttpError(422, 'unsupported_format');
+
+  // Idempotency: don't re-enqueue while a parse for this doc is already in flight.
+  if (doc.parseStatus === 'QUEUED' || doc.parseStatus === 'PROCESSING') {
+    throw new ConflictError('parse_already_queued');
+  }
+
+  await markParseQueued(ctx.prisma, documentId);
+  const job = await parseDocQueue.add('parse', {
+    documentId,
+    filePath: doc.filePath,
+    fileName: doc.fileName,
+    fileMime: mime,
+    userId,
+  });
+
+  return { jobId: String(job.id), parseStatus: 'QUEUED' };
+}
+
 // ─── Write path: init + confirm ──────────────────────────────────────────────
 
 const UPLOAD_TTL_SEC = 5 * 60;
 const MB = 1024 * 1024;
+// Confirm-pipeline tolerances (mirror the library `runConfirmPipeline`).
+const SIZE_TOLERANCE_BYTES = 65536; // 64 KiB — presigned PUT may pad slightly.
+const MAGIC_BYTES_READ = 4096; // first bytes are enough for every `file-type` signature.
+
+/** MinIO/S3 HeadObject throws NotFound/NoSuchKey when the key is absent. */
+function isObjectMissingError(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) return false;
+  const e = err as { name?: string; $metadata?: { httpStatusCode?: number } };
+  return e.name === 'NotFound' || e.name === 'NoSuchKey' || e.$metadata?.httpStatusCode === 404;
+}
+
+/** Map a DMS file MIME to the `file-type` family bucket `validateMagicBytes` expects. */
+function libraryTypeForMime(mime: string): 'document' | 'image' | 'audio' | 'video' {
+  const family = mime.split('/')[0];
+  if (family === 'image') return 'image';
+  if (family === 'audio') return 'audio';
+  if (family === 'video') return 'video';
+  return 'document'; // application/*, text/*
+}
+
+/**
+ * Synchronous upload-confirm gate, shared by `confirmUpload` and
+ * `confirmVersionUpload`. Replaces the old filename-`eicar` stub with the real
+ * pipeline `security.md` + `storage.md` mandate:
+ *   1. HeadObject — object present, real size within tolerance AND under the cap
+ *      (closes the under-declared-size cap bypass).
+ *   2. Magic-byte validation on the first bytes vs the declared MIME (closes the
+ *      content-type spoof — a disguised binary served as a trusted type).
+ *   3. The env-selected `scanner` (real ClamAV in prod; EICAR-by-content in
+ *      dev/test) — never the client filename.
+ * A rejected object is deleted from storage so a spoof/oversize never lingers.
+ * Returns the AV verdict; the caller persists it.
+ */
+async function validateStoredObject(
+  ctx: RequestContext,
+  args: { filePath: string; fileMime: string | null; declaredSize: number | null },
+): Promise<'CLEAN' | 'INFECTED'> {
+  const { filePath } = args;
+  const drop = (reason: string) =>
+    storage
+      .delete(filePath)
+      .catch((err) => ctx.logger.warn({ err, filePath }, `dms confirm: delete after ${reason} failed`));
+
+  // 1. Presence + size reconciliation against the declared value and the cap.
+  let head: { contentLength: number };
+  try {
+    head = await headObject(filePath);
+  } catch (err) {
+    if (isObjectMissingError(err)) throw new BadRequestError('upload_not_found');
+    throw err;
+  }
+  const maxBytes = await dmsMaxBytes(ctx);
+  if (head.contentLength > maxBytes) {
+    await drop('size-over-cap');
+    throw new ValidationError({ file_size: [`exceeds ${Math.floor(maxBytes / MB)}MB limit`] });
+  }
+  if (
+    args.declaredSize !== null &&
+    Math.abs(head.contentLength - args.declaredSize) > SIZE_TOLERANCE_BYTES
+  ) {
+    await drop('size-mismatch');
+    throw new ValidationError({ file_size: ['uploaded file size does not match declared size'] });
+  }
+
+  // 2. Magic-byte validation — the real signature must be consistent with the
+  //    declared MIME (a binary spoofed as another binary type is rejected).
+  const declaredMime = args.fileMime ?? '';
+  const buf = await getObjectRange(filePath, MAGIC_BYTES_READ);
+  const magic = await validateMagicBytes(buf, declaredMime, libraryTypeForMime(declaredMime));
+  if (!magic.ok) {
+    await drop('magic-byte-mismatch');
+    throw new ValidationError({
+      file_mime: ['magic_byte_mismatch'],
+      ...(magic.reason ? { reason: magic.reason } : {}),
+      ...(magic.detectedMime ? { detectedMime: magic.detectedMime } : {}),
+    });
+  }
+
+  // 3. Real virus scan on the stored bytes (never the filename).
+  const { status } = await scanner.scanStream(await storage.get(filePath));
+  return status;
+}
 // Configurable DMS upload cap (D8): defaults to 100 MB (.claude/rules/storage.md)
 // when `upload_max_bytes_dms` is unset.
 async function dmsMaxBytes(ctx: RequestContext): Promise<number> {
@@ -294,14 +450,23 @@ export async function confirmUpload(
     throw new BadRequestError('dms_not_pending');
   }
 
-  const present = await storage.exists(row.filePath);
-  if (!present) {
-    throw new BadRequestError('upload_not_found');
-  }
-
-  // Mock ClamAV stub: flag filenames that contain 'eicar' as infected.
-  const scanStatus = /eicar/i.test(row.fileName ?? '') ? 'INFECTED' : 'CLEAN';
+  const scanStatus = await validateStoredObject(ctx, {
+    filePath: row.filePath,
+    fileMime: row.fileMime,
+    declaredSize: row.fileSize !== null && row.fileSize !== undefined ? Number(row.fileSize) : null,
+  });
   await markUploaded(ctx.prisma, documentId, scanStatus);
+  // Materialize the base revision (v1) so version history is complete and the
+  // original file stays downloadable after a v2 is added.
+  await createInitialVersion(ctx.prisma, {
+    documentId,
+    userId,
+    fileName: row.fileName,
+    filePath: row.filePath,
+    fileMime: row.fileMime,
+    fileSize: row.fileSize !== null && row.fileSize !== undefined ? Number(row.fileSize) : null,
+    scanStatus,
+  });
   await logAccess(ctx.prisma, {
     userId,
     ip: ctx.ip,
@@ -537,11 +702,11 @@ export async function confirmVersionUpload(
   if (!ver) throw new NotFoundError('dms_version_not_found');
   if (ver.scanStatus !== 'PENDING') throw new BadRequestError('dms_version_not_pending');
 
-  const present = await storage.exists(ver.filePath);
-  if (!present) throw new BadRequestError('upload_not_found');
-
-  // Mock ClamAV stub: flag filenames that contain 'eicar' as infected.
-  const scanStatus = /eicar/i.test(ver.fileName ?? '') ? 'INFECTED' : 'CLEAN';
+  const scanStatus = await validateStoredObject(ctx, {
+    filePath: ver.filePath,
+    fileMime: ver.fileMime,
+    declaredSize: ver.fileSize !== null && ver.fileSize !== undefined ? Number(ver.fileSize) : null,
+  });
   await promoteVersion(ctx.prisma, {
     documentId,
     versionId,

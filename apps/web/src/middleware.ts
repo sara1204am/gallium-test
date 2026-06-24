@@ -40,7 +40,25 @@ import { jwtVerify } from 'jose';
 // 'production' both keep the strict policy the csp.test contract pins.
 const IS_DEV = process.env.NODE_ENV === 'development';
 
+// Browser-facing origin of the presigned MinIO URLs (the upload `PUT` and the
+// preview `GET`). In dev this is an `http://` origin the blanket `https:`
+// source does NOT cover — so without it the browser blocks every presigned
+// upload (`connect-src`) and image preview (`img-src`); the PDF preview
+// `<iframe>` additionally needs an explicit `frame-src` (it falls back to
+// `default-src 'self'` otherwise, blocked even over https in prod). Empty
+// string when `MINIO_ENDPOINT` is unset/invalid.
+const MINIO_ORIGIN = (() => {
+  const ep = process.env.MINIO_ENDPOINT;
+  if (!ep) return '';
+  try {
+    return new URL(ep).origin;
+  } catch {
+    return '';
+  }
+})();
+
 function buildCsp(nonce: string): string {
+  const minioSrc = MINIO_ORIGIN ? ` ${MINIO_ORIGIN}` : '';
   return [
     `default-src 'self'`,
     IS_DEV
@@ -57,9 +75,15 @@ function buildCsp(nonce: string): string {
     // strips every inline style. script-src keeps its nonce + strict-dynamic —
     // that is the XSS-critical directive and is unaffected.
     `style-src 'self' 'unsafe-inline'`,
-    `img-src 'self' data: blob: https:`,
+    `img-src 'self' data: blob: https:${minioSrc}`,
     `font-src 'self' data:`,
-    IS_DEV ? `connect-src 'self' ws: wss: https:` : `connect-src 'self' wss: https:`,
+    IS_DEV
+      ? `connect-src 'self' ws: wss: https:${minioSrc}`
+      : `connect-src 'self' wss: https:${minioSrc}`,
+    // Presigned MinIO objects (the PDF preview <iframe>) load from the storage
+    // origin, not 'self' — without an explicit frame-src they fall back to
+    // default-src 'self' and are blocked even over https in prod.
+    `frame-src 'self'${minioSrc}`,
     `object-src 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,
