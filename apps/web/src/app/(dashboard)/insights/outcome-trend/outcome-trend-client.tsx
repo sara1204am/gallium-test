@@ -22,6 +22,7 @@ import { Chart as ChartJS, registerables } from 'chart.js';
 import { listIndicators, type IndicatorRow } from '@/lib/api/outcome';
 import { fetchOutcomeProgression } from '@/lib/api/analytics';
 import type { ChartData } from '@ga10/shared';
+import { InsightsScaffold } from '../_lib/insights-scaffold';
 
 ChartJS.register(...registerables);
 
@@ -124,9 +125,9 @@ export function OutcomeTrendClient() {
   const hasData = tableRows.length > 0;
 
   return (
-    <div>
-      {/* Indicator picker */}
-      <div style={S.toolbar}>
+    <InsightsScaffold
+      controls={
+        // Indicator picker — docked at the top; only the content below scrolls.
         <Dropdown
           value={selectedId}
           options={dropdownOptions}
@@ -136,8 +137,8 @@ export function OutcomeTrendClient() {
           filter
           style={{ minWidth: 280, fontSize: 13 }}
         />
-      </div>
-
+      }
+    >
       {/* No indicator selected */}
       {!selectedId && <EmptyState message={t('noIndicatorSelected')} />}
 
@@ -182,20 +183,13 @@ export function OutcomeTrendClient() {
           </div>
         </>
       )}
-    </div>
+    </InsightsScaffold>
   );
 }
 
 // ── Styles ─────────────────────────────────────────────────────────────────────
 
 const S: Record<string, React.CSSProperties> = {
-  toolbar: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 20,
-    flexShrink: 0,
-  },
   sectionTitle: {
     margin: '0 0 12px',
     fontSize: 15,
