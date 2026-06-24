@@ -48,16 +48,21 @@ export default function InsightsIndexPage() {
   const t = useTranslations('insights');
 
   return (
-    <main style={{ padding: '24px', maxWidth: 1100, margin: '0 auto' }}>
-      <p style={{ fontSize: 13, color: 'var(--color-muted)', marginBottom: 4 }}>
-        <Link href="/" style={{ color: 'var(--color-primary, #2563eb)', textDecoration: 'none' }}>
-          Gallium
-        </Link>{' '}
-        / {t('nav')}
-      </p>
-      <h1 style={{ fontSize: 24, fontWeight: 600, margin: '0 0 4px' }}>{t('index.title')}</h1>
-      <p style={{ fontSize: 14, color: 'var(--color-muted)', marginBottom: 24 }}>{t('index.subtitle')}</p>
+    // Full-width bounded shell (mirrors the report page shells): edge-to-edge,
+    // pinned header, the grouped card grid scrolls beneath it.
+    <main style={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: '24px 20px 0' }}>
+      <header style={{ paddingBottom: 16, borderBottom: '1px solid var(--color-border)', marginBottom: 16, flexShrink: 0 }}>
+        <p style={{ fontSize: 13, color: 'var(--color-muted)', margin: '0 0 4px' }}>
+          <Link href="/" style={{ color: 'var(--color-primary, #2563eb)', textDecoration: 'none' }}>
+            Gallium
+          </Link>{' '}
+          / {t('nav')}
+        </p>
+        <h1 style={{ fontSize: 24, fontWeight: 600, margin: '0 0 4px' }}>{t('index.title')}</h1>
+        <p style={{ fontSize: 14, color: 'var(--color-muted)', margin: 0 }}>{t('index.subtitle')}</p>
+      </header>
 
+      <div style={{ flex: 1, minHeight: 0, overflow: 'auto', paddingBottom: 24 }}>
       {GROUPS.map(({ group, items }) => (
         <section key={group} style={{ marginBottom: 28 }}>
           <h2 style={{ fontSize: 13, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--color-muted)', marginBottom: 10 }}>
@@ -88,6 +93,7 @@ export default function InsightsIndexPage() {
           </div>
         </section>
       ))}
+      </div>
     </main>
   );
 }
