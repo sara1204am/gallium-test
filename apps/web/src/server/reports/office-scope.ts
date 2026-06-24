@@ -1,3 +1,4 @@
+import { ROLES } from '@ga10/shared';
 import { prisma } from '@/server/prisma';
 
 /**
@@ -40,7 +41,12 @@ async function isAdminUser(userId: string): Promise<boolean> {
     where: {
       userId,
       softDelete: false,
-      role: { name: { in: ['admin', 'superadmin'] }, softDelete: false },
+      // Canonical role.name literals — the superadmin role is `super_admin`
+      // (underscore), NOT `superadmin`. Spelling it inline as `'superadmin'`
+      // silently treated every super_admin as a scoped non-admin, so report
+      // queries threw `office_access_denied` for the seeded superadmin. Go
+      // through the ROLES constants per packages/shared/src/roles.ts.
+      role: { name: { in: [ROLES.ADMIN, ROLES.SUPER_ADMIN] }, softDelete: false },
     },
   });
   return mapping !== null;
