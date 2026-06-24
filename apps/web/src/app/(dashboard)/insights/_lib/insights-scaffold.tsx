@@ -90,7 +90,7 @@ const INS_SCAFFOLD_CSS = `
   nav, aside, header[class],
   [class*="sidebar"], [class*="topbar"], [class*="nav-"],
   [class*="fab"], [class~="fixed"],
-  .p-sidebar, .p-menubar {
+  .p-sidebar, .p-menubar, .p-paginator {
     display: none !important;
   }
   /* 2) Flatten the report's whole ancestor chain (app shell h-screen /
