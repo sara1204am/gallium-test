@@ -31,7 +31,8 @@ const STEPS: Step[] = [
   },
 ];
 
-const STORAGE_KEY = 'report-designer-onboarded';
+// Follows the app's localStorage convention (`ga10-…`, e.g. ga10-theme/ga10-mode).
+const STORAGE_KEY = 'ga10-report-designer-onboarded';
 
 export function DesignerOnboarding() {
   const t = useTranslations('reports.designer.onboarding');
@@ -52,7 +53,9 @@ export function DesignerOnboarding() {
 
     function updateRect() {
       const el = document.querySelector(current!.spotlightSelector);
-      if (el) setSpotlightRect(el.getBoundingClientRect());
+      // Reset to null when the anchor is missing so we never keep a STALE rect
+      // from the previous step (which made the card float over the wrong spot).
+      setSpotlightRect(el ? el.getBoundingClientRect() : null);
     }
 
     updateRect();
@@ -97,24 +100,46 @@ export function DesignerOnboarding() {
       }
     : {};
 
-  // Popover position relative to spotlight
-  let popoverStyle: React.CSSProperties = {};
+  // Popover placement: the anchors are tall side panels / the full-height canvas,
+  // so a naive "below the spotlight" pushed the card off-screen (only the highlight
+  // showed, with no text/buttons). Place it beside the spotlight on a side that has
+  // room, then CLAMP to the viewport so the card is ALWAYS fully visible.
+  const CARD_W = 280;
+  const CARD_H = 210;
+  const GAP = 14;
+  let popoverStyle: React.CSSProperties;
   if (spotlightRect) {
-    if (current.position === 'bottom') {
-      popoverStyle = {
-        position: 'fixed',
-        top: spotlightRect.bottom + PADDING + 12,
-        left: Math.min(spotlightRect.left, window.innerWidth - 300),
-        zIndex: 9999,
-      };
+    const spaceBelow = window.innerHeight - spotlightRect.bottom;
+    const spaceRight = window.innerWidth - spotlightRect.right;
+    const spaceLeft = spotlightRect.left;
+    let top: number;
+    let left: number;
+    if (current.position === 'left' && spaceLeft >= CARD_W + GAP) {
+      left = spotlightRect.left - CARD_W - GAP;
+      top = spotlightRect.top;
+    } else if (spaceBelow >= CARD_H + GAP) {
+      left = spotlightRect.left;
+      top = spotlightRect.bottom + GAP;
+    } else if (spaceRight >= CARD_W + GAP) {
+      left = spotlightRect.right + GAP;
+      top = spotlightRect.top + spotlightRect.height / 2 - CARD_H / 2;
+    } else if (spaceLeft >= CARD_W + GAP) {
+      left = spotlightRect.left - CARD_W - GAP;
+      top = spotlightRect.top + spotlightRect.height / 2 - CARD_H / 2;
     } else {
-      popoverStyle = {
-        position: 'fixed',
-        top: spotlightRect.top,
-        left: spotlightRect.left - 300 - 12,
-        zIndex: 9999,
-      };
+      // No room beside it — center the card over the spotlight.
+      left = spotlightRect.left + spotlightRect.width / 2 - CARD_W / 2;
+      top = spotlightRect.top + spotlightRect.height / 2 - CARD_H / 2;
     }
+    popoverStyle = {
+      position: 'fixed',
+      top: Math.max(GAP, Math.min(top, window.innerHeight - CARD_H - GAP)),
+      left: Math.max(GAP, Math.min(left, window.innerWidth - CARD_W - GAP)),
+      zIndex: 9999,
+    };
+  } else {
+    // Anchor missing — center on screen so the step is still readable.
+    popoverStyle = { position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 9999 };
   }
 
   return (

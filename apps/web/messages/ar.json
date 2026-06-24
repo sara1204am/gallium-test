@@ -6311,7 +6311,7 @@
         "tabImportFile": "استيراد ملف",
         "format": "التنسيق",
         "clear": "مسح",
-        "jsonPlaceholder": "[]",
+        "jsonPlaceholder": "الصق JSON هنا، مثال [{\"id\": 1, \"name\": \"Ana\"}]",
         "jsonMustBeArray": "يجب أن يكون JSON مصفوفة من الكائنات [ { … } ]",
         "jsonInvalid": "JSON غير صالح",
         "recordsDetected": "تم اكتشاف {rows} سجل، {columns} عمود",

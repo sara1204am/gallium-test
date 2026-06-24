@@ -362,12 +362,14 @@ export function DesignerWorkspace({
 
       {/* Main area: palette + layers + canvas + properties */}
       <div style={{ flex: 1, overflow: 'hidden', display: 'flex' }}>
-        <ComponentPalette
-          pageId={effectivePageId}
-          dispatch={dispatch}
-          signaturePlaced={signaturePlaced}
-          onBlockedAdd={notifySignatureBlocked}
-        />
+        <div data-onboarding="toolbar-elements" style={{ display: 'flex', height: '100%', flexShrink: 0 }}>
+          <ComponentPalette
+            pageId={effectivePageId}
+            dispatch={dispatch}
+            signaturePlaced={signaturePlaced}
+            onBlockedAdd={notifySignatureBlocked}
+          />
+        </div>
         <LayersPanel
           elements={effectiveElements}
           selectedIds={canvasState.selectedElementIds}
@@ -382,7 +384,7 @@ export function DesignerWorkspace({
               beside it (like Components/Layers), so it can be made thinner. */}
           <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', display: 'flex' }}>
             <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', minWidth: 0 }}>
-              <div style={{ flex: 1, overflow: 'hidden', display: 'flex', minWidth: 0, position: 'relative' }}>
+              <div data-onboarding="canvas" style={{ flex: 1, overflow: 'hidden', display: 'flex', minWidth: 0, position: 'relative' }}>
                 <ReportCanvas
                   canvasState={canvasState}
                   dispatch={dispatch}
@@ -443,14 +445,16 @@ export function DesignerWorkspace({
           </div>
 
           {/* Right: Properties — fixed-width collapsible panel (manages its own width) */}
-          <PropertiesPanel
-            selectedElements={selectedElements}
-            pageId={effectivePageId}
-            dispatch={dispatch}
-            firstRender={propertiesFirstRender}
-            datasources={datasources}
-            onUpdateDatasource={(ds) => setDatasources((prev) => prev.map((d) => (d.id === ds.id ? ds : d)))}
-          />
+          <div data-onboarding="properties-panel" style={{ display: 'flex', height: '100%', flexShrink: 0 }}>
+            <PropertiesPanel
+              selectedElements={selectedElements}
+              pageId={effectivePageId}
+              dispatch={dispatch}
+              firstRender={propertiesFirstRender}
+              datasources={datasources}
+              onUpdateDatasource={(ds) => setDatasources((prev) => prev.map((d) => (d.id === ds.id ? ds : d)))}
+            />
+          </div>
         </div>
       </div>
 

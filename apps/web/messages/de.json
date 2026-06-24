@@ -6311,7 +6311,7 @@
         "tabImportFile": "Datei importieren",
         "format": "Format",
         "clear": "Leeren",
-        "jsonPlaceholder": "[]",
+        "jsonPlaceholder": "JSON hier einfügen, z. B. [{\"id\": 1, \"name\": \"Ana\"}]",
         "jsonMustBeArray": "JSON muss ein Array von Objekten sein [ { … } ]",
         "jsonInvalid": "Ungültiges JSON",
         "recordsDetected": "{rows} Datensatz/Datensätze erkannt, {columns} Spalte(n)",

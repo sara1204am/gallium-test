@@ -8425,7 +8425,7 @@
         "tabImportFile": "Import file",
         "format": "Format",
         "clear": "Clear",
-        "jsonPlaceholder": "[]",
+        "jsonPlaceholder": "Paste your JSON here, e.g. [{\"id\": 1, \"name\": \"Ana\"}]",
         "jsonMustBeArray": "JSON must be an array of objects [ { … } ]",
         "jsonInvalid": "Invalid JSON",
         "recordsDetected": "{rows} record(s) detected, {columns} column(s)",
