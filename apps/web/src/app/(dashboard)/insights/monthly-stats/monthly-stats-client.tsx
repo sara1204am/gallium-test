@@ -19,7 +19,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Calendar } from 'primereact/calendar';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
-import { Button } from 'primereact/button';
 import type { Nullable } from 'primereact/ts-helpers';
 import type { ChartData } from '@ga10/shared';
 import type { AgeGenderDistributionItem, MonthlyStatsDto } from '@/lib/api/analytics';
@@ -31,46 +30,6 @@ import {
 } from '@/lib/api/analytics';
 import { localizeChart } from '../_lib/localize-labels';
 import { InsightsScaffold } from '../_lib/insights-scaffold';
-
-// ── Print styles ───────────────────────────────────────────────────────────────
-const PRINT_STYLES = `
-@media print {
-  /* 1. Hide all app chrome + fixed overlays so only the report prints. The app
-     topbar is a classed <header>; the report's own title header is inline-styled
-     (no class) and survives. [class~="fixed"] matches the Tailwind fixed
-     utility token — the PWA install banner + floating FABs — without touching
-     the report or its title. */
-  nav, aside, header[class], [data-testid="app-sidebar"],
-  [class*="sidebar"], [class*="topbar"], [class*="nav-"],
-  [class*="fab"], [class~="fixed"], [class*="nextjs"], [id*="nextjs"],
-  .p-sidebar, .p-menubar, .no-print {
-    display: none !important;
-  }
-
-  /* 2. The app shell + report shell wrap the report in fixed-height (h-screen /
-     flex:1) overflow:hidden flex columns that clip the printout to one screen.
-     Flatten the report's whole ancestor chain to plain, auto-height block flow
-     (targeted by class — the page body div carries .ms-print-shell) so the
-     report stays in normal flow and paginates reliably across pages. */
-  html, body, main,
-  [class*="h-screen"], [class*="overflow-hidden"], [class*="overflow-y-auto"],
-  .ms-print-shell, .ins-scaffold, .ins-scroll, .ins-fill {
-    display: block !important;
-    width: auto !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow: visible !important;
-    position: static !important;
-    flex: none !important;
-    transform: none !important;
-    background: #fff !important;
-  }
-
-  .print-container { padding: 0 !important; overflow: visible !important; }
-  .print-section { page-break-inside: avoid; break-inside: avoid; }
-}
-`;
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -305,36 +264,24 @@ export function MonthlyStatsClient() {
   return (
     <InsightsScaffold
       controls={
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <div style={S.pickerWrap}>
-            <Calendar
-              value={month}
-              onChange={(e) => setMonth(e.value ?? null)}
-              view="month"
-              dateFormat="MM yy"
-              showButtonBar
-              style={{ fontSize: 13 }}
-              placeholder={t('pickMonth')}
-            />
-            {month && (
-              <span style={{ fontSize: 13, color: 'var(--color-muted)', marginLeft: 8 }}>
-                {labelMonth(month)}
-              </span>
-            )}
-          </div>
-          <Button
-            label={t('printBtn')}
-            icon="pi pi-print"
-            size="small"
-            outlined
-            onClick={() => window.print()}
+        <div style={S.pickerWrap}>
+          <Calendar
+            value={month}
+            onChange={(e) => setMonth(e.value ?? null)}
+            view="month"
+            dateFormat="MM yy"
+            showButtonBar
+            style={{ fontSize: 13 }}
+            placeholder={t('pickMonth')}
           />
+          {month && (
+            <span style={{ fontSize: 13, color: 'var(--color-muted)', marginLeft: 8 }}>
+              {labelMonth(month)}
+            </span>
+          )}
         </div>
       }
     >
-      {/* Inject print styles */}
-      <style>{PRINT_STYLES}</style>
-
       {/* Printable content */}
       <div className="print-container">
         {/* Month-scoped KPIs */}

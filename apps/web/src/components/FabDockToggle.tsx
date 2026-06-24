@@ -31,7 +31,7 @@ export function FabDockToggle() {
   };
 
   return (
-    <button type="button" onClick={toggle} style={style} aria-label={label} title={label}>
+    <button type="button" className="no-print" onClick={toggle} style={style} aria-label={label} title={label}>
       <i className={`pi ${collapsed ? 'pi-angle-up' : 'pi-angle-down'}`} style={{ fontSize: collapsed ? 18 : 13 }} />
     </button>
   );

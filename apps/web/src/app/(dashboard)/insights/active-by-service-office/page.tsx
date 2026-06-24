@@ -10,14 +10,14 @@ export default async function ActiveByServiceOfficePage() {
   return (
     <main style={styles.page}>
       <header style={styles.header}>
-        <p style={styles.crumb}>
+        <p className="ins-crumb" style={styles.crumb}>
           <Link href="/">Gallium</Link> / <Link href="/insights">{tNav('nav')}</Link> / {t('title')}
         </p>
         <div style={styles.titleRow}>
           <h1 style={styles.title}>{t('title')}</h1>
         </div>
       </header>
-      <div style={styles.body}>
+      <div className="ins-page-body" style={styles.body}>
         <ActiveByServiceOfficeClient />
       </div>
     </main>

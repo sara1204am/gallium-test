@@ -9,7 +9,7 @@ export default async function MonthlyStatsPage() {
   return (
     <main style={styles.page}>
       <header style={styles.header}>
-        <p style={styles.crumb}>
+        <p className="ins-crumb" style={styles.crumb}>
           <Link href="/">Gallium</Link> / <Link href="/insights">Insights</Link> / {t('title')}
         </p>
         <div style={styles.titleRow}>
@@ -17,7 +17,7 @@ export default async function MonthlyStatsPage() {
         </div>
         <p style={styles.desc}>{t('description')}</p>
       </header>
-      <div className="ms-print-shell" style={styles.body}>
+      <div className="ins-page-body" style={styles.body}>
         <MonthlyStatsClient />
       </div>
     </main>
