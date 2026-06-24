@@ -18,7 +18,7 @@ export async function enqueueFoo(data: FooJobData) { return fooQueue.add('foo', 
 
 Use a deterministic `jobId` for idempotent retries (see
 `translation-ai.queue.ts → enqueuePostPublishSync`). Multi-kind queues dispatch
-by `job.data.kind` (see `translation-ai.queue.ts`, `data-import.queue.ts`).
+by `job.data.kind` (see `translation-ai.queue.ts`).
 
 ## Critical files (grouped by domain)
 
@@ -33,7 +33,7 @@ by `job.data.kind` (see `translation-ai.queue.ts`, `data-import.queue.ts`).
   `embed-dms-chunk.queue.ts`.
 - **Documents / media** — `ocr.queue.ts`, `parse-doc.queue.ts`,
   `whisper.queue.ts`, `dms-scan.queue.ts`, `library-scan.queue.ts`.
-- **Data import** — `data-import.queue.ts`, `data-import-validate.queue.ts`,
+- **Data import** — `data-import-validate.queue.ts`,
   `data-import-execute.queue.ts`.
 - **Form engine** — `form-engine-analyze.queue.ts`,
   `form-engine-translate.queue.ts`, `form-engine-export.queue.ts`,
