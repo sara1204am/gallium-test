@@ -55,6 +55,11 @@ const INS_SCAFFOLD_CSS = `
 /* Fill region for a single height-filling table (the table owns its own scroll). */
 .ins-fill { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
+/* PrimeReact charts: make .p-chart fill its (height-bound) wrapper. With
+   maintainAspectRatio:false the canvas otherwise collapses to chart.js's 150px
+   default, leaving a large gap before the table below. */
+.ins-scaffold .p-chart { height: 100%; }
+
 /* Sticky-header / pinned-paginator table — mirrors .val-dt in validations-client. */
 .ins-table { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ins-table .p-datatable { display: flex; flex-direction: column; flex: 1; min-height: 0; }
