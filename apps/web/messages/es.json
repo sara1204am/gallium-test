@@ -10991,6 +10991,9 @@
   },
   "insights": {
     "nav": "Informes",
+    "common": {
+      "print": "Imprimir / PDF"
+    },
     "caseloadSnapshot": {
       "title": "Instantánea de casos",
       "loadError": "No se pudieron cargar los datos de casos.",
@@ -11200,5 +11203,11 @@
         "none": "(sin estado)"
       }
     }
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "subtitle": "La página que buscas no existe o ha sido movida.",
+    "goToDashboard": "Ir al panel",
+    "goBack": "Volver"
   }
 }

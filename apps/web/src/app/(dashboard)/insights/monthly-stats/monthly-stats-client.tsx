@@ -19,7 +19,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Calendar } from 'primereact/calendar';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
-import { Button } from 'primereact/button';
 import type { Nullable } from 'primereact/ts-helpers';
 import type { ChartData } from '@ga10/shared';
 import type { AgeGenderDistributionItem, MonthlyStatsDto } from '@/lib/api/analytics';
@@ -30,30 +29,7 @@ import {
   fetchMonthlyStats,
 } from '@/lib/api/analytics';
 import { localizeChart } from '../_lib/localize-labels';
-
-// ── Print styles ───────────────────────────────────────────────────────────────
-const PRINT_STYLES = `
-@media print {
-  nav, aside, header.app-header, [data-testid="app-sidebar"],
-  [class*="sidebar"], [class*="topbar"], [class*="nav-"],
-  .p-sidebar, .p-menubar, .no-print {
-    display: none !important;
-  }
-  body, html, main {
-    width: 100% !important;
-    max-width: 100% !important;
-    overflow: visible !important;
-  }
-  .print-container {
-    padding: 0 !important;
-    overflow: visible !important;
-  }
-  .print-section {
-    page-break-inside: avoid;
-    break-inside: avoid;
-  }
-}
-`;
+import { InsightsScaffold } from '../_lib/insights-scaffold';
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -286,12 +262,8 @@ export function MonthlyStatsClient() {
   };
 
   return (
-    <>
-      {/* Inject print styles */}
-      <style>{PRINT_STYLES}</style>
-
-      {/* Controls bar — hidden during print */}
-      <div className="no-print" style={S.toolbar}>
+    <InsightsScaffold
+      controls={
         <div style={S.pickerWrap}>
           <Calendar
             value={month}
@@ -308,15 +280,8 @@ export function MonthlyStatsClient() {
             </span>
           )}
         </div>
-        <Button
-          label={t('printBtn')}
-          icon="pi pi-print"
-          size="small"
-          outlined
-          onClick={() => window.print()}
-        />
-      </div>
-
+      }
+    >
       {/* Printable content */}
       <div className="print-container">
         {/* Month-scoped KPIs */}
@@ -377,21 +342,13 @@ export function MonthlyStatsClient() {
           />
         </div>
       </div>
-    </>
+    </InsightsScaffold>
   );
 }
 
 // ── Styles ─────────────────────────────────────────────────────────────────────
 
 const S: Record<string, React.CSSProperties> = {
-  toolbar: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    marginBottom: 16,
-    flexShrink: 0,
-  },
   pickerWrap: {
     display: 'flex',
     alignItems: 'center',

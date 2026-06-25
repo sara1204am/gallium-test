@@ -44,6 +44,7 @@ async function isAdminUser(userId: string): Promise<boolean> {
       // The seeded top role is `super_admin` (ROLES.SUPER_ADMIN), not the legacy
       // literal 'superadmin' — the mismatch made super_admin fail the admin bypass
       // and fall through to office scoping → 0 rows across the whole data layer.
+      // (Both our fix and dev's fixed the same bug; kept ours per the merge policy.)
       role: { name: { in: ['admin', ROLES.SUPER_ADMIN] }, softDelete: false },
     },
   });

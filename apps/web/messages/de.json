@@ -11203,6 +11203,15 @@
         "archived": "[TODO] Archived",
         "none": "[TODO] (none)"
       }
+    },
+    "common": {
+      "print": "[TODO] Print / PDF"
     }
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "subtitle": "Die gesuchte Seite existiert nicht oder wurde verschoben.",
+    "goToDashboard": "Zum Dashboard",
+    "goBack": "Zurück"
   }
 }

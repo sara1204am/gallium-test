@@ -9,6 +9,7 @@ import { Chart as PrimeChart } from 'primereact/chart';
 import { Chart as ChartJS, registerables } from 'chart.js';
 import type { AgeGenderDistributionItem } from '@/lib/api/analytics';
 import { fetchAgeGenderDistribution } from '@/lib/api/analytics';
+import { InsightsScaffold } from '../_lib/insights-scaffold';
 
 ChartJS.register(...registerables);
 
@@ -159,7 +160,7 @@ export function AgeGenderClient() {
   );
 
   return (
-    <div>
+    <InsightsScaffold>
       {/* KPI row */}
       <div style={{ display: 'flex', gap: 12, marginBottom: 24, flexWrap: 'wrap' }}>
         <KpiTile label={t('kpi.total')} value={kpis.total} />
@@ -196,6 +197,6 @@ export function AgeGenderClient() {
         <Column field="other" header={t('col.other')} style={{ minWidth: 80 }} />
         <Column field="total" header={t('col.total')} style={{ minWidth: 80 }} />
       </DataTable>
-    </div>
+    </InsightsScaffold>
   );
 }

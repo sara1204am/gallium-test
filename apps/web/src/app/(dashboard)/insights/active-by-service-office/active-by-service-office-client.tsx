@@ -9,6 +9,7 @@ import { Chart as PrimeChart } from 'primereact/chart';
 import { Chart as ChartJS, registerables } from 'chart.js';
 import type { ChartData } from '@ga10/shared';
 import { fetchEnrollmentsByService, fetchCasesPerOffice } from '@/lib/api/analytics';
+import { InsightsScaffold } from '../_lib/insights-scaffold';
 
 ChartJS.register(...registerables);
 
@@ -138,27 +139,29 @@ export function ActiveByServiceOfficeClient() {
   });
 
   return (
-    <div style={{ display: 'flex', gap: 24 }}>
-      <ChartPanel
-        heading={t('serviceTitle')}
-        data={serviceQuery.data}
-        isLoading={serviceQuery.isLoading}
-        isError={serviceQuery.isError}
-        loadError={t('loadError')}
-        empty={t('empty')}
-        colLabel={t('col.label')}
-        colCount={t('col.count')}
-      />
-      <ChartPanel
-        heading={t('officeTitle')}
-        data={officeQuery.data}
-        isLoading={officeQuery.isLoading}
-        isError={officeQuery.isError}
-        loadError={t('loadError')}
-        empty={t('empty')}
-        colLabel={t('col.label')}
-        colCount={t('col.count')}
-      />
-    </div>
+    <InsightsScaffold>
+      <div style={{ display: 'flex', gap: 24 }}>
+        <ChartPanel
+          heading={t('serviceTitle')}
+          data={serviceQuery.data}
+          isLoading={serviceQuery.isLoading}
+          isError={serviceQuery.isError}
+          loadError={t('loadError')}
+          empty={t('empty')}
+          colLabel={t('col.label')}
+          colCount={t('col.count')}
+        />
+        <ChartPanel
+          heading={t('officeTitle')}
+          data={officeQuery.data}
+          isLoading={officeQuery.isLoading}
+          isError={officeQuery.isError}
+          loadError={t('loadError')}
+          empty={t('empty')}
+          colLabel={t('col.label')}
+          colCount={t('col.count')}
+        />
+      </div>
+    </InsightsScaffold>
   );
 }

@@ -10922,6 +10922,9 @@
   },
   "insights": {
     "nav": "Insights",
+    "common": {
+      "print": "Print / PDF"
+    },
     "caseloadSnapshot": {
       "title": "Caseload Snapshot",
       "loadError": "Could not load caseload data.",
@@ -11131,5 +11134,11 @@
         "none": "(none)"
       }
     }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "subtitle": "The page you’re looking for doesn’t exist or has been moved.",
+    "goToDashboard": "Go to dashboard",
+    "goBack": "Go back"
   }
 }

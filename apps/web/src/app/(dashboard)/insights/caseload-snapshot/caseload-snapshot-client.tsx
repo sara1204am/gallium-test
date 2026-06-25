@@ -8,6 +8,7 @@ import { Column } from 'primereact/column';
 import { Tag } from 'primereact/tag';
 import type { CaseloadSnapshotItem } from '@/lib/api/analytics';
 import { fetchCaseloadSnapshot } from '@/lib/api/analytics';
+import { InsightsScaffold } from '../_lib/insights-scaffold';
 
 // ── KPI tile ──────────────────────────────────────────────────────────────────
 
@@ -74,30 +75,33 @@ export function CaseloadSnapshotClient() {
   }
 
   return (
-    <div>
+    <InsightsScaffold scroll={false}>
       {/* KPI row */}
-      <div style={{ display: 'flex', gap: 12, marginBottom: 20, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 12, marginBottom: 20, flexWrap: 'wrap', flexShrink: 0 }}>
         <KpiTile label={t('kpi.totalActive')} value={kpis.total} />
         <KpiTile label={t('kpi.idle14')} value={kpis.idle14} />
         <KpiTile label={t('kpi.idle30')} value={kpis.idle30} />
       </div>
 
       {/* Data table */}
-      <DataTable
-        value={rows}
-        loading={isLoading}
-        size="small"
-        stripedRows
-        paginator
-        rows={25}
-        emptyMessage={
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '32px 0' }}>
-            <i className="pi pi-users" style={{ fontSize: 28, color: 'var(--color-muted)', marginBottom: 6 }} />
-            <p style={{ margin: 0, fontSize: 13, color: 'var(--color-muted)' }}>{t('empty')}</p>
-          </div>
-        }
-        style={{ fontSize: 13 }}
-      >
+      <div className="ins-table" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <DataTable
+          value={rows}
+          loading={isLoading}
+          size="small"
+          stripedRows
+          paginator
+          rows={25}
+          scrollable
+          scrollHeight="flex"
+          emptyMessage={
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '32px 0' }}>
+              <i className="pi pi-users" style={{ fontSize: 28, color: 'var(--color-muted)', marginBottom: 6 }} />
+              <p style={{ margin: 0, fontSize: 13, color: 'var(--color-muted)' }}>{t('empty')}</p>
+            </div>
+          }
+          style={{ fontSize: 13 }}
+        >
         <Column
           header={t('col.name')}
           body={(row: CaseloadSnapshotItem) => `${row.firstName} ${row.lastName}`}
@@ -136,8 +140,9 @@ export function CaseloadSnapshotClient() {
           }}
           style={{ minWidth: 120 }}
         />
-      </DataTable>
-    </div>
+        </DataTable>
+      </div>
+    </InsightsScaffold>
   );
 }
 

@@ -17,6 +17,7 @@ import { Column } from 'primereact/column';
 import { Chart as ChartJS, registerables } from 'chart.js';
 import { fetchEngagementsByPathway } from '@/lib/api/analytics';
 import type { ChartData } from '@ga10/shared';
+import { InsightsScaffold } from '../_lib/insights-scaffold';
 
 ChartJS.register(...registerables);
 
@@ -114,7 +115,7 @@ export function PathwayEngagementClient() {
   }
 
   return (
-    <div>
+    <InsightsScaffold>
       {/* Bar chart */}
       <h2 style={S.sectionTitle}>{t('chartTitle')}</h2>
       <div style={S.chartWrap}>
@@ -137,7 +138,7 @@ export function PathwayEngagementClient() {
           <Column field="engagements" header={t('col.engagements')} style={{ minWidth: 120 }} sortable />
         </DataTable>
       </div>
-    </div>
+    </InsightsScaffold>
   );
 }
 
