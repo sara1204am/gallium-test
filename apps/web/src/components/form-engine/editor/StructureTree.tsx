@@ -35,15 +35,17 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { isLeafField } from '@ga10/shared';
+import { isAuthoringContainer, isLeafField, type FormElement } from '@ga10/shared';
 import {
   buildStructureTree,
+  containerChildGroups,
   displayLabel,
   elementIcon,
   isRequired,
   type EditorElement,
   type StructureNode,
 } from './field-element';
+import { cidFor } from './group-tree';
 
 export interface StructureTreeProps {
   elements: EditorElement[];
@@ -149,19 +151,50 @@ function StructureTreeNode({
   dragLabel: string;
 }) {
   const [open, setOpen] = useState(true);
+  const tContainer = useTranslations('formEngine.editor.container');
 
-  const fieldRows = node.fields.map((f) => (
-    <LeafRow
-      key={f.cid}
-      row={f}
-      selected={selectedCid === f.cid}
-      hasIssue={issueCids.has(f.cid)}
-      readOnly={readOnly}
-      onSelect={onSelect}
-      untitledField={untitledField}
-      dragLabel={dragLabel}
-    />
-  ));
+  const fieldRows = node.fields.map((f) =>
+    isAuthoringContainer(f.element) ? (
+      <div key={f.cid} className="fe-ed-tree-group">
+        <LeafRow
+          row={f}
+          selected={selectedCid === f.cid}
+          hasIssue={false}
+          readOnly={readOnly}
+          onSelect={onSelect}
+          untitledField={untitledField}
+          dragLabel={dragLabel}
+          labelOverride={tContainer(f.element.type)}
+        />
+        <div className="fe-ed-tree-group-children">
+          {containerChildGroups(f.element)
+            .flat()
+            .map((child) => (
+              <StructureChild
+                key={cidFor(child)}
+                element={child}
+                selectedCid={selectedCid}
+                issueCids={issueCids}
+                onSelect={onSelect}
+                untitledField={untitledField}
+                tContainer={tContainer}
+              />
+            ))}
+        </div>
+      </div>
+    ) : (
+      <LeafRow
+        key={f.cid}
+        row={f}
+        selected={selectedCid === f.cid}
+        hasIssue={issueCids.has(f.cid)}
+        readOnly={readOnly}
+        onSelect={onSelect}
+        untitledField={untitledField}
+        dragLabel={dragLabel}
+      />
+    ),
+  );
 
   // Implicit top-level group (no section sentinel) — render its leaves flat.
   if (node.section === null) {
@@ -275,6 +308,7 @@ function LeafRow({
   onSelect,
   untitledField,
   dragLabel,
+  labelOverride,
 }: {
   row: EditorElement;
   selected: boolean;
@@ -283,11 +317,13 @@ function LeafRow({
   onSelect: (cid: string) => void;
   untitledField: string;
   dragLabel: string;
+  /** Explicit label (e.g. a container's type name) — falls back to the element's. */
+  labelOverride?: string;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: row.cid, disabled: readOnly });
   const required = isRequired(row.element);
-  const label = displayLabel(row.element) || untitledField;
+  const label = labelOverride || displayLabel(row.element) || untitledField;
 
   return (
     <div
@@ -333,5 +369,92 @@ function LeafRow({
         )}
       </button>
     </div>
+  );
+}
+
+/**
+ * A nested child row inside a container group in the structure tree. Selectable
+ * (clicking resolves the nested element via the editor's `findLoc`) but not
+ * draggable — full nested DnD lives in the center Fields list. Recurses for
+ * nested containers.
+ */
+function StructureChild({
+  element,
+  selectedCid,
+  issueCids,
+  onSelect,
+  untitledField,
+  tContainer,
+}: {
+  element: FormElement;
+  selectedCid: string | null;
+  issueCids: ReadonlySet<string>;
+  onSelect: (cid: string) => void;
+  untitledField: string;
+  tContainer: (key: string) => string;
+}) {
+  const id = cidFor(element);
+  const selected = selectedCid === id;
+
+  if (isAuthoringContainer(element)) {
+    return (
+      <div className="fe-ed-tree-group">
+        <button
+          type="button"
+          className={`fe-ed-tree-child${selected ? ' is-selected' : ''}`}
+          onClick={() => onSelect(id)}
+          aria-current={selected}
+        >
+          <i
+            className={`${elementIcon(element)} fe-ed-tree-type-icon`}
+            aria-hidden
+            style={{ fontSize: 12 }}
+          />
+          <span className="fe-ed-tree-label">{tContainer(element.type)}</span>
+        </button>
+        <div className="fe-ed-tree-group-children">
+          {containerChildGroups(element)
+            .flat()
+            .map((c) => (
+              <StructureChild
+                key={cidFor(c)}
+                element={c}
+                selectedCid={selectedCid}
+                issueCids={issueCids}
+                onSelect={onSelect}
+                untitledField={untitledField}
+                tContainer={tContainer}
+              />
+            ))}
+        </div>
+      </div>
+    );
+  }
+
+  const required = isRequired(element);
+  const label = displayLabel(element) || untitledField;
+  const hasIssue = issueCids.has(id);
+  return (
+    <button
+      type="button"
+      className={`fe-ed-tree-child${selected ? ' is-selected' : ''}`}
+      onClick={() => onSelect(id)}
+      aria-current={selected}
+    >
+      <i
+        className={`${elementIcon(element)} fe-ed-tree-type-icon`}
+        aria-hidden
+        style={{ fontSize: 12 }}
+      />
+      <span className="fe-ed-tree-label">{label}</span>
+      {required && (
+        <span className="fe-ed-tree-req" aria-hidden>
+          *
+        </span>
+      )}
+      {isLeafField(element) && hasIssue && (
+        <span className="fe-ed-tree-issue" aria-hidden />
+      )}
+    </button>
   );
 }

@@ -274,7 +274,7 @@ export function Workbench() {
           // showing an empty card below it just wastes vertical space.
           <div className="fe-wb-empty">
             <div className="fe-wb-empty-tile">
-              <i className="pi pi-arrow-left" aria-hidden />
+              <i className="pi pi-file-edit" aria-hidden />
             </div>
             <p className="fe-wb-empty-text">{t('emptyDetail')}</p>
           </div>

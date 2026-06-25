@@ -131,6 +131,7 @@ export function EditorToolbar({
         {/* AI authoring */}
         <Button
           type="button"
+          className="fe-ed-toolbar-collapse"
           icon="pi pi-sparkles"
           text
           size="small"
@@ -143,6 +144,7 @@ export function EditorToolbar({
         />
         <Button
           type="button"
+          className="fe-ed-toolbar-collapse"
           icon="pi pi-lightbulb"
           text
           size="small"
@@ -158,6 +160,7 @@ export function EditorToolbar({
         {/* Preview */}
         <Button
           type="button"
+          className="fe-ed-toolbar-collapse"
           icon="pi pi-eye"
           text={!previewOpen}
           size="small"

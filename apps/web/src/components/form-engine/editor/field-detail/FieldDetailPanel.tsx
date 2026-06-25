@@ -98,8 +98,10 @@ export function FieldDetailPanel({
   if (!selection) {
     return (
       <div className="fe-ed-pane is-detail">
-        <div className="fe-ed-empty" style={{ height: '100%' }}>
-          <i className="pi pi-info-circle" aria-hidden style={{ fontSize: 28 }} />
+        <div className="fe-ed-empty fe-ed-detail-empty">
+          <span className="fe-ed-detail-empty-badge" aria-hidden>
+            <i className="pi pi-pencil" />
+          </span>
           <span className="fe-ed-empty-text">{t('selectAField')}</span>
         </div>
       </div>
