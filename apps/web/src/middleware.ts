@@ -120,6 +120,15 @@ const PUBLIC_PATHS = [
   // its own timing-safe x-internal-secret check as the real auth boundary and
   // rejects with 401 when the secret is missing or wrong.
   '/api/reports/internal',
+  // Report-as-API (rpt-4-data): cookieless external clients authenticate with an
+  // x-api-key header, so the edge gate must let them through — the route handler
+  // runs the real per-key auth/scope check (missing/invalid/slug-not-allowed).
+  '/api/reports/v1',
+  // Public hash verification + CRL — documented public surfaces. /verify/[hash]
+  // reads a report by its capability hash (rate-limited); /pki/crl serves the
+  // certificate revocation list. Both are anonymous by design.
+  '/api/reports/verify',
+  '/api/reports/pki/crl',
 ];
 
 // Portal-public surface — all routes reachable without a portal token.

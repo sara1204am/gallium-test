@@ -1,3 +1,4 @@
+import { ROLES } from '@ga10/shared';
 import { prisma } from '@/server/prisma';
 
 /**
@@ -40,7 +41,10 @@ async function isAdminUser(userId: string): Promise<boolean> {
     where: {
       userId,
       softDelete: false,
-      role: { name: { in: ['admin', 'superadmin'] }, softDelete: false },
+      // The seeded top role is `super_admin` (ROLES.SUPER_ADMIN), not the legacy
+      // literal 'superadmin' — the mismatch made super_admin fail the admin bypass
+      // and fall through to office scoping → 0 rows across the whole data layer.
+      role: { name: { in: ['admin', ROLES.SUPER_ADMIN] }, softDelete: false },
     },
   });
   return mapping !== null;

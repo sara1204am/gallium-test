@@ -2,7 +2,7 @@
 import { withAuth } from '@/server/http/with-auth';
 import type { AuthedHandlerContext } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
-import { validateDatasourceUrl } from '@/server/reports/datasource-resolver';
+import { validateDatasourceUrl, safeFetch } from '@/server/reports/datasource-resolver';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
@@ -89,7 +89,10 @@ export const POST = withAuth(async (c: AuthedHandlerContext) => {
       headers['Content-Type'] = 'application/json';
     }
 
-    const res = await fetch(interpolatedUrl, {
+    // safeFetch re-validates every redirect Location against SSRF (redirect:'manual'),
+    // closing the "public URL 302s to 127.0.0.1" bypass that raw fetch (redirect:
+    // 'follow') allowed (RPT-P1-003).
+    const res = await safeFetch(interpolatedUrl, {
       method,
       headers,
       body: method === 'POST' ? interpolatedBody : undefined,

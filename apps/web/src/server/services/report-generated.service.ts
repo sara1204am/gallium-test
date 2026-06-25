@@ -3,6 +3,7 @@ import { NotFoundError, ForbiddenError } from '@/server/http/errors';
 import {
   findSignatureField,
   toSignatureArea,
+  ROLES,
   type CanvasState,
   type SignatureArea,
 } from '@ga10/shared';
@@ -23,9 +24,10 @@ export type ReportDownload =
   | { ready: false; status: string }
   | { ready: true; body: Buffer; contentType: string; filename: string };
 
-/** claims.roles are UNPREFIXED (`admin`). Mirrors the original per-route check. */
+/** claims.roles are UNPREFIXED (`admin`/`super_admin`). The top role super_admin
+ *  also gets the owner-override so it isn't under-permissioned (super_admin theme). */
 function isOwnerOrAdmin(requestedBy: string, auth: ReportAuth): boolean {
-  return auth.roles.includes('admin') || requestedBy === auth.userId;
+  return auth.roles.includes('admin') || auth.roles.includes(ROLES.SUPER_ADMIN) || requestedBy === auth.userId;
 }
 
 /**
