@@ -16,6 +16,7 @@ import { DesignerToolbar } from './toolbar/DesignerToolbar';
 import { DataLineagePanel } from './lineage/DataLineagePanel';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
 import { DesignerOnboarding } from './DesignerOnboarding';
+import { AiProposalDrawer } from './AiProposalDrawer';
 import { useReportKeyboard } from '@/hooks/useReportKeyboard';
 import { ComponentPalette } from './palette/ComponentPalette';
 import { CopilotCommandBox } from './copilot/CopilotCommandBox';
@@ -109,6 +110,9 @@ export function DesignerWorkspace({
   const lint = useMemo(() => lintCanvas(canvasState, datasources), [canvasState, datasources]);
   const [showLint, setShowLint] = useState(false);
   const [showCommands, setShowCommands] = useState(false);
+  // After a click-add, the palette sets the new element id here so the canvas
+  // scrolls to its (centered) position; cleared once handled.
+  const [scrollTargetId, setScrollTargetId] = useState<string | null>(null);
 
   const toastRef = useRef<Toast>(null);
   const prevSelectedRef = useRef<number>(0);
@@ -296,6 +300,9 @@ export function DesignerWorkspace({
     toastRef.current?.show({ severity: 'warn', detail: t('docusealSignatureOnlyOne'), life: 3000 });
   }, [t]);
 
+  // Stable so ReportCanvas's scroll effect doesn't re-fire on unrelated renders.
+  const handleScrolledToElement = useCallback(() => setScrollTargetId(null), []);
+
   const handleSelectElement = useCallback((id: string, multi: boolean) => {
     const current = canvasState.selectedElementIds;
     if (multi) {
@@ -407,6 +414,7 @@ export function DesignerWorkspace({
             dispatch={dispatch}
             signaturePlaced={signaturePlaced}
             onBlockedAdd={notifySignatureBlocked}
+            onElementClickAdded={setScrollTargetId}
           />
         </div>
         <LayersPanel
@@ -443,6 +451,8 @@ export function DesignerWorkspace({
                   }}
                   clipboard={clipboard}
                   datasources={datasources}
+                  scrollToElementId={scrollTargetId}
+                  onScrolledToElement={handleScrolledToElement}
                 />
 
                 {/* Preview panel — absolute overlay on the canvas's right edge so it
@@ -550,6 +560,9 @@ export function DesignerWorkspace({
         placeholder={tc('placeholder')}
         emptyText={tc('empty')}
       />
+
+      {/* AI proposal panel — shown when arriving from the wizard's AI path */}
+      <AiProposalDrawer templateId={templateId} />
 
       {/* Modals */}
       <KeyboardShortcutsModal visible={showShortcuts} onHide={() => setShowShortcuts(false)} />

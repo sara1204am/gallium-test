@@ -148,6 +148,7 @@ export const CanvasElementHost = React.memo(function CanvasElementHost({
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: dnd-kit's {...attributes} sets role="button" at runtime, which supports aria-label
     <div
       ref={setNodeRef}
+      data-element-id={element.id}
       className={[
         'canvas-element',
         isSelected ? 'canvas-element--selected' : '',

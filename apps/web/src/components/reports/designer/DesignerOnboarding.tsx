@@ -12,6 +12,13 @@ interface Step {
 
 const STEPS: Step[] = [
   {
+    // Top toolbar — save/publish, zoom, undo/redo, page size, view tools.
+    titleKey: 'stepToolbarTitle',
+    descriptionKey: 'stepToolbarDescription',
+    spotlightSelector: '[data-onboarding="toolbar"]',
+    position: 'bottom',
+  },
+  {
     titleKey: 'step1Title',
     descriptionKey: 'step1Description',
     spotlightSelector: '[data-onboarding="toolbar-elements"]',

@@ -116,4 +116,48 @@ describe('buildCanvasFromSpec (auto-layout engine)', () => {
     expect(canvas.header!.elements.some((e) => e.props['content'] === 'Mi Reporte')).toBe(true);
     expect(canvas.footer!.elements.some((e) => e.type === 'page-number')).toBe(true);
   });
+
+  it('lays out in landscape (842×595) with no overlaps and a wider printable width', () => {
+    const spec: LayoutSpec = {
+      title: 'L',
+      blocks: [
+        { type: 'kpiRow', items: [{ field: 'total', label: 'Total' }, { field: 'region', label: 'Región' }] },
+        { type: 'table', columns: [{ field: 'mes', header: 'Mes' }, { field: 'region', header: 'Región' }, { field: 'total', header: 'Total', format: 'currency' }] },
+      ],
+    };
+    const canvas = buildCanvasFromSpec(spec, { ...opts, orientation: 'landscape' });
+    expect(canvas.pages[0]!.orientation).toBe('landscape');
+    for (const page of canvas.pages) {
+      assertNoBlockOverlaps(page.elements);
+      for (const e of page.elements) {
+        expect(e.x).toBeGreaterThanOrEqual(0);
+        expect(e.x + e.w).toBeLessThanOrEqual(842 + 0.5);
+        expect(e.y).toBeGreaterThanOrEqual(0);
+        expect(e.y + e.h).toBeLessThanOrEqual(595 + 0.5);
+      }
+    }
+    const table = canvas.pages[0]!.elements.find((e) => e.type === 'table')!;
+    const cols = table.props['columns'] as { width: number }[];
+    expect(cols.reduce((a, c) => a + c.width, 0)).toBe(762); // 842 − 2×40 margins
+  });
+
+  it('honors page size (Letter) and compact density', () => {
+    const spec: LayoutSpec = {
+      title: 'T',
+      blocks: [
+        { type: 'kpiRow', items: [{ field: 'total', label: 'Total' }] },
+        { type: 'table', columns: [{ field: 'mes', header: 'Mes' }, { field: 'total', header: 'Total', format: 'currency' }] },
+      ],
+    };
+    const comfy = buildCanvasFromSpec(spec, { ...opts });
+    const dense = buildCanvasFromSpec(spec, { ...opts, pageSize: 'Letter', density: 'compact' });
+
+    expect(dense.pages[0]!.size).toBe('Letter');
+    const cols = dense.pages[0]!.elements.find((e) => e.type === 'table')!.props['columns'] as { width: number }[];
+    expect(cols.reduce((a, c) => a + c.width, 0)).toBe(532); // Letter portrait: 612 − 80
+
+    // Compact density lowers the KPI card height vs. comfortable.
+    const kpiH = (c: typeof comfy) => c.pages[0]!.elements.find((e) => e.type === 'shape')!.h;
+    expect(kpiH(dense)).toBeLessThan(kpiH(comfy));
+  });
 });

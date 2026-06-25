@@ -33,6 +33,9 @@ Use only fields present in the provided columns. Keep tables to the columns that
 matter (4-8 is ideal). Choose a professional primaryColor. Output JSON only, no markdown.
 `.trim();
 
+/** Business goal the user picked in the wizard, steering the block selection. */
+export type LayoutGoal = 'analyze' | 'indicators' | 'formal' | 'detail';
+
 export interface LayoutGenerateInput {
   name: string;
   description?: string;
@@ -41,15 +44,61 @@ export interface LayoutGenerateInput {
   /** A few real rows so the model can pick the right columns/charts. */
   sampleData?: Record<string, unknown>[];
   language?: string;
+  // ── User preferences (optional; absent = fully automatic) ──────────────────────
+  goal?: LayoutGoal;
+  /** Free text: what information the user wants to emphasize. */
+  highlight?: string;
+  orientation?: 'portrait' | 'landscape';
+  /** What to visualize: 'tables' | 'charts' | 'both' | 'auto'. */
+  visualize?: 'tables' | 'charts' | 'both' | 'auto';
+  /** Number of KPI cards (0 = none). */
+  kpiCount?: number;
+  /** Number of tables. */
+  tableCount?: number;
+  /** Force a totals row on the table. */
+  tableTotals?: boolean;
+  /** Number of charts. */
+  chartCount?: number;
+  /** Column key to group the table by. */
+  groupBy?: string;
+  /** Preferred chart type (soft preference; data may still dictate another). */
+  preferredChart?: 'bar' | 'line' | 'pie';
+  /** Cap the number of table columns to the most relevant ones. */
+  maxTableColumns?: number;
 }
+
+const GOAL_DIRECTIVE: Record<LayoutGoal, string> = {
+  analyze: 'Goal: ANALYZE data (compare, find trends). Prefer a kpiRow + a chart + a table.',
+  indicators: 'Goal: HIGHLIGHT KEY INDICATORS. Prefer a prominent kpiRow and a chart; a table is optional.',
+  formal: 'Goal: a FORMAL report to export/print. Prefer a clean table with totals; avoid charts unless clearly useful.',
+  detail: 'Goal: view a SINGLE RECORD detail. Use only "fields" blocks.',
+};
 
 export function userPrompt(input: LayoutGenerateInput): string {
   const sample = (input.sampleData ?? []).slice(0, 5);
+
+  // Build an explicit preferences block so the model honors the user's intent.
+  const prefs: string[] = [];
+  if (input.goal) prefs.push(GOAL_DIRECTIVE[input.goal]);
+  if (input.highlight?.trim()) prefs.push(`Emphasize (reflect in column/chart/KPI choices and ordering): ${input.highlight.trim()}`);
+  if (input.visualize === 'tables') prefs.push('Use a TABLE layout; do NOT add charts.');
+  else if (input.visualize === 'charts') prefs.push('Use CHARTS; avoid large data tables.');
+  else if (input.visualize === 'both') prefs.push('Include BOTH a table and at least one chart.');
+  if (input.kpiCount === 0) prefs.push('Do NOT include any KPI cards.');
+  else if (input.kpiCount) prefs.push(`Include about ${input.kpiCount} KPI metric cards.`);
+  if (input.tableCount) prefs.push(`Include about ${input.tableCount} table(s).`);
+  if (input.chartCount) prefs.push(`Include about ${input.chartCount} chart(s).`);
+  if (input.tableTotals) prefs.push('The table MUST set showTotals=true.');
+  if (input.groupBy) prefs.push(`Group the table by the field "${input.groupBy}".`);
+  if (input.preferredChart) prefs.push(`Prefer "${input.preferredChart}" charts when a chart fits, unless the data clearly needs another type.`);
+  if (input.maxTableColumns) prefs.push(`Keep tables to at most ${input.maxTableColumns} columns (the most relevant ones).`);
+  if (input.orientation === 'landscape') prefs.push('The page is LANDSCAPE (wide): you may surface a few more table columns or more KPIs per row.');
+
   return `Name:${input.name}${input.description ? `\nDesc:${input.description}` : ''}
 Mode:${input.rowMode}
 Lang:${input.language ?? 'es'}
 Cols:${JSON.stringify(input.columns)}
-SampleRows:${JSON.stringify(sample)}`;
+SampleRows:${JSON.stringify(sample)}${prefs.length ? `\nPreferences:\n- ${prefs.join('\n- ')}` : ''}`;
 }
 
 // The AI's output schema is the semantic spec (geometry is computed by the engine).

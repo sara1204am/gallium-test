@@ -2010,26 +2010,8 @@ function ElementTab({
         </div>
       );
 
-    case 'signature-field':
-      return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
-          <label style={labelStyle}>
-            <span>{t('signerRole')}</span>
-            <InputText value={String(el.props['signerRole'] ?? '')} onChange={(e) => updateProps({ signerRole: e.target.value })} style={txtStyle} />
-          </label>
-          <label style={labelStyle}>
-            <span>{t('docusealRequired')}</span>
-            <ToggleButton
-              checked={el.props['required'] !== false}
-              onChange={(e) => updateProps({ required: e.value })}
-              onLabel={t('yes')}
-              offLabel={t('no')}
-              style={{ width: 'fit-content' }}
-            />
-          </label>
-          <p style={{ fontSize: 11, color: 'var(--color-text-secondary)', margin: 0 }}>{t('docusealFieldHint')}</p>
-        </div>
-      );
+    // signature-field has no Element section (excluded above): its name + role are
+    // entered when signing, not authored here.
 
     case 'number':
       return (
@@ -2292,9 +2274,10 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
               ...(el.type !== 'table' && el.type !== 'pivot' && el.type !== 'chart' && el.type !== 'image' && el.type !== 'signature-field' && el.type !== 'page-number'
                 ? { data: { header: t('tabData'), node: <DataTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} t={t} /> } }
                 : {}),
-              // page-number has no element-specific properties (it auto-numbers),
-              // so its Element section was just an empty "no properties" placeholder.
-              ...(el.type !== 'page-number'
+              // page-number has no element-specific properties (it auto-numbers).
+              // signature-field's name + role are entered when signing (sign modal),
+              // not authored here — so both have no Element section.
+              ...(el.type !== 'page-number' && el.type !== 'signature-field'
                 ? { element: { header: t('tabElement'), node: <ElementTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} onUpdateDatasource={onUpdateDatasource} t={t} /> } }
                 : {}),
             };

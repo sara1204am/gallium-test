@@ -53,6 +53,11 @@ interface ReportCanvasProps {
   onDropNewElement?: (element: CanvasElement, pageId: string) => void;
   clipboard?: CanvasElement[] | null;
   datasources?: Datasource[];
+  /** When set, the canvas pans so this element is centered in the viewport
+   *  (used after a click-add from the palette). */
+  scrollToElementId?: string | null;
+  /** Called once the scroll-to has been handled, so the parent can clear it. */
+  onScrolledToElement?: () => void;
 }
 
 export function ReportCanvas({
@@ -68,6 +73,8 @@ export function ReportCanvas({
   onDropNewElement,
   clipboard,
   datasources = [],
+  scrollToElementId,
+  onScrolledToElement,
 }: ReportCanvasProps) {
   const t = useTranslations('reports.designer.canvas');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -194,6 +201,30 @@ export function ReportCanvas({
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
   }, [zoom, onZoomChange]);
+
+  // Scroll-to-element: after a click-add the palette signals the new element id;
+  // pan the canvas so that element is centered in the viewport. Measured from the
+  // real DOM rect so it's correct regardless of header/footer offsets and zoom.
+  useEffect(() => {
+    if (!scrollToElementId) return;
+    const viewport = containerRef.current;
+    if (!viewport) { onScrolledToElement?.(); return; }
+    const raf = requestAnimationFrame(() => {
+      const node = viewport.querySelector<HTMLElement>(`[data-element-id="${scrollToElementId}"]`);
+      if (node) {
+        const nodeRect = node.getBoundingClientRect();
+        const vpRect = viewport.getBoundingClientRect();
+        const nodeCenterX = nodeRect.left + nodeRect.width / 2 - vpRect.left;
+        const nodeCenterY = nodeRect.top + nodeRect.height / 2 - vpRect.top;
+        setPan((prev) => ({
+          x: prev.x + (vpRect.width / 2 - nodeCenterX),
+          y: prev.y + (vpRect.height / 2 - nodeCenterY),
+        }));
+      }
+      onScrolledToElement?.();
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [scrollToElementId, onScrolledToElement]);
 
   const handleMouseDown = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (spaceDown) {

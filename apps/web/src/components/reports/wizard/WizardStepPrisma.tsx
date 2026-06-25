@@ -9,7 +9,7 @@ import { Checkbox } from 'primereact/checkbox';
 import { DataPreview } from './shared/DataPreview';
 import { WhereBuilder } from './shared/WhereBuilder';
 import { ParamControl } from '../subscription/controls/ParamControl';
-import type { WizardColumn, WizardData } from './wizard.types';
+import { WIZARD_PREVIEW_BTN_ID, type WizardColumn, type WizardData } from './wizard.types';
 import type { ParameterDef } from '@ga10/shared';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -374,6 +374,7 @@ export function WizardStepPrisma({ data, onUpdate }: Props) {
           {/* Preview button */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <Button
+              id={WIZARD_PREVIEW_BTN_ID}
               label={previewing ? t('running') : t('viewData')}
               icon={previewing ? 'pi pi-spin pi-spinner' : 'pi pi-play'}
               disabled={previewing || select.length === 0}

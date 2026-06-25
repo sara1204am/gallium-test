@@ -284,7 +284,7 @@ export function DesignerToolbar({
   );
 
   return (
-    <div style={{
+    <div data-onboarding="toolbar" style={{
       height: 48,
       display: 'flex',
       alignItems: 'stretch',

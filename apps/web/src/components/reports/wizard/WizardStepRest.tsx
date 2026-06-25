@@ -6,7 +6,7 @@ import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
 import { DataPreview } from './shared/DataPreview';
-import type { WizardColumn, WizardData } from './wizard.types';
+import { WIZARD_PREVIEW_BTN_ID, type WizardColumn, type WizardData } from './wizard.types';
 
 // ── Types and Helper structures ────────────────────────────────────────────────
 
@@ -386,6 +386,7 @@ export function WizardStepRest({ data, onUpdate }: Props) {
       {/* Test and preview triggers */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <Button
+          id={WIZARD_PREVIEW_BTN_ID}
           label={previewing ? t('connecting') : t('testConnection')}
           icon={previewing ? 'pi pi-spin pi-spinner' : 'pi pi-play'}
           disabled={previewing || !url.trim()}

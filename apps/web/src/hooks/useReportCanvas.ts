@@ -44,7 +44,7 @@ interface ReducerState extends HistoryState {
 // ─── Actions ──────────────────────────────────────────────────────────────────
 
 export type CanvasAction =
-  | { type: 'ADD_ELEMENT'; pageId: string; element: CanvasElement }
+  | { type: 'ADD_ELEMENT'; pageId: string; element: CanvasElement; center?: boolean }
   | { type: 'UPDATE_ELEMENT'; pageId: string; elementId: string; patch: Partial<CanvasElement> }
   | { type: 'DELETE_ELEMENT'; pageId: string; elementIds: string[] }
   | { type: 'MOVE_ELEMENT'; pageId: string; elementId: string; x: number; y: number }
@@ -163,6 +163,12 @@ function getPagePrintArea(page: CanvasPage): { x: number; y: number; w: number; 
   return { x: m.left, y: m.top, w: width - m.left - m.right, h: height - m.top - m.bottom };
 }
 
+// Full sheet dimensions (no margins) in pt — used to center a freshly-added element.
+function getPageDims(page: CanvasPage): { w: number; h: number } {
+  const [pw = 595, ph = 842] = PAGE_SIZES_PT[page.size] ?? [595, 842];
+  return page.orientation === 'landscape' ? { w: ph, h: pw } : { w: pw, h: ph };
+}
+
 function defaultPage(overrides?: Partial<CanvasPage>): CanvasPage {
   return {
     id: uuid(),
@@ -222,8 +228,31 @@ function reducer(state: ReducerState, action: CanvasAction): ReducerState {
       // (the palette/drop handlers surface the toast).
       if (action.element.type === 'signature-field' && hasSignatureField(present)) return state;
       const zone = zoneFromPageId(action.pageId);
-      if (zone) return pushHistory(state, mapZoneElements(present, zone, (els) => [...els, action.element]));
-      return pushHistory(state, mapElements(present, action.pageId, (els) => [...els, action.element]));
+
+      // Center on the sheet when requested (click-add from the palette). Drag-drop
+      // passes explicit drop coords and omits `center`.
+      let element = action.element;
+      if (action.center) {
+        const selPage = present.pages.find((p) => p.id === present.selectedPageId) ?? present.pages[0];
+        if (zone) {
+          const zh = present[zone]?.height ?? 40;
+          const pw = selPage ? getPageDims(selPage).w : 595;
+          element = { ...element, x: Math.max(0, (pw - element.w) / 2), y: Math.max(0, (zh - element.h) / 2) };
+        } else if (selPage) {
+          const { w, h } = getPageDims(selPage);
+          element = { ...element, x: Math.max(0, (w - element.w) / 2), y: Math.max(0, (h - element.h) / 2) };
+        }
+      }
+
+      // Auto-select the new element so the Properties panel opens on it directly.
+      if (zone) return pushHistory(state, {
+        ...mapZoneElements(present, zone, (els) => [...els, element]),
+        selectedElementIds: [element.id],
+      });
+      return pushHistory(state, {
+        ...mapElements(present, action.pageId, (els) => [...els, element]),
+        selectedElementIds: [element.id],
+      });
     }
 
     case 'UPDATE_ELEMENT': {
