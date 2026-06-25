@@ -48,8 +48,10 @@ Que el usuario entienda **qué hará la IA, qué cambió, por qué falló algo, 
 
 ## Nuestro plan (por fases, de mayor valor/menor costo a mayor)
 
-### Fase 1 — Preview + Explicabilidad + Impacto (núcleo, sin mover el layout)
+### Fase 1 — Preview + Explicabilidad + Impacto (núcleo, sin mover el layout) — ✅ IMPLEMENTADA (2026-06-25)
 **Meta:** el prompt deja de aplicar a ciegas; muestra propuesta, impacto y razones de lo omitido.
+
+> Implementado: `lib/reports/ai-impact.ts` (tipos + `computeImpact`), `canvas-ops.ts` emite `changes[]`, el route devuelve `{ changes, impact }`, `AiActionProposal.tsx` (panel qué hará/impacto/no se pudo) y gating en `CopilotCommandBox` (local aplica directo; parcial/medio/global confirman; `applied===0` explica el motivo). i18n ×7. Tests: `ai-impact`, `canvas-ops` (changes). Typecheck limpio.
 
 - **Backend (`copilot/route.ts` + `canvas-ops.ts`)**: además de `applied`/`skipped`, devolver una **lista de cambios descriptibles**: por cada op aplicada `{ kind: 'edit'|'add'|'reorder'|'remove', target, elementType, summaryCode, fields? }`, y un **impacto agregado** `{ modified, added, removed, level: 'local'|'partial'|'medium'|'global' }`. (El server ya conoce las ops y el resultado; solo se enriquece la respuesta. No se aplica nada en server que ya no se aplique.)
 - **Frontend (`CopilotCommandBox`)**: al recibir la respuesta, **no** llamar `onApply` directo. Mostrar un **panel de propuesta** (reutilizable, estilo del banner actual):
@@ -61,16 +63,24 @@ Que el usuario entienda **qué hará la IA, qué cambió, por qué falló algo, 
 - **Explicabilidad de fallos**: mapa `reason → mensaje` i18n (p. ej. `no_target`, `no_numeric_columns`, `no_header`, `invalid_op`). Si `applied===0`, el panel explica el motivo, nunca "nada cambió" seco.
 - **i18n** ×7: textos del panel de propuesta, `summaryCode`, razones de impacto/skip.
 
-### Fase 2 — Asistente IA lateral (drawer) + historial de sesión
+### Fase 2 — Asistente IA lateral (drawer) + historial de sesión — ✅ IMPLEMENTADA (2026-06-25)
 **Meta:** consolidar prompt + propuesta + resultados + errores + historial en un panel lateral **conmutable** (no siempre abierto, para no robar espacio).
+
+> Implementado: `AiAssistantDrawer.tsx` (panel derecho conmutable: prompt vertical, propuesta inline (Fase 1), errores, import de documentos reusado, **historial de acciones de sesión** en memoria). Toggle `pi-sparkles` en `DesignerToolbar` (grupo View, `aiAssistant`); `DesignerWorkspace` saca el copilot del topbar y monta el drawer como overlay del canvas. `CopilotCommandBox` retirado (su cobertura de import migró a `AiAssistantDrawer.test.tsx`). AGENTS.md actualizado. i18n ×7 (`assistantTitle`/`close`/`historyTitle`/`historyEmpty` + `toolbar.aiAssistant`). Typecheck limpio; 21 tests verdes.
+
+> **Refinamiento UX (2026-06-25)** — más intuitivo según feedback:
+> - **Modo explícito** (segmented): **Editar** vs **Importar documento**. En "Importar" la caja de texto se reemplaza por un **dropzone** con estado de carga prominente (spinner + "Analizando documento…/Convirtiendo…/Generando…") y un aviso de **cambio global** ("Importar reemplaza el diseño actual"), más un campo opcional de instrucciones. Resuelve el "cargando poco claro" y el "la caja de texto no sirve al importar".
+> - **Alcance explícito** en Editar (segmented): **Toda la plantilla** vs **Elemento seleccionado (tipo)** (deshabilitado sin selección; auto-revierte si se pierde la selección), con nota del alcance. El backend lo **respeta**: el prompt recibe la directiva y el route **filtra deterministamente** las ops fuera del elemento (`out_of_scope`).
+> - **Chips contextuales** tipo wizard que rellenan el prompt: page-level (mejorar/espaciar/formal/reorganizar) y por tipo de elemento (texto: más grande/negrita/centrar/color; tabla: totales/agrupar/resaltar; gráfico: barras/líneas/color; genérico). Da parámetros guiados en vez de texto libre a ciegas.
+> - i18n ×7 (~32 claves nuevas: modos, alcance, estados de carga, dropzone, chips, `skipOutOfScope`). 23 tests verdes.
 
 - Nuevo `AiAssistantDrawer` (toggle desde un botón en la toolbar; abre a la derecha sobre el lienzo, como el preview actual).
 - Mueve la entrada del copilot, el panel de propuesta (Fase 1), los errores y un **historial de acciones de la sesión** (en memoria: prompt → cambios → resultado).
 - El topbar `CopilotCommandBox` se reduce a un disparador del drawer (o se mantiene como acceso rápido). El import (modal) se reusa tal cual.
 
-### Fase 3 — Pulido de import + reconciliación del wizard (opcional)
-- **Import**: añadir **nivel de confianza** y un resumen de detección más explícito en `DocumentImportReviewPanel` (los datos ya están; es presentación).
-- **Wizard banner**: mantener **solo cerrar** (decisión vigente). *Opcional, si el usuario lo pide:* sumar "Regenerar" como acción secundaria.
+### Fase 3 — Pulido de import + reconciliación del wizard (opcional) — ✅ IMPLEMENTADA (2026-06-25)
+- **Import**: añadir **nivel de confianza** y un resumen de detección más explícito en `DocumentImportReviewPanel` (los datos ya están; es presentación). → Hecho: banner "Detectado:" con conteo por tipo de bloque + **Confianza global** (Alta/Media/Baja, color-coded) derivada del promedio de confianzas. i18n ×7.
+- **Wizard banner**: mantener **solo cerrar** (decisión vigente). → Sin cambios (se respeta la decisión; "Regenerar" queda como opción futura si el usuario lo pide).
 
 ---
 

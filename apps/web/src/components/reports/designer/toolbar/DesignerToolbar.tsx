@@ -37,6 +37,9 @@ interface DesignerToolbarProps {
   /** Datasources of the template — forwarded to the layout gallery so data
    *  presets build with the real columns. */
   datasources?: Datasource[];
+  /** Toggle the side AI assistant drawer. */
+  onToggleAssistant?: () => void;
+  assistantOpen?: boolean;
 }
 
 const PAGE_SIZE_OPTIONS: { label: string; value: PageSize }[] = [
@@ -249,6 +252,8 @@ export function DesignerToolbar({
   canPublish,
   onShowShortcuts,
   datasources,
+  onToggleAssistant,
+  assistantOpen = false,
 }: DesignerToolbarProps) {
   const tt = useTranslations('reports.designer.toolbar');
 
@@ -531,6 +536,13 @@ export function DesignerToolbar({
       }}>
         {/* View / data tools */}
         <Group label={tt('groupView')}>
+          {onToggleAssistant && (
+            <Btn icon="pi pi-sparkles" severity="secondary" tooltip={tt('aiAssistant')}
+              tooltipOptions={{ position: 'bottom' }}
+              style={assistantOpen ? { color: 'var(--color-primary, #6366f1)' } : undefined}
+              onClick={onToggleAssistant}
+            />
+          )}
           <Btn icon="pi pi-question" severity="secondary" tooltip={tt('shortcuts')}
             tooltipOptions={{ position: 'bottom' }}
             onClick={onShowShortcuts}

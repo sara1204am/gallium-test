@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { CanvasElement, CanvasState } from '@ga10/shared';
+import type { AiAspect, AiChange } from '@/lib/reports/ai-impact';
 
 // Canvas copilot operations (brief: iterative NL editing without losing prior
 // work). The AI returns a list of VALIDATED operations referencing existing
@@ -61,6 +62,21 @@ export interface ApplyResult {
   canvas: CanvasState;
   applied: number;
   skipped: Array<{ op: string; id?: string; reason: string }>;
+  /** A readable change per applied op (changes.length === applied). */
+  changes: AiChange[];
+}
+
+/** Derive which facets an update patch touched, for a readable summary. */
+function patchAspects(patch: z.infer<typeof elementPatchSchema>): AiAspect[] {
+  const a: AiAspect[] = [];
+  if (patch.x != null || patch.y != null) a.push('position');
+  if (patch.w != null || patch.h != null) a.push('size');
+  if (patch.style?.color || patch.style?.backgroundColor) a.push('color');
+  if (patch.style?.fontSize != null || patch.style?.fontWeight || patch.style?.fontStyle) a.push('font');
+  if (patch.props && ('content' in patch.props || 'text' in patch.props)) a.push('text');
+  if (patch.visible != null) a.push('visibility');
+  if (patch.props && Object.keys(patch.props).some((k) => k !== 'content' && k !== 'text')) a.push('props');
+  return a;
 }
 
 type Zone = 'page' | 'header' | 'footer';
@@ -96,6 +112,36 @@ function normalizeTextProps(type: string, props: Record<string, unknown>): Recor
   return next;
 }
 
+/** Read the element list of a zone (current page / header / footer). */
+function zoneElements(canvas: CanvasState, zone: Zone): CanvasElement[] {
+  if (zone === 'page') {
+    const p = canvas.pages.find((pp) => pp.id === canvas.selectedPageId) ?? canvas.pages[0];
+    return p?.elements ?? [];
+  }
+  return canvas[zone]?.elements ?? [];
+}
+
+// Merge props, with a special case for table/pivot `columns`: merge by field so a
+// partial column patch (e.g. only a backgroundColor) keeps each column's existing
+// config (format, width, expression, conditionalFormat…) instead of replacing it.
+function mergeProps(el: CanvasElement, patchProps: Record<string, unknown>): Record<string, unknown> {
+  const merged: Record<string, unknown> = { ...el.props, ...patchProps };
+  if (Array.isArray(patchProps['columns']) && Array.isArray(el.props['columns'])) {
+    const existing = el.props['columns'] as Record<string, unknown>[];
+    const patched = patchProps['columns'] as Record<string, unknown>[];
+    const keyOf = (c: Record<string, unknown>) => c['field'] ?? c['key'];
+    const patchByField = new Map(patched.map((c) => [keyOf(c), c]));
+    const mergedCols = existing.map((c) => {
+      const pc = patchByField.get(keyOf(c));
+      return pc ? { ...c, ...pc } : c;
+    });
+    const existingFields = new Set(existing.map(keyOf));
+    const added = patched.filter((c) => !existingFields.has(keyOf(c)));
+    merged['columns'] = [...mergedCols, ...added];
+  }
+  return normalizeTextProps(el.type, merged);
+}
+
 function applyPatch(el: CanvasElement, patch: z.infer<typeof elementPatchSchema>): CanvasElement {
   const next: CanvasElement = { ...el };
   if (patch.x != null) next.x = patch.x;
@@ -105,7 +151,7 @@ function applyPatch(el: CanvasElement, patch: z.infer<typeof elementPatchSchema>
   if (patch.visible != null) next.visible = patch.visible;
   if (patch.locked != null) next.locked = patch.locked;
   if (patch.binding !== undefined) next.binding = patch.binding ?? undefined;
-  if (patch.props) next.props = normalizeTextProps(el.type, { ...el.props, ...patch.props });
+  if (patch.props) next.props = mergeProps(el, patch.props);
   if (patch.style) next.style = { ...el.style, ...patch.style };
   return next;
 }
@@ -121,10 +167,12 @@ export function applyCanvasOps(canvas: CanvasState, ops: CanvasOp[]): ApplyResul
   let next = canvas;
   let applied = 0;
   const skipped: ApplyResult['skipped'] = [];
+  const changes: AiChange[] = [];
 
   for (const op of ops) {
     if (op.op === 'setTheme') {
       next = { ...next, theme: { primaryColor: '#4f46e5', fontFamily: 'Inter', ...next.theme, ...op.patch } };
+      changes.push({ kind: 'theme' });
       applied++;
       continue;
     }
@@ -138,20 +186,24 @@ export function applyCanvasOps(canvas: CanvasState, ops: CanvasOp[]): ApplyResul
         ...(op.element.binding ? { binding: op.element.binding } : {}),
       };
       next = mapZone(next, op.zone, (els) => [...els, el]);
+      changes.push({ kind: 'add', elementType: op.element.type });
       applied++;
       continue;
     }
     // update / remove target an existing element by id.
     const zone = findZone(next, op.id);
     if (!zone) { skipped.push({ op: op.op, id: op.id, reason: 'element_not_found' }); continue; }
+    const elementType = zoneElements(next, zone).find((e) => e.id === op.id)?.type;
     if (op.op === 'remove') {
       next = mapZone(next, zone, (els) => els.filter((e) => e.id !== op.id));
       next = { ...next, selectedElementIds: next.selectedElementIds.filter((s) => s !== op.id) };
+      changes.push({ kind: 'remove', elementType });
     } else {
       next = mapZone(next, zone, (els) => els.map((e) => (e.id === op.id ? applyPatch(e, op.patch) : e)));
+      changes.push({ kind: 'edit', elementType, aspects: patchAspects(op.patch) });
     }
     applied++;
   }
 
-  return { canvas: next, applied, skipped };
+  return { canvas: next, applied, skipped, changes };
 }

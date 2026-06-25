@@ -63,3 +63,8 @@ docs/superpowers/plans/*
 # ai:start local state + generated reports
 .ai-start-state.json
 ai-start-*.md
+
+# Local-only dev/QA artifacts (never committed)
+dbhub.toml
+login-state.png
+apps/web/package-lock.json

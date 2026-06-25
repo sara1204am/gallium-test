@@ -19,7 +19,7 @@ import { DesignerOnboarding } from './DesignerOnboarding';
 import { AiProposalDrawer } from './AiProposalDrawer';
 import { useReportKeyboard } from '@/hooks/useReportKeyboard';
 import { ComponentPalette } from './palette/ComponentPalette';
-import { CopilotCommandBox } from './copilot/CopilotCommandBox';
+import { AiAssistantDrawer } from './AiAssistantDrawer';
 import { normalizedDatasourceId } from './datasource-binding';
 
 // Heavy panels code-split out of the initial designer bundle. PropertiesPanel
@@ -110,6 +110,9 @@ export function DesignerWorkspace({
   const lint = useMemo(() => lintCanvas(canvasState, datasources), [canvasState, datasources]);
   const [showLint, setShowLint] = useState(false);
   const [showCommands, setShowCommands] = useState(false);
+  const [showAssistant, setShowAssistant] = useState(false);
+  // "Pick an element" mode requested from the AI assistant (dim the sheet → click one).
+  const [pickingElement, setPickingElement] = useState(false);
   // After a click-add, the palette sets the new element id here so the canvas
   // scrolls to its (centered) position; cleared once handled.
   const [scrollTargetId, setScrollTargetId] = useState<string | null>(null);
@@ -398,12 +401,8 @@ export function DesignerWorkspace({
         canPublish={canPublish}
         onShowShortcuts={() => setShowShortcuts(true)}
         datasources={datasources}
-      />
-
-      {/* AI copilot: natural-language canvas editing (applies validated ops). */}
-      <CopilotCommandBox
-        canvasState={canvasState}
-        onApply={(next) => dispatch({ type: 'REPLACE_CANVAS', canvas: next })}
+        onToggleAssistant={() => setShowAssistant((v) => !v)}
+        assistantOpen={showAssistant}
       />
 
       {/* Main area: palette + layers + canvas + properties */}
@@ -453,6 +452,9 @@ export function DesignerWorkspace({
                   datasources={datasources}
                   scrollToElementId={scrollTargetId}
                   onScrolledToElement={handleScrolledToElement}
+                  picking={pickingElement}
+                  onPicked={(id) => { dispatch({ type: 'SET_SELECTION', elementIds: [id] }); setPickingElement(false); }}
+                  onCancelPick={() => setPickingElement(false)}
                 />
 
                 {/* Preview panel — absolute overlay on the canvas's right edge so it
@@ -476,6 +478,17 @@ export function DesignerWorkspace({
                     </div>
                   </div>
                 )}
+
+                {/* AI assistant — toggleable right-side drawer (prompt, proposal,
+                    errors, document import + per-session action history). */}
+                <AiAssistantDrawer
+                  canvasState={canvasState}
+                  onApply={(next) => dispatch({ type: 'REPLACE_CANVAS', canvas: next })}
+                  visible={showAssistant}
+                  onClose={() => { setShowAssistant(false); setPickingElement(false); }}
+                  pickingElement={pickingElement}
+                  onRequestPick={() => setPickingElement(true)}
+                />
               </div>
 
               {/* Data lineage (bottom panel) */}

@@ -37,6 +37,14 @@ Targeting hints (read the canvas summary fields):
   but you must WRITE it as "content".
 - "el fondo"/"el color de fondo" → style.backgroundColor; "el color"/"el texto" on a
   text → style.color.
+- Coloring a TABLE: a table summary has a "columns" array (each: field, header, width,
+  bg=current background). To set the BACKGROUND of the table CELLS ("el fondo de las
+  celdas/columnas"), emit ONE update on the table id with props.columns = a list where
+  each entry is {"field":"<field>","backgroundColor":"#hex"} — existing column config is
+  PRESERVED (merged by field), so a partial entry is fine; include EVERY field to color
+  ALL cells. To color only the HEADER, set props.headerStyle = {"backgroundColor":"#hex"}.
+  The summary shows the current value as "bg" but you MUST write the key as
+  "backgroundColor".
 - Adding a chart/table: set props.chartType for charts ("pie","bar","line","scatter")
   and REUSE one id from the canvas "datasources" list in props.datasourceId, plus a
   binding to a field — a data element with no datasource renders EMPTY. If
@@ -53,12 +61,19 @@ export interface CopilotInput {
   command: string;
   canvasSummary: unknown;
   language?: string;
+  /** 'element' = restrict edits to the selected element(s); 'page' = whole template. */
+  scope?: 'page' | 'element';
+  selectedElementIds?: string[];
 }
 
 export function userPrompt(input: CopilotInput): string {
+  const scopeLine =
+    input.scope === 'element' && input.selectedElementIds?.length
+      ? `\nScope: ONLY modify the element(s) with id(s) ${JSON.stringify(input.selectedElementIds)}. Do NOT add, remove, or change any other element. Emit only "update" ops for those id(s).`
+      : '';
   return `Command:${input.command}
 Lang:${input.language ?? 'es'}
-Canvas:${JSON.stringify(input.canvasSummary)}`;
+Canvas:${JSON.stringify(input.canvasSummary)}${scopeLine}`;
 }
 
 export const outputSchema = canvasOpsSchema;
