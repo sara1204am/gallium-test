@@ -2904,53 +2904,6 @@
         "colStatus": "Status"
       }
     },
-    "reports": {
-      "title": "Reports",
-      "caption": "Run Handlebars templates against whitelisted data sources. Admins can create new templates using the + button.",
-      "loading": "Loading…",
-      "tabRun": "Run",
-      "tabHistory": "Execution history",
-      "tabCustomReports": "Custom Reports",
-      "customReports": {
-        "empty": "No published custom reports yet. Build one in the Report Designer.",
-        "goToDesigner": "Open Report Designer",
-        "loading": "Loading custom reports…",
-        "error": "Could not load custom reports.",
-        "noSelection": "Select a report from the list to run it.",
-        "models": "Models",
-        "searchPlaceholder": "Search reports...",
-        "allModels": "All Models"
-      },
-      "templatesTitle": "Templates",
-      "createTemplateTitle": "Create template",
-      "noTemplates": "No templates yet.",
-      "selectTemplate": "Select a template from the sidebar to run a report.",
-      "noExecutions": "No executions yet.",
-      "historyTotal": "{count} total",
-      "historyColTemplate": "Template",
-      "historyColFormat": "Format",
-      "historyColRows": "Rows",
-      "historyColDuration": "Duration",
-      "historyColDate": "Date",
-      "loadMore": "Load more",
-      "boolYes": "Yes",
-      "boolNo": "No",
-      "runner": {
-        "run": "Run report",
-        "running": "Running…",
-        "print": "Print / PDF"
-      },
-      "create": {
-        "title": "New report template",
-        "nameLabel": "Name *",
-        "descriptionLabel": "Description",
-        "dataSourceLabel": "Data source *",
-        "templateLabel": "Handlebars template (HTML) *",
-        "cancel": "Cancel",
-        "saving": "Saving…",
-        "save": "Save template"
-      }
-    },
     "settings": {
       "heading": "Settings",
       "navProfile": "Profile",

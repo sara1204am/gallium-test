@@ -1633,53 +1633,6 @@
         "colStatus": "Statut"
       }
     },
-    "reports": {
-      "title": "Rapports",
-      "caption": "Exécutez des modèles Handlebars sur des sources de données autorisées. Les administrateurs peuvent créer de nouveaux modèles avec le bouton +.",
-      "loading": "Chargement…",
-      "tabRun": "Exécuter",
-      "tabHistory": "Historique d'exécution",
-      "templatesTitle": "Modèles",
-      "createTemplateTitle": "Créer un modèle",
-      "noTemplates": "Aucun modèle pour l'instant.",
-      "selectTemplate": "Sélectionnez un modèle dans le panneau latéral pour lancer un rapport.",
-      "noExecutions": "Aucune exécution pour l'instant.",
-      "historyTotal": "{count} au total",
-      "historyColTemplate": "Modèle",
-      "historyColFormat": "Format",
-      "historyColRows": "Lignes",
-      "historyColDuration": "Durée",
-      "historyColDate": "Date",
-      "loadMore": "Charger plus",
-      "boolYes": "Oui",
-      "boolNo": "Non",
-      "runner": {
-        "run": "Lancer le rapport",
-        "running": "En cours…",
-        "print": "Imprimer / PDF"
-      },
-      "create": {
-        "title": "Nouveau modèle de rapport",
-        "nameLabel": "Nom *",
-        "descriptionLabel": "Description",
-        "dataSourceLabel": "Source de données *",
-        "templateLabel": "Modèle Handlebars (HTML) *",
-        "cancel": "Annuler",
-        "saving": "Enregistrement…",
-        "save": "Enregistrer le modèle"
-      },
-      "tabCustomReports": "[TODO] Custom Reports",
-      "customReports": {
-        "empty": "[TODO] No published custom reports yet. Build one in the Report Designer.",
-        "goToDesigner": "[TODO] Open Report Designer",
-        "loading": "[TODO] Loading custom reports…",
-        "error": "[TODO] Could not load custom reports.",
-        "noSelection": "[TODO] Select a report from the list to run it.",
-        "models": "[TODO] Models",
-        "searchPlaceholder": "[TODO] Search reports...",
-        "allModels": "[TODO] All Models"
-      }
-    },
     "settings": {
       "heading": "Paramètres",
       "navProfile": "Profil",

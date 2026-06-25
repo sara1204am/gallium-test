@@ -1633,53 +1633,6 @@
         "colStatus": "Estado"
       }
     },
-    "reports": {
-      "title": "Relatórios",
-      "caption": "Execute modelos Handlebars contra fontes de dados autorizadas. Os administradores podem criar novos modelos com o botão +.",
-      "loading": "A carregar…",
-      "tabRun": "Executar",
-      "tabHistory": "Histórico de execuções",
-      "templatesTitle": "Modelos",
-      "createTemplateTitle": "Criar modelo",
-      "noTemplates": "Ainda não há modelos.",
-      "selectTemplate": "Selecione um modelo no painel lateral para executar um relatório.",
-      "noExecutions": "Ainda não há execuções.",
-      "historyTotal": "{count} no total",
-      "historyColTemplate": "Modelo",
-      "historyColFormat": "Formato",
-      "historyColRows": "Linhas",
-      "historyColDuration": "Duração",
-      "historyColDate": "Data",
-      "loadMore": "Carregar mais",
-      "boolYes": "Sim",
-      "boolNo": "Não",
-      "runner": {
-        "run": "Executar relatório",
-        "running": "A executar…",
-        "print": "Imprimir / PDF"
-      },
-      "create": {
-        "title": "Novo modelo de relatório",
-        "nameLabel": "Nome *",
-        "descriptionLabel": "Descrição",
-        "dataSourceLabel": "Fonte de dados *",
-        "templateLabel": "Modelo Handlebars (HTML) *",
-        "cancel": "Cancelar",
-        "saving": "A guardar…",
-        "save": "Guardar modelo"
-      },
-      "tabCustomReports": "[TODO] Custom Reports",
-      "customReports": {
-        "empty": "[TODO] No published custom reports yet. Build one in the Report Designer.",
-        "goToDesigner": "[TODO] Open Report Designer",
-        "loading": "[TODO] Loading custom reports…",
-        "error": "[TODO] Could not load custom reports.",
-        "noSelection": "[TODO] Select a report from the list to run it.",
-        "models": "[TODO] Models",
-        "searchPlaceholder": "[TODO] Search reports...",
-        "allModels": "[TODO] All Models"
-      }
-    },
     "settings": {
       "heading": "Definições",
       "navProfile": "Perfil",

@@ -1633,53 +1633,6 @@
         "colStatus": "الحالة"
       }
     },
-    "reports": {
-      "title": "التقارير",
-      "caption": "تشغيل قوالب Handlebars على مصادر البيانات المعتمدة. يمكن للمسؤولين إنشاء قوالب جديدة باستخدام الزر +.",
-      "loading": "جارٍ التحميل…",
-      "tabRun": "تشغيل",
-      "tabHistory": "سجل التنفيذ",
-      "templatesTitle": "القوالب",
-      "createTemplateTitle": "إنشاء قالب",
-      "noTemplates": "لا توجد قوالب بعد.",
-      "selectTemplate": "اختر قالباً من الشريط الجانبي لتشغيل تقرير.",
-      "noExecutions": "لا توجد عمليات تنفيذ بعد.",
-      "historyTotal": "{count} إجمالاً",
-      "historyColTemplate": "القالب",
-      "historyColFormat": "التنسيق",
-      "historyColRows": "الصفوف",
-      "historyColDuration": "المدة",
-      "historyColDate": "التاريخ",
-      "loadMore": "تحميل المزيد",
-      "boolYes": "نعم",
-      "boolNo": "لا",
-      "runner": {
-        "run": "تشغيل التقرير",
-        "running": "جارٍ التشغيل…",
-        "print": "طباعة / PDF"
-      },
-      "create": {
-        "title": "قالب تقرير جديد",
-        "nameLabel": "الاسم *",
-        "descriptionLabel": "الوصف",
-        "dataSourceLabel": "مصدر البيانات *",
-        "templateLabel": "قالب Handlebars (HTML) *",
-        "cancel": "إلغاء",
-        "saving": "جارٍ الحفظ…",
-        "save": "حفظ القالب"
-      },
-      "tabCustomReports": "[TODO] Custom Reports",
-      "customReports": {
-        "empty": "[TODO] No published custom reports yet. Build one in the Report Designer.",
-        "goToDesigner": "[TODO] Open Report Designer",
-        "loading": "[TODO] Loading custom reports…",
-        "error": "[TODO] Could not load custom reports.",
-        "noSelection": "[TODO] Select a report from the list to run it.",
-        "models": "[TODO] Models",
-        "searchPlaceholder": "[TODO] Search reports...",
-        "allModels": "[TODO] All Models"
-      }
-    },
     "settings": {
       "heading": "الإعدادات",
       "navProfile": "الملف الشخصي",

@@ -1633,53 +1633,6 @@
         "colStatus": "Stato"
       }
     },
-    "reports": {
-      "title": "Report",
-      "caption": "Esegui template Handlebars su sorgenti dati autorizzate. Gli amministratori possono creare nuovi template con il pulsante +.",
-      "loading": "Caricamento…",
-      "tabRun": "Esegui",
-      "tabHistory": "Cronologia esecuzioni",
-      "templatesTitle": "Template",
-      "createTemplateTitle": "Crea template",
-      "noTemplates": "Nessun template ancora.",
-      "selectTemplate": "Seleziona un template nella barra laterale per eseguire un report.",
-      "noExecutions": "Nessuna esecuzione ancora.",
-      "historyTotal": "{count} totale",
-      "historyColTemplate": "Template",
-      "historyColFormat": "Formato",
-      "historyColRows": "Righe",
-      "historyColDuration": "Durata",
-      "historyColDate": "Data",
-      "loadMore": "Carica altri",
-      "boolYes": "Sì",
-      "boolNo": "No",
-      "runner": {
-        "run": "Esegui report",
-        "running": "In esecuzione…",
-        "print": "Stampa / PDF"
-      },
-      "create": {
-        "title": "Nuovo template di report",
-        "nameLabel": "Nome *",
-        "descriptionLabel": "Descrizione",
-        "dataSourceLabel": "Sorgente dati *",
-        "templateLabel": "Template Handlebars (HTML) *",
-        "cancel": "Annulla",
-        "saving": "Salvataggio…",
-        "save": "Salva template"
-      },
-      "tabCustomReports": "[TODO] Custom Reports",
-      "customReports": {
-        "empty": "[TODO] No published custom reports yet. Build one in the Report Designer.",
-        "goToDesigner": "[TODO] Open Report Designer",
-        "loading": "[TODO] Loading custom reports…",
-        "error": "[TODO] Could not load custom reports.",
-        "noSelection": "[TODO] Select a report from the list to run it.",
-        "models": "[TODO] Models",
-        "searchPlaceholder": "[TODO] Search reports...",
-        "allModels": "[TODO] All Models"
-      }
-    },
     "settings": {
       "heading": "Impostazioni",
       "navProfile": "Profilo",

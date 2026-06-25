@@ -2311,53 +2311,6 @@
       "uploadAndDetect": "[TODO-ES] Upload & detect columns",
       "uploading": "[TODO-ES] Uploading…",
       "downloadMultiCsv": "[TODO-ES] Multi-level (+ {child})"
-    },
-    "reports": {
-      "title": "[TODO] Reports",
-      "caption": "[TODO] Run Handlebars templates against whitelisted data sources. Admins can create new templates using the + button.",
-      "loading": "[TODO] Loading…",
-      "tabRun": "[TODO] Run",
-      "tabHistory": "[TODO] Execution history",
-      "tabCustomReports": "[TODO] Custom Reports",
-      "customReports": {
-        "empty": "[TODO] No published custom reports yet. Build one in the Report Designer.",
-        "goToDesigner": "[TODO] Open Report Designer",
-        "loading": "[TODO] Loading custom reports…",
-        "error": "[TODO] Could not load custom reports.",
-        "noSelection": "[TODO] Select a report from the list to run it.",
-        "models": "[TODO] Models",
-        "searchPlaceholder": "[TODO] Search reports...",
-        "allModels": "[TODO] All Models"
-      },
-      "templatesTitle": "[TODO] Templates",
-      "createTemplateTitle": "[TODO] Create template",
-      "noTemplates": "[TODO] No templates yet.",
-      "selectTemplate": "[TODO] Select a template from the sidebar to run a report.",
-      "noExecutions": "[TODO] No executions yet.",
-      "historyTotal": "[TODO] {count} total",
-      "historyColTemplate": "[TODO] Template",
-      "historyColFormat": "[TODO] Format",
-      "historyColRows": "[TODO] Rows",
-      "historyColDuration": "[TODO] Duration",
-      "historyColDate": "[TODO] Date",
-      "loadMore": "[TODO] Load more",
-      "boolYes": "[TODO] Yes",
-      "boolNo": "[TODO] No",
-      "runner": {
-        "run": "[TODO] Run report",
-        "running": "[TODO] Running…",
-        "print": "[TODO] Print / PDF"
-      },
-      "create": {
-        "title": "[TODO] New report template",
-        "nameLabel": "[TODO] Name *",
-        "descriptionLabel": "[TODO] Description",
-        "dataSourceLabel": "[TODO] Data source *",
-        "templateLabel": "[TODO] Handlebars template (HTML) *",
-        "cancel": "[TODO] Cancel",
-        "saving": "[TODO] Saving…",
-        "save": "[TODO] Save template"
-      }
     }
   },
   "adminPages": {
