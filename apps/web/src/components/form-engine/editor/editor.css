@@ -20,7 +20,11 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  padding-bottom: 20px;
+  /* The layout sets `fullWidthPage` inline (`padding: 24px 20px 64px`) on this
+   * <main>; the 64px bottom gap pushed the editor up. Inline styles outrank a
+   * normal class rule, so override with `!important` + tighten top/bottom so the
+   * editor uses the full height. */
+  padding: 12px 20px 14px !important;
 }
 /* Compact section header on the editor route only (`.fe-ed-screen` exists only
  * here) — collapse the tall module chrome into a single slim row so the editor
