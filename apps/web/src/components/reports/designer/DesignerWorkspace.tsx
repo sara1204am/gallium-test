@@ -48,6 +48,10 @@ interface DesignerWorkspaceProps {
   onUnpublish?: () => Promise<void>;
 }
 
+// Own confirm group so confirmDialog() targets ONLY this designer's scoped
+// <ConfirmDialog>, not the app-wide unscoped ones (e.g. the bug reporter).
+const DESIGNER_CONFIRM_GROUP = 'reports-designer-confirm';
+
 export function DesignerWorkspace({
   templateId,
   templateName,
@@ -169,7 +173,7 @@ export function DesignerWorkspace({
     prevSelectedRef.current = selectedElements.length;
   }, [selectedElements.length]);
 
-  const handleSave = useCallback(async () => {
+  const doSave = useCallback(async () => {
     setSaveStatus('saving');
     try {
       await onSaveCanvas(canvasState, datasources);
@@ -184,19 +188,28 @@ export function DesignerWorkspace({
         sticky: true,
       });
     }
-  }, [canvasState, datasources, onSaveCanvas]);
+  }, [canvasState, datasources, onSaveCanvas, t]);
 
-  const handlePublish = useCallback(async () => {
-    // Re-entrancy guard: ignore clicks while a publish is already running, so a
-    // rapid double/triple click bumps the version only ONCE.
-    if (!onPublish || publishingRef.current) return;
-    // Client-side lint gate: block publish on hard errors and surface them. The
-    // server enforces the same check (2C) as the real safety net.
-    if (lint.errorCount > 0) {
-      setShowLint(true);
-      toastRef.current?.show({ severity: 'warn', detail: t('lintBlocked'), life: 4000 });
+  // Saving a draft that still has pending lint validations asks for confirmation
+  // first (accept → save, cancel → abort). A clean canvas saves directly.
+  const handleSave = useCallback(() => {
+    if (lint.issues.length > 0) {
+      confirmDialog({
+        group: DESIGNER_CONFIRM_GROUP,
+        header: t('confirmTitle'),
+        message: t('confirmSaveMessage'),
+        icon: 'pi pi-exclamation-triangle',
+        acceptLabel: t('confirmAcceptSave'),
+        rejectLabel: t('cancel'),
+        accept: () => { void doSave(); },
+      });
       return;
     }
+    void doSave();
+  }, [lint, doSave, t]);
+
+  const doPublish = useCallback(async () => {
+    if (!onPublish) return;
     publishingRef.current = true;
     setPublishing(true);
     try {
@@ -226,7 +239,33 @@ export function DesignerWorkspace({
       publishingRef.current = false;
       setPublishing(false);
     }
-  }, [onPublish, onSaveCanvas, canvasState, datasources, saveStatus, t, lint]);
+  }, [onPublish, onSaveCanvas, canvasState, datasources, saveStatus, t]);
+
+  const handlePublish = useCallback(() => {
+    // Re-entrancy guard: ignore clicks while a publish is already running.
+    if (!onPublish || publishingRef.current) return;
+    // Hard gate: validation ERRORS block publish and are surfaced (the server
+    // enforces the same check as the real safety net).
+    if (lint.errorCount > 0) {
+      setShowLint(true);
+      toastRef.current?.show({ severity: 'warn', detail: t('lintBlocked'), life: 4000 });
+      return;
+    }
+    // Soft validations (warnings) → confirm before publishing with them pending.
+    if (lint.warningCount > 0) {
+      confirmDialog({
+        group: DESIGNER_CONFIRM_GROUP,
+        header: t('confirmTitle'),
+        message: t('confirmPublishMessage'),
+        icon: 'pi pi-exclamation-triangle',
+        acceptLabel: t('confirmAcceptPublish'),
+        rejectLabel: t('cancel'),
+        accept: () => { void doPublish(); },
+      });
+      return;
+    }
+    void doPublish();
+  }, [onPublish, lint, doPublish, t]);
 
   const handleUnpublish = useCallback(async () => {
     if (!onUnpublish) return;
@@ -331,7 +370,7 @@ export function DesignerWorkspace({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', position: 'relative' }}>
       <Toast ref={toastRef} />
-      <ConfirmDialog />
+      <ConfirmDialog group={DESIGNER_CONFIRM_GROUP} />
 
       {/* Toolbar */}
       <DesignerToolbar
