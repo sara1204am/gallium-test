@@ -2380,6 +2380,10 @@
   background: var(--fe-bg, var(--fe-surface-2));
   display: flex;
   justify-content: center;
+  /* Top-align so tall content (Data table, JSON block) keeps its natural height
+   * and overflows into THIS scroll container instead of being stretched to the
+   * visible height (which clipped the Data rows — no scroll). */
+  align-items: flex-start;
 }
 .fe-scope .fe-ed-preview-viewport {
   width: 100%;
