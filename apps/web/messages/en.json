@@ -9066,12 +9066,15 @@
           "pill": "Validation",
           "codeOutOfPage": "Element is outside page {page}",
           "codeOverflow": "Element overflows the page {page} edge",
+          "codeOutsideMargin": "Element is outside the page {page} margins",
+          "codeEmptyValue": "Element is empty — set its value, a field or a formula",
           "codeMissingDatasource": "Element needs data but no datasource is defined",
           "codeBrokenDatasource": "Element references a datasource that no longer exists",
           "codeDatasourceMisconfigured": "Datasource “{name}” is not fully configured",
           "codeEmptyDatasource": "Datasource “{name}” has no data",
           "codeMissingBinding": "Element has no datasource selected",
-          "codeEmptyTable": "Table has no columns configured"
+          "codeEmptyTable": "Table has no columns configured",
+          "codeEmptyPivot": "Pivot has no row/column/value fields configured"
         },
         "saved": "Changes saved",
         "saveError": "Failed to save",
@@ -9081,7 +9084,13 @@
         "unpublished": "Template unpublished",
         "unpublishError": "Failed to unpublish",
         "previewHeader": "PREVIEW",
-        "docusealSignatureOnlyOne": "Only one signature field is allowed per template."
+        "docusealSignatureOnlyOne": "Only one signature field is allowed per template.",
+        "confirmTitle": "Pending validations",
+        "confirmSaveMessage": "This template has pending validations to fix. Save anyway?",
+        "confirmPublishMessage": "This template has pending validations to fix. Publish anyway?",
+        "confirmAcceptSave": "Save anyway",
+        "confirmAcceptPublish": "Publish anyway",
+        "cancel": "Cancel"
       },
       "toolbar": {
         "version": "Version",

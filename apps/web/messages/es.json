@@ -9228,12 +9228,15 @@
           "pill": "Validación",
           "codeOutOfPage": "Elemento fuera de la página {page}",
           "codeOverflow": "El elemento se sale del borde de la página {page}",
+          "codeOutsideMargin": "El elemento está fuera de los márgenes de la página {page}",
+          "codeEmptyValue": "El elemento está vacío — configurá su valor, un campo o una fórmula",
           "codeMissingDatasource": "El elemento necesita datos pero no hay fuente definida",
           "codeBrokenDatasource": "El elemento referencia una fuente de datos que ya no existe",
           "codeDatasourceMisconfigured": "La fuente «{name}» no está bien configurada",
           "codeEmptyDatasource": "La fuente «{name}» no tiene datos",
           "codeMissingBinding": "El elemento no tiene una fuente de datos seleccionada",
-          "codeEmptyTable": "La tabla no tiene columnas configuradas"
+          "codeEmptyTable": "La tabla no tiene columnas configuradas",
+          "codeEmptyPivot": "La tabla pivote no tiene configurados los campos de fila/columna/valor"
         },
         "saved": "Cambios guardados",
         "saveError": "No se pudo guardar",
@@ -9243,6 +9246,12 @@
         "unpublishError": "No se pudo despublicar",
         "previewHeader": "VISTA PREVIA",
         "docusealSignatureOnlyOne": "Solo se permite un campo de firma por plantilla.",
+        "confirmTitle": "Validaciones pendientes",
+        "confirmSaveMessage": "Esta plantilla tiene validaciones pendientes por corregir. ¿Guardar igual?",
+        "confirmPublishMessage": "Esta plantilla tiene validaciones pendientes por corregir. ¿Publicar igual?",
+        "confirmAcceptSave": "Guardar igual",
+        "confirmAcceptPublish": "Publicar igual",
+        "cancel": "Cancelar",
         "datasourceUpdated": "Fuente de datos actualizada — recuerda guardar"
       },
       "toolbar": {

@@ -6904,12 +6904,15 @@
           "pill": "التحقق",
           "codeOutOfPage": "عنصر خارج الصفحة {page}",
           "codeOverflow": "العنصر يتجاوز حافة الصفحة {page}",
+          "codeOutsideMargin": "العنصر خارج هوامش الصفحة {page}",
+          "codeEmptyValue": "العنصر فارغ — عيِّن قيمته أو حقلاً أو صيغة",
           "codeMissingDatasource": "العنصر يحتاج إلى بيانات لكن لا يوجد مصدر بيانات مُعرّف",
           "codeBrokenDatasource": "العنصر يشير إلى مصدر بيانات لم يعد موجودًا",
           "codeDatasourceMisconfigured": "مصدر البيانات «{name}» غير مُهيّأ بالكامل",
           "codeEmptyDatasource": "مصدر البيانات «{name}» لا يحتوي على بيانات",
           "codeMissingBinding": "لم يتم اختيار مصدر بيانات للعنصر",
-          "codeEmptyTable": "الجدول لا يحتوي على أعمدة مُهيّأة"
+          "codeEmptyTable": "الجدول لا يحتوي على أعمدة مُهيّأة",
+          "codeEmptyPivot": "جدول المحور بلا حقول صف/عمود/قيمة مُهيأة"
         },
         "saved": "تم حفظ التغييرات",
         "saveError": "فشل الحفظ",
@@ -6919,6 +6922,12 @@
         "unpublishError": "فشل إلغاء النشر",
         "previewHeader": "معاينة",
         "docusealSignatureOnlyOne": "يُسمح بحقل توقيع واحد فقط لكل قالب.",
+        "confirmTitle": "تحقّقات معلّقة",
+        "confirmSaveMessage": "هذا القالب لديه تحقّقات معلّقة بحاجة إلى تصحيح. هل تريد الحفظ على أي حال؟",
+        "confirmPublishMessage": "هذا القالب لديه تحقّقات معلّقة بحاجة إلى تصحيح. هل تريد النشر على أي حال؟",
+        "confirmAcceptSave": "احفظ على أي حال",
+        "confirmAcceptPublish": "انشر على أي حال",
+        "cancel": "إلغاء",
         "datasourceUpdated": "تم تحديث مصدر البيانات — تذكّر الحفظ"
       },
       "toolbar": {

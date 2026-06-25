@@ -6904,12 +6904,15 @@
           "pill": "Validazione",
           "codeOutOfPage": "Elemento fuori dalla pagina {page}",
           "codeOverflow": "L'elemento supera il bordo della pagina {page}",
+          "codeOutsideMargin": "L'elemento è fuori dai margini della pagina {page}",
+          "codeEmptyValue": "L'elemento è vuoto — imposta il valore, un campo o una formula",
           "codeMissingDatasource": "L'elemento necessita di dati ma nessuna origine è definita",
           "codeBrokenDatasource": "L'elemento fa riferimento a un'origine dati che non esiste più",
           "codeDatasourceMisconfigured": "L'origine «{name}» non è completamente configurata",
           "codeEmptyDatasource": "L'origine «{name}» non contiene dati",
           "codeMissingBinding": "Nessuna origine dati selezionata per l'elemento",
-          "codeEmptyTable": "La tabella non ha colonne configurate"
+          "codeEmptyTable": "La tabella non ha colonne configurate",
+          "codeEmptyPivot": "La tabella pivot non ha campi riga/colonna/valore configurati"
         },
         "saved": "Modifiche salvate",
         "saveError": "Salvataggio non riuscito",
@@ -6919,6 +6922,12 @@
         "unpublishError": "Annullamento della pubblicazione non riuscito",
         "previewHeader": "ANTEPRIMA",
         "docusealSignatureOnlyOne": "È consentito un solo campo di firma per modello.",
+        "confirmTitle": "Validazioni in sospeso",
+        "confirmSaveMessage": "Questo modello ha validazioni in sospeso da correggere. Salvare comunque?",
+        "confirmPublishMessage": "Questo modello ha validazioni in sospeso da correggere. Pubblicare comunque?",
+        "confirmAcceptSave": "Salva comunque",
+        "confirmAcceptPublish": "Pubblica comunque",
+        "cancel": "Annulla",
         "datasourceUpdated": "Origine dati aggiornata — ricordati di salvare"
       },
       "toolbar": {

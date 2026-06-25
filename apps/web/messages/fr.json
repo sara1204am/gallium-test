@@ -6904,12 +6904,15 @@
           "pill": "Validation",
           "codeOutOfPage": "Élément en dehors de la page {page}",
           "codeOverflow": "L'élément dépasse le bord de la page {page}",
+          "codeOutsideMargin": "L'élément est en dehors des marges de la page {page}",
+          "codeEmptyValue": "L'élément est vide — définissez sa valeur, un champ ou une formule",
           "codeMissingDatasource": "L'élément nécessite des données mais aucune source n'est définie",
           "codeBrokenDatasource": "L'élément référence une source de données qui n'existe plus",
           "codeDatasourceMisconfigured": "La source « {name} » n'est pas entièrement configurée",
           "codeEmptyDatasource": "La source « {name} » ne contient aucune donnée",
           "codeMissingBinding": "Aucune source de données sélectionnée pour l'élément",
-          "codeEmptyTable": "Le tableau n'a aucune colonne configurée"
+          "codeEmptyTable": "Le tableau n'a aucune colonne configurée",
+          "codeEmptyPivot": "Le tableau croisé n'a pas de champs ligne/colonne/valeur configurés"
         },
         "saved": "Modifications enregistrées",
         "saveError": "Échec de l'enregistrement",
@@ -6919,6 +6922,12 @@
         "unpublishError": "Échec de la dépublication",
         "previewHeader": "APERÇU",
         "docusealSignatureOnlyOne": "Un seul champ de signature est autorisé par modèle.",
+        "confirmTitle": "Validations en attente",
+        "confirmSaveMessage": "Ce modèle a des validations en attente à corriger. Enregistrer quand même ?",
+        "confirmPublishMessage": "Ce modèle a des validations en attente à corriger. Publier quand même ?",
+        "confirmAcceptSave": "Enregistrer quand même",
+        "confirmAcceptPublish": "Publier quand même",
+        "cancel": "Annuler",
         "datasourceUpdated": "Source de données mise à jour — pensez à enregistrer"
       },
       "toolbar": {

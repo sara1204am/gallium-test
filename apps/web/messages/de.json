@@ -6904,12 +6904,15 @@
           "pill": "Validierung",
           "codeOutOfPage": "Element außerhalb von Seite {page}",
           "codeOverflow": "Element ragt über den Rand von Seite {page} hinaus",
+          "codeOutsideMargin": "Element liegt außerhalb der Ränder von Seite {page}",
+          "codeEmptyValue": "Element ist leer — Wert, Feld oder Formel festlegen",
           "codeMissingDatasource": "Das Element benötigt Daten, aber keine Datenquelle ist definiert",
           "codeBrokenDatasource": "Das Element verweist auf eine nicht mehr vorhandene Datenquelle",
           "codeDatasourceMisconfigured": "Datenquelle „{name}“ ist nicht vollständig konfiguriert",
           "codeEmptyDatasource": "Datenquelle „{name}“ enthält keine Daten",
           "codeMissingBinding": "Für das Element ist keine Datenquelle ausgewählt",
-          "codeEmptyTable": "Die Tabelle hat keine konfigurierten Spalten"
+          "codeEmptyTable": "Die Tabelle hat keine konfigurierten Spalten",
+          "codeEmptyPivot": "Die Pivot-Tabelle hat keine Zeilen-/Spalten-/Wertfelder konfiguriert"
         },
         "saved": "Änderungen gespeichert",
         "saveError": "Speichern fehlgeschlagen",
@@ -6919,6 +6922,12 @@
         "unpublishError": "Zurückziehen der Veröffentlichung fehlgeschlagen",
         "previewHeader": "VORSCHAU",
         "docusealSignatureOnlyOne": "Pro Vorlage ist nur ein Signaturfeld zulässig.",
+        "confirmTitle": "Ausstehende Validierungen",
+        "confirmSaveMessage": "Diese Vorlage hat noch zu behebende Validierungen. Trotzdem speichern?",
+        "confirmPublishMessage": "Diese Vorlage hat noch zu behebende Validierungen. Trotzdem veröffentlichen?",
+        "confirmAcceptSave": "Trotzdem speichern",
+        "confirmAcceptPublish": "Trotzdem veröffentlichen",
+        "cancel": "Abbrechen",
         "datasourceUpdated": "Datenquelle aktualisiert — bitte speichern nicht vergessen"
       },
       "toolbar": {

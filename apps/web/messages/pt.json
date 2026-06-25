@@ -6904,12 +6904,15 @@
           "pill": "Validação",
           "codeOutOfPage": "Elemento fora da página {page}",
           "codeOverflow": "O elemento ultrapassa a borda da página {page}",
+          "codeOutsideMargin": "O elemento está fora das margens da página {page}",
+          "codeEmptyValue": "O elemento está vazio — defina seu valor, um campo ou uma fórmula",
           "codeMissingDatasource": "O elemento precisa de dados, mas nenhuma fonte está definida",
           "codeBrokenDatasource": "O elemento referencia uma fonte de dados que não existe mais",
           "codeDatasourceMisconfigured": "A fonte “{name}” não está totalmente configurada",
           "codeEmptyDatasource": "A fonte “{name}” não tem dados",
           "codeMissingBinding": "O elemento não tem uma fonte de dados selecionada",
-          "codeEmptyTable": "A tabela não tem colunas configuradas"
+          "codeEmptyTable": "A tabela não tem colunas configuradas",
+          "codeEmptyPivot": "A tabela dinâmica não tem campos de linha/coluna/valor configurados"
         },
         "saved": "Alterações salvas",
         "saveError": "Falha ao salvar",
@@ -6919,6 +6922,12 @@
         "unpublishError": "Falha ao despublicar",
         "previewHeader": "PRÉ-VISUALIZAÇÃO",
         "docusealSignatureOnlyOne": "Apenas um campo de assinatura é permitido por modelo.",
+        "confirmTitle": "Validações pendentes",
+        "confirmSaveMessage": "Este modelo tem validações pendentes a corrigir. Salvar mesmo assim?",
+        "confirmPublishMessage": "Este modelo tem validações pendentes a corrigir. Publicar mesmo assim?",
+        "confirmAcceptSave": "Salvar mesmo assim",
+        "confirmAcceptPublish": "Publicar mesmo assim",
+        "cancel": "Cancelar",
         "datasourceUpdated": "Fonte de dados atualizada — lembre-se de salvar"
       },
       "toolbar": {
