@@ -12,11 +12,14 @@
 // onClick handlers surface a toast (handled in the parent). Secondary actions
 // are icon-only with tooltips; "Save version" is the single filled primary.
 
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import type { SaveState } from './useFormSchema';
 
 export interface EditorToolbarProps {
+  /** Where the leading back button returns to (the workbench list). */
+  backHref: string;
   title: string;
   version: number;
   saveState: SaveState;
@@ -41,6 +44,7 @@ export interface EditorToolbarProps {
 }
 
 export function EditorToolbar({
+  backHref,
   title,
   version,
   saveState,
@@ -68,6 +72,14 @@ export function EditorToolbar({
 
   return (
     <div className="fe-ed-toolbar">
+      <Link
+        href={backHref}
+        className="fe-ed-toolbar-back"
+        aria-label={t('backToWorkbench')}
+        title={t('backToWorkbench')}
+      >
+        <i className="pi pi-arrow-left" aria-hidden />
+      </Link>
       <div className="fe-ed-toolbar-title">
         <span className="fe-ed-toolbar-icon">
           <i className="pi pi-file" aria-hidden />

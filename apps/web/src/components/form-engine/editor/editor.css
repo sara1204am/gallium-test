@@ -22,6 +22,28 @@
   min-height: 0;
   padding-bottom: 20px;
 }
+/* Compact section header on the editor route only (`.fe-ed-screen` exists only
+ * here) — collapse the tall module chrome into a single slim row so the editor
+ * gets the reclaimed height. Dashboard / Workbench keep the full header. */
+.fe-scope:has(.fe-ed-screen) .fe-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 24px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.fe-scope:has(.fe-ed-screen) .fe-section-header .fe-breadcrumb {
+  margin: 0;
+}
+.fe-scope:has(.fe-ed-screen) .fe-section-header-main,
+.fe-scope:has(.fe-ed-screen) .fe-section-header .fe-nav {
+  display: none;
+}
+.fe-scope:has(.fe-ed-screen) .fe-section-header-actions {
+  padding-top: 0;
+}
 .fe-scope .fe-ed-screen {
   display: flex;
   flex-direction: column;
@@ -67,6 +89,30 @@
   padding: 10px 16px;
   border-bottom: 1px solid var(--fe-line);
   background: var(--fe-surface);
+}
+/* Leading back button (folded in from the former standalone "Back to Workbench"
+ * row, so the compact header reclaims that space). */
+.fe-scope .fe-ed-toolbar-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: 1px solid var(--fe-line);
+  border-radius: 8px;
+  background: var(--fe-surface-2);
+  color: var(--fe-ink-3);
+  text-decoration: none;
+  transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+.fe-scope .fe-ed-toolbar-back:hover {
+  color: var(--fe-accent);
+  border-color: var(--fe-accent);
+  background: color-mix(in oklab, var(--fe-accent) 8%, var(--fe-surface-2));
+}
+[dir='rtl'] .fe-scope .fe-ed-toolbar-back .pi-arrow-left {
+  transform: scaleX(-1);
 }
 .fe-scope .fe-ed-toolbar-title {
   display: flex;
@@ -2109,19 +2155,11 @@
   flex-direction: column;
 }
 
-/* Shrink the back link's margin and the editor shell height on narrow screens
- * so the body has room to breathe (the toolbar's height is unchanged). */
-@media (max-width: 1024px) {
-  .fe-scope .fe-ed {
-    /* The browser chrome on tablet leaves more vertical room; the desktop
-     * formula (100vh - 220px) already works, but allow the content to grow
-     * since drawers cover the missing third pane. */
-    height: calc(100vh - 200px);
-  }
-}
+/* The `.fe-scope:has(.fe-ed-screen)` flex chain fills the available height on
+ * every width (no fixed-height magic numbers), so the compact header benefits
+ * tablet/mobile too. Mobile only relaxes the min-height + corner radius. */
 @media (max-width: 640px) {
   .fe-scope .fe-ed {
-    height: calc(100vh - 180px);
     min-height: 420px;
     border-radius: var(--fe-radius);
   }

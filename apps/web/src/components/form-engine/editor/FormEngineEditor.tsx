@@ -583,8 +583,8 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
 
   return (
     <div className="fe-ed-screen">
-      {backLink}
-
+      {/* The back link is folded into the editor toolbar (see EditorToolbar)
+          so the compact header reclaims the row for the editor. */}
       <AppDialog
         visible={profilesOpen}
         onHide={() => setProfilesOpen(false)}
@@ -607,6 +607,7 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
 
       <div className="fe-ed">
         <EditorToolbar
+          backHref={WORKBENCH_HREF}
           title={form.title}
           version={form.currentVersion}
           saveState={saveState}
