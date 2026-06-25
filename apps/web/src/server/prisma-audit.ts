@@ -25,7 +25,10 @@ const AUDITED_MODELS = new Set([
   // "Who generated what" is intentionally NOT audited here (it is first-class on
   // GeneratedReport.requestedBy and a broadcast would flood the table); it is
   // surfaced via aggregation in the usage dashboard instead.
-  'report_template_v2',
+  // NOTE: this set is keyed by the PRISMA MODEL name (what $allOperations passes),
+  // not the DB table — the model is `ReportTemplate` (@@map report_template_v2),
+  // so the table name never matched and template writes silently skipped auditing.
+  'ReportTemplate',
 ]);
 
 // Heavy JSON columns recorded as a "changed" marker rather than stored in full.
@@ -35,7 +38,8 @@ const AUDITED_MODELS = new Set([
 // every lightweight metadata field (name, slug, lifecycleStatus, isPublished,
 // version, ownerId, …), which is what the trail actually needs.
 const HEAVY_FIELDS_BY_MODEL: Record<string, Set<string>> = {
-  report_template_v2: new Set(['canvasJson', 'datasources', 'parameters', 'publicConfig', 'thumbnail']),
+  // Keyed by the Prisma model name (see AUDITED_MODELS note), not the DB table.
+  ReportTemplate: new Set(['canvasJson', 'datasources', 'parameters', 'publicConfig', 'thumbnail']),
 };
 const HEAVY_FIELD_MARKER = '[changed]';
 
