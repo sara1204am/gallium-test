@@ -1,0 +1,46 @@
+# =====================================================================
+# Gallium — Conventional PR title lint (D1)
+#
+# Merges are squash → the PR title becomes the master commit subject. Linting the
+# title at PR time keeps the changelog categorized at the source. Preventive only:
+# it does NOT gate direct pushes to master (not PRs) — the changelog's visible
+# "Other changes" bucket (D2) catches anything non-conventional regardless.
+#
+# The allowed types mirror generate-changelog.mjs's parser exactly.
+# =====================================================================
+
+name: PR title lint
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  pull-requests: read
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Conventional PR title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate title
+        uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            refactor
+            docs
+            test
+            chore
+            ci
+            build
+            style
