@@ -41,6 +41,11 @@ Format based on Keep a Changelog; versions follow SemVer.
 // type(scope)!: subject  — scope and the breaking `!` are optional.
 const CONVENTIONAL = /^(\w+)(?:\(([^)]*)\))?(!)?:\s*(.+)$/;
 
+/** Unique issue/PR numbers referenced anywhere in the subject + body (`#NN`). */
+export function extractIssues(text) {
+  return [...new Set([...String(text).matchAll(/#(\d+)/g)].map((m) => m[1]))];
+}
+
 // Visible sections (always shown), in render order.
 const VISIBLE = [
   ['feat', 'Features'],
@@ -58,13 +63,19 @@ const INTERNAL = [
 const CHORE_TYPES = new Set(['chore', 'ci', 'build', 'style']);
 const KNOWN_TYPES = new Set(['feat', 'fix', 'perf', 'refactor', 'docs', 'test', ...CHORE_TYPES]);
 
-/** Parse one commit (subject + optional body) into a classified record. */
-export function parseCommit(subject, body = '') {
+/**
+ * Parse one commit (subject + optional body) into a classified record. `meta`
+ * carries the git-derived hash/author so the section builder can link each entry
+ * (D-traceability) and attribute the release — they default to empty so the pure
+ * string-only call sites (tests, --stdout previews) keep working unchanged.
+ */
+export function parseCommit(subject, body = '', meta = {}) {
+  const trace = { hash: meta.hash || '', author: meta.author || '', issues: extractIssues(`${subject} ${body}`) };
   const m = CONVENTIONAL.exec(String(subject).trim());
-  if (!m) return { conventional: false, subject: String(subject).trim() };
+  if (!m) return { conventional: false, subject: String(subject).trim(), ...trace };
   const [, type, scope = '', bang, desc] = m;
   const breaking = bang === '!' || /^BREAKING[ -]CHANGE:/m.test(body);
-  return { conventional: true, type: type.toLowerCase(), scope: scope || '', desc: desc.trim(), breaking };
+  return { conventional: true, type: type.toLowerCase(), scope: scope || '', desc: desc.trim(), breaking, ...trace };
 }
 
 /**
@@ -78,7 +89,7 @@ export function isReleaseCommit(parsed) {
 
 const notRelease = (commits) =>
   commits
-    .map((c) => (typeof c === 'string' ? parseCommit(c) : parseCommit(c.subject, c.body)))
+    .map((c) => (typeof c === 'string' ? parseCommit(c) : parseCommit(c.subject, c.body, { hash: c.hash, author: c.author })))
     .filter((p) => !isReleaseCommit(p));
 
 /** Any notable change to render (drives the --stdout empty-section fallback, D17). */
@@ -86,9 +97,60 @@ export function hasNotableChanges(commits) {
   return notRelease(commits).length > 0;
 }
 
+// ─── pure: traceability + QA enrichment ──────────────────────────────────────
+
+// commit `scope` → the app route(s)/area it touches, so each release surfaces a
+// QA surface map. Unmapped scopes are simply omitted (no noise). Keep this loose
+// and additive — a missing entry only means "no area hint", never an error.
+const SCOPE_AREAS = {
+  reports: '/admin/reports, /reports',
+  insights: '/insights',
+  beneficiaries: '/beneficiaries',
+  forms: '/forms',
+  'form-engine': '/admin/forms',
+  designer: '/admin/reports (designer)',
+  wizard: '/admin/reports (wizard)',
+  portal: '/portal',
+  auth: '/(auth)',
+  dms: '/documents',
+  library: '/library',
+  'address-book': '/address-book',
+  offices: '/admin/offices',
+  catalogs: '/admin/catalogs',
+  consent: '/consent',
+  notifications: '/notifications',
+  alerts: '/admin/alerts',
+  storage: 'MinIO storage',
+  ci: 'CI / release pipeline',
+  web: 'app shell',
+};
+
+/** `([`hash`](…/commit/hash))` for an entry — empty when no hash is available. */
+const commitLink = (hash, repo) =>
+  hash ? ` ([\`${hash}\`](https://github.com/${repo}/commit/${hash}))` : '';
+
+/** ` [#NN](…/issues/NN) …` for referenced issues — empty when none. */
+const issueLinks = (issues, repo) =>
+  issues && issues.length
+    ? ` ${issues.map((n) => `[#${n}](https://github.com/${repo}/issues/${n})`).join(' ')}`
+    : '';
+
+/** `> **Areas touched:** …` blockquote from the mapped scopes present (or ''). */
+function areasLine(parsed) {
+  const areas = [...new Set(parsed.map((p) => SCOPE_AREAS[p.scope]).filter(Boolean))];
+  return areas.length ? `> **Areas touched:** ${areas.join(' · ')}\n` : '';
+}
+
+/** `_Contributors: …_` from the distinct commit authors (or '' when unknown). */
+function contributorsLine(parsed) {
+  const names = [...new Set(parsed.map((p) => p.author).filter(Boolean))].sort();
+  return names.length ? `_Contributors: ${names.join(', ')}_` : '';
+}
+
 // ─── pure: section building ──────────────────────────────────────────────────
 
-const bullet = (c) => (c.scope ? `- **${c.scope}:** ${c.desc}` : `- ${c.desc}`);
+const bullet = (c, repo = REPO) =>
+  `${c.scope ? `- **${c.scope}:** ${c.desc}` : `- ${c.desc}`}${commitLink(c.hash, repo)}${issueLinks(c.issues, repo)}`;
 
 /**
  * Build the markdown section for `version`. Two-level relevance (D4): feat/fix/perf
@@ -96,7 +158,7 @@ const bullet = (c) => (c.scope ? `- **${c.scope}:** ${c.desc}` : `- ${c.desc}`);
  * anything non-conventional lands in a visible "Other changes" bucket (D2).
  * Returns the section text WITHOUT the compare-link reference (managed separately).
  */
-export function buildChangelogSection(commits, version, dateISO, { initial = false } = {}) {
+export function buildChangelogSection(commits, version, dateISO, { initial = false, repo = REPO } = {}) {
   const out = [`## [${version}] — ${dateISO}`, ''];
 
   if (initial) {
@@ -118,8 +180,13 @@ export function buildChangelogSection(commits, version, dateISO, { initial = fal
     }
   }
 
+  // QA surface map (criterion 7): a blockquote of the routes the release touched,
+  // derived from the commit scopes. Empty when no scope maps to a known area.
+  const areas = areasLine(parsed);
+  if (areas) out.push(areas);
+
   const renderSection = (title, items) => {
-    out.push(`### ${title}`, ...items.map(bullet), '');
+    out.push(`### ${title}`, ...items.map((c) => bullet(c, repo)), '');
   };
 
   // Visible block
@@ -128,7 +195,7 @@ export function buildChangelogSection(commits, version, dateISO, { initial = fal
     if (buckets.has(type)) renderSection(title, buckets.get(type));
   }
   if (other.length) {
-    out.push('### Other changes', ...other.map((p) => `- ${p.subject}`), '');
+    out.push('### Other changes', ...other.map((p) => `- ${p.subject}${commitLink(p.hash, repo)}${issueLinks(p.issues, repo)}`), '');
   }
 
   // Internal block (folded) — only when at least one internal bucket has entries
@@ -139,7 +206,11 @@ export function buildChangelogSection(commits, version, dateISO, { initial = fal
     out.push('</details>', '');
   }
 
-  if (out.length === 2) out.push('_No notable changes._', ''); // heading only → nothing classified
+  if (!areas && out.length === 2) out.push('_No notable changes._', ''); // heading only → nothing classified
+
+  // Per-release attribution (criterion 6) — distinct authors, kept off the bullets.
+  const contributors = contributorsLine(parsed);
+  if (contributors) out.push(contributors, '');
 
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
 }
@@ -220,10 +291,12 @@ function lastVersionTag() {
 function commitsInRange(range) {
   const REC = '\x1e'; // record separator
   const FLD = '\x1f'; // field separator
+  // %h short hash + %an author feed per-entry commit links and the contributors
+  // line; %s/%b are the subject/body the parser classifies.
   const out = git([
     'log',
     '--no-merges',
-    `--pretty=format:%s${FLD}%b${REC}`,
+    `--pretty=format:%h${FLD}%an${FLD}%s${FLD}%b${REC}`,
     ...(range ? [range] : []),
   ]);
   return out
@@ -231,8 +304,8 @@ function commitsInRange(range) {
     .map((r) => r.trim())
     .filter(Boolean)
     .map((r) => {
-      const [subject, body = ''] = r.split(FLD);
-      return { subject: subject.trim(), body: body.trim() };
+      const [hash = '', author = '', subject = '', body = ''] = r.split(FLD);
+      return { hash: hash.trim(), author: author.trim(), subject: subject.trim(), body: body.trim() };
     });
 }
 
@@ -284,9 +357,9 @@ function main() {
   }
 
   // --stdout (default). D17: when the range yields nothing (empty/initial) but a
-  // section for this version already exists (e.g. the historical seed on the
-  // baseline tag), emit that existing section instead of a hollow one — so the
-  // GitHub Release shows real notes and the empty-notes guard never trips.
+  // section for this version already exists (e.g. the hand-authored 0.1.0 product
+  // overview on the first tag), emit that existing section instead of a hollow one
+  // — so the GitHub Release shows real notes and the empty-notes guard never trips.
   if ((initial || !hasNotableChanges(commits)) && existsSync(CHANGELOG_FILE)) {
     const existingSection = extractSection(readFileSync(CHANGELOG_FILE, 'utf8'), version);
     if (existingSection) {

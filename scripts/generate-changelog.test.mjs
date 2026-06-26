@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseCommit,
+  extractIssues,
   isReleaseCommit,
   hasNotableChanges,
   buildChangelogSection,
@@ -17,13 +18,27 @@ import {
 
 // ─── parsing ─────────────────────────────────────────────────────────────────
 
-test('parseCommit: type / scope / subject', () => {
+test('parseCommit: type / scope / subject (+ empty trace defaults)', () => {
   assert.deepEqual(parseCommit('feat(reports): add export'), {
     conventional: true, type: 'feat', scope: 'reports', desc: 'add export', breaking: false,
+    hash: '', author: '', issues: [],
   });
   assert.deepEqual(parseCommit('fix: a bug'), {
     conventional: true, type: 'fix', scope: '', desc: 'a bug', breaking: false,
+    hash: '', author: '', issues: [],
   });
+});
+
+test('parseCommit: carries hash / author / issues from meta + body', () => {
+  const p = parseCommit('feat(reports): add export (#12)', 'closes #34', { hash: 'abc1234', author: 'Sara' });
+  assert.equal(p.hash, 'abc1234');
+  assert.equal(p.author, 'Sara');
+  assert.deepEqual(p.issues, ['12', '34']);
+});
+
+test('extractIssues: unique #NN across text, in order', () => {
+  assert.deepEqual(extractIssues('fixes #7 and #7 and #9'), ['7', '9']);
+  assert.deepEqual(extractIssues('no refs here'), []);
 });
 
 test('parseCommit: non-conventional → conventional:false', () => {
@@ -104,6 +119,58 @@ test('BREAKING gets its own prominent section', () => {
 test('no internal commits → no <details> block', () => {
   const md = buildChangelogSection([{ subject: 'feat(a): x' }], '1.0.0', '2026-06-25');
   assert.ok(!md.includes('<details>'));
+});
+
+// ─── traceability + QA enrichment (3.1–3.4) ──────────────────────────────────
+
+test('entries link to their commit + referenced issues when hash/issues present', () => {
+  const md = buildChangelogSection(
+    [{ hash: 'a1b2c3d', author: 'Sara', subject: 'feat(reports): export (#42)', body: '' }],
+    '0.2.0', '2026-06-25',
+  );
+  assert.ok(md.includes('([`a1b2c3d`](https://github.com/TutatorDev/gallium-10/commit/a1b2c3d))'), 'commit link');
+  assert.ok(md.includes('[#42](https://github.com/TutatorDev/gallium-10/issues/42)'), 'issue link');
+});
+
+test('bullets without a hash stay plain (string commits / previews)', () => {
+  const md = buildChangelogSection([{ subject: 'feat(a): x' }], '1.0.0', '2026-06-25');
+  assert.ok(md.includes('- **a:** x'));
+  assert.ok(!md.includes('/commit/'), 'no commit link when hash absent');
+});
+
+test('Areas touched blockquote lists mapped scopes; unmapped scopes omitted', () => {
+  const md = buildChangelogSection(
+    [{ hash: 'h1', subject: 'feat(reports): a' }, { hash: 'h2', subject: 'fix(zzz): b' }],
+    '0.2.0', '2026-06-25',
+  );
+  const areasLine = md.split('\n').find((l) => l.startsWith('> **Areas touched:**'));
+  assert.ok(/\/admin\/reports/.test(areasLine), 'reports area present');
+  // the unmapped `zzz` scope still renders as a bullet, but contributes no area.
+  assert.ok(!areasLine.includes('zzz'), 'unmapped scope contributes no area');
+  assert.ok(md.includes('- **zzz:** b'), 'unmapped scope still shown as a bullet');
+  // the blockquote sits above the first section heading
+  assert.ok(md.indexOf('Areas touched') < md.indexOf('### Features'));
+});
+
+test('contributors line lists distinct authors, sorted, off the bullets', () => {
+  const md = buildChangelogSection(
+    [
+      { hash: 'h1', author: 'Sara', subject: 'feat(a): x' },
+      { hash: 'h2', author: 'Abel', subject: 'fix(b): y' },
+      { hash: 'h3', author: 'Sara', subject: 'docs(c): z' },
+    ],
+    '0.2.0', '2026-06-25',
+  );
+  assert.ok(md.includes('_Contributors: Abel, Sara_'), 'distinct + sorted');
+  assert.equal(md.match(/Sara/g).length, 1, 'Sara appears once (not per bullet)');
+});
+
+test('repo override is honoured in links', () => {
+  const md = buildChangelogSection(
+    [{ hash: 'deadbee', subject: 'feat(a): x' }],
+    '0.2.0', '2026-06-25', { repo: 'acme/widgets' },
+  );
+  assert.ok(md.includes('https://github.com/acme/widgets/commit/deadbee'));
 });
 
 test('hasNotableChanges ignores the release commit', () => {

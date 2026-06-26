@@ -8,7 +8,7 @@
 # Release notes come from generate-changelog.mjs --stdout. At tag time the commit
 # range is empty (the tag IS the latest version), so the generator's D17 fallback
 # emits the `## [<version>]` section already written to CHANGELOG.md by the deploy
-# (or the historical seed, for the v0.1.6 baseline tag).
+# (or the hand-authored product overview, for the first v0.1.0 tag — D18).
 # =====================================================================
 
 name: Release

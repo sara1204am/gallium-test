@@ -3,6 +3,15 @@
 All notable changes to this project are documented here.
 Format based on Keep a Changelog; versions follow SemVer.
 
+> **Reading guide.** This `0.1.0` entry is a hand-authored **product overview**
+> grouped by **product domain** (Reports, Forms engine, …). From `0.1.1` onward
+> entries are **generated automatically from conventional commits** and grouped by
+> **change type** (Features, Bug Fixes, Internal changes) with per-commit links —
+> so the two taxonomies coexist by design. Note `0.1.0` is the managed baseline and
+> is intentionally lower than the pre-automation prod version `0.1.6`: the release
+> pipeline keys its first-run guard on "no `v*` tag" to cut `v0.1.0` once, then
+> bumps patch (`0.1.1`, `0.1.2`, …) on every later deploy.
+
 ## [0.1.0] — 2026-06-26
 
 Initial release of **Gallium** — a full-stack case-management and program-operations

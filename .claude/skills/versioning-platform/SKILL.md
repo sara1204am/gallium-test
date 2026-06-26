@@ -21,7 +21,7 @@ exposed at `GET /api/version`.
 | `apps/web/src/lib/api/version.ts` | Client: `BUNDLE_VERSION` + `getServerVersion()`. |
 | `scripts/generate-changelog.mjs` | Pure-Node changelog: parses conventional commits → `## [version]` section. `--write` (idempotent prepend) / `--stdout` (Release notes, with empty-range → existing-section fallback). |
 | `scripts/verify-release.mjs` | Pre-tag gate: asserts version.txt == package.json == `APP_VERSION` + a `## [version]` section exists (strict equality). |
-| `CHANGELOG.md` (root) | Keep-a-Changelog file; historical seed (once, manual) then auto-updated. |
+| `CHANGELOG.md` (root) | Keep-a-Changelog file; hand-authored `0.1.0` product overview (once, D18) then auto-updated from `0.1.1`. |
 | `.github/workflows/deploy.yml` | CI: write-bump before build, then release sequence (changelog → verify → commit → atomic tag push) after. `fetch-depth: 0`. |
 | `.github/workflows/release.yml` | `on: push: tags: ['v*']` → publishes the GitHub Release from `--stdout`. Decoupled from deploy. |
 | `.github/workflows/pr-title-lint.yml` | Lints PR titles as `type(scope): subject` (squash → master commit). |
@@ -57,10 +57,15 @@ exposed at `GET /api/version`.
 - **Preview the next changelog locally:** `pnpm changelog <version> --stdout`
   (reads from the last `v*` tag; set `CHANGELOG_BASELINE=<ref>` to bound the range
   without a tag). `--write` updates `CHANGELOG.md` in place (idempotent).
-- **Seed the historical CHANGELOG (one-time, before the first automated deploy):**
-  generate `CHANGELOG.md` with a `## [0.1.6]` section covering prior history,
-  commit `docs: ... [skip ci]`, then `git tag -a v0.1.6 -m "Baseline release"` +
-  push. From there the auto system bounds every range by the previous tag.
+- **First managed release is `0.1.0` (D18) — do NOT hand-tag.** The very first
+  release ships a hand-authored `CHANGELOG.md` (a `## [0.1.0]` product overview,
+  not commit-derived) with `version.txt` at `0.1.0`. The first master deploy sees
+  **no `v*` tag**, so its guard skips the bump + changelog regeneration and cuts
+  `v0.1.0` from the committed files as-is. **Never pre-tag `v0.1.0` (or seed a
+  `## [0.1.6]` baseline tag) by hand** — the guard keys on "no `v*` tag", so a
+  manual tag sends the first deploy down the auto path (bump → `0.1.1`) and skips
+  `0.1.0`. From the second deploy on, the previous tag bounds every range. (This
+  supersedes the earlier "seed a historical `v0.1.6` baseline" design.)
 - **Adjust changelog categories / commit types:** edit the type tables in
   `generate-changelog.mjs` AND the `types:` list in `pr-title-lint.yml` together
   (they must mirror each other), then run `pnpm changelog:test`.
