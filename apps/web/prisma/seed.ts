@@ -837,7 +837,7 @@ const AI_CAPABILITIES = [
   { key: 'ai.support-bot',      tier: 3, defaultEnabled: true,  visibility: 'disabled-message', description: 'Support Bot bug-reporting assistant' },
   { key: 'ai.report-summary',   tier: 3, defaultEnabled: false, visibility: 'hidden',           description: 'LLM paragraph after report render' },
   { key: 'ai.contextual-help',  tier: 3, defaultEnabled: false, visibility: 'disabled-message', description: '? RAG panel over module docs' },
-  { key: 'ai.form-builder-nl',  tier: 3, defaultEnabled: false, visibility: 'disabled-message', description: 'NL field generator in Form Builder' },
+  { key: 'ai.form-builder-nl',  tier: 3, defaultEnabled: true,  visibility: 'disabled-message', description: 'NL field generator in Form Builder' },
   { key: 'ai.anonymizer',       tier: 3, defaultEnabled: false, visibility: 'disabled-message', description: 'AI-powered anonymizer on beneficiary records' },
   { key: 'ai.mcp-runtime',      tier: 3, defaultEnabled: false, visibility: 'disabled-message', description: 'Runtime MCP server (SSE endpoint active)' },
   { key: 'ai.databrowser',      tier: 3, defaultEnabled: false, visibility: 'hidden',           description: 'DataBrowser AI: NL filter, smart columns, summary, anomaly markers' },

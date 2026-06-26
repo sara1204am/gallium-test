@@ -66,7 +66,7 @@ const SCHEMA: FieldElement[] = [
 ];
 
 describe('PreviewDrawer', () => {
-  it('renders the header with title, device switcher and expand button', () => {
+  it('renders the header with title, device switcher and a close button', () => {
     renderIt(
       <PreviewDrawer
         visible
@@ -77,7 +77,7 @@ describe('PreviewDrawer', () => {
     );
     expect(screen.getByText('Live preview')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Expand' }),
+      screen.getByRole('button', { name: 'Close' }),
     ).toBeInTheDocument();
   });
 

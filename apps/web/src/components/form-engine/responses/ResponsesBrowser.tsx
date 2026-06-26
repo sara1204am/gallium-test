@@ -13,6 +13,7 @@ import { ProgressSpinner } from 'primereact/progressspinner';
 import { Message } from 'primereact/message';
 import { ROLES, isSuperAdmin } from '@ga10/shared';
 import { listFormResponses } from '@/lib/api/form-engine';
+import { useWorkbenchForm } from '../hooks/useFormEngine';
 import { useSession } from '@/hooks/useSession';
 import { ExportButton } from './ExportButton';
 import { AmendButton } from './AmendButton';
@@ -30,6 +31,10 @@ export function ResponsesBrowser({ formId }: ResponsesBrowserProps) {
   const roles = user?.roles ?? [];
   const isAdmin = roles.includes(ROLES.ADMIN) || isSuperAdmin(roles);
 
+  // Show the form's friendly name as the heading (not the raw workbench id).
+  const formQuery = useWorkbenchForm(formId);
+  const formTitle = formQuery.data?.title;
+
   const responsesQuery = useQuery({
     queryKey: ['form-engine', 'responses', formId],
     queryFn: () => listFormResponses(formId),
@@ -43,6 +48,11 @@ export function ResponsesBrowser({ formId }: ResponsesBrowserProps) {
 
   return (
     <div className="fe-responses-browser">
+      <header className="fe-responses-header">
+        <h2 className="fe-responses-title">{formTitle || t('title')}</h2>
+        <p className="fe-responses-subtitle fe-mono">{formId}</p>
+      </header>
+
       <div className="fe-responses-toolbar">
         <ExportButton formId={formId} />
       </div>

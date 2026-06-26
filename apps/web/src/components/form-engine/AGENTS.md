@@ -49,9 +49,9 @@ components/form-engine/
 │   ├── FormEngineEditor.tsx screen: toolbar over 3-pane splitter + drawers
 │   ├── editor-data.ts       editor-scoped composition over useFormEngine hooks
 │   ├── useFormSchema.ts     in-memory EditorElement[] mirror + debounced autosave
-│   ├── field-element.ts / ai-errors.ts  helpers
+│   ├── field-element.ts / ai-errors.ts / group-tree.ts  helpers
 │   ├── StructureTree / CenterPanel / FieldList(+Row) / TableColumnsPanel
-│   ├── EditorToolbar / AddFieldMenu / AiDialogs
+│   ├── EditorToolbar / AddFieldModal / AiDialogs
 │   ├── CatalogPicker        in-editor modal (replaces the standalone Catalogs)
 │   ├── PreviewDrawer / HistoryDrawer
 │   └── field-detail/        per-field detail panel (5 tabs)

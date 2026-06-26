@@ -122,6 +122,17 @@ export function fieldTypeIcon(type: FormEngineFieldType): string {
 }
 
 /**
+ * i18n key suffix (under `formEngine.editor.fieldType`) for a field type. Tier-2
+ * types use hyphens in their `type` (e.g. `masked-text`) but camelCase message
+ * keys (`maskedText`), so callers must map through the catalog rather than pass
+ * the raw type to `t()` — otherwise next-intl raises MISSING_MESSAGE.
+ */
+export function fieldTypeLabelKey(type: string): string {
+  const entry = FIELD_TYPE_CATALOG.find((e) => e.type === type);
+  return entry ? entry.labelKey : type;
+}
+
+/**
  * Build a fresh leaf field of the given type with a non-colliding key.
  * `calculate`/`hidden` start `hidden: true` — they have no input UI.
  */

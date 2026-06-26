@@ -185,6 +185,34 @@ function generateOne(field: FormField, rand: () => number): unknown {
     case 'datetime': {
       return recentDateISO(rand, true);
     }
+    case 'time': {
+      const hh = String(Math.floor(rand() * 24)).padStart(2, '0');
+      const mm = String(Math.floor(rand() * 60)).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+    case 'masked-text': {
+      // A plausible formatted value (the field's own mask still applies on input).
+      const kw = pickByKeyword(field.name, rand);
+      if (kw !== null) return kw;
+      const block = () => String(Math.floor(rand() * 9000) + 1000);
+      return `${block()} ${block()} ${block()}`;
+    }
+    case 'slider': {
+      const { min, max } = extractNumberBounds(field);
+      return Math.floor(rand() * (max - min + 1)) + min;
+    }
+    case 'autocomplete':
+    case 'select-input': {
+      if (opts && opts.length > 0) return pickFrom(rand, opts).value;
+      const kw = pickByKeyword(field.name, rand);
+      return kw ?? pickFrom(rand, SAMPLE_WORDS);
+    }
+    case 'multiple-upload': {
+      return [];
+    }
+    case 'map': {
+      return null;
+    }
     case 'select':
     case 'radio': {
       if (opts && opts.length > 0) return pickFrom(rand, opts).value;

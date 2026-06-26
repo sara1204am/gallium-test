@@ -20,15 +20,15 @@
 // At ≤640px Structure also collapses into a left `<Sidebar>` reached from a
 // "Show structure" button — the Center is the visible default.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Sidebar } from 'primereact/sidebar';
 import { Button } from 'primereact/button';
+import { AppDialog } from '@/components/ui/AppDialog';
 import {
   isAuthoringContainer,
   isLeafField,
-  type FieldElement,
   type FormElement,
   type LeafField,
 } from '@ga10/shared';
@@ -58,12 +58,8 @@ import {
 import { aiErrorMessage } from './ai-errors';
 import { useFormSchema } from './useFormSchema';
 import { collectKeys } from './field-element';
-import {
-  EditorToolbar,
-  THEME_ACCENTS,
-  THEME_BACKGROUNDS,
-  type ThemeBackground,
-} from './EditorToolbar';
+import { elementAt, findLoc, flattenForRender } from './group-tree';
+import { EditorToolbar } from './EditorToolbar';
 import { StructureTree } from './StructureTree';
 import { CenterPanel, type CenterTab } from './CenterPanel';
 import { FieldDetailPanel } from './field-detail/FieldDetailPanel';
@@ -88,6 +84,7 @@ export interface FormEngineEditorProps {
 
 export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
   const t = useTranslations('formEngine.editor');
+  const tProfilesTab = useTranslations('formEngine.profiles');
   const toast = useToast();
 
   const { formId, form, isLoading, notFound, languages, defaultLanguage } =
@@ -186,47 +183,6 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
     if (selectedCid) setDetailDrawerOpen(true);
   }, [isTablet, selectedCid]);
 
-  // ── Editor theme (scoped to `.fe-scope`, persisted in localStorage) ─────────
-  const editorScopeRef = useRef<HTMLDivElement>(null);
-  const [themeAccentId, setThemeAccentId] = useState<string>(
-    THEME_ACCENTS[0]?.id ?? 'indigo',
-  );
-  const [themeBackground, setThemeBackground] = useState<ThemeBackground>(
-    THEME_BACKGROUNDS[0]?.id ?? 'warm',
-  );
-
-  // Restore persisted theme once on mount.
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const a = window.localStorage.getItem('fe.theme.accent');
-    const b = window.localStorage.getItem('fe.theme.bg') as ThemeBackground | null;
-    if (a && THEME_ACCENTS.some((x) => x.id === a)) setThemeAccentId(a);
-    if (b && THEME_BACKGROUNDS.some((x) => x.id === b)) setThemeBackground(b);
-  }, []);
-
-  // Apply CSS variables to the editor scope whenever theme changes.
-  useEffect(() => {
-    const scope = editorScopeRef.current;
-    if (!scope) return;
-    const accent = THEME_ACCENTS.find((a) => a.id === themeAccentId);
-    const bg = THEME_BACKGROUNDS.find((b) => b.id === themeBackground);
-    if (accent) scope.style.setProperty('--fe-accent', accent.color);
-    if (bg) scope.style.setProperty('--fe-bg', bg.bg);
-  }, [themeAccentId, themeBackground]);
-
-  const handleThemeAccent = useCallback((id: string) => {
-    setThemeAccentId(id);
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem('fe.theme.accent', id);
-    }
-  }, []);
-  const handleThemeBackground = useCallback((id: ThemeBackground) => {
-    setThemeBackground(id);
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem('fe.theme.bg', id);
-    }
-  }, []);
-
   // ── Drawers / dialogs ───────────────────────────────────────────────────────
   const [previewOpen, setPreviewOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -265,9 +221,10 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
   const issueCids = useMemo(() => {
     const known = new Set(knownKeys);
     const bad = new Set<string>();
-    for (const row of elements) {
-      if (!isLeafField(row.element)) continue;
-      const f = row.element;
+    // Walk top-level AND nested rows so grouped fields raise the issue badge too.
+    for (const r of flattenForRender(elements)) {
+      if (!isLeafField(r.element)) continue;
+      const f = r.element;
       const exprs = [
         f.validators?.constraint,
         f.validators?.relevant,
@@ -276,7 +233,7 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
       const hasUnknownRef = exprs.some((expr) =>
         extractRefs(expr).some((ref) => !known.has(ref)),
       );
-      if (hasUnknownRef || exprValidity[row.cid] === false) bad.add(row.cid);
+      if (hasUnknownRef || exprValidity[r.id] === false) bad.add(r.id);
     }
     return bad;
   }, [elements, knownKeys, exprValidity]);
@@ -353,11 +310,14 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
   // ── Selected element ─────────────────────────────────────────────────────────
   const selection = useMemo(() => {
     if (!selectedCid) return null;
-    const row = elements.find((e) => e.cid === selectedCid);
+    // Resolve top-level OR nested (grouped) rows by their render id.
+    const loc = findLoc(elements, selectedCid);
+    if (!loc) return null;
+    const el = elementAt(elements, loc);
     // The Field Detail panel edits leaf fields / sections; layout containers have
     // no editable field properties, so a container selection yields no detail.
-    if (!row || isAuthoringContainer(row.element)) return null;
-    return { cid: row.cid, element: row.element };
+    if (!el || isAuthoringContainer(el)) return null;
+    return { cid: selectedCid, element: el };
   }, [elements, selectedCid]);
 
   // ── Add field / section, then select the new element ─────────────────────────
@@ -482,6 +442,8 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
       elements={elements}
       selectedCid={selectedCid}
       issueCids={issueCids}
+      readOnly={readOnly}
+      onReorder={reorder}
       onSelect={(cid) => {
         setSelectedCid(cid);
         // On mobile selecting from the Structure drawer should close it so the
@@ -545,7 +507,7 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
       return (
         <ResizableSplitter
           storageKey="editor-3pane"
-          defaultSizes={[24, 44, 32]}
+          defaultSizes={[22, 42, 36]}
         >
           <ResizableSplitter.Panel minSize={16}>
             {structurePane}
@@ -620,20 +582,18 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
   }
 
   return (
-    <div>
-      {backLink}
-
-      <Sidebar
+    <div className="fe-ed-screen">
+      {/* The back link is folded into the editor toolbar (see EditorToolbar)
+          so the compact header reclaims the row for the editor. */}
+      <AppDialog
         visible={profilesOpen}
         onHide={() => setProfilesOpen(false)}
-        position="right"
-        className="fe-ed-drawer fe-ed-profiles-drawer"
-        style={{ width: 'min(720px, 100vw)' }}
-        showCloseIcon
-        header={null}
-        modal={false}
-        dismissable={false}
-        appendTo="self"
+        header={tProfilesTab('tab')}
+        modal
+        dismissableMask
+        className="fe-modal fe-ed-profiles-modal"
+        contentClassName="fe-modal-content"
+        style={{ width: 'min(880px, 95vw)', height: 'min(720px, 88vh)' }}
       >
         <div className="fe-scope fe-ed-profiles">
           {profilesOpen && formId && (
@@ -643,10 +603,11 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
             />
           )}
         </div>
-      </Sidebar>
+      </AppDialog>
 
-      <div className="fe-ed" ref={editorScopeRef}>
+      <div className="fe-ed">
         <EditorToolbar
+          backHref={WORKBENCH_HREF}
           title={form.title}
           version={form.currentVersion}
           saveState={saveState}
@@ -659,8 +620,6 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
           previewOpen={previewOpen}
           profilesOpen={profilesOpen}
           aiEnabled={aiEnabled}
-          themeAccentId={themeAccentId}
-          themeBackground={themeBackground}
           onUndo={handleUndo}
           onRedo={handleRedo}
           onGenerate={() => {
@@ -682,8 +641,6 @@ export function FormEngineEditor({ formUid }: FormEngineEditorProps) {
           onHistory={() => setHistoryOpen(true)}
           onProfiles={() => setProfilesOpen((o) => !o)}
           onSave={handleSaveVersion}
-          onThemeAccent={handleThemeAccent}
-          onThemeBackground={handleThemeBackground}
         />
 
         {readOnly && (
