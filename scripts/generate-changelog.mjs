@@ -75,7 +75,12 @@ export function parseCommit(subject, body = '', meta = {}) {
   if (!m) return { conventional: false, subject: String(subject).trim(), ...trace };
   const [, type, scope = '', bang, desc] = m;
   const breaking = bang === '!' || /^BREAKING[ -]CHANGE:/m.test(body);
-  return { conventional: true, type: type.toLowerCase(), scope: scope || '', desc: desc.trim(), breaking, ...trace };
+  // Conventional-commit `BREAKING CHANGE:` footer text (the migration / action-
+  // required note). Surfaced in the ⚠ section so a breaking entry carries its
+  // explanation, not just the subject. Multi-line footers collapse to one line.
+  const bf = /^BREAKING[ -]CHANGE:\s*([\s\S]+)$/m.exec(body);
+  const breakingDesc = bf ? bf[1].replace(/\s+/g, ' ').trim() : '';
+  return { conventional: true, type: type.toLowerCase(), scope: scope || '', desc: desc.trim(), breaking, breakingDesc, ...trace };
 }
 
 /**
@@ -152,6 +157,11 @@ function contributorsLine(parsed) {
 const bullet = (c, repo = REPO) =>
   `${c.scope ? `- **${c.scope}:** ${c.desc}` : `- ${c.desc}`}${commitLink(c.hash, repo)}${issueLinks(c.issues, repo)}`;
 
+/** Breaking-section bullet: the normal bullet plus the `BREAKING CHANGE:` footer
+ *  text (the action-required / migration note) when the commit carries one. */
+const breakingBullet = (c, repo = REPO) =>
+  c.breakingDesc ? `${bullet(c, repo)}. **BREAKING:** ${c.breakingDesc}` : bullet(c, repo);
+
 /**
  * Build the markdown section for `version`. Two-level relevance (D4): feat/fix/perf
  * + ⚠ BREAKING are always visible; refactor/docs/test/chore fold under <details>;
@@ -193,8 +203,10 @@ export function buildChangelogSection(commits, version, dateISO, { initial = fal
     out.push(`### ${title}`, ...items.map((c) => bullet(c, repo)), '');
   };
 
-  // Visible block
-  if (breaking.length) renderSection('⚠ BREAKING CHANGES', breaking);
+  // Visible block — breaking entries carry their `BREAKING CHANGE:` footer.
+  if (breaking.length) {
+    out.push('### ⚠ BREAKING CHANGES', ...breaking.map((c) => breakingBullet(c, repo)), '');
+  }
   for (const [type, title] of VISIBLE) {
     if (buckets.has(type)) renderSection(title, buckets.get(type));
   }

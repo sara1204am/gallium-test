@@ -21,11 +21,11 @@ import {
 test('parseCommit: type / scope / subject (+ empty trace defaults)', () => {
   assert.deepEqual(parseCommit('feat(reports): add export'), {
     conventional: true, type: 'feat', scope: 'reports', desc: 'add export', breaking: false,
-    hash: '', author: '', issues: [],
+    breakingDesc: '', hash: '', author: '', issues: [],
   });
   assert.deepEqual(parseCommit('fix: a bug'), {
     conventional: true, type: 'fix', scope: '', desc: 'a bug', breaking: false,
-    hash: '', author: '', issues: [],
+    breakingDesc: '', hash: '', author: '', issues: [],
   });
 });
 
@@ -122,6 +122,28 @@ test('BREAKING gets its own prominent section, listed ONCE (not also under its t
   assert.equal(md.split('- **api:** drop v1').length - 1, 1, 'breaking listed exactly once');
   assert.ok(md.indexOf('- **api:** drop v1') < md.indexOf('### Features'), 'breaking is above Features');
   assert.ok(md.includes('- **ui:** add button'), 'non-breaking feat still under Features');
+});
+
+test('breaking entry surfaces the BREAKING CHANGE footer (action-required note)', () => {
+  const md = buildChangelogSection(
+    [{
+      hash: 'h1', subject: 'feat(auth)!: split staff/portal token secrets',
+      body: 'BREAKING CHANGE: set PORTAL_JWT_SECRET (>=32 chars) in every environment\nbefore deploy.',
+    }],
+    '2.0.0', '2026-06-25',
+  );
+  assert.ok(md.includes('### ⚠ BREAKING CHANGES'));
+  // footer text is appended to the breaking bullet, collapsed to one line
+  assert.ok(
+    md.includes('**BREAKING:** set PORTAL_JWT_SECRET (>=32 chars) in every environment before deploy.'),
+    'BREAKING CHANGE footer surfaced',
+  );
+});
+
+test('breaking via `!` with no footer renders the subject only (no empty BREAKING note)', () => {
+  const md = buildChangelogSection([{ subject: 'feat(api)!: drop v1' }], '2.0.0', '2026-06-25');
+  assert.ok(md.includes('- **api:** drop v1'));
+  assert.ok(!md.includes('**BREAKING:**'), 'no dangling BREAKING label when there is no footer');
 });
 
 test('no internal commits → no <details> block', () => {
