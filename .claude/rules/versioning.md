@@ -106,10 +106,10 @@ paths:
   the first deploy down the auto path (bump → 0.1.1) and skip 0.1.0. Because the
   first run never calls `generate-changelog`, "Initial automated release" can't
   fire.
-- **Branch model (D19):** feature → dev = **merge** (dev keeps full history);
-  dev → master = **squash** (master = 1 commit per release → 1 changelog line per
-  release, from the dev→master PR title). The generator runs only on master with
-  `--no-merges`.
+- **Branch model (D19):** feature → dev = **squash** (1 conventional commit per
+  feature on dev; `pr-title-lint` gates these PRs — base `dev`); dev → master =
+  **merge** (per-feature commits preserved on master → detailed changelog). The
+  generator runs on master with `--no-merges` (the merge commit is skipped).
 - **`CHANGELOG.md` is in `paths-ignore`** (the release commit touches it; loop
   guard belt). `verify-release.mjs` asserts version.txt == package.json#version ==
   `version.generated.ts` APP_VERSION (strict equality) + a `## [version]` section

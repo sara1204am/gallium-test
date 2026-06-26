@@ -1,13 +1,13 @@
 # =====================================================================
 # Gallium — Conventional PR title lint (D1, D19)
 #
-# dev → master is a SQUASH merge → the PR title becomes the master commit subject,
-# which is the changelog line for that release. So this lint runs ONLY on PRs that
-# TARGET master (the `branches:` filter matches the PR base branch). feature → dev
-# is a merge whose title never reaches the master changelog (the generator runs on
-# master with --no-merges), so those PRs are intentionally not gated. Preventive
-# only; the visible "Other changes" bucket (D2) still catches anything
-# non-conventional that slips through.
+# feature → dev is a SQUASH merge → the PR title becomes the single conventional
+# commit on dev, which (via the dev → master MERGE) reaches master and becomes a
+# changelog line. So this lint runs ONLY on PRs that TARGET dev (the `branches:`
+# filter matches the PR base branch). dev → master is a merge whose merge-commit
+# title is skipped by the generator (--no-merges), so those PRs are intentionally
+# not gated. Preventive only; the visible "Other changes" bucket (D2) still catches
+# anything non-conventional that slips through.
 #
 # The allowed types mirror generate-changelog.mjs's parser exactly.
 # =====================================================================
@@ -17,9 +17,10 @@ name: PR title lint
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
-    # Base branch filter: only PRs targeting master (the dev→master squash PRs,
-    # whose title becomes the changelog line). feature→dev PRs are not linted.
-    branches: [master]
+    # Base branch filter: only PRs targeting dev (the feature→dev squash PRs, whose
+    # title becomes a conventional commit that reaches the changelog). dev→master
+    # merge PRs are not linted (their merge commit is skipped by --no-merges).
+    branches: [dev]
 
 permissions:
   pull-requests: read

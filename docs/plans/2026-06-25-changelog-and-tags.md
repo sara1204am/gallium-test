@@ -158,19 +158,19 @@ Facts that constrain the design:
     `generate-changelog`, "Initial automated release" is **never** emitted: the
     `v0.0.0..HEAD` range is never even evaluated. The "you must push the tag
     manually" misconception applied to the v5 baseline approach, not the guard.
-- **D19 — Branch model: feature → dev = MERGE, dev → master = SQUASH:** feature→dev
-  by **merge** (dev keeps the full per-feature history). dev→master by **squash** →
-  master ends up with **1 commit per release** = **1 changelog line per release**
-  (the dev→master PR title, which `pr-title-lint` forces to be conventional). The
-  changelog on master is at **release level** (not per feature); the per-feature
-  detail lives in `dev`. The generator runs only on master with `--no-merges`, so
-  the feature→dev merge commit never appears.
-  - **Consequence to be clear about:** with dev→master squash + a deploy on every
-    push, each release typically brings **1 commit** in the range → the
-    auto-generated changelog is typically **1 line** (the dev→master PR title). The
-    multi-section format (Features/Bug Fixes/Internal…) only fills in when several
-    commits reach master between two tags. To get per-feature detail IN the
-    changelog, switch dev→master to merge (no generator change).
+- **D19 — Branch model: feature → dev = SQUASH, dev → master = MERGE:** feature→dev
+  by **squash** → each feature becomes **1 conventional commit** on dev (its PR
+  title; `pr-title-lint` enforces it). dev→master by **merge** → those per-feature
+  commits are **preserved on master**, so the changelog is **detailed**
+  (Features/Bug Fixes/Internal…), one line per feature. The generator runs on master
+  with `--no-merges`, so the dev→master merge commit is skipped.
+  - **Where the lint runs:** on PRs targeting **`dev`** (the feature→dev squash
+    titles are the conventional commits that reach the changelog). dev→master merge
+    PR titles do NOT need to be conventional (the merge commit is skipped).
+  - **Why not squash dev→master:** that would collapse every release to **1
+    changelog line** (the dev→master PR title) and waste the categorized format.
+    Merge keeps the per-feature detail. (Trade-off: master carries the per-feature
+    commits instead of one squash per release.)
 
 ---
 
@@ -452,7 +452,7 @@ on:
 | First version = 0.1.0 with that overview; then automatic | D18 (first-release guard: no `v*` tag → adopt 0.1.0, use committed CHANGELOG verbatim, cut `v0.1.0`); replaces the v5 baseline+minor approach |
 | The first release shouldn't read as Bug Fixes | D16 (presented as "Initial release", no feat/fix split — first-time only) |
 | Tag push triggers `release.yml` with empty notes (D12 → red) | D17 (`--stdout` falls back to the `## [<version>]` section when the git range is empty/initial) |
-| Branch model: dev keeps history, master stays clean | D19 (feature→dev merge, dev→master squash) |
+| Branch model + changelog granularity | D19 (feature→dev squash, dev→master merge → detailed per-feature changelog; lint on PRs targeting dev) |
 | Test without touching dev/master | Hermetic rehearsal in a throwaway repo (deploy.yml NEVER on a test branch → it deploys to prod) |
 
 ---
