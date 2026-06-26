@@ -30,6 +30,8 @@ on:
       - 'version.txt'
       - 'package.json'
       - 'apps/web/src/lib/version.generated.ts'
+      # The release commit also touches the changelog; keep the loop guard complete.
+      - 'CHANGELOG.md'
 
 # Concurrency for the version auto-bump: the bump step pushes to master, and
 # `cancel-in-progress` cancels any older in-progress run on the same ref, so two
@@ -57,6 +59,12 @@ jobs:
       # ----------------------------------------------------------------
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Full history + tags: the changelog generator reads `git tag --list`
+          # and `git log <lastTag>..HEAD`. The default shallow clone (depth 1, no
+          # tags) would make every run fall back to "Initial release". See
+          # .claude/rules/versioning.md.
+          fetch-depth: 0
 
       # ----------------------------------------------------------------
       # 2. Setup pnpm + Node
@@ -80,7 +88,17 @@ jobs:
       # ----------------------------------------------------------------
       - name: Bump version (write)
         if: github.ref == 'refs/heads/master'
-        run: node scripts/bump-version.mjs patch
+        run: |
+          # First-release guard: if no v* tag exists yet, this is the very first
+          # release — adopt the committed version.txt (the curated 0.1.0) AS-IS,
+          # no bump. The committed CHANGELOG.md (manual product overview) is used
+          # verbatim and the Tag step cuts v$(version.txt). Every run after the
+          # first tag bumps patch normally. See .claude/rules/versioning.md.
+          if [ -z "$(git tag --list 'v*')" ]; then
+            echo "First release — no v* tag yet; adopting version.txt ($(cat version.txt)) without bumping."
+          else
+            node scripts/bump-version.mjs patch
+          fi
 
       # ----------------------------------------------------------------
       # 3. Install dependencies
@@ -126,27 +144,79 @@ jobs:
         run: pnpm --filter @ga10/web build
 
       # ----------------------------------------------------------------
-      # 5b. Commit & push the version bump — runs only if the build above
-      #     succeeded (sequential steps). `[skip ci]` prevents this push from
-      #     re-triggering the workflow (loop guard). NEVER use `commit || echo`
-      #     (it masks failures); detect "nothing staged" first and let a real
-      #     commit/push failure break the job. See .claude/rules/versioning.md.
+      # 5b. Release: changelog → verify → commit → tag (discrete steps, D5).
+      #     All run only AFTER a successful build (sequential) and only on master,
+      #     so the version + changelog + tag land together or not at all. `[skip
+      #     ci]` on the commit is the loop guard. See .claude/rules/versioning.md.
       # ----------------------------------------------------------------
-      - name: Commit & push version bump
+
+      # 5b.1 — Prepend the CHANGELOG section for the new version from the commits
+      #        since the last v* tag. CHANGELOG_BASELINE is an OPTIONAL one-time
+      #        var to bound the very first range (export it inline here once if you
+      #        skip the Fase 0 seed); normally unset — the last tag bounds the range.
+      - name: Generate changelog
+        if: github.ref == 'refs/heads/master'
+        run: |
+          # First-release guard: the very first release uses the committed
+          # CHANGELOG.md (the curated product overview) verbatim — do NOT
+          # regenerate it from commits, which would overwrite it. Every later
+          # release prepends its section from the commits since the last tag.
+          if [ -z "$(git tag --list 'v*')" ]; then
+            echo "First release — using the committed CHANGELOG.md verbatim; skipping generation."
+          else
+            VER="$(cat version.txt)"
+            node scripts/generate-changelog.mjs "$VER" --write
+          fi
+
+      # 5b.2 — Fail closed BEFORE tagging (D14): a tag is permanent, so assert the
+      #        three version sources agree and the changelog has this version's
+      #        section. Strict equality (regex-extracted), never substring.
+      - name: Verify release consistency
+        if: github.ref == 'refs/heads/master'
+        run: node scripts/verify-release.mjs
+
+      # 5b.3 — Commit version + changelog. Stage the prebuild-regenerated constant
+      #        too (fresh checkouts + the TS typecheck job read it). NEVER `commit
+      #        || echo` (masks failures); detect "nothing staged" with --quiet and
+      #        let a genuine failure break the job.
+      - name: Commit release
         if: github.ref == 'refs/heads/master'
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Also stage the prebuild-regenerated constant so the committed copy
-          # tracks version.txt (else fresh checkouts + the TS CI typecheck job read
-          # a stale APP_VERSION). It was regenerated by the build's prebuild above.
-          git add version.txt package.json apps/web/src/lib/version.generated.ts
+          git add version.txt package.json apps/web/src/lib/version.generated.ts CHANGELOG.md
           if git diff --cached --quiet; then
-            echo "No version change — skipping bump commit"
+            echo "No version change — skipping release commit"
           else
             git commit -m "chore(release): v$(cat version.txt) [skip ci]"
-            git push origin HEAD:master
           fi
+
+      # 5b.4 — Tag + push branch and tag in ONE atomic operation (D6/D9/D10).
+      #        Both refs land or neither does. Guard the git version (old git
+      #        silently degrades --atomic), recover a missing tag, and tolerate a
+      #        concurrent run that already created it. The tag push does NOT
+      #        re-trigger this workflow (on: push: branches) — it triggers
+      #        release.yml (on: push: tags).
+      - name: Tag & push (atomic)
+        if: github.ref == 'refs/heads/master'
+        run: |
+          VER="$(cat version.txt)"
+          git --version
+          GIT_MAJOR="$(git --version | sed -E 's/[^0-9]*([0-9]+)\.([0-9]+).*/\1/')"
+          GIT_MINOR="$(git --version | sed -E 's/[^0-9]*([0-9]+)\.([0-9]+).*/\2/')"
+          if [ "$GIT_MAJOR" -lt 2 ] || { [ "$GIT_MAJOR" -eq 2 ] && [ "$GIT_MINOR" -lt 18 ]; }; then
+            echo "::error::git $GIT_MAJOR.$GIT_MINOR lacks reliable --atomic push (need >= 2.18)"
+            exit 1
+          fi
+          # Recover/create the tag on HEAD only if absent (a prior run may have
+          # committed but died before tagging; a concurrent run may have tagged).
+          if ! git rev-parse -q --verify "refs/tags/v$VER" >/dev/null; then
+            git tag -a "v$VER" -m "Release v$VER" 2>/dev/null || echo "::notice::Tag v$VER already exists, reusing."
+          fi
+          git push --atomic origin HEAD:master "refs/tags/v$VER" || {
+            echo "::error::Atomic push failed; branch/tag may be inconsistent."
+            exit 1
+          }
 
       # ----------------------------------------------------------------
       # 6. Package artifacts for deploy

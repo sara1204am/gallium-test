@@ -168,6 +168,31 @@ describe('generateSampleValues', () => {
     expect(b).not.toEqual(a);
   });
 
+  it('produces non-empty sample values for Tier-2 field types', () => {
+    const tier2: FormField[] = [
+      { name: 'mask', type: 'masked-text', label: 'Masked' },
+      { name: 'clock', type: 'time', label: 'Time' },
+      { name: 'level', type: 'slider', label: 'Level', validators: [
+        { kind: 'min', args: { min: 0 } },
+        { kind: 'max', args: { max: 10 } },
+      ] },
+      { name: 'auto', type: 'autocomplete', label: 'Autocomplete' },
+      { name: 'casc', type: 'select-input', label: 'Cascading', options: [
+        { value: 'a', label: 'A' },
+        { value: 'b', label: 'B' },
+      ] },
+    ];
+    const v = generateSampleValues(tier2, 5);
+    expect(typeof v.mask).toBe('string');
+    expect((v.mask as string).length).toBeGreaterThan(0);
+    expect(v.clock).toMatch(/^\d{2}:\d{2}$/);
+    expect(Number.isInteger(v.level)).toBe(true);
+    expect(v.level).toBeGreaterThanOrEqual(0);
+    expect(v.level).toBeLessThanOrEqual(10);
+    expect(typeof v.auto).toBe('string');
+    expect(['a', 'b']).toContain(v.casc);
+  });
+
   it('does not include sample values for fields with empty option lists if non-empty was required', () => {
     const noOpts: FormField[] = [
       { name: 'pick', type: 'select', label: 'Pick' },

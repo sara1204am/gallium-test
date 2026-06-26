@@ -5278,8 +5278,6 @@
         "submitToastErrorDetail": "[TODO] Sample values failed validation — see inline errors.",
         "regenerate": "[TODO] Regenerate",
         "regenerateHint": "[TODO] Generate a fresh set of sample values",
-        "expand": "[TODO] Expand",
-        "collapse": "[TODO] Collapse",
         "copy": "[TODO] Copy",
         "copied": "[TODO] Copied",
         "device": {
@@ -5292,7 +5290,8 @@
         "dataType": "[TODO] Type",
         "seedLabel": "[TODO] seed",
         "boolYes": "[TODO] Yes",
-        "boolNo": "[TODO] No"
+        "boolNo": "[TODO] No",
+        "close": "[TODO] Close"
       },
       "restore": "[TODO] Restore",
       "backToLatest": "[TODO] Back to latest",
@@ -5566,7 +5565,8 @@
         },
         "searchPlaceholder": "[TODO] Search field types…",
         "sectionTitle": "[TODO] Section break",
-        "sectionHint": "[TODO] Group the fields that follow."
+        "sectionHint": "[TODO] Group the fields that follow.",
+        "title": "[TODO] Add a field"
       },
       "columnBindings": "[TODO] Bound to {count} field(s)",
       "aiPhase8Note": "[TODO] AI generation is coming in a later release. This dialog is a preview of the experience.",
@@ -5796,22 +5796,6 @@
         "previewSampleAnswer": "[TODO] Sample answer",
         "iconSuggestions": "[TODO] Suggested icons"
       },
-      "theme": {
-        "open": "[TODO] Theme",
-        "title": "[TODO] Editor theme",
-        "subtitle": "[TODO] Re-skin the Form Engine workspace. Settings are stored on this device.",
-        "accent": "[TODO] Accent color",
-        "background": "[TODO] Background",
-        "bgWarm": "[TODO] Warm",
-        "bgCool": "[TODO] Cool",
-        "bgPaper": "[TODO] Paper",
-        "reset": "[TODO] Reset",
-        "indigo": "[TODO] Indigo",
-        "teal": "[TODO] Teal",
-        "amber": "[TODO] Amber",
-        "rose": "[TODO] Rose",
-        "neutral": "[TODO] Neutral"
-      },
       "aiDisabledToast": "[TODO] AI capabilities are disabled in this workspace.",
       "exprBuilderOpen": "[TODO] Builder",
       "exprTest": "[TODO] Test expression",
@@ -5865,7 +5849,9 @@
         "scopeIdRequired": "[TODO] Scope is required.",
         "unknownError": "[TODO] Something went wrong.",
         "confirmYes": "[TODO] Yes",
-        "confirmNo": "[TODO] No"
+        "confirmNo": "[TODO] No",
+        "scopeIdPlaceholder": "Selecionar…",
+        "scopeIdEmpty": "Nenhuma opção encontrada."
       },
       "container": {
         "row": "[TODO] Row",
@@ -5873,8 +5859,15 @@
         "tabs": "[TODO] Tabs",
         "wizard": "[TODO] Wizard",
         "childCount": "[TODO] {count, plural, one {# field} other {# fields}}",
-        "ungroup": "[TODO] Ungroup"
-      }
+        "ungroup": "[TODO] Ungroup",
+        "column": "[TODO] Column"
+      },
+      "section": {
+        "content": "[TODO] Content",
+        "logicValidation": "[TODO] Logic & validation",
+        "appearance": "[TODO] Appearance"
+      },
+      "emptyGroup": "[TODO] Empty group — drag fields here."
     },
     "sample": {
       "section": {

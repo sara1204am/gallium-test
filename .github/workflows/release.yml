@@ -1,0 +1,64 @@
+# =====================================================================
+# Gallium — GitHub Release publisher (D7)
+#
+# Decoupled from deploy.yml: triggered by the `vX.Y.Z` tag that the deploy's
+# atomic push creates. If this job fails (permissions / GitHub availability), the
+# deploy is already green and the code is shipped — just re-push the tag to retry.
+#
+# Release notes come from generate-changelog.mjs --stdout. At tag time the commit
+# range is empty (the tag IS the latest version), so the generator's D17 fallback
+# emits the `## [<version>]` section already written to CHANGELOG.md by the deploy
+# (or the hand-authored product overview, for the first v0.1.0 tag — D18).
+# =====================================================================
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write   # create the GitHub Release
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Publish GitHub Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout (full history + tags)
+        uses: actions/checkout@v4
+        with:
+          # The generator reads git tags + log; the tagged commit must carry the
+          # CHANGELOG section for the D17 fallback to find it.
+          fetch-depth: 0
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # D12: a parsing bug must not publish a Release with blank notes silently.
+      # Generate to a file, then fail closed if it is empty/whitespace-only.
+      - name: Build release notes
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          node scripts/generate-changelog.mjs "$VER" --stdout > release-notes.md
+          if [ -z "$(tr -d '[:space:]' < release-notes.md)" ]; then
+            echo "::error::Changelog generation produced empty output for v$VER"
+            exit 1
+          fi
+          echo "----- release notes for $GITHUB_REF_NAME -----"
+          cat release-notes.md
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file release-notes.md

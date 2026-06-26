@@ -20,6 +20,7 @@ import { InputSwitch } from 'primereact/inputswitch';
 import { Dropdown } from 'primereact/dropdown';
 import { Button } from 'primereact/button';
 import type { LeafField } from '@ga10/shared';
+import { fieldTypeLabelKey } from '../field-element';
 import {
   controlsForType,
   type SettingsControl,
@@ -38,7 +39,7 @@ export function SettingsTab({ field, readOnly, onChange }: SettingsTabProps) {
   const pickAny = t('chipPickAny');
 
   const controls = controlsForType(field.type);
-  const typeName = tType(field.type);
+  const typeName = tType(fieldTypeLabelKey(field.type));
 
   return (
     <div className="fe-ed-settings">

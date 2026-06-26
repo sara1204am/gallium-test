@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from 'primereact/button';
-import { Dialog } from 'primereact/dialog';
+import { AppDialog } from '@/components/ui/AppDialog';
 import { Message } from 'primereact/message';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import type { FormField } from '@ga10/shared';
@@ -66,15 +66,20 @@ export function ResponseDetailButton({ formId, values }: ResponseDetailButtonPro
         label={t('view')}
         onClick={() => setOpen(true)}
       />
-      <Dialog
+      <AppDialog
         header={t('detailTitle')}
         visible={open}
         onHide={() => setOpen(false)}
+        modal
         dismissableMask
+        className="fe-modal"
+        contentClassName="fe-modal-content"
         style={{ width: 'min(640px, 92vw)' }}
       >
-        {open && <ResponseDetailBody formId={formId} values={values} />}
-      </Dialog>
+        <div className="fe-scope" style={{ padding: 16 }}>
+          {open && <ResponseDetailBody formId={formId} values={values} />}
+        </div>
+      </AppDialog>
     </>
   );
 }

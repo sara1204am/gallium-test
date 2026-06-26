@@ -1,0 +1,64 @@
+# =====================================================================
+# Gallium — Conventional PR title lint (D19)
+#
+# Feature → dev PRs are SQUASH-merged, so the PR title becomes the single
+# conventional commit subject on `dev` (and, via dev → master merge, the subject
+# the changelog generator parses). This job lints the PR title as
+# `type(scope): subject` so a weak title can't silently produce a weak changelog
+# entry.
+#
+# PREVENTIVE only: it gates PRs, never direct pushes to master (so the auto
+# `chore(release)` bump commit is unaffected).
+#
+# The `types` list MUST mirror generate-changelog.mjs `KNOWN_TYPES`
+# (feat/fix/perf/refactor/docs/test + chore/ci/build/style) — see
+# .claude/rules/versioning.md and the versioning-platform skill. Keep them in sync.
+# =====================================================================
+
+name: PR title lint
+
+on:
+  pull_request:
+    # Title can change after open/reopen and on edit — re-check on each.
+    types: [opened, edited, reopened, synchronize]
+    branches: [dev]
+
+permissions:
+  pull-requests: read
+
+concurrency:
+  group: pr-title-lint-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  lint-title:
+    name: Lint PR title
+    # Self-hosted (like pr-validate.yml): GitHub-hosted minutes are billing-gated
+    # on this repo, so the lint runs on the co-located runner at no minute cost.
+    runs-on: self-hosted
+    timeout-minutes: 5
+    steps:
+      - name: Validate conventional title
+        uses: amannn/action-semantic-pull-request@v5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          # Mirror of generate-changelog.mjs KNOWN_TYPES (keep in sync).
+          types: |
+            feat
+            fix
+            perf
+            refactor
+            docs
+            test
+            chore
+            ci
+            build
+            style
+          # Scope is optional; when present it must be lower-kebab (matches the
+          # `**scope:**` the changelog renders).
+          requireScope: false
+          subjectPattern: ^(?![A-Z]).+$
+          subjectPatternError: |
+            The PR title subject "{subject}" should start lowercase (it becomes the
+            commit subject and the changelog bullet).

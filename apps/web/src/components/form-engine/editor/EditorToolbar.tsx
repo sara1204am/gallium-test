@@ -1,53 +1,25 @@
 'use client';
 
-// Form Engine — Editor toolbar (Claude prototype parity).
+// Form Engine — Editor toolbar.
 //
 // Left: form title + `v{version}` chip + contextual state pill (Unsaved when
 // dirty / Saved when clean / Read-only preview when viewing a historical
-// version). Right: action buttons in order — Undo, Redo, Generate from prompt
-// (AI), Suggest fields (AI), Theme, Preview, History, Save version.
+// version). Right: action buttons grouped by intent with dividers —
+//   [Undo · Redo] | [Generate · Suggest (AI)] | [Preview] | [History · Profiles]
+//   | [Save version].
 //
 // AI buttons are ALWAYS visible. When the workspace AI capability is off the
-// onClick handlers surface a toast (handled in the parent). The Theme button
-// opens an `OverlayPanel` popover that sets two CSS variables on the editor's
-// `.fe-scope` outer container and persists the choices to `localStorage`.
+// onClick handlers surface a toast (handled in the parent). Secondary actions
+// are icon-only with tooltips; "Save version" is the single filled primary.
 
-import { useRef } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import { OverlayPanel } from 'primereact/overlaypanel';
 import type { SaveState } from './useFormSchema';
 
-export interface ThemeAccent {
-  id: string;
-  /** i18n key under `formEngine.editor.theme`. */
-  labelKey: string;
-  /** CSS color used both for the swatch and as `--fe-accent`. */
-  color: string;
-}
-
-/** The five prototype accents — applied as `--fe-accent` on `.fe-scope`. */
-export const THEME_ACCENTS: ThemeAccent[] = [
-  { id: 'indigo', labelKey: 'indigo', color: '#4f46e5' },
-  { id: 'teal', labelKey: 'teal', color: '#0f766e' },
-  { id: 'amber', labelKey: 'amber', color: '#b45309' },
-  { id: 'rose', labelKey: 'rose', color: '#be185d' },
-  { id: 'neutral', labelKey: 'neutral', color: '#1f2937' },
-];
-
-export type ThemeBackground = 'warm' | 'cool' | 'paper';
-
-export const THEME_BACKGROUNDS: Array<{
-  id: ThemeBackground;
-  labelKey: string;
-  bg: string;
-}> = [
-  { id: 'warm', labelKey: 'bgWarm', bg: '#f7f6f3' },
-  { id: 'cool', labelKey: 'bgCool', bg: '#f3f4f6' },
-  { id: 'paper', labelKey: 'bgPaper', bg: '#ffffff' },
-];
-
 export interface EditorToolbarProps {
+  /** Where the leading back button returns to (the workbench list). */
+  backHref: string;
   title: string;
   version: number;
   saveState: SaveState;
@@ -61,8 +33,6 @@ export interface EditorToolbarProps {
   profilesOpen: boolean;
   /** Workspace AI capability — Generate / Suggest stay visible but click-gated. */
   aiEnabled: boolean;
-  themeAccentId: string;
-  themeBackground: ThemeBackground;
   onUndo: () => void;
   onRedo: () => void;
   onGenerate: () => void;
@@ -71,11 +41,10 @@ export interface EditorToolbarProps {
   onHistory: () => void;
   onProfiles: () => void;
   onSave: () => void;
-  onThemeAccent: (id: string) => void;
-  onThemeBackground: (id: ThemeBackground) => void;
 }
 
 export function EditorToolbar({
+  backHref,
   title,
   version,
   saveState,
@@ -88,8 +57,6 @@ export function EditorToolbar({
   previewOpen,
   profilesOpen,
   aiEnabled: _aiEnabled,
-  themeAccentId,
-  themeBackground,
   onUndo,
   onRedo,
   onGenerate,
@@ -98,17 +65,21 @@ export function EditorToolbar({
   onHistory,
   onProfiles,
   onSave,
-  onThemeAccent,
-  onThemeBackground,
 }: EditorToolbarProps) {
   const t = useTranslations('formEngine.editor');
-  const tTheme = useTranslations('formEngine.editor.theme');
   const tProfiles = useTranslations('formEngine.profiles');
-  const themeOpRef = useRef<OverlayPanel>(null);
   const dirty = saveState === 'dirty' || saveState === 'saving' || saveState === 'error';
 
   return (
     <div className="fe-ed-toolbar">
+      <Link
+        href={backHref}
+        className="fe-ed-toolbar-back"
+        aria-label={t('backToWorkbench')}
+        title={t('backToWorkbench')}
+      >
+        <i className="pi pi-arrow-left" aria-hidden />
+      </Link>
       <div className="fe-ed-toolbar-title">
         <span className="fe-ed-toolbar-icon">
           <i className="pi pi-file" aria-hidden />
@@ -140,12 +111,13 @@ export function EditorToolbar({
       </div>
 
       <div className="fe-ed-toolbar-actions">
+        {/* History of edits */}
         <Button
           type="button"
           icon="pi pi-undo"
           text
+          rounded
           size="small"
-          label={t('undo')}
           aria-label={t('undo')}
           tooltip={t('undo')}
           tooltipOptions={{ position: 'bottom' }}
@@ -157,8 +129,8 @@ export function EditorToolbar({
           type="button"
           icon="pi pi-refresh"
           text
+          rounded
           size="small"
-          label={t('redo')}
           aria-label={t('redo')}
           tooltip={t('redo')}
           tooltipOptions={{ position: 'bottom' }}
@@ -167,8 +139,11 @@ export function EditorToolbar({
           onClick={onRedo}
         />
         <span className="fe-ed-toolbar-divider" aria-hidden />
+
+        {/* AI authoring */}
         <Button
           type="button"
+          className="fe-ed-toolbar-collapse"
           icon="pi pi-sparkles"
           text
           size="small"
@@ -181,6 +156,7 @@ export function EditorToolbar({
         />
         <Button
           type="button"
+          className="fe-ed-toolbar-collapse"
           icon="pi pi-lightbulb"
           text
           size="small"
@@ -192,69 +168,11 @@ export function EditorToolbar({
           onClick={onSuggest}
         />
         <span className="fe-ed-toolbar-divider" aria-hidden />
+
+        {/* Preview */}
         <Button
           type="button"
-          icon="pi pi-palette"
-          text
-          size="small"
-          label={tTheme('open')}
-          aria-label={tTheme('open')}
-          tooltip={tTheme('open')}
-          tooltipOptions={{ position: 'bottom' }}
-          onClick={(e) => themeOpRef.current?.toggle(e)}
-        />
-        <OverlayPanel ref={themeOpRef} className="fe-ed-theme-popover">
-          <div className="fe-scope fe-ed-theme-popover-body">
-            <h4 className="fe-ed-theme-title">{tTheme('title')}</h4>
-            <p className="fe-ed-theme-subtitle">{tTheme('subtitle')}</p>
-
-            <div className="fe-ed-theme-section">
-              <span className="fe-ed-field-label">{tTheme('accent')}</span>
-              <div className="fe-ed-theme-swatches">
-                {THEME_ACCENTS.map((a) => (
-                  <Button
-                    key={a.id}
-                    type="button"
-                    text
-                    rounded
-                    tooltip={tTheme(a.labelKey)}
-                    tooltipOptions={{ position: 'bottom' }}
-                    aria-label={tTheme(a.labelKey)}
-                    aria-pressed={themeAccentId === a.id}
-                    onClick={() => onThemeAccent(a.id)}
-                    className={`fe-ed-theme-accent-dot${
-                      themeAccentId === a.id ? ' is-on' : ''
-                    }`}
-                    style={{ background: a.color }}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="fe-ed-theme-section">
-              <span className="fe-ed-field-label">{tTheme('background')}</span>
-              {/* biome-ignore lint/a11y/useSemanticElements: styled segmented control whose <Button> children are grouped via role/aria; a <fieldset> would inject default chrome and min-width that break this inline-flex layout */}
-              <div className="fe-ed-segmented" role="group">
-                {THEME_BACKGROUNDS.map((b) => (
-                  <Button
-                    key={b.id}
-                    type="button"
-                    text
-                    size="small"
-                    aria-pressed={themeBackground === b.id}
-                    className={`fe-ed-segment${
-                      themeBackground === b.id ? ' is-on' : ''
-                    }`}
-                    onClick={() => onThemeBackground(b.id)}
-                    label={tTheme(b.labelKey)}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-        </OverlayPanel>
-        <Button
-          type="button"
+          className="fe-ed-toolbar-collapse"
           icon="pi pi-eye"
           text={!previewOpen}
           size="small"
@@ -264,12 +182,15 @@ export function EditorToolbar({
           tooltipOptions={{ position: 'bottom' }}
           onClick={onPreview}
         />
+        <span className="fe-ed-toolbar-divider" aria-hidden />
+
+        {/* Metadata overlays */}
         <Button
           type="button"
           icon="pi pi-history"
           text
+          rounded
           size="small"
-          label={t('history')}
           aria-label={t('history')}
           tooltip={t('history')}
           tooltipOptions={{ position: 'bottom' }}
@@ -279,13 +200,16 @@ export function EditorToolbar({
           type="button"
           icon="pi pi-shield"
           text={!profilesOpen}
+          rounded
           size="small"
-          label={tProfiles('tab')}
           aria-label={tProfiles('tab')}
           tooltip={tProfiles('tab')}
           tooltipOptions={{ position: 'bottom' }}
           onClick={onProfiles}
         />
+        <span className="fe-ed-toolbar-divider" aria-hidden />
+
+        {/* Primary action */}
         <Button
           type="button"
           className="fe-ed-toolbar-save"

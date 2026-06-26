@@ -31,8 +31,9 @@ import {
   displayLabel,
   type EditorElement,
 } from './field-element';
+import { flattenForRender, type RenderRow } from './group-tree';
 import { FieldListRow } from './FieldListRow';
-import { AddFieldMenu } from './AddFieldMenu';
+import { AddFieldModal } from './AddFieldModal';
 import type { FormEngineFieldType } from '@ga10/shared';
 
 export interface FieldListProps {
@@ -48,7 +49,7 @@ export interface FieldListProps {
   onDuplicate: (cid: string) => void;
   onRemove: (cid: string) => void;
   onMove: (cid: string, direction: -1 | 1) => void;
-  onReorder: (fromCid: string, toCid: string) => void;
+  onReorder: (fromCid: string, toCid: string, intoContainer?: boolean) => void;
   /** Wrap the selected rows into a layout container (R11). */
   onGroup: (cids: ReadonlySet<string>, type: AuthoringContainer['type']) => void;
   /** Flatten a container row back to top-level. */
@@ -127,19 +128,82 @@ export function FieldList({
   const query = search.trim().toLowerCase();
   const searching = query.length > 0;
 
-  const visible = useMemo(() => {
-    if (!searching) return elements;
-    return elements.filter((e) =>
-      displayLabel(e.element).toLowerCase().includes(query),
-    );
-  }, [elements, query, searching]);
+  // Flattened render rows (containers followed by their nested children).
+  const rows = useMemo(() => flattenForRender(elements), [elements]);
+  const topRows = useMemo(() => rows.filter((r) => r.depth === 0), [rows]);
+  const childrenByParent = useMemo(() => {
+    const map = new Map<string, RenderRow[]>();
+    for (const r of rows) {
+      if (r.depth > 0 && r.parentId) {
+        const arr = map.get(r.parentId) ?? [];
+        arr.push(r);
+        map.set(r.parentId, arr);
+      }
+    }
+    return map;
+  }, [rows]);
+
+  const matched = useMemo(() => {
+    if (!searching) return rows;
+    return rows.filter((r) => displayLabel(r.element).toLowerCase().includes(query));
+  }, [rows, query, searching]);
+
+  const sortableIds = useMemo(
+    () => (searching ? matched : rows).map((r) => r.id),
+    [searching, matched, rows],
+  );
 
   const reorderDisabled = readOnly || searching;
+
+  // Drag onto a container HEADER (and the dragged row isn't itself a container)
+  // drops the field INTO that group; otherwise it's a normal reorder/move.
+  const containerHeaderIds = useMemo(
+    () => new Set(rows.filter((r) => r.depth === 0 && r.isContainer).map((r) => r.id)),
+    [rows],
+  );
+  const isContainerById = useMemo(
+    () => new Map(rows.map((r) => [r.id, r.isContainer] as const)),
+    [rows],
+  );
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
-    onReorder(String(active.id), String(over.id));
+    const activeId = String(active.id);
+    const overId = String(over.id);
+    const intoContainer =
+      containerHeaderIds.has(overId) && !isContainerById.get(activeId);
+    onReorder(activeId, overId, intoContainer);
+  }
+
+  function renderRow(r: RenderRow) {
+    const leaf = isLeafField(r.element) ? r.element : null;
+    const catalogName =
+      leaf?.catalogCode != null
+        ? catalogNames[leaf.catalogCode] ?? leaf.catalogCode
+        : null;
+    return (
+      <FieldListRow
+        key={r.id}
+        row={{ cid: r.id, element: r.element }}
+        index={r.index}
+        total={r.siblingCount}
+        depth={r.depth}
+        selected={selectedCid === r.id}
+        hasIssue={issueCids.has(r.id)}
+        catalogName={catalogName}
+        reorderDisabled={reorderDisabled}
+        readOnly={readOnly}
+        bulkSelectable={!readOnly && r.depth === 0}
+        bulkSelected={bulkSelected.has(r.id)}
+        onToggleBulk={toggleBulk}
+        onSelect={onSelect}
+        onDuplicate={onDuplicate}
+        onRemove={onRemove}
+        onMove={onMove}
+        onUngroup={onUngroup}
+      />
+    );
   }
 
   return (
@@ -161,19 +225,19 @@ export function FieldList({
             label={t('addField')}
             size="small"
             disabled={readOnly}
-            onClick={() => setMenuOpen((o) => !o)}
-            aria-haspopup="menu"
+            onClick={() => setMenuOpen(true)}
+            aria-haspopup="dialog"
             aria-expanded={menuOpen}
           />
-          {menuOpen && (
-            <AddFieldMenu
-              onPick={onAddType}
-              onAddSection={onAddSection}
-              onClose={() => setMenuOpen(false)}
-            />
-          )}
         </div>
       </div>
+
+      <AddFieldModal
+        visible={menuOpen}
+        onHide={() => setMenuOpen(false)}
+        onPick={onAddType}
+        onAddSection={onAddSection}
+      />
 
       {!readOnly && bulkSelected.size > 0 && (
         <div className="fe-ed-bulkbar" role="toolbar" aria-label={t('fieldList')}>
@@ -235,7 +299,7 @@ export function FieldList({
             <i className="pi pi-list" aria-hidden />
             <span className="fe-ed-empty-text">{t('emptyForm')}</span>
           </div>
-        ) : visible.length === 0 ? (
+        ) : matched.length === 0 ? (
           <div className="fe-ed-empty">
             <i className="pi pi-search" aria-hidden />
             <span className="fe-ed-empty-text">{t('noMatchingFields')}</span>
@@ -247,39 +311,32 @@ export function FieldList({
             onDragEnd={handleDragEnd}
           >
             <SortableContext
-              items={visible.map((e) => e.cid)}
+              items={sortableIds}
               strategy={verticalListSortingStrategy}
             >
-              <ul className="fe-ed-fieldlist">
-                {visible.map((row, i) => {
-                  const leaf = isLeafField(row.element) ? row.element : null;
-                  const catalogName =
-                    leaf?.catalogCode != null
-                      ? catalogNames[leaf.catalogCode] ?? leaf.catalogCode
-                      : null;
-                  return (
-                    <FieldListRow
-                      key={row.cid}
-                      row={row}
-                      index={i}
-                      total={visible.length}
-                      selected={selectedCid === row.cid}
-                      hasIssue={issueCids.has(row.cid)}
-                      catalogName={catalogName}
-                      reorderDisabled={reorderDisabled}
-                      readOnly={readOnly}
-                      bulkSelectable={!readOnly}
-                      bulkSelected={bulkSelected.has(row.cid)}
-                      onToggleBulk={toggleBulk}
-                      onSelect={onSelect}
-                      onDuplicate={onDuplicate}
-                      onRemove={onRemove}
-                      onMove={onMove}
-                      onUngroup={onUngroup}
-                    />
-                  );
-                })}
-              </ul>
+              {/* biome-ignore lint/a11y/useSemanticElements: a <ul> can't wrap the group blocks (a header row + a nested child list) without invalid <li> nesting — role="list" keeps it accessible */}
+              <div className="fe-ed-fieldlist" role="list">
+                {searching
+                  ? matched.map(renderRow)
+                  : topRows.map((top) => {
+                      if (!top.isContainer) return renderRow(top);
+                      const kids = childrenByParent.get(top.id) ?? [];
+                      return (
+                        <div key={top.id} className="fe-ed-group">
+                          {renderRow(top)}
+                          <div className="fe-ed-group-children">
+                            {kids.length > 0 ? (
+                              kids.map(renderRow)
+                            ) : (
+                              <p className="fe-ed-group-empty">
+                                {t('emptyGroup')}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+              </div>
             </SortableContext>
           </DndContext>
         )}

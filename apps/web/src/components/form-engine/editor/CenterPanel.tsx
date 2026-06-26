@@ -32,7 +32,7 @@ export interface CenterPanelProps {
   onDuplicate: (cid: string) => void;
   onRemove: (cid: string) => void;
   onMove: (cid: string, direction: -1 | 1) => void;
-  onReorder: (fromCid: string, toCid: string) => void;
+  onReorder: (fromCid: string, toCid: string, intoContainer?: boolean) => void;
   onGroup: (cids: ReadonlySet<string>, type: AuthoringContainer['type']) => void;
   onUngroup: (cid: string) => void;
   onAddColumn: (name: string, type: ColumnDef['type']) => void;

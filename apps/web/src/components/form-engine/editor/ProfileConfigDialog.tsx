@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useQuery } from '@tanstack/react-query';
 import { AppDialog } from '@/components/ui/AppDialog';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
@@ -22,6 +23,8 @@ import { InputNumber } from 'primereact/inputnumber';
 import { DataTable } from 'primereact/datatable';
 import { Column } from 'primereact/column';
 import { Checkbox } from 'primereact/checkbox';
+import { listAdminUsers, listRoles } from '@/lib/api/admin-user';
+import { listOffices } from '@/lib/api/office';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -131,14 +134,78 @@ export function ProfileConfigDialog({
     );
   }, [visible, config, formFields]);
 
-  // ── When scopeType changes auto-adjust the priority default (new mode only). ─
+  // ── When scopeType changes auto-adjust the priority default + clear the stale
+  //    scopeId so an id picked for another scope can't leak across (new mode). ─
   const handleScopeTypeChange = useCallback(
     (type: ScopeType) => {
       setScopeType(type);
-      if (!isEdit) setPriority(DEFAULT_PRIORITY[type]);
+      if (!isEdit) {
+        setPriority(DEFAULT_PRIORITY[type]);
+        setScopeId('');
+      }
     },
     [isEdit],
   );
+
+  // ── Scope-id option lists, fetched lazily per scope type ────────────────────
+  // Only enabled while the dialog is visible AND that scope type is selected, so
+  // we never load users/roles/offices the user isn't looking at. The option
+  // `value` MUST match what the profile-config resolver compares against in
+  // `loadProfileConfigs`:
+  //   - user   → user id      (scopeId === ctx.user.id)
+  //   - role   → role NAME    (scopeId ∈ ctx.user.roles, which are role names)
+  //   - office → office id    (scopeId ∈ ctx.user.officeIds)
+  const usersQuery = useQuery({
+    queryKey: ['form-engine', 'profile-config', 'scope-users'],
+    queryFn: () => listAdminUsers({ limit: 100 }),
+    enabled: visible && scopeType === 'user',
+    staleTime: 60_000,
+  });
+  const rolesQuery = useQuery({
+    queryKey: ['form-engine', 'profile-config', 'scope-roles'],
+    queryFn: listRoles,
+    enabled: visible && scopeType === 'role',
+    staleTime: 60_000,
+  });
+  const officesQuery = useQuery({
+    queryKey: ['form-engine', 'profile-config', 'scope-offices'],
+    queryFn: () => listOffices({ limit: 100 }),
+    enabled: visible && scopeType === 'office',
+    staleTime: 60_000,
+  });
+
+  const scopeIdLoading =
+    (scopeType === 'user' && usersQuery.isLoading) ||
+    (scopeType === 'role' && rolesQuery.isLoading) ||
+    (scopeType === 'office' && officesQuery.isLoading);
+
+  const scopeIdOptions = useMemo<Array<{ label: string; value: string }>>(() => {
+    let opts: Array<{ label: string; value: string }> = [];
+    if (scopeType === 'user') {
+      opts = (usersQuery.data?.rows ?? []).map((u) => ({
+        value: u.id,
+        label:
+          u.email ?? (`${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() || u.id),
+      }));
+    } else if (scopeType === 'role') {
+      opts = (rolesQuery.data ?? []).map((r) => ({
+        // Resolver matches role by NAME, so the stored value is the role name.
+        value: r.name,
+        label: r.name,
+      }));
+    } else if (scopeType === 'office') {
+      opts = (officesQuery.data?.rows ?? []).map((o) => ({
+        value: o.id,
+        label: `${o.code} — ${o.name ?? o.code}`,
+      }));
+    }
+    // In edit mode the stored scopeId may not be in the (lazy / paged) list —
+    // keep it selectable by appending a raw fallback option so it still shows.
+    if (scopeId && !opts.some((o) => o.value === scopeId)) {
+      opts = [...opts, { label: scopeId, value: scopeId }];
+    }
+    return opts;
+  }, [scopeType, usersQuery.data, rolesQuery.data, officesQuery.data, scopeId]);
 
   // ── Row update helpers ───────────────────────────────────────────────────────
   const updateRow = useCallback(
@@ -310,13 +377,19 @@ export function ProfileConfigDialog({
           <label className="fe-pcfg-label" htmlFor="pcfg-scope-id">
             {t('scopeId')}
           </label>
-          <InputText
+          <Dropdown
             id="pcfg-scope-id"
-            value={scopeId}
-            onChange={(e) => setScopeId(e.target.value)}
+            value={scopeId || null}
+            options={scopeIdOptions}
+            onChange={(e) => setScopeId((e.value as string | null) ?? '')}
             disabled={isEdit}
-            placeholder={scopeType === 'user' ? 'user-id' : scopeType === 'role' ? 'role-key' : 'office-id'}
-            className="fe-pcfg-input"
+            filter
+            showClear={!isEdit}
+            loading={scopeIdLoading}
+            placeholder={tEd('scopeIdPlaceholder')}
+            emptyMessage={tEd('scopeIdEmpty')}
+            emptyFilterMessage={tEd('scopeIdEmpty')}
+            className="fe-pcfg-dropdown"
           />
         </div>
 

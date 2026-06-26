@@ -1,21 +1,23 @@
 'use client';
 
-// Form Engine — Field detail panel (Claude prototype parity).
+// Form Engine — Field detail panel.
 //
 // Switches on the current selection:
 //   • nothing selected → empty state ("Select a field to edit its details");
 //   • a section sentinel → `SectionDetail` (multilingual heading);
-//   • a leaf field → a header (label + mono key + "Improve with AI") over
-//     FIVE tabs: Basics / Settings / Validation / Logic / Style.
+//   • a leaf field → a header (label + mono key + "Improve with AI") over THREE
+//     collapsible sections — Content (Basics + Settings), Logic & Validation
+//     (Validation + Logic) and Appearance (Style) — stacked in a single scroll
+//     so the common fields are visible without tab-hopping.
 //
-// Expression validity from the Validation + Logic tabs is ANDed across
-// constraint / relevant / calculation and reported up via
-// `onExprValidity(cid, valid)` so the field's list + tree rows raise the red
-// issue badge.
+// All section bodies stay MOUNTED even when collapsed (hidden via CSS) so the
+// expression-validity signals from the Validation + Logic surfaces stay live
+// regardless of which sections are open. Validity is ANDed across constraint /
+// relevant / calculation and reported up via `onExprValidity(cid, valid)` so the
+// field's list + tree rows raise the red issue badge.
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { Button } from 'primereact/button';
 import {
   isSectionSentinel,
   type ColumnDef,
@@ -32,7 +34,7 @@ import { StyleTab } from './StyleTab';
 import { SectionDetail } from './SectionDetail';
 import { ImproveFieldButton } from './ImproveFieldButton';
 
-type DetailTab = 'basics' | 'settings' | 'validation' | 'logic' | 'style';
+type SectionKey = 'content' | 'logic' | 'appearance';
 
 export interface FieldDetailPanelProps {
   /** The selected element + its client id, or null when nothing is selected. */
@@ -73,7 +75,14 @@ export function FieldDetailPanel({
   onAiDisabledHint,
 }: FieldDetailPanelProps) {
   const t = useTranslations('formEngine.editor');
-  const [tab, setTab] = useState<DetailTab>('basics');
+  const [collapsed, setCollapsed] = useState<Record<SectionKey, boolean>>({
+    content: false,
+    logic: false,
+    appearance: false,
+  });
+  const toggleSection = useCallback((key: SectionKey) => {
+    setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));
+  }, []);
 
   // Per-expression validity for the current field. Re-ANDed on every report.
   const validityRef = useRef({ constraint: true, relevant: true, calculation: true });
@@ -89,8 +98,10 @@ export function FieldDetailPanel({
   if (!selection) {
     return (
       <div className="fe-ed-pane is-detail">
-        <div className="fe-ed-empty" style={{ height: '100%' }}>
-          <i className="pi pi-info-circle" aria-hidden style={{ fontSize: 28 }} />
+        <div className="fe-ed-empty fe-ed-detail-empty">
+          <span className="fe-ed-detail-empty-badge" aria-hidden>
+            <i className="pi pi-pencil" />
+          </span>
           <span className="fe-ed-empty-text">{t('selectAField')}</span>
         </div>
       </div>
@@ -117,14 +128,6 @@ export function FieldDetailPanel({
   // Other fields = every leaf except the one being edited (for AI context).
   const otherFields = allFields.filter((f) => f.key !== field.key);
 
-  const TABS: Array<{ key: DetailTab; labelKey: string }> = [
-    { key: 'basics', labelKey: 'basics' },
-    { key: 'settings', labelKey: 'settings' },
-    { key: 'validation', labelKey: 'validation' },
-    { key: 'logic', labelKey: 'logic' },
-    { key: 'style', labelKey: 'style' },
-  ];
-
   return (
     <div className="fe-ed-pane is-detail">
       <div className="fe-ed-detail-header">
@@ -146,23 +149,16 @@ export function FieldDetailPanel({
         />
       </div>
 
-      <div className="fe-ed-detail-tabs" role="tablist">
-        {TABS.map((tabDef) => (
-          <Button
-            type="button"
-            text
-            role="tab"
-            key={tabDef.key}
-            aria-selected={tab === tabDef.key}
-            className={`fe-ed-tab${tab === tabDef.key ? ' is-active' : ''}`}
-            onClick={() => setTab(tabDef.key)}
-            label={t(`tab.${tabDef.labelKey}`)}
-          />
-        ))}
-      </div>
-
       <div className="fe-ed-detail-scroll">
-        {tab === 'basics' && (
+        <DetailSection
+          sectionKey="content"
+          title={t('section.content')}
+          icon="pi pi-pencil"
+          collapsed={collapsed.content}
+          onToggle={toggleSection}
+          collapseLabel={t('collapse')}
+          expandLabel={t('expand')}
+        >
           <BasicsTab
             field={field}
             languages={languages}
@@ -177,18 +173,27 @@ export function FieldDetailPanel({
               onOpenCatalogPicker ? () => onOpenCatalogPicker(cid) : undefined
             }
           />
-        )}
-        {tab === 'settings' && (
           <SettingsTab
             field={field}
             readOnly={readOnly}
             onChange={(next) => onChange(cid, next)}
           />
-        )}
-        {tab === 'validation' && (
+        </DetailSection>
+
+        <DetailSection
+          sectionKey="logic"
+          title={t('section.logicValidation')}
+          icon="pi pi-sitemap"
+          collapsed={collapsed.logic}
+          onToggle={toggleSection}
+          collapseLabel={t('collapse')}
+          expandLabel={t('expand')}
+        >
+          {/* Both bodies stay mounted (key={cid} resets per selection) so the
+            * constraint / relevant / calculation validity stays live even when
+            * the section is collapsed. */}
           <ValidationTab
-            // Reset per-field validity tracking when the selection changes.
-            key={cid}
+            key={`v-${cid}`}
             field={field}
             languages={languages}
             defaultLang={defaultLang}
@@ -209,10 +214,8 @@ export function FieldDetailPanel({
               reportValidity(cid);
             }}
           />
-        )}
-        {tab === 'logic' && (
           <LogicTab
-            key={cid}
+            key={`l-${cid}`}
             field={field}
             knownKeys={knownKeys}
             otherFields={otherFields}
@@ -223,15 +226,68 @@ export function FieldDetailPanel({
               reportValidity(cid);
             }}
           />
-        )}
-        {tab === 'style' && (
+        </DetailSection>
+
+        <DetailSection
+          sectionKey="appearance"
+          title={t('section.appearance')}
+          icon="pi pi-palette"
+          collapsed={collapsed.appearance}
+          onToggle={toggleSection}
+          collapseLabel={t('collapse')}
+          expandLabel={t('expand')}
+        >
           <StyleTab
             field={field}
             readOnly={readOnly}
             onChange={(next) => onChange(cid, next)}
           />
-        )}
+        </DetailSection>
       </div>
     </div>
+  );
+}
+
+/**
+ * A collapsible detail section. The body stays MOUNTED when collapsed (hidden
+ * via the `is-collapsed` CSS class) so child validity reporting keeps running.
+ */
+function DetailSection({
+  sectionKey,
+  title,
+  icon,
+  collapsed,
+  onToggle,
+  collapseLabel,
+  expandLabel,
+  children,
+}: {
+  sectionKey: SectionKey;
+  title: string;
+  icon: string;
+  collapsed: boolean;
+  onToggle: (key: SectionKey) => void;
+  collapseLabel: string;
+  expandLabel: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className={`fe-ed-section${collapsed ? ' is-collapsed' : ''}`}>
+      <button
+        type="button"
+        className="fe-ed-section-head"
+        onClick={() => onToggle(sectionKey)}
+        aria-expanded={!collapsed}
+        aria-label={collapsed ? expandLabel : collapseLabel}
+      >
+        <i
+          className={`pi ${collapsed ? 'pi-chevron-right' : 'pi-chevron-down'} fe-ed-section-caret`}
+          aria-hidden
+        />
+        <i className={`${icon} fe-ed-section-icon`} aria-hidden />
+        <span className="fe-ed-section-title">{title}</span>
+      </button>
+      <div className="fe-ed-section-body">{children}</div>
+    </section>
   );
 }
