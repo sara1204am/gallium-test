@@ -40,6 +40,10 @@ interface DesignerToolbarProps {
   /** Toggle the side AI assistant drawer. */
   onToggleAssistant?: () => void;
   assistantOpen?: boolean;
+  /** Export the current canvas + datasources as a downloadable JSON file. */
+  onExportJson?: () => void;
+  /** Import a canvas JSON file (validated + confirmed by the workspace). */
+  onImportJson?: (file: File) => void;
 }
 
 const PAGE_SIZE_OPTIONS: { label: string; value: PageSize }[] = [
@@ -254,8 +258,11 @@ export function DesignerToolbar({
   datasources,
   onToggleAssistant,
   assistantOpen = false,
+  onExportJson,
+  onImportJson,
 }: DesignerToolbarProps) {
   const tt = useTranslations('reports.designer.toolbar');
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const { dispatch, canUndo, canRedo, currentPage, selectedElements, canvasState, activeZone, gridConfig } = canvas;
   const undoCount = (canvas as { past?: unknown[] }).past?.length ?? 0;
@@ -536,6 +543,25 @@ export function DesignerToolbar({
       }}>
         {/* View / data tools */}
         <Group label={tt('groupView')}>
+          {(onExportJson || onImportJson) && (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                style={{ display: 'none' }}
+                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onImportJson?.(f); }}
+              />
+              <ToolMenu
+                triggerIcon="pi pi-file"
+                tooltip={tt('fileMenu')}
+                options={[
+                  ...(onExportJson ? [{ icon: 'pi pi-download', label: tt('exportJson'), onSelect: onExportJson }] : []),
+                  ...(onImportJson ? [{ icon: 'pi pi-upload', label: tt('importJson'), onSelect: () => fileInputRef.current?.click() }] : []),
+                ]}
+              />
+            </>
+          )}
           {onToggleAssistant && (
             <Btn icon="pi pi-sparkles" severity="secondary" tooltip={tt('aiAssistant')}
               tooltipOptions={{ position: 'bottom' }}

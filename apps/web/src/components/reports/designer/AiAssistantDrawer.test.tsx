@@ -29,7 +29,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 function renderDrawer(onApply = vi.fn()) {
   return render(
     <NextIntlClientProvider locale="en" messages={enMessages}>
-      <AiAssistantDrawer canvasState={CANVAS} onApply={onApply} visible onClose={vi.fn()} />
+      <AiAssistantDrawer canvasState={CANVAS} templateId="tpl-1" onApply={onApply} visible onClose={vi.fn()} />
     </NextIntlClientProvider>,
   );
 }

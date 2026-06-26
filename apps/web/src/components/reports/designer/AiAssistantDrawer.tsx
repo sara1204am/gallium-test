@@ -3,15 +3,18 @@ import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
-import type { CanvasElement, CanvasState } from '@ga10/shared';
+import { parseEnvelope, type CanvasElement, type CanvasState, type Datasource } from '@ga10/shared';
 import type { AiChange, AiImpact } from '@/lib/reports/ai-impact';
 import { useDocumentImport, type ApplyMode } from './copilot/useDocumentImport';
 import { DocumentImportReviewPanel } from './copilot/DocumentImportReviewPanel';
 import { ImportErrorBanner } from './copilot/ImportErrorBanner';
 import { AiActionProposal, EL_KEY, type ProposalData } from './copilot/AiActionProposal';
+import { LivePreviewPanel } from './preview/LivePreviewPanel';
 
 interface Props {
   canvasState: CanvasState;
+  /** Template id — used to render the staged-JSON live preview. */
+  templateId: string;
   onApply: (canvas: CanvasState) => void;
   visible: boolean;
   onClose: () => void;
@@ -19,6 +22,8 @@ interface Props {
   pickingElement?: boolean;
   /** Ask the workspace to enter canvas pick mode (dim the sheet, click to select). */
   onRequestPick?: () => void;
+  /** Load a validated canvas + datasources (used by the JSON import flow). */
+  onImportCanvas?: (canvasState: CanvasState, datasources: Datasource[]) => void;
 }
 
 interface CopilotResponse {
@@ -63,12 +68,13 @@ function saveRecent(cmd: string): string[] {
 // SCOPE (whole template vs the selected element), so the user always knows what the
 // AI will touch. Import is flagged as a global change; its prompt box is replaced by
 // a dropzone. Consolidates proposal preview, errors and a session action history.
-export function AiAssistantDrawer({ canvasState, onApply, visible, onClose, pickingElement = false, onRequestPick }: Props) {
+export function AiAssistantDrawer({ canvasState, templateId, onApply, visible, onClose, pickingElement = false, onRequestPick, onImportCanvas }: Props) {
   const t = useTranslations('reports.copilot');
   const tp = useTranslations('reports.copilot.proposal');
   const locale = useLocale();
 
   const [mode, setMode] = useState<Mode>('edit');
+  const [importKind, setImportKind] = useState<'doc' | 'json'>('doc');
   const [scope, setScope] = useState<Scope>('page');
   const [command, setCommand] = useState('');
   const [importInstruction, setImportInstruction] = useState('');
@@ -77,11 +83,77 @@ export function AiAssistantDrawer({ canvasState, onApply, visible, onClose, pick
   const [recents, setRecents] = useState<string[]>([]);
   const [session, setSession] = useState<SessionEntry[]>([]);
   const [proposal, setProposal] = useState<(ProposalData & { canvasState: CanvasState }) | null>(null);
+  // Imported-JSON staging: held here (NOT applied to the canvas) so the user can
+  // preview it and refine it with the AI before committing.
+  const [staged, setStaged] = useState<{ canvasState: CanvasState; datasources: Datasource[] } | null>(null);
+  const [stagedCmd, setStagedCmd] = useState('');
+  const [stagedLoading, setStagedLoading] = useState(false);
+  const [stagedFeedback, setStagedFeedback] = useState<{ kind: 'ok' | 'none' | 'error'; text: string } | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { setRecents(loadRecents()); }, []);
 
   const di = useDocumentImport();
   const fileRef = useRef<HTMLInputElement>(null);
+  const jsonRef = useRef<HTMLInputElement>(null);
+
+  // JSON import: stage it (do NOT apply) → preview + AI refine → apply the result.
+  function onPickJson(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = parseEnvelope(String(reader.result ?? ''));
+      if (!res.ok) {
+        const key = res.error === 'invalid_json' ? 'importJsonErrInvalid' : res.error === 'unsupported_version' ? 'importJsonErrVersion' : 'importJsonErrSchema';
+        setFeedback({ kind: 'error', text: t(key) });
+        return;
+      }
+      setStaged({ canvasState: res.canvasState, datasources: res.datasources });
+      setStagedCmd('');
+      setStagedFeedback(null);
+    };
+    reader.readAsText(file);
+  }
+
+  // Refine the STAGED canvas with the AI (operates on the staged JSON, not the live
+  // canvas). The result updates the staged preview; nothing is applied yet.
+  async function refineStaged() {
+    const cmd = stagedCmd.trim();
+    if (!cmd || stagedLoading || !staged) return;
+    setStagedLoading(true);
+    setStagedFeedback(null);
+    try {
+      const res = await fetch('/api/reports/designer/copilot', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ command: cmd, canvasState: staged.canvasState, language: locale, scope: 'page' }),
+      });
+      if (!res.ok) throw new Error('error');
+      const data = await res.json() as CopilotResponse;
+      const skippedNote = data.skipped.length ? ` · ${t('skipped', { count: data.skipped.length })}` : '';
+      if (data.applied > 0) {
+        setStaged((prev) => (prev ? { ...prev, canvasState: data.canvasState } : prev));
+        setStagedFeedback({ kind: 'ok', text: t('applied', { count: data.applied }) + skippedNote });
+        setStagedCmd('');
+      } else {
+        setStagedFeedback({ kind: 'none', text: t('nothingChanged') + skippedNote });
+      }
+    } catch {
+      setStagedFeedback({ kind: 'error', text: t('error') });
+    } finally {
+      setStagedLoading(false);
+    }
+  }
+
+  function applyStaged() {
+    if (!staged) return;
+    onImportCanvas?.(staged.canvasState, staged.datasources);
+    setStaged(null);
+    setStagedCmd('');
+    setStagedFeedback(null);
+  }
 
   // Current selection (across page + header/footer), to drive the element scope.
   const selected = useMemo<CanvasElement[]>(() => {
@@ -207,8 +279,9 @@ export function AiAssistantDrawer({ canvasState, onApply, visible, onClose, pick
         </button>
       </div>
 
-      {/* Always-present (hidden) file input so import works from the dropzone. */}
+      {/* Always-present (hidden) file inputs so import works from the dropzones. */}
       <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" style={{ display: 'none' }} onChange={onPickFile} />
+      <input ref={jsonRef} type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={onPickJson} />
 
       {/* Mode selector */}
       <div style={{ display: 'flex', gap: 8, padding: '10px 12px 0' }}>
@@ -297,49 +370,82 @@ export function AiAssistantDrawer({ canvasState, onApply, visible, onClose, pick
         ) : (
           /* ── Import mode ── */
           <>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '8px 10px', background: 'color-mix(in srgb, var(--color-warning) 14%, var(--color-surface, #fff))', border: '1px solid color-mix(in srgb, var(--color-warning) 40%, transparent)', borderRadius: 8, fontSize: 12, color: 'var(--color-warning, #b45309)' }}>
-              <i className="pi pi-exclamation-triangle" style={{ marginTop: 1 }} />
-              <span>{t('importGlobalNotice')}</span>
+            {/* Sub-choice: AI document recognition (PDF/image) vs direct canvas JSON */}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" style={segBtn(importKind === 'doc')} onClick={() => setImportKind('doc')}><i className="pi pi-image" style={{ fontSize: 12 }} />{t('importKindDoc')}</button>
+              <button type="button" style={segBtn(importKind === 'json')} onClick={() => setImportKind('json')}><i className="pi pi-code" style={{ fontSize: 12 }} />{t('importKindJson')}</button>
             </div>
 
-            {/* Dropzone with clear, prominent status */}
-            <button
-              type="button"
-              onClick={() => { if (!importStatus) fileRef.current?.click(); }}
-              disabled={!!importStatus}
-              style={{
-                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8,
-                padding: '24px 16px', borderRadius: 10, cursor: importStatus ? 'default' : 'pointer',
-                border: `2px dashed ${importStatus ? 'var(--color-primary, #2563eb)' : 'var(--color-border, #e5e7eb)'}`,
-                background: importStatus ? 'color-mix(in srgb, var(--color-primary) 8%, var(--color-surface, #fff))' : 'var(--color-surface-2, #f9fafb)',
-              }}
-            >
-              {importStatus ? (
-                <>
-                  <i className="pi pi-spin pi-spinner" style={{ fontSize: 22, color: 'var(--color-primary, #2563eb)' }} />
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-primary, #2563eb)' }}>{importStatus}</span>
-                </>
-              ) : (
-                <>
+            {importKind === 'doc' ? (
+              <>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '8px 10px', background: 'color-mix(in srgb, var(--color-warning) 14%, var(--color-surface, #fff))', border: '1px solid color-mix(in srgb, var(--color-warning) 40%, transparent)', borderRadius: 8, fontSize: 12, color: 'var(--color-warning, #b45309)' }}>
+                  <i className="pi pi-exclamation-triangle" style={{ marginTop: 1 }} />
+                  <span>{t('importGlobalNotice')}</span>
+                </div>
+
+                {/* Dropzone with clear, prominent status */}
+                <button
+                  type="button"
+                  onClick={() => { if (!importStatus) fileRef.current?.click(); }}
+                  disabled={!!importStatus}
+                  style={{
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8,
+                    padding: '24px 16px', borderRadius: 10, cursor: importStatus ? 'default' : 'pointer',
+                    border: `2px dashed ${importStatus ? 'var(--color-primary, #2563eb)' : 'var(--color-border, #e5e7eb)'}`,
+                    background: importStatus ? 'color-mix(in srgb, var(--color-primary) 8%, var(--color-surface, #fff))' : 'var(--color-surface-2, #f9fafb)',
+                  }}
+                >
+                  {importStatus ? (
+                    <>
+                      <i className="pi pi-spin pi-spinner" style={{ fontSize: 22, color: 'var(--color-primary, #2563eb)' }} />
+                      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-primary, #2563eb)' }}>{importStatus}</span>
+                    </>
+                  ) : (
+                    <>
+                      <i className="pi pi-cloud-upload" style={{ fontSize: 24, color: 'var(--color-muted, #6b7280)' }} />
+                      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-fg, #111827)' }}>{t('importDropzone')}</span>
+                      <span style={{ fontSize: 11, color: 'var(--color-faint, #9ca3af)' }}>{t('importFormats')}</span>
+                    </>
+                  )}
+                </button>
+
+                {/* Optional import instructions */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <label style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{t('importInstructionLabel')}</label>
+                  <input
+                    type="text"
+                    value={importInstruction}
+                    onChange={(e) => setImportInstruction(e.target.value)}
+                    placeholder={t('importInstructionPlaceholder')}
+                    disabled={!!importStatus}
+                    className="w-full rounded-lg border border-[var(--color-border)] p-2 text-sm focus:border-primary focus:outline-none"
+                  />
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '8px 10px', background: 'var(--color-surface-2, #f9fafb)', border: '1px solid var(--color-border, #e5e7eb)', borderRadius: 8, fontSize: 12, color: 'var(--color-muted, #6b7280)' }}>
+                  <i className="pi pi-info-circle" style={{ marginTop: 1 }} />
+                  <span>{t('importJsonNotice')}</span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => jsonRef.current?.click()}
+                  style={{
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8,
+                    padding: '24px 16px', borderRadius: 10, cursor: 'pointer',
+                    border: '2px dashed var(--color-border, #e5e7eb)', background: 'var(--color-surface-2, #f9fafb)',
+                  }}
+                >
                   <i className="pi pi-cloud-upload" style={{ fontSize: 24, color: 'var(--color-muted, #6b7280)' }} />
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-fg, #111827)' }}>{t('importDropzone')}</span>
-                  <span style={{ fontSize: 11, color: 'var(--color-faint, #9ca3af)' }}>{t('importFormats')}</span>
-                </>
-              )}
-            </button>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-fg, #111827)' }}>{t('importJsonDropzone')}</span>
+                  <span style={{ fontSize: 11, color: 'var(--color-faint, #9ca3af)' }}>.json</span>
+                </button>
 
-            {/* Optional import instructions */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <label style={{ fontSize: 11, color: 'var(--color-text-secondary)' }}>{t('importInstructionLabel')}</label>
-              <input
-                type="text"
-                value={importInstruction}
-                onChange={(e) => setImportInstruction(e.target.value)}
-                placeholder={t('importInstructionPlaceholder')}
-                disabled={!!importStatus}
-                className="w-full rounded-lg border border-[var(--color-border)] p-2 text-sm focus:border-primary focus:outline-none"
-              />
-            </div>
+                {feedback && <span style={{ fontSize: 11, color: feedbackColor }}>{feedback.text}</span>}
+              </>
+            )}
           </>
         )}
       </div>
@@ -357,6 +463,61 @@ export function AiAssistantDrawer({ canvasState, onApply, visible, onClose, pick
       >
         {proposal && (
           <AiActionProposal changes={proposal.changes} impact={proposal.impact} skipped={proposal.skipped} onApply={applyProposal} onCancel={() => setProposal(null)} />
+        )}
+      </Dialog>
+
+      {/* Imported-JSON staging: preview the imported canvas, refine it with the AI,
+          and apply only the final result (never applied directly). */}
+      <Dialog
+        visible={!!staged}
+        onHide={() => setStaged(null)}
+        showHeader={false}
+        modal
+        dismissableMask={false}
+        contentStyle={{ padding: 0, borderRadius: 8, overflow: 'hidden' }}
+        style={{ width: 'min(920px, 96vw)' }}
+      >
+        {staged && (
+          <div style={{ display: 'flex', flexDirection: 'column', maxHeight: '88vh' }}>
+            {/* Header */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', borderBottom: '1px solid var(--color-border)' }}>
+              <i className="pi pi-eye" style={{ color: 'var(--color-primary, #2563eb)' }} />
+              <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--color-fg)', flex: 1 }}>{t('stagingTitle')}</span>
+              <button type="button" onClick={() => setStaged(null)} aria-label={t('stagingCancel')} style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-muted)', padding: 2 }}>
+                <i className="pi pi-times" style={{ fontSize: 13 }} />
+              </button>
+            </div>
+
+            {/* Live preview of the staged canvas */}
+            <div style={{ height: 440, borderBottom: '1px solid var(--color-border)', minHeight: 0 }}>
+              <LivePreviewPanel canvasState={staged.canvasState} selectedElementIds={[]} templateId={templateId} datasources={staged.datasources} />
+            </div>
+
+            {/* AI refine + apply */}
+            <div style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <span style={{ fontSize: 12, color: 'var(--color-text-secondary)' }}>{t('stagingHint')}</span>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input
+                  type="text"
+                  value={stagedCmd}
+                  onChange={(e) => setStagedCmd(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void refineStaged(); } }}
+                  placeholder={t('placeholder')}
+                  disabled={stagedLoading}
+                  className="w-full rounded-lg border border-[var(--color-border)] p-2 text-sm focus:border-primary focus:outline-none"
+                  style={{ flex: 1 }}
+                />
+                <Button label={t('send')} icon={stagedLoading ? 'pi pi-spin pi-spinner' : 'pi pi-send'} size="small" disabled={stagedLoading || !stagedCmd.trim()} onClick={() => void refineStaged()} />
+              </div>
+              {stagedFeedback && (
+                <span style={{ fontSize: 11, color: stagedFeedback.kind === 'error' ? 'var(--color-danger, #ef4444)' : stagedFeedback.kind === 'none' ? 'var(--color-text-secondary)' : 'var(--color-success, #16a34a)' }}>{stagedFeedback.text}</span>
+              )}
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 2 }}>
+                <Button label={t('stagingCancel')} text severity="secondary" size="small" onClick={() => setStaged(null)} disabled={stagedLoading} />
+                <Button label={t('stagingApply')} icon="pi pi-check" size="small" onClick={applyStaged} disabled={stagedLoading} />
+              </div>
+            </div>
+          </div>
         )}
       </Dialog>
 

@@ -75,6 +75,8 @@ export type {
 } from './reports/render-utils';
 export { lintCanvas } from './reports/lint-template';
 export type { LintIssue, LintResult, LintSeverity, LintCode } from './reports/lint-template';
+export { canvasStateSchema, canvasElementSchema, datasourceSchema, importEnvelopeSchema, parseEnvelope } from './reports/canvas-schema';
+export type { ParseEnvelopeResult } from './reports/canvas-schema';
 export { evaluateCalc, cellValueFor, applyCalcColumns } from './reports/calc-eval';
 export { evalElementFormula } from './reports/formula-eval';
 export { paginateCanvasTables, tableRowSlice } from './reports/table-pagination';

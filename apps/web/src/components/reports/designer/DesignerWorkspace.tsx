@@ -6,7 +6,7 @@ import { Toast } from 'primereact/toast';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { DatasourceModal } from '@/components/reports/data-builder/DatasourceModal';
 import type { CanvasState, CanvasElement, Datasource, ParameterDef } from '@ga10/shared';
-import { hasSignatureField, lintCanvas } from '@ga10/shared';
+import { hasSignatureField, lintCanvas, parseEnvelope } from '@ga10/shared';
 import { LintPanel } from './lint/LintPanel';
 import { CommandPalette, type PaletteCommand } from './CommandPalette';
 import { useReportCanvas } from '@/hooks/useReportCanvas';
@@ -306,6 +306,64 @@ export function DesignerWorkspace({
   // Stable so ReportCanvas's scroll effect doesn't re-fire on unrelated renders.
   const handleScrolledToElement = useCallback(() => setScrollTargetId(null), []);
 
+  // ── Export / import canvas JSON ───────────────────────────────────────────────
+  // Shared apply path (used by the toolbar import + the AI assistant JSON import):
+  // swap the canvas (undoable) and restore datasources, marking the doc unsaved.
+  const applyImportedCanvas = useCallback((cs: CanvasState, ds: Datasource[]) => {
+    dispatch({ type: 'REPLACE_CANVAS', canvas: cs });
+    setDatasources(ds);
+    setSaveStatus('unsaved');
+  }, [dispatch]);
+
+  const handleExportJson = useCallback(() => {
+    const envelope = {
+      generator: 'Gallium Reports Canvas',
+      version: '1',
+      exportedAt: new Date().toISOString(),
+      templateName,
+      schemaVersion: canvasState.schemaVersion,
+      canvasState,
+      datasources,
+    };
+    const slug = (templateName || 'reporte').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'reporte';
+    const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug}_canvas.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toastRef.current?.show({ severity: 'success', detail: t('exported'), life: 2000 });
+  }, [canvasState, datasources, templateName, t]);
+
+  const handleImportJson = useCallback((file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = parseEnvelope(String(reader.result ?? ''));
+      if (!res.ok) {
+        const key = res.error === 'invalid_json' ? 'importErrInvalidJson' : res.error === 'unsupported_version' ? 'importErrVersion' : 'importErrSchema';
+        toastRef.current?.show({ severity: 'error', detail: t(key), sticky: true });
+        return;
+      }
+      // Destructive (datasources aren't on the canvas undo stack) → confirm first.
+      confirmDialog({
+        group: DESIGNER_CONFIRM_GROUP,
+        header: t('importConfirmTitle'),
+        message: t('importConfirmMessage'),
+        icon: 'pi pi-exclamation-triangle',
+        acceptLabel: t('importConfirmAccept'),
+        rejectLabel: t('cancel'),
+        accept: () => {
+          applyImportedCanvas(res.canvasState, res.datasources);
+          toastRef.current?.show({ severity: 'success', detail: t('imported'), life: 2500 });
+        },
+      });
+    };
+    reader.readAsText(file);
+  }, [applyImportedCanvas, t]);
+
   const handleSelectElement = useCallback((id: string, multi: boolean) => {
     const current = canvasState.selectedElementIds;
     if (multi) {
@@ -403,6 +461,8 @@ export function DesignerWorkspace({
         datasources={datasources}
         onToggleAssistant={() => setShowAssistant((v) => !v)}
         assistantOpen={showAssistant}
+        onExportJson={handleExportJson}
+        onImportJson={handleImportJson}
       />
 
       {/* Main area: palette + layers + canvas + properties */}
@@ -483,11 +543,13 @@ export function DesignerWorkspace({
                     errors, document import + per-session action history). */}
                 <AiAssistantDrawer
                   canvasState={canvasState}
+                  templateId={templateId}
                   onApply={(next) => dispatch({ type: 'REPLACE_CANVAS', canvas: next })}
                   visible={showAssistant}
                   onClose={() => { setShowAssistant(false); setPickingElement(false); }}
                   pickingElement={pickingElement}
                   onRequestPick={() => setPickingElement(true)}
+                  onImportCanvas={applyImportedCanvas}
                 />
               </div>
 
