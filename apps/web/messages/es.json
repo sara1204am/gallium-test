@@ -5325,8 +5325,6 @@
         "submitToastErrorDetail": "[TODO] Sample values failed validation — see inline errors.",
         "regenerate": "[TODO] Regenerate",
         "regenerateHint": "[TODO] Generate a fresh set of sample values",
-        "expand": "[TODO] Expand",
-        "collapse": "[TODO] Collapse",
         "copy": "[TODO] Copy",
         "copied": "[TODO] Copied",
         "device": {
@@ -5844,22 +5842,6 @@
         "iconClear": "[TODO] No icon",
         "previewSampleAnswer": "[TODO] Sample answer",
         "iconSuggestions": "[TODO] Suggested icons"
-      },
-      "theme": {
-        "open": "[TODO] Theme",
-        "title": "[TODO] Editor theme",
-        "subtitle": "[TODO] Re-skin the Form Engine workspace. Settings are stored on this device.",
-        "accent": "[TODO] Accent color",
-        "background": "[TODO] Background",
-        "bgWarm": "[TODO] Warm",
-        "bgCool": "[TODO] Cool",
-        "bgPaper": "[TODO] Paper",
-        "reset": "[TODO] Reset",
-        "indigo": "[TODO] Indigo",
-        "teal": "[TODO] Teal",
-        "amber": "[TODO] Amber",
-        "rose": "[TODO] Rose",
-        "neutral": "[TODO] Neutral"
       },
       "aiDisabledToast": "[TODO] AI capabilities are disabled in this workspace.",
       "exprBuilderOpen": "[TODO] Builder",
