@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from 'primereact/button';
 import { Dropdown } from 'primereact/dropdown';
 import { useTranslations } from 'next-intl';
-import type { SpecExplain } from '@/lib/reports/ai-explain';
+import type { SpecExplain } from '@ga10/shared';
 import type { AiLayoutConfig, LayoutGoal, LayoutPageSize, LayoutPreferredChart, LayoutStyle, LayoutVisualize, WizardData } from './wizard.types';
 
 interface Props {

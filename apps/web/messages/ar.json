@@ -7973,6 +7973,16 @@
       "confidenceMedium": "متوسطة",
       "confidenceLow": "منخفضة",
       "blockType": "النوع",
+      "blockTypes": {
+        "text": "نص",
+        "table": "جدول",
+        "image": "صورة",
+        "qr": "QR",
+        "signature": "توقيع",
+        "chart": "مخطط",
+        "barcode": "رمز شريطي",
+        "shape": "شكل"
+      },
       "blockText": "المحتوى",
       "confidence": "الثقة",
       "delete": "إزالة الكتلة",

@@ -58,7 +58,7 @@ export function DocumentImportReviewPanel({ spec, busy, onDeleteBlock, onSetBloc
           <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-secondary)' }}>{t('detectionTitle')}</span>
           {Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([type, n]) => (
             <span key={type} style={{ fontSize: 11, padding: '2px 8px', borderRadius: 999, background: 'var(--color-surface)', border: '1px solid var(--color-border)', color: 'var(--color-fg)' }}>
-              {n} {type}
+              {n} {t(`blockTypes.${type}` as Parameters<typeof t>[0])}
             </span>
           ))}
           <span style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, color: confColor }}>

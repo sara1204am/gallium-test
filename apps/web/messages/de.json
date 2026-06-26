@@ -7973,6 +7973,16 @@
       "confidenceMedium": "Mittel",
       "confidenceLow": "Niedrig",
       "blockType": "Typ",
+      "blockTypes": {
+        "text": "Text",
+        "table": "Tabelle",
+        "image": "Bild",
+        "qr": "QR",
+        "signature": "Signatur",
+        "chart": "Diagramm",
+        "barcode": "Barcode",
+        "shape": "Form"
+      },
       "blockText": "Inhalt",
       "confidence": "Konfidenz",
       "delete": "Block entfernen",

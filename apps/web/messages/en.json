@@ -9995,6 +9995,16 @@
       "confidenceMedium": "Medium",
       "confidenceLow": "Low",
       "blockType": "Type",
+      "blockTypes": {
+        "text": "text",
+        "table": "table",
+        "image": "image",
+        "qr": "QR",
+        "signature": "signature",
+        "chart": "chart",
+        "barcode": "barcode",
+        "shape": "shape"
+      },
       "blockText": "Content",
       "confidence": "Confidence",
       "delete": "Remove block",

@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import type { CanvasElement, CanvasState } from '@ga10/shared';
-import type { AiAspect, AiChange } from '@/lib/reports/ai-impact';
+import type { AiAspect, AiChange, CanvasElement, CanvasState } from '@ga10/shared';
 
 // Canvas copilot operations (brief: iterative NL editing without losing prior
 // work). The AI returns a list of VALIDATED operations referencing existing

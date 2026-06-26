@@ -1,7 +1,7 @@
 'use client';
 import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import type { SpecExplain, SpecReasonCode } from '@/lib/reports/ai-explain';
+import type { SpecExplain, SpecReasonCode } from '@ga10/shared';
 
 interface Props {
   templateId: string;

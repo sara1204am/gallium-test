@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { ROLES } from '@ga10/shared';
 import { withAuth } from '@/server/http/with-auth';
 import { getBroadcastProgress } from '@/server/services/report-broadcasting.service';
 import IORedis from 'ioredis';
@@ -87,4 +88,4 @@ export const GET = withAuth<{ id: string }>(async ({ req, params }) => {
       'X-Accel-Buffering': 'no',
     },
   });
-}, { csrf: false, roles: ['admin', 'superadmin'] });
+}, { csrf: false, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN] });

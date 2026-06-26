@@ -1,6 +1,6 @@
 import type { LayoutSpec } from './layout-spec';
 import type { AutoLayoutColumn } from './auto-layout';
-import type { SpecExplain, SpecReason, SpecReasonCode, SpecSummaryItem } from '@/lib/reports/ai-explain';
+import type { SpecExplain, SpecReason, SpecReasonCode, SpecSummaryItem } from '@ga10/shared';
 
 // Deterministic explanation of a generated layout: WHAT blocks it has and WHY the
 // engine chose them (from the spec + the detected column types). Pure function —

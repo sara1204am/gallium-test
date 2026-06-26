@@ -1,6 +1,9 @@
 // Shared (client-safe) model for describing what a copilot command will do and
 // how big the change is, so the designer can preview + gate by impact before
 // applying. The server (canvas-ops) emits AiChange[]; computeImpact() aggregates.
+// Lives in @ga10/shared so both the client (designer drawers) and the server
+// (copilot route + canvas-ops) consume one contract — src/server must not reach
+// into src/lib (apps/web/AGENTS.md).
 
 export type AiChangeKind = 'edit' | 'add' | 'remove' | 'theme';
 

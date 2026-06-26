@@ -1,7 +1,7 @@
 'use client';
 import React from 'react';
 import { useTranslations } from 'next-intl';
-import type { AiChange, AiImpact } from '@/lib/reports/ai-impact';
+import type { AiChange, AiImpact } from '@ga10/shared';
 
 export interface ProposalData {
   changes: AiChange[];

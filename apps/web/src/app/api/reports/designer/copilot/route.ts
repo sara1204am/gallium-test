@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CanvasState } from '@ga10/shared';
+import { type CanvasState, computeImpact } from '@ga10/shared';
 import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
 import { consumeRateLimit } from '@/server/http/rate-limit';
@@ -8,7 +8,6 @@ import { llm } from '@/server/ai/client';
 import { systemPrompt, userPrompt } from '@/server/ai/prompts/reports-copilot';
 import { applyCanvasOps, canvasOpSchema, type CanvasOp } from '@/server/reports/copilot/canvas-ops';
 import { summarizeCanvas } from '@/server/reports/copilot/canvas-summary';
-import { computeImpact } from '@/lib/reports/ai-impact';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

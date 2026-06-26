@@ -45,7 +45,7 @@ async function isAdminUser(userId: string): Promise<boolean> {
       // literal 'superadmin' — the mismatch made super_admin fail the admin bypass
       // and fall through to office scoping → 0 rows across the whole data layer.
       // (Both our fix and dev's fixed the same bug; kept ours per the merge policy.)
-      role: { name: { in: ['admin', ROLES.SUPER_ADMIN] }, softDelete: false },
+      role: { name: { in: [ROLES.ADMIN, ROLES.SUPER_ADMIN] }, softDelete: false },
     },
   });
   return mapping !== null;

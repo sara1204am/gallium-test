@@ -10297,6 +10297,16 @@
       "confidenceMedium": "Media",
       "confidenceLow": "Baja",
       "blockType": "Tipo",
+      "blockTypes": {
+        "text": "texto",
+        "table": "tabla",
+        "image": "imagen",
+        "qr": "QR",
+        "signature": "firma",
+        "chart": "gráfico",
+        "barcode": "código de barras",
+        "shape": "forma"
+      },
       "blockText": "Contenido",
       "confidence": "Confianza",
       "delete": "Quitar bloque",

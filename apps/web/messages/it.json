@@ -7973,6 +7973,16 @@
       "confidenceMedium": "Media",
       "confidenceLow": "Bassa",
       "blockType": "Tipo",
+      "blockTypes": {
+        "text": "testo",
+        "table": "tabella",
+        "image": "immagine",
+        "qr": "QR",
+        "signature": "firma",
+        "chart": "grafico",
+        "barcode": "codice a barre",
+        "shape": "forma"
+      },
       "blockText": "Contenuto",
       "confidence": "Affidabilità",
       "delete": "Rimuovi blocco",

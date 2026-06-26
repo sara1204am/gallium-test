@@ -90,6 +90,9 @@ export type {
 } from './reports/table-row-model';
 export { buildPivotModel } from './reports/pivot-model';
 export type { PivotModel, BuildPivotModelOptions } from './reports/pivot-model';
+export { computeImpact } from './reports/ai-impact';
+export type { AiChange, AiChangeKind, AiAspect, AiImpact, AiImpactLevel } from './reports/ai-impact';
+export type { SpecExplain, SpecSummaryItem, SpecReason, SpecReasonCode } from './reports/ai-explain';
 export type { CalcResult } from './reports/calc-eval';
 export type {
   ReportOutput,

@@ -1,7 +1,8 @@
 // Structured, i18n-friendly description of an AI-generated report layout.
 // The server (describe-spec.ts) produces this from the semantic spec + columns;
 // the client (AiProposalDrawer) renders it via next-intl — no prose crosses the
-// wire, so every language stays translatable.
+// wire, so every language stays translatable. Lives in @ga10/shared so the
+// server doesn't import from src/lib (apps/web/AGENTS.md).
 
 /** One generated block, summarized for the "what was generated" list. */
 export interface SpecSummaryItem {
