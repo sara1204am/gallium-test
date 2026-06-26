@@ -17,9 +17,10 @@ components/reports/
 │   │                      Element); Style tab is text-only; ShapeInspector for shapes
 │   ├── toolbar/           DesignerToolbar (align/layers dropdowns, zoom, page,
 │   │                      undo/redo) + HeaderFooterPresetButton
-│   ├── AiAssistantDrawer  Side AI panel (prompt + AiActionProposal change-preview
-│   │                      + impact gating + session history); hosts copilot/*
-│   ├── copilot/           NL canvas editing helpers (AiActionProposal, canvas-ops) +
+│   ├── AiAssistantDrawer  Side AI panel (prompt + visual proposal preview:
+│   │                      LivePreviewPanel + before/after toggle + changed-element
+│   │                      highlight + AiProposalSummary + impact gating + history)
+│   ├── copilot/           NL canvas editing helpers (AiProposalSummary, canvas-ops) +
 │   │                      document-import (attach chip, error banner, review modal,
 │   │                      DocumentPreviewOverlay, useDocumentImport)
 │   ├── layers/            LayersPanel — element tree + z-order

@@ -5,10 +5,11 @@ import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
 import { parseEnvelope, type CanvasElement, type CanvasState, type Datasource } from '@ga10/shared';
 import type { AiChange, AiImpact } from '@/lib/reports/ai-impact';
+import { diffCanvasElementIds } from '@/lib/reports/canvas-diff';
 import { useDocumentImport, type ApplyMode } from './copilot/useDocumentImport';
 import { DocumentImportReviewPanel } from './copilot/DocumentImportReviewPanel';
 import { ImportErrorBanner } from './copilot/ImportErrorBanner';
-import { AiActionProposal, EL_KEY, type ProposalData } from './copilot/AiActionProposal';
+import { AiProposalSummary, EL_KEY, LEVEL_COLOR, type ProposalData } from './copilot/AiActionProposal';
 import { LivePreviewPanel } from './preview/LivePreviewPanel';
 
 interface Props {
@@ -24,6 +25,8 @@ interface Props {
   onRequestPick?: () => void;
   /** Load a validated canvas + datasources (used by the JSON import flow). */
   onImportCanvas?: (canvasState: CanvasState, datasources: Datasource[]) => void;
+  /** Live datasources — render the edit-proposal preview with real bindings. */
+  datasources?: Datasource[];
 }
 
 interface CopilotResponse {
@@ -68,7 +71,7 @@ function saveRecent(cmd: string): string[] {
 // SCOPE (whole template vs the selected element), so the user always knows what the
 // AI will touch. Import is flagged as a global change; its prompt box is replaced by
 // a dropzone. Consolidates proposal preview, errors and a session action history.
-export function AiAssistantDrawer({ canvasState, templateId, onApply, visible, onClose, pickingElement = false, onRequestPick, onImportCanvas }: Props) {
+export function AiAssistantDrawer({ canvasState, templateId, onApply, visible, onClose, pickingElement = false, onRequestPick, onImportCanvas, datasources = [] }: Props) {
   const t = useTranslations('reports.copilot');
   const tp = useTranslations('reports.copilot.proposal');
   const locale = useLocale();
@@ -83,6 +86,13 @@ export function AiAssistantDrawer({ canvasState, templateId, onApply, visible, o
   const [recents, setRecents] = useState<string[]>([]);
   const [session, setSession] = useState<SessionEntry[]>([]);
   const [proposal, setProposal] = useState<(ProposalData & { canvasState: CanvasState }) | null>(null);
+  // Edit-proposal visual preview: which side to show, and the element-id diff that
+  // drives the highlight (added/modified in "after", removed/modified in "before").
+  const [previewSide, setPreviewSide] = useState<'before' | 'after'>('after');
+  const proposalDiff = useMemo(
+    () => (proposal ? diffCanvasElementIds(canvasState, proposal.canvasState) : null),
+    [proposal, canvasState],
+  );
   // Imported-JSON staging: held here (NOT applied to the canvas) so the user can
   // preview it and refine it with the AI before committing.
   const [staged, setStaged] = useState<{ canvasState: CanvasState; datasources: Datasource[] } | null>(null);
@@ -91,6 +101,8 @@ export function AiAssistantDrawer({ canvasState, templateId, onApply, visible, o
   const [stagedFeedback, setStagedFeedback] = useState<{ kind: 'ok' | 'none' | 'error'; text: string } | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { setRecents(loadRecents()); }, []);
+  // Always open a fresh proposal on the "after" (result) view.
+  useEffect(() => { if (proposal) setPreviewSide('after'); }, [proposal]);
 
   const di = useDocumentImport();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -450,20 +462,61 @@ export function AiAssistantDrawer({ canvasState, templateId, onApply, visible, o
         )}
       </div>
 
-      {/* Change proposal (modal) — centered, fully visible with a fixed footer so
-          the Apply button is never cut off in the narrow drawer. */}
+      {/* Change proposal (modal) — visual preview of the proposed canvas with a
+          Before/After toggle and changed-element highlighting, plus the text
+          summary, so the user SEES the change (not just reads it) before applying. */}
       <Dialog
         visible={!!proposal}
         onHide={() => setProposal(null)}
         showHeader={false}
         modal
-        dismissableMask
+        dismissableMask={false}
         contentStyle={{ padding: 0, borderRadius: 8, overflow: 'hidden' }}
-        style={{ width: 'min(440px, 94vw)' }}
+        style={{ width: 'min(920px, 96vw)' }}
       >
-        {proposal && (
-          <AiActionProposal changes={proposal.changes} impact={proposal.impact} skipped={proposal.skipped} onApply={applyProposal} onCancel={() => setProposal(null)} />
-        )}
+        {proposal && (() => {
+          const previewCanvas = previewSide === 'after' ? proposal.canvasState : canvasState;
+          const highlightIds = previewSide === 'after'
+            ? [...(proposalDiff?.added ?? []), ...(proposalDiff?.modified ?? [])]
+            : [...(proposalDiff?.removed ?? []), ...(proposalDiff?.modified ?? [])];
+          const toggleBtn = (side: 'before' | 'after'): React.CSSProperties => ({ ...segBtn(previewSide === side), flex: '0 0 auto', padding: '5px 14px' });
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', maxHeight: '88vh' }}>
+              {/* Header */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 16px', borderBottom: '1px solid var(--color-border)' }}>
+                <i className="pi pi-sparkles" style={{ color: 'var(--color-primary, #2563eb)' }} />
+                <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--color-fg)', flex: 1 }}>{tp('title')}</span>
+                <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, color: '#fff', background: LEVEL_COLOR[proposal.impact.level] }}>{tp(`level_${proposal.impact.level}`)}</span>
+                <button type="button" onClick={() => setProposal(null)} aria-label={tp('cancel')} style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-muted)', padding: 2 }}>
+                  <i className="pi pi-times" style={{ fontSize: 13 }} />
+                </button>
+              </div>
+
+              {/* Before / After toggle + highlight hint */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', borderBottom: '1px solid var(--color-border)' }}>
+                <button type="button" style={toggleBtn('before')} onClick={() => setPreviewSide('before')}>{tp('before')}</button>
+                <button type="button" style={toggleBtn('after')} onClick={() => setPreviewSide('after')}>{tp('after')}</button>
+                <span style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginLeft: 'auto' }}>{tp('highlightHint')}</span>
+              </div>
+
+              {/* Visual preview of the selected side (changed elements highlighted) */}
+              <div style={{ height: 420, borderBottom: '1px solid var(--color-border)', minHeight: 0 }}>
+                <LivePreviewPanel canvasState={previewCanvas} selectedElementIds={highlightIds} templateId={templateId} datasources={datasources} />
+              </div>
+
+              {/* Text summary (scrollable) */}
+              <div style={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
+                <AiProposalSummary changes={proposal.changes} impact={proposal.impact} skipped={proposal.skipped} />
+              </div>
+
+              {/* Actions */}
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', padding: '12px 16px', borderTop: '1px solid var(--color-border)' }}>
+                <Button label={tp('cancel')} text severity="secondary" size="small" onClick={() => setProposal(null)} />
+                {proposal.changes.length > 0 && <Button label={tp('apply')} icon="pi pi-check" size="small" onClick={applyProposal} />}
+              </div>
+            </div>
+          );
+        })()}
       </Dialog>
 
       {/* Imported-JSON staging: preview the imported canvas, refine it with the AI,

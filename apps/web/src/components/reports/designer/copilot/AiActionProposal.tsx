@@ -1,6 +1,5 @@
 'use client';
 import React from 'react';
-import { Button } from 'primereact/button';
 import { useTranslations } from 'next-intl';
 import type { AiChange, AiImpact } from '@/lib/reports/ai-impact';
 
@@ -8,11 +7,6 @@ export interface ProposalData {
   changes: AiChange[];
   impact: AiImpact;
   skipped: Array<{ op: string; id?: string; reason: string }>;
-}
-
-interface Props extends ProposalData {
-  onApply: () => void;
-  onCancel: () => void;
 }
 
 // element type → i18n key under reports.copilot.proposal (hyphenated types need the
@@ -30,14 +24,17 @@ const SKIP_KEY: Record<string, string> = {
   out_of_scope: 'skipOutOfScope',
 };
 
-const LEVEL_COLOR: Record<AiImpact['level'], string> = {
+export const LEVEL_COLOR: Record<AiImpact['level'], string> = {
   local: 'var(--color-success, #16a34a)',
   partial: 'var(--color-primary, #2563eb)',
   medium: 'var(--color-warning, #f59e0b)',
   global: 'var(--color-danger, #dc2626)',
 };
 
-export function AiActionProposal({ changes, impact, skipped, onApply, onCancel }: Props) {
+// Text summary of an AI proposal: WHAT it will do, the impact counts and WHY
+// something couldn't be applied. Header (impact badge) and footer (apply/cancel)
+// live in the host modal so the same summary can sit under the visual preview.
+export function AiProposalSummary({ changes, impact, skipped }: ProposalData) {
   const t = useTranslations('reports.copilot.proposal');
   const elLabel = (type?: string) => (type && EL_KEY[type] ? t(EL_KEY[type]) : (type ?? t('el_element')));
 
@@ -63,18 +60,7 @@ export function AiActionProposal({ changes, impact, skipped, onApply, onCancel }
   const hasChanges = changes.length > 0;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', maxHeight: 'min(70vh, 520px)' }}>
-      {/* Header (fixed) */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '14px 18px', borderBottom: '1px solid var(--color-border)', flexShrink: 0 }}>
-        <i className="pi pi-sparkles" style={{ color: 'var(--color-primary, #2563eb)' }} />
-        <span style={{ fontWeight: 700, fontSize: 15, color: 'var(--color-fg)' }}>{t('title')}</span>
-        <span style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, color: '#fff', background: LEVEL_COLOR[impact.level] }}>
-          {t(`level_${impact.level}`)}
-        </span>
-      </div>
-
-      {/* Scrollable body */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 14 }}>
         {/* What it will do */}
         {hasChanges ? (
           <div>
@@ -113,13 +99,6 @@ export function AiActionProposal({ changes, impact, skipped, onApply, onCancel }
             </ul>
           </div>
         )}
-      </div>
-
-      {/* Actions (fixed footer — always visible) */}
-      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', padding: '12px 18px', borderTop: '1px solid var(--color-border)', flexShrink: 0 }}>
-        <Button label={t('cancel')} size="small" text severity="secondary" onClick={onCancel} />
-        {hasChanges && <Button label={t('apply')} icon="pi pi-check" size="small" onClick={onApply} />}
-      </div>
     </div>
   );
 }

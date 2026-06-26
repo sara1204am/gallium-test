@@ -550,6 +550,7 @@ export function DesignerWorkspace({
                   pickingElement={pickingElement}
                   onRequestPick={() => setPickingElement(true)}
                   onImportCanvas={applyImportedCanvas}
+                  datasources={datasources}
                 />
               </div>
 
