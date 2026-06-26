@@ -6,9 +6,11 @@ import { z } from 'zod';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const createSchema = z.object({
-  name: z.string().min(1).max(120).default('Nueva plantilla'),
-});
+const createSchema = z
+  .object({
+    name: z.string().min(1).max(120).default('Nueva plantilla'),
+  })
+  .strict();
 
 export const GET = withAuth(async ({ claims }) => {
   const templates = await listOwnedTemplates(claims.sub);

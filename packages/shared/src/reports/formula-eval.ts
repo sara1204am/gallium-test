@@ -66,12 +66,19 @@ function aggregate(fn: AggFnName, rows: Record<string, unknown>[], field: string
  * evaluator's scope (system tokens / formula.js / AI), so the caller can fall
  * back to the server formula engine.
  */
+// A designer-authored formula is a short expression (an aggregate call or a line
+// of arithmetic). Anything wildly longer is pathological input, not a real
+// formula — bail to the caller's fallback rather than run the parser on it. The
+// cap is generous so no legitimate formula is ever rejected (no preview↔PDF drift).
+const MAX_FORMULA_LEN = 4000;
+
 export function evalElementFormula(
   formula: string,
   rows: Record<string, unknown>[],
 ): { value: unknown } | null {
   const src = (formula ?? '').trim();
   if (!src) return { value: '' };
+  if (src.length > MAX_FORMULA_LEN) return null;
 
   const agg = AGG_RE.exec(src);
   if (agg) {

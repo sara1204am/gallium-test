@@ -8,13 +8,15 @@ import { z } from 'zod';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const schema = z.object({
-  url: z.string().url(),
-  method: z.enum(['GET', 'POST']).optional().default('GET'),
-  headers: z.record(z.string()).optional().default({}),
-  params: z.record(z.string()).optional().default({}),
-  body: z.string().optional(),
-});
+const schema = z
+  .object({
+    url: z.string().url(),
+    method: z.enum(['GET', 'POST']).optional().default('GET'),
+    headers: z.record(z.string()).optional().default({}),
+    params: z.record(z.string()).optional().default({}),
+    body: z.string().optional(),
+  })
+  .strict();
 
 // SSRF protection runs in EVERY environment (no NODE_ENV gate). Delegates to the
 // hardened, host-parsing validator in datasource-resolver (IPv6/numeric/private

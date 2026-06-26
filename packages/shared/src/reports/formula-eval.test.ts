@@ -67,4 +67,12 @@ describe('evalElementFormula — out of scope → null (caller falls back)', () 
   it('returns null for AI expressions', () => {
     expect(evalElementFormula('AI.summarize(notes)', rows)).toBeNull();
   });
+
+  it('returns null for a pathologically long formula (defense-in-depth cap)', () => {
+    expect(evalElementFormula(`SUM(ds.amount)${'+0'.repeat(3000)}`, rows)).toBeNull();
+  });
+
+  it('still evaluates a normal-length formula (cap is generous)', () => {
+    expect(evalElementFormula('{{amount}} * {{qty}}', rows)).toEqual({ value: 200 });
+  });
 });

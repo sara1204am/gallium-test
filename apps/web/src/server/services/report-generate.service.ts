@@ -317,7 +317,7 @@ export async function getJobStatus(jobId: string, auth: { userId: string; roles:
   // `hash` returned below IS the public-download capability token, so a non-owner
   // must never reach it — fail with 403 before exposing any of the row. Both the
   // 'admin' role and the top role super_admin (ROLES.SUPER_ADMIN) get full access.
-  const isAdmin = auth.roles.includes('admin') || auth.roles.includes(ROLES.SUPER_ADMIN);
+  const isAdmin = auth.roles.includes(ROLES.ADMIN) || auth.roles.includes(ROLES.SUPER_ADMIN);
   if (!isAdmin && report.requestedBy !== auth.userId) {
     throw new ForbiddenError('not_your_report');
   }

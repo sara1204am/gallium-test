@@ -35,6 +35,11 @@ describe('parseEnvelope (canvas import)', () => {
     expect(parseEnvelope('{ not json')).toEqual({ ok: false, error: 'invalid_json' });
   });
 
+  it('rejects an oversized payload before parsing (defense-in-depth)', () => {
+    const huge = `${' '.repeat(4_000_001)}`;
+    expect(parseEnvelope(huge)).toEqual({ ok: false, error: 'invalid_json' });
+  });
+
   it('rejects an unsupported schemaVersion', () => {
     expect(parseEnvelope(JSON.stringify({ ...validCanvas, schemaVersion: 2 }))).toEqual({ ok: false, error: 'unsupported_version' });
   });

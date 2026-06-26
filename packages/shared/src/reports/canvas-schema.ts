@@ -108,11 +108,19 @@ export type ParseEnvelopeResult =
   | { ok: true; canvasState: CanvasState; datasources: Datasource[] }
   | { ok: false; error: 'invalid_json' | 'unsupported_version' | 'invalid_schema' };
 
+// Upper bound on an imported canvas file. A real export (even a dense multi-page
+// design) is well under this; the cap is a defense-in-depth guard so a hostile or
+// runaway payload can't force a multi-megabyte `JSON.parse` + Zod walk.
+const MAX_IMPORT_CHARS = 4_000_000; // ~4 MB of UTF-16 source text
+
 /**
  * Parse + validate an imported canvas file. Accepts either a full export envelope
  * (`{ canvasState, datasources }`) or a bare `CanvasState`. Never throws.
  */
 export function parseEnvelope(text: string): ParseEnvelopeResult {
+  if (typeof text !== 'string' || text.length > MAX_IMPORT_CHARS) {
+    return { ok: false, error: 'invalid_json' };
+  }
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { return { ok: false, error: 'invalid_json' }; }
   const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
