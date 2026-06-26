@@ -1,6 +1,6 @@
 # Release tags `vX.Y.Z` + automatic CHANGELOG on deploy
 
-**Date:** 2026-06-25 · **Rev:** v6 (v5 + first-release `0.1.0` guard, CHANGELOG = product overview, dev→master squash) · **Impl status:** Phases 1-5 + CHANGELOG.md (overview `## [0.1.0]`) implemented and verified; only the merge to master is pending
+**Date:** 2026-06-25 · **Rev:** v6 (v5 + first-release `0.1.0` guard, CHANGELOG = product overview, feature→dev squash + dev→master merge — D19) · **Impl status:** Phases 1-5 + CHANGELOG.md (overview `## [0.1.0]`) implemented and verified; only the merge to master is pending
 **Suggested branch:** `feat/release-tags-changelog` (tested on `test/release-dryrun`)
 **Status:** IMPLEMENTED (uncommitted) — Phases 1-5 + Phase 0 ready; merge pending
 **Scope:** Extend the current versioning so that, on every push to `master`, in
@@ -45,8 +45,9 @@ Facts that constrain the design:
   (0.1.1, 0.1.2…). The v5 approach (start at 0.0.0 + minor bump) is **discarded** in
   favor of the guard.
 - **No `v*` tags exist** (only `backup/...` and `databrowser-phase0-complete`).
-- Real integration flow: **PRs merged with squash** (master commits are PR titles)
-  + some direct pushes.
+- Real integration flow (D19): **feature→`dev` PRs squash** (the `dev` commit is the
+  PR title) and **dev→master merges** (per-feature commits preserved on master) +
+  some direct pushes.
 - `[skip ci]` is the primary anti-loop guard; `paths-ignore` is the secondary belt
   and must list every file the release commit touches.
 - `permissions: contents: write` is already set → covers pushing tags.
@@ -374,10 +375,11 @@ on:
 ```
 
 - `amannn/action-semantic-pull-request` validates the PR title is
-  `type(scope): subject` (type list = the parser's). Since the merge is squash, the
-  PR title becomes the `master` commit → guarantees correct changelog
-  categorization at the source.
-- Does not block direct pushes to `master` (not PRs); for those, the "Other changes"
+  `type(scope): subject` (type list = the parser's). The feature→`dev` merge is a
+  squash, so the PR title becomes the `dev` commit subject (reaching master via the
+  dev→master merge — D19) → guarantees correct changelog categorization at the source.
+  Runs on the self-hosted runner (GitHub-hosted minutes are billing-gated on this repo).
+- Does not block direct pushes (not PRs); for those, the "Other changes"
   safety net (D2) makes them visible anyway.
 
 ---

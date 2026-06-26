@@ -24,7 +24,7 @@ exposed at `GET /api/version`.
 | `CHANGELOG.md` (root) | Keep-a-Changelog file; hand-authored `0.1.0` product overview (once, D18) then auto-updated from `0.1.1`. |
 | `.github/workflows/deploy.yml` | CI: write-bump before build, then release sequence (changelog → verify → commit → atomic tag push) after. `fetch-depth: 0`. |
 | `.github/workflows/release.yml` | `on: push: tags: ['v*']` → publishes the GitHub Release from `--stdout`. Decoupled from deploy. |
-| `.github/workflows/pr-title-lint.yml` | Lints PR titles as `type(scope): subject` (squash → master commit). |
+| `.github/workflows/pr-title-lint.yml` | Lints feature→`dev` PR titles as `type(scope): subject` (squash → `dev` commit; reaches master via the dev→master merge). Self-hosted runner. |
 | `.claude/rules/versioning.md` | Globbed guardrails (anti-patterns, couplings). |
 
 ## How the auto-bump works (read `versioning.md` first)

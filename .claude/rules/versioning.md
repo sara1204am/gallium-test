@@ -93,9 +93,10 @@ paths:
 - **`release.yml` is decoupled (D7):** `on: push: tags: ['v*']` publishes the
   GitHub Release from `--stdout`, with a hard guard on empty notes. If it fails,
   the deploy is already green — just re-push the tag to retry.
-- **`pr-title-lint.yml`:** lints PR titles as `type(scope): subject` (squash-merge
-  makes the title the master commit subject); preventive, doesn't gate direct
-  pushes.
+- **`pr-title-lint.yml`:** lints feature→`dev` PR titles as `type(scope): subject`
+  (the squash makes the title the `dev` commit subject, which reaches master via the
+  dev→master merge — D19); preventive, doesn't gate direct pushes. Runs on the
+  self-hosted runner (GitHub-hosted minutes are billing-gated on this repo).
 - **First-release guard (D18):** the very first release is `0.1.0` with a
   hand-authored `CHANGELOG.md` (product overview, not commit-derived). The `Bump
   version` and `Generate changelog` steps check `git tag --list 'v*'`: with NO
