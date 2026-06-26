@@ -110,10 +110,18 @@ test('two-level relevance: visible vs internal vs other', () => {
   assert.ok(md.indexOf('### Other changes') < md.indexOf('<details>'));
 });
 
-test('BREAKING gets its own prominent section', () => {
-  const md = buildChangelogSection([{ subject: 'feat(api)!: drop v1' }], '2.0.0', '2026-06-25');
+test('BREAKING gets its own prominent section, listed ONCE (not also under its type)', () => {
+  const md = buildChangelogSection(
+    [{ subject: 'feat(api)!: drop v1' }, { subject: 'feat(ui): add button' }],
+    '2.0.0', '2026-06-25',
+  );
   assert.ok(md.includes('### ⚠ BREAKING CHANGES'));
   assert.ok(md.includes('- **api:** drop v1'));
+  // the breaking commit appears only in the breaking section, never duplicated
+  // under ### Features; the non-breaking feat still shows under Features.
+  assert.equal(md.split('- **api:** drop v1').length - 1, 1, 'breaking listed exactly once');
+  assert.ok(md.indexOf('- **api:** drop v1') < md.indexOf('### Features'), 'breaking is above Features');
+  assert.ok(md.includes('- **ui:** add button'), 'non-breaking feat still under Features');
 });
 
 test('no internal commits → no <details> block', () => {

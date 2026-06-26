@@ -171,6 +171,10 @@ export function buildChangelogSection(commits, version, dateISO, { initial = fal
   const buckets = new Map(); // key → bullets
   const other = [];
   for (const p of parsed) {
+    // A breaking change is rendered ONCE, in the prominent ⚠ BREAKING CHANGES
+    // section — never also folded under its type bucket (e.g. Features) or the
+    // "Other changes" bucket. Keeps the highlighted entry from duplicating.
+    if (p.breaking) continue;
     if (p.conventional && KNOWN_TYPES.has(p.type)) {
       const key = CHORE_TYPES.has(p.type) ? 'chore' : p.type;
       if (!buckets.has(key)) buckets.set(key, []);
