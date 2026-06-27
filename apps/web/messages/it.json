@@ -1848,6 +1848,79 @@
         "statusDenied": "Notifications are blocked. Allow them in your browser settings to enable.",
         "statusUnsupported": "This browser does not support push notifications.",
         "statusError": "Something went wrong. Please try again."
+      },
+      "navAbout": "Informazioni",
+      "about": {
+        "title": "Informazioni",
+        "subtitle": "Informazioni sulla piattaforma e versione.",
+        "versionLabel": "Versione",
+        "environmentLabel": "Ambiente",
+        "upToDate": "Aggiornato",
+        "updateAvailable": "È disponibile una nuova versione",
+        "reload": "Ricarica per aggiornare",
+        "tagline": "La piattaforma unificata di gestione dei casi.",
+        "versionChip": "Versione {version}",
+        "facts": {
+          "buildDate": "Data di compilazione",
+          "commit": "Commit",
+          "languages": "Lingue"
+        },
+        "techStack": {
+          "title": "Realizzato con",
+          "subtitle": "La tecnologia che alimenta la piattaforma."
+        },
+        "capabilities": {
+          "title": "Cosa fa",
+          "subtitle": "Tutto ciò che la piattaforma riunisce.",
+          "caseManagement": {
+            "title": "Gestione dei casi",
+            "desc": "Monitora beneficiari, casi e attività dall'inizio alla fine."
+          },
+          "forms": {
+            "title": "Moduli dinamici",
+            "desc": "Crea e pubblica moduli personalizzati per la raccolta dati."
+          },
+          "reports": {
+            "title": "Report e dashboard",
+            "desc": "Trasforma i dati in report condivisibili e dashboard in tempo reale."
+          },
+          "ai": {
+            "title": "Assistente IA",
+            "desc": "Suggerimenti intelligenti, ricerca e automazione in tutta l'app."
+          },
+          "offline": {
+            "title": "Offline-first",
+            "desc": "Continua a lavorare senza connessione; le modifiche si sincronizzano in seguito."
+          },
+          "documents": {
+            "title": "Elaborazione documenti",
+            "desc": "OCR, parsing e anonimizzazione dei dati personali per i caricamenti."
+          },
+          "i18n": {
+            "title": "Multilingue",
+            "desc": "Completamente tradotto in sette lingue."
+          },
+          "security": {
+            "title": "Sicurezza e audit",
+            "desc": "Controllo degli accessi basato sui ruoli e un registro di audit completo."
+          }
+        },
+        "team": {
+          "title": "Il team",
+          "subtitle": "Le persone che costruiscono e testano la piattaforma.",
+          "groups": {
+            "core": "Core",
+            "dev": "Sviluppo",
+            "qa": "Garanzia di qualità"
+          }
+        },
+        "links": {
+          "title": "Risorse",
+          "changelog": "Registro modifiche",
+          "releases": "Versioni",
+          "support": "Supporto"
+        },
+        "copyright": "© {year} {name} · v{version}"
       }
     },
     "sync": {
@@ -4097,7 +4170,8 @@
         "stat3Value": "Chatta",
         "stat3Label": "con il tuo assistente in qualsiasi momento"
       }
-    }
+    },
+    "version": "Versione {version}"
   },
   "common": {
     "appName": "Gallium",
@@ -4840,7 +4914,10 @@
     "profile": {
       "settings": "Impostazioni",
       "signOut": "Esci",
-      "account": "Account"
+      "account": "Account",
+      "version": "Versione {version}",
+      "updateAvailable": "Nuova versione disponibile",
+      "reload": "Ricarica"
     },
     "theme": {
       "title": "Tema",

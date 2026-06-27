@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { AuthUser } from '@/lib/api/auth';
 import { UserAvatar } from '@/components/UserAvatar';
+import { BUNDLE_VERSION } from '@/lib/api/version';
+import { useVersionStatus } from '@/hooks/useVersionStatus';
 
 interface ProfileMenuProps {
   user: AuthUser;
@@ -19,6 +21,7 @@ export function ProfileMenu({ user, onSignOut, onClose }: ProfileMenuProps) {
   const t = useTranslations('navigation');
   const ref = useRef<HTMLDivElement>(null);
   const [hovered, setHovered] = useState<'settings' | 'signout' | null>(null);
+  const { updateAvailable } = useVersionStatus({ poll: false });
 
   // Outside-click + Escape dismissal (mirrors portal/ui/Menu.tsx Dropdown).
   useEffect(() => {
@@ -180,6 +183,39 @@ export function ProfileMenu({ user, onSignOut, onClose }: ProfileMenuProps) {
           <i className="pi pi-sign-out" />
           {t('profile.signOut')}
         </button>
+
+        <div style={{ height: 1, background: 'var(--g-border)', margin: '4px 6px' }} />
+
+        <div style={{ padding: '6px 10px' }}>
+          <div style={{ fontSize: 12, color: 'var(--g-muted)' }}>
+            {t('profile.version', { version: BUNDLE_VERSION })}
+          </div>
+          {updateAvailable ? (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => window.location.reload()}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                marginTop: 6,
+                padding: '3px 9px',
+                border: 'none',
+                borderRadius: 99,
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: 'pointer',
+                background: 'var(--g-primary-soft)',
+                color: 'var(--g-primary)',
+              }}
+            >
+              <i className="pi pi-refresh" style={{ fontSize: 11 }} />
+              {t('profile.updateAvailable')}
+              <span style={{ textDecoration: 'underline' }}>{t('profile.reload')}</span>
+            </button>
+          ) : null}
+        </div>
       </div>
     </div>
   );

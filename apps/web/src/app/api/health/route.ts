@@ -5,6 +5,7 @@
 // 60 s. Both share the same status computation. Unauthenticated by design
 // (it must answer even when the session is gone) and never cached.
 import { NextResponse } from 'next/server';
+import { APP_VERSION } from '@/lib/version.generated';
 import { pingDb, pingRedis } from '@/server/services/health.service';
 
 export const runtime = 'nodejs';
@@ -18,7 +19,7 @@ export async function GET() {
       status: ok ? 'ok' : 'degraded',
       db,
       redis,
-      version: process.env.APP_VERSION ?? 'dev',
+      version: APP_VERSION,
     },
     { status: ok ? 200 : 503 },
   );

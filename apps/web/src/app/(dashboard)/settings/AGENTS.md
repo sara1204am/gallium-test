@@ -14,8 +14,9 @@ removed and now renders a "moved" notice.
 - `_components/` — shared presentational primitives:
   - `SettingsSection.tsx` — card (heading + description + action slot + body).
   - `SettingsCrumb.tsx` — `Settings / <current>` breadcrumb.
-  - `SettingsTabs.tsx` — horizontal section tabs (Profile / Security / Bug
-    reports) with a primary underline on the active tab; scrolls on mobile.
+  - `SettingsTabs.tsx` — horizontal section tabs (Profile / Security / Push /
+    Bug reports / About) with a primary underline on the active tab; scrolls on
+    mobile.
   - `SettingsHeader.tsx` — breadcrumb + title + subtitle + `SettingsTabs`; every
     page renders it at the top.
 - `profile/` — `page.tsx` + `profile-client.tsx` orchestrator + `_components/`:
@@ -34,6 +35,22 @@ removed and now renders a "moved" notice.
   detail `AppDialog`). i18n namespace is `bugReporter.history.*` (kept separate from
   `dashboardPages.settings.*` — do not merge silently).
 - `appearance/page.tsx` — deprecated "moved" notice only.
+- `about/` — rich platform "About" page. i18n namespace
+  `dashboardPages.settings.about.*`.
+  - `page.tsx` (RSC) fetches branding (`getSystemBranding`) and composes the
+    sections with a staggered load animation.
+  - `data.ts` — curated `TECH_STACK` + `CAPABILITIES` constants,
+    `SUPPORTED_LOCALE_COUNT`, and the repo / changelog / releases URLs.
+  - `team.ts` — editable team roster (`TEAM`) grouped Core / Dev / QA; the one
+    file to edit to change the team.
+  - `_components/` — `AboutHero`, `PlatformFacts`, `TechStack`, `Capabilities`,
+    `TeamSection`, `TeamMemberCard`, `AboutLinks`, plus the client island
+    `AboutVersionStatus.tsx` (live update-available check via
+    `@/hooks/useVersionStatus`, with an up-to-date / update-available pill +
+    reload action).
+  - `_lib/` — dependency-free pure helpers (`formatBuildDate`, `initialsFor`)
+    extracted from the components so they are unit-testable in isolation
+    (co-located `*.test.ts`).
 
 ## Conventions
 
