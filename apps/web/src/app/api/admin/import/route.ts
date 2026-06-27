@@ -94,7 +94,7 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
     const fmt = detectFileFormat(file.name, file.type);
     fileName = file.name;
     const buf = Buffer.from(await file.arrayBuffer());
-    const parsed = fmt === 'xlsx' ? parseXlsxFile(buf) : parseCsvFile(buf);
+    const parsed = await (fmt === 'xlsx' ? parseXlsxFile(buf) : parseCsvFile(buf));
     textRows = parsed.rows;
     columns = parsed.columns;
     totalRows = parsed.total;
@@ -109,7 +109,7 @@ export const POST = withAuth(async ({ req, ctx, claims }) => {
     for await (const chunk of stream) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
     const buf = Buffer.concat(chunks);
     const fmt = detectFileFormat(fileName);
-    const parsed = fmt === 'xlsx' ? parseXlsxFile(buf) : parseCsvFile(buf);
+    const parsed = await (fmt === 'xlsx' ? parseXlsxFile(buf) : parseCsvFile(buf));
     textRows = parsed.rows;
     columns = parsed.columns;
     totalRows = parsed.total;

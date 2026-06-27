@@ -39,6 +39,6 @@ export const POST = withAuth(async ({ req, claims }) => {
 
   const fileName = meta.fileName ?? (file instanceof File ? file.name : '');
   const format = meta.format ?? detectFileFormat(fileName);
-  const result = parseContactFile(buf, format, meta.encoding);
+  const result = await parseContactFile(buf, format, meta.encoding);
   return json(result);
 });
