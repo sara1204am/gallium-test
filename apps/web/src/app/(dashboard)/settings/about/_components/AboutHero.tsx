@@ -12,7 +12,7 @@ interface AboutHeroProps {
 // logo/monogram, name, tagline, and a row of metadata chips (version,
 // environment) plus the live client version-status island.
 export async function AboutHero({ platformName, logoUrl, version, environment }: AboutHeroProps) {
-  const t = await getTranslations('dashboardPages.settings');
+  const t = await getTranslations('dashboardPages.settings.about');
 
   return (
     <div

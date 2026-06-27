@@ -22,7 +22,7 @@ export async function PlatformFacts({
   environment,
   languageCount,
 }: PlatformFactsProps) {
-  const t = await getTranslations('dashboardPages.settings');
+  const t = await getTranslations('dashboardPages.settings.about');
 
   const facts: { icon: string; label: string; value: string; mono?: boolean }[] = [
     { icon: 'pi pi-tag', label: t('versionLabel'), value: version },

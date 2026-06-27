@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { CAPABILITIES } from '../data';
 
 export async function Capabilities() {
-  const t = await getTranslations('dashboardPages.settings');
+  const t = await getTranslations('dashboardPages.settings.about');
 
   return (
     <section className="rounded-[var(--g-radius-lg)] border border-[var(--g-border)] bg-[var(--g-surface)] p-5">

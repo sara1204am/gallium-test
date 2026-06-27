@@ -10,7 +10,7 @@ const GROUP_PILL: Record<TeamGroup, string> = {
 };
 
 export async function TeamSection() {
-  const t = await getTranslations('dashboardPages.settings');
+  const t = await getTranslations('dashboardPages.settings.about');
 
   return (
     <section className="rounded-[var(--g-radius-lg)] border border-[var(--g-border)] bg-[var(--g-surface)] p-5">

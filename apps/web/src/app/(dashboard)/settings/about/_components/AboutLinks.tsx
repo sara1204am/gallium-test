@@ -19,7 +19,7 @@ interface AboutLink {
  * prose via the server `getTranslations` so it can stay async/streamable.
  */
 export async function AboutLinks({ version, platformName, year }: AboutLinksProps) {
-  const t = await getTranslations('dashboardPages.settings');
+  const t = await getTranslations('dashboardPages.settings.about');
 
   const links: AboutLink[] = [
     { href: CHANGELOG_URL, icon: 'pi pi-history', label: t('links.changelog') },
