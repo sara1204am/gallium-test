@@ -22,6 +22,11 @@ paths:
   `package.json#version` mirrors it. `apps/web/src/lib/version.generated.ts` is
   **auto-generated** in `prebuild` from `version.txt` and committed (so the
   TypeScript CI job, which doesn't run prebuild, resolves the import).
+- `version.generated.ts` now emits THREE generator-owned exports (never
+  hand-edited): `APP_VERSION` (asserted by `verify-release.mjs`), `BUILD_DATE`
+  (ISO build timestamp), and `GIT_COMMIT` (short SHA, `'dev'` outside CI).
+  `verify-release.mjs` still asserts ONLY `APP_VERSION` — its regex is unaffected
+  by the extra exports.
 - **Never edit `version.txt`, `package.json#version`, or `version.generated.ts`
   by hand.** Patch auto-bumps on merge to `master`; for minor/major run
   `pnpm release:{minor|major}` (local).

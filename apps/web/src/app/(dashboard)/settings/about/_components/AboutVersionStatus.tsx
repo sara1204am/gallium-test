@@ -7,7 +7,8 @@ import { useVersionStatus } from '@/hooks/useVersionStatus';
  * Small status pill for the About page: a muted green "up to date" badge when
  * this bundle matches the server, or an amber "update available" badge with a
  * reload button when a newer version has been deployed. Polling is disabled — a
- * single on-mount/focus check is enough for a settings page.
+ * single on-mount/focus check is enough for a settings page. Skinned with the
+ * `--g-*` token system to match the redesigned About page.
  */
 export function AboutVersionStatus() {
   const t = useTranslations('dashboardPages.settings');
@@ -16,11 +17,9 @@ export function AboutVersionStatus() {
   if (updateAvailable) {
     return (
       <div
-        className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium"
+        className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium bg-[var(--g-type-warning-bg)] text-[var(--g-type-warning)]"
         style={{
-          background: 'color-mix(in srgb, var(--color-warning) 14%, var(--color-surface))',
-          borderColor: 'color-mix(in srgb, var(--color-warning) 40%, var(--color-surface))',
-          color: 'var(--color-warning)',
+          borderColor: 'color-mix(in srgb, var(--g-type-warning) 40%, var(--g-surface))',
         }}
       >
         <i className="pi pi-exclamation-triangle text-xs" aria-hidden="true" />
@@ -28,8 +27,7 @@ export function AboutVersionStatus() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="ml-1 cursor-pointer rounded-full bg-transparent px-2 py-0.5 text-xs font-semibold underline underline-offset-2 hover:no-underline"
-          style={{ color: 'var(--color-warning)' }}
+          className="ml-1 cursor-pointer rounded-full bg-transparent px-2 py-0.5 text-xs font-semibold underline underline-offset-2 hover:no-underline text-[var(--g-type-warning)]"
         >
           {t('about.reload')}
         </button>
@@ -39,11 +37,9 @@ export function AboutVersionStatus() {
 
   return (
     <div
-      className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium"
+      className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium bg-[var(--g-success-bg)] text-[var(--g-success)]"
       style={{
-        background: 'color-mix(in srgb, var(--color-success) 14%, var(--color-surface))',
-        borderColor: 'color-mix(in srgb, var(--color-success) 40%, var(--color-surface))',
-        color: 'var(--color-success)',
+        borderColor: 'color-mix(in srgb, var(--g-success) 40%, var(--g-surface))',
       }}
     >
       <i className="pi pi-check-circle text-xs" aria-hidden="true" />

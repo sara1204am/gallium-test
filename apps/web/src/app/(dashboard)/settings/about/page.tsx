@@ -1,34 +1,65 @@
 import { getTranslations } from 'next-intl/server';
-import { APP_VERSION } from '@/lib/version.generated';
-import { AboutVersionStatus } from './_components/AboutVersionStatus';
+import { APP_VERSION, BUILD_DATE, GIT_COMMIT } from '@/lib/version.generated';
+import { buildContext } from '@/server/http/context';
+import { getSystemBranding } from '@/server/services/system-settings.service';
+import { SUPPORTED_LOCALE_COUNT } from './data';
+import { AboutHero } from './_components/AboutHero';
+import { PlatformFacts } from './_components/PlatformFacts';
+import { TechStack } from './_components/TechStack';
+import { Capabilities } from './_components/Capabilities';
+import { TeamSection } from './_components/TeamSection';
+import { AboutLinks } from './_components/AboutLinks';
 
 export default async function AboutPage() {
-  const t = await getTranslations('dashboardPages.settings');
+  // getTranslations is awaited to keep this a fully server-rendered page even
+  // though the sections own their own copy; it primes the next-intl context.
+  await getTranslations('dashboardPages.settings');
+
+  const ctx = buildContext({ ip: 'system' });
+  const branding = await getSystemBranding(ctx).catch(() => null);
+  const platformName = branding?.platformName ?? 'Gallium';
+  const logoUrl = branding?.logoV ?? branding?.logoH ?? null;
+
+  const environment = process.env.NODE_ENV ?? 'development';
+  const year = new Date().getFullYear();
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="max-w-xl rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-[var(--shadow-sm)]">
-        <div className="flex items-start gap-3">
-          <i className="pi pi-info-circle text-2xl text-[var(--color-primary)]" aria-hidden="true" />
-          <div className="min-w-0 flex-1">
-            <h1 className="m-0 text-[17px] font-semibold text-[var(--color-fg)]">{t('about.title')}</h1>
-            <p className="mt-1 mb-4 text-sm text-[var(--color-muted)]">{t('about.subtitle')}</p>
+      <style>{`@keyframes gAboutIn { from { opacity:0; transform: translateY(10px);} to {opacity:1; transform:none;} }`}</style>
 
-            <dl className="m-0 flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-4 border-b border-[var(--color-border)] pb-3">
-                <dt className="text-sm text-[var(--color-muted)]">{t('about.versionLabel')}</dt>
-                <dd className="m-0 text-sm font-medium text-[var(--color-fg)]">{APP_VERSION}</dd>
-              </div>
-              <div className="flex items-center justify-between gap-4">
-                <dt className="text-sm text-[var(--color-muted)]">{t('about.environmentLabel')}</dt>
-                <dd className="m-0 text-sm font-medium text-[var(--color-fg)]">{process.env.NODE_ENV}</dd>
-              </div>
-            </dl>
+      <div style={{ animation: 'gAboutIn .5s var(--g-ease) both', animationDelay: '0ms' }}>
+        <AboutHero
+          platformName={platformName}
+          logoUrl={logoUrl}
+          version={APP_VERSION}
+          environment={environment}
+        />
+      </div>
 
-            <div className="mt-4">
-              <AboutVersionStatus />
-            </div>
-          </div>
-        </div>
+      <div style={{ animation: 'gAboutIn .5s var(--g-ease) both', animationDelay: '70ms' }}>
+        <PlatformFacts
+          version={APP_VERSION}
+          buildDate={BUILD_DATE}
+          commit={GIT_COMMIT}
+          environment={environment}
+          languageCount={SUPPORTED_LOCALE_COUNT}
+        />
+      </div>
+
+      <div style={{ animation: 'gAboutIn .5s var(--g-ease) both', animationDelay: '140ms' }}>
+        <TechStack />
+      </div>
+
+      <div style={{ animation: 'gAboutIn .5s var(--g-ease) both', animationDelay: '210ms' }}>
+        <Capabilities />
+      </div>
+
+      <div style={{ animation: 'gAboutIn .5s var(--g-ease) both', animationDelay: '280ms' }}>
+        <TeamSection />
+      </div>
+
+      <div style={{ animation: 'gAboutIn .5s var(--g-ease) both', animationDelay: '350ms' }}>
+        <AboutLinks version={APP_VERSION} platformName={platformName} year={year} />
       </div>
     </div>
   );

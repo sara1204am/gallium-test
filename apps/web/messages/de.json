@@ -1857,7 +1857,70 @@
         "environmentLabel": "Umgebung",
         "upToDate": "Aktuell",
         "updateAvailable": "Eine neue Version ist verfügbar",
-        "reload": "Zum Aktualisieren neu laden"
+        "reload": "Zum Aktualisieren neu laden",
+        "tagline": "Die einheitliche Fallmanagement-Plattform.",
+        "versionChip": "Version {version}",
+        "facts": {
+          "buildDate": "Build-Datum",
+          "commit": "Commit",
+          "languages": "Sprachen"
+        },
+        "techStack": {
+          "title": "Erstellt mit",
+          "subtitle": "Die Technologie, die die Plattform antreibt."
+        },
+        "capabilities": {
+          "title": "Was sie kann",
+          "subtitle": "Alles, was die Plattform zusammenführt.",
+          "caseManagement": {
+            "title": "Fallmanagement",
+            "desc": "Verfolge Begünstigte, Fälle und Aktivitäten von Anfang bis Ende."
+          },
+          "forms": {
+            "title": "Dynamische Formulare",
+            "desc": "Erstelle und veröffentliche benutzerdefinierte Formulare zur Datenerfassung."
+          },
+          "reports": {
+            "title": "Berichte & Dashboards",
+            "desc": "Verwandle Daten in teilbare Berichte und Live-Dashboards."
+          },
+          "ai": {
+            "title": "KI-Assistent",
+            "desc": "Intelligente Vorschläge, Suche und Automatisierung in der gesamten App."
+          },
+          "offline": {
+            "title": "Offline-first",
+            "desc": "Arbeite ohne Verbindung weiter; Änderungen werden später synchronisiert."
+          },
+          "documents": {
+            "title": "Dokumentenverarbeitung",
+            "desc": "OCR, Parsing und Anonymisierung personenbezogener Daten für Uploads."
+          },
+          "i18n": {
+            "title": "Mehrsprachig",
+            "desc": "Vollständig in sieben Sprachen übersetzt."
+          },
+          "security": {
+            "title": "Sicherheit & Audit",
+            "desc": "Rollenbasierte Zugriffskontrolle und ein vollständiger Audit-Trail."
+          }
+        },
+        "team": {
+          "title": "Das Team",
+          "subtitle": "Die Menschen, die die Plattform entwickeln und testen.",
+          "groups": {
+            "core": "Kern",
+            "dev": "Entwicklung",
+            "qa": "Qualitätssicherung"
+          }
+        },
+        "links": {
+          "title": "Ressourcen",
+          "changelog": "Änderungsprotokoll",
+          "releases": "Versionen",
+          "support": "Support"
+        },
+        "copyright": "© {year} {name} · v{version}"
       }
     },
     "sync": {

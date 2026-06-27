@@ -35,11 +35,19 @@ removed and now renders a "moved" notice.
   detail `AppDialog`). i18n namespace is `bugReporter.history.*` (kept separate from
   `dashboardPages.settings.*` — do not merge silently).
 - `appearance/page.tsx` — deprecated "moved" notice only.
-- `about/` — `page.tsx` (RSC) shows platform info: version (`APP_VERSION` from
-  `@/lib/version.generated`) + environment (`process.env.NODE_ENV`). Renders the
-  client island `_components/AboutVersionStatus.tsx`, which uses
-  `@/hooks/useVersionStatus` (`poll: false`) to show an up-to-date / update-available
-  pill with a reload action. i18n namespace `dashboardPages.settings.about.*`.
+- `about/` — rich platform "About" page. i18n namespace
+  `dashboardPages.settings.about.*`.
+  - `page.tsx` (RSC) fetches branding (`getSystemBranding`) and composes the
+    sections with a staggered load animation.
+  - `data.ts` — curated `TECH_STACK` + `CAPABILITIES` constants,
+    `SUPPORTED_LOCALE_COUNT`, and the repo / changelog / releases URLs.
+  - `team.ts` — editable team roster (`TEAM`) grouped Core / Dev / QA; the one
+    file to edit to change the team.
+  - `_components/` — `AboutHero`, `PlatformFacts`, `TechStack`, `Capabilities`,
+    `TeamSection`, `TeamMemberCard`, `AboutLinks`, plus the client island
+    `AboutVersionStatus.tsx` (live update-available check via
+    `@/hooks/useVersionStatus`, with an up-to-date / update-available pill +
+    reload action).
 
 ## Conventions
 

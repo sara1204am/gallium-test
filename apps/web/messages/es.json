@@ -2042,7 +2042,70 @@
         "environmentLabel": "Entorno",
         "upToDate": "Actualizado",
         "updateAvailable": "Hay una nueva versión disponible",
-        "reload": "Recargar para actualizar"
+        "reload": "Recargar para actualizar",
+        "tagline": "La plataforma unificada de gestión de casos.",
+        "versionChip": "Versión {version}",
+        "facts": {
+          "buildDate": "Fecha de compilación",
+          "commit": "Commit",
+          "languages": "Idiomas"
+        },
+        "techStack": {
+          "title": "Construido con",
+          "subtitle": "La tecnología que impulsa la plataforma."
+        },
+        "capabilities": {
+          "title": "Qué hace",
+          "subtitle": "Todo lo que la plataforma reúne.",
+          "caseManagement": {
+            "title": "Gestión de casos",
+            "desc": "Haz seguimiento de beneficiarios, casos y actividad de principio a fin."
+          },
+          "forms": {
+            "title": "Formularios dinámicos",
+            "desc": "Crea y publica formularios personalizados de recopilación de datos."
+          },
+          "reports": {
+            "title": "Informes y paneles",
+            "desc": "Convierte los datos en informes compartibles y paneles en vivo."
+          },
+          "ai": {
+            "title": "Asistente de IA",
+            "desc": "Sugerencias inteligentes, búsqueda y automatización en toda la aplicación."
+          },
+          "offline": {
+            "title": "Funciona sin conexión",
+            "desc": "Sigue trabajando sin conexión; los cambios se sincronizan después."
+          },
+          "documents": {
+            "title": "Procesamiento de documentos",
+            "desc": "OCR, análisis y anonimización de datos personales en las cargas."
+          },
+          "i18n": {
+            "title": "Multilingüe",
+            "desc": "Totalmente traducido a siete idiomas."
+          },
+          "security": {
+            "title": "Seguridad y auditoría",
+            "desc": "Control de acceso basado en roles y un registro de auditoría completo."
+          }
+        },
+        "team": {
+          "title": "El equipo",
+          "subtitle": "Las personas que construyen y prueban la plataforma.",
+          "groups": {
+            "core": "Núcleo",
+            "dev": "Desarrollo",
+            "qa": "Control de calidad"
+          }
+        },
+        "links": {
+          "title": "Recursos",
+          "changelog": "Registro de cambios",
+          "releases": "Versiones",
+          "support": "Soporte"
+        },
+        "copyright": "© {year} {name} · v{version}"
       }
     },
     "sync": {
