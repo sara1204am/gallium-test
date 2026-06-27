@@ -7,9 +7,9 @@
 // dedicated-Worker fallback (02-ARCHITECTURE §1.1).
 import type { DeviceMeta } from '@/lib/db/offline-db';
 import { getOfflineDb } from '@/lib/db/offline-db';
+import { APP_VERSION } from '@/lib/version.generated';
 
 const DEVICE_ID_KEY = 'ga10_device_id';
-const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? '0.0.0';
 
 function readPersistedDeviceId(): string {
   try {

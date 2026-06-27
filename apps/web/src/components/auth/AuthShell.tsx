@@ -22,6 +22,12 @@ interface AuthShellProps {
   backgroundImageUrl?: string | null;
   /** Admin overlay caption, shown over the background image when one is set. */
   overlayText?: string | null;
+  /**
+   * Static, pre-translated version label (e.g. "Version 1.2.3"). Rendered as a
+   * small muted footer in every layout. Wired by the parent (AuthScreen) which
+   * owns the translator; when absent nothing is shown.
+   */
+  versionLabel?: ReactNode;
   children: ReactNode;
 }
 
@@ -44,8 +50,13 @@ export function AuthShell({
   solidColor,
   backgroundImageUrl,
   overlayText,
+  versionLabel,
   children,
 }: AuthShellProps) {
+  const versionFooter = versionLabel ? (
+    <div style={{ marginTop: 12, fontSize: 12, opacity: 0.6, textAlign: 'center' }}>{versionLabel}</div>
+  ) : null;
+
   const header = (
     <div className="auth-topbar">
       <BrandLockup name={brandName} sub={brandSub} logoUrl={brandLogoUrl} />
@@ -106,6 +117,7 @@ export function AuthShell({
           <div className="auth-modal-card">
             <div style={{ marginBottom: 24 }}>{header}</div>
             {content}
+            {versionFooter}
           </div>
         </div>
       </div>
@@ -120,6 +132,7 @@ export function AuthShell({
           {header}
           {content}
           <div style={{ height: 8 }} />
+          {versionFooter}
         </div>
         {brandPanel}
       </div>

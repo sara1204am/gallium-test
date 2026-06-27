@@ -1848,6 +1848,16 @@
         "statusDenied": "Notifications are blocked. Allow them in your browser settings to enable.",
         "statusUnsupported": "This browser does not support push notifications.",
         "statusError": "Something went wrong. Please try again."
+      },
+      "navAbout": "Sobre",
+      "about": {
+        "title": "Sobre",
+        "subtitle": "Informações da plataforma e versão.",
+        "versionLabel": "Versão",
+        "environmentLabel": "Ambiente",
+        "upToDate": "Atualizado",
+        "updateAvailable": "Uma nova versão está disponível",
+        "reload": "Recarregar para atualizar"
       }
     },
     "sync": {
@@ -4097,7 +4107,8 @@
         "stat3Value": "Converse",
         "stat3Label": "com seu assistente a qualquer hora"
       }
-    }
+    },
+    "version": "Versão {version}"
   },
   "common": {
     "appName": "Gallium",
@@ -4840,7 +4851,10 @@
     "profile": {
       "settings": "Configurações",
       "signOut": "Sair",
-      "account": "Conta"
+      "account": "Conta",
+      "version": "Versão {version}",
+      "updateAvailable": "Nova versão disponível",
+      "reload": "Recarregar"
     },
     "theme": {
       "title": "Tema",

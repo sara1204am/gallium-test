@@ -5,6 +5,7 @@ import { getSystemLoginConfig, getSystemBranding } from '@/server/services/syste
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { AuthShell, type AuthLayout, BrandPanel, LoginConfigProvider } from '@/components/auth';
 import { DEFAULT_LOGIN_FLAGS } from '@/server/system-settings/constants';
+import { BUNDLE_VERSION } from '@/lib/api/version';
 
 const LAYOUTS: AuthLayout[] = ['split-right', 'split-left', 'fullbg-modal', 'solid-color-modal'];
 
@@ -73,6 +74,7 @@ export async function AuthScreen({ backLink, stepIndicator, banner, children }: 
       solidColor={login?.solidColor ?? '#2563eb'}
       backgroundImageUrl={imageUrl}
       overlayText={overlayText}
+      versionLabel={t('version', { version: BUNDLE_VERSION })}
     >
       <LoginConfigProvider flags={flags}>{children}</LoginConfigProvider>
     </AuthShell>

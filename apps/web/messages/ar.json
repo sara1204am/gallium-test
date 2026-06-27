@@ -1848,6 +1848,16 @@
         "statusDenied": "Notifications are blocked. Allow them in your browser settings to enable.",
         "statusUnsupported": "This browser does not support push notifications.",
         "statusError": "Something went wrong. Please try again."
+      },
+      "navAbout": "حول",
+      "about": {
+        "title": "حول",
+        "subtitle": "معلومات المنصة والإصدار.",
+        "versionLabel": "الإصدار",
+        "environmentLabel": "البيئة",
+        "upToDate": "محدّث",
+        "updateAvailable": "يتوفر إصدار جديد",
+        "reload": "أعد التحميل للتحديث"
       }
     },
     "sync": {
@@ -4097,7 +4107,8 @@
         "stat3Value": "تحدث",
         "stat3Label": "مع مساعدك في أي وقت"
       }
-    }
+    },
+    "version": "الإصدار {version}"
   },
   "common": {
     "appName": "غاليوم",
@@ -4840,7 +4851,10 @@
     "profile": {
       "settings": "الإعدادات",
       "signOut": "تسجيل الخروج",
-      "account": "الحساب"
+      "account": "الحساب",
+      "version": "الإصدار {version}",
+      "updateAvailable": "يتوفر إصدار جديد",
+      "reload": "إعادة التحميل"
     },
     "theme": {
       "title": "السمة",

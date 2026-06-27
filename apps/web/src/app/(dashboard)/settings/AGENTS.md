@@ -14,8 +14,9 @@ removed and now renders a "moved" notice.
 - `_components/` — shared presentational primitives:
   - `SettingsSection.tsx` — card (heading + description + action slot + body).
   - `SettingsCrumb.tsx` — `Settings / <current>` breadcrumb.
-  - `SettingsTabs.tsx` — horizontal section tabs (Profile / Security / Bug
-    reports) with a primary underline on the active tab; scrolls on mobile.
+  - `SettingsTabs.tsx` — horizontal section tabs (Profile / Security / Push /
+    Bug reports / About) with a primary underline on the active tab; scrolls on
+    mobile.
   - `SettingsHeader.tsx` — breadcrumb + title + subtitle + `SettingsTabs`; every
     page renders it at the top.
 - `profile/` — `page.tsx` + `profile-client.tsx` orchestrator + `_components/`:
@@ -34,6 +35,11 @@ removed and now renders a "moved" notice.
   detail `AppDialog`). i18n namespace is `bugReporter.history.*` (kept separate from
   `dashboardPages.settings.*` — do not merge silently).
 - `appearance/page.tsx` — deprecated "moved" notice only.
+- `about/` — `page.tsx` (RSC) shows platform info: version (`APP_VERSION` from
+  `@/lib/version.generated`) + environment (`process.env.NODE_ENV`). Renders the
+  client island `_components/AboutVersionStatus.tsx`, which uses
+  `@/hooks/useVersionStatus` (`poll: false`) to show an up-to-date / update-available
+  pill with a reload action. i18n namespace `dashboardPages.settings.about.*`.
 
 ## Conventions
 
