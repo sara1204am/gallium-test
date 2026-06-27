@@ -21,7 +21,9 @@ export async function loadWorkbook(buf: Buffer): Promise<ExcelJS.Workbook> {
 /** Flatten an exceljs cell value to a JSON-friendly primitive. */
 function cellToValue(value: ExcelJS.CellValue): CellPrimitive {
   if (value == null) return null;
-  if (value instanceof Date) return value.toISOString().slice(0, 10); // YYYY-MM-DD
+  // Date cells → YYYY-MM-DD. These import/preview flows are date-oriented
+  // (contacts, beneficiaries), so the time component is intentionally dropped.
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
   if (typeof value === 'object') {
     // Rich text, hyperlink, or formula cell.
     if ('richText' in value && Array.isArray(value.richText)) {
