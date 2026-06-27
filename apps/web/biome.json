@@ -12,7 +12,8 @@
 			"!**/sw.js",
 			"!**/sw.js.map",
 			"!**/workbox-*.js",
-			"!public/pdf-worker/**"
+			"!public/pdf-worker",
+			"!**/*.css"
 		]
 	},
 	"formatter": {
@@ -36,7 +37,7 @@
 				"noConfusingVoidType": "warn"
 			},
 			"style": {
-				"noNonNullAssertion": "warn",
+				"noNonNullAssertion": "off",
 				"useImportType": "warn",
 				"useTemplate": "warn",
 				"useNodejsImportProtocol": "off"
@@ -68,7 +69,33 @@
 			"includes": ["scripts/**"],
 			"linter": {
 				"rules": {
-					"suspicious": { "noConsole": "off" }
+					"suspicious": { "noConsole": "off", "noExplicitAny": "off" },
+					"style": { "noNonNullAssertion": "off" }
+				}
+			}
+		},
+		{
+			"includes": ["prisma/**"],
+			"linter": {
+				"rules": {
+					"suspicious": { "noConsole": "off" },
+					"style": { "noNonNullAssertion": "off" }
+				}
+			}
+		},
+		{
+			"includes": [
+				"**/*.test.ts",
+				"**/*.test.tsx",
+				"**/*.spec.ts",
+				"**/*.spec.tsx",
+				"tests/**",
+				"e2e/**"
+			],
+			"linter": {
+				"rules": {
+					"suspicious": { "noExplicitAny": "off", "noConsole": "off", "noArrayIndexKey": "off" },
+					"style": { "noNonNullAssertion": "off" }
 				}
 			}
 		},

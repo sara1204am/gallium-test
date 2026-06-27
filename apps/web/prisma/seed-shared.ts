@@ -2,7 +2,7 @@
 // orchestrator (`seed.ts`) and the domain files in lockstep on identity
 // values + role ids without going through a circular import.
 
-import { Prisma, PrismaClient } from '@prisma/client';
+import { type Prisma, PrismaClient } from '@prisma/client';
 import type { InputJsonValue } from '@prisma/client/runtime/library';
 
 export const ADMIN_USER_ID = 'seed-user-admin-0000000000000000';

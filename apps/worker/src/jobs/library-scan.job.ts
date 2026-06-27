@@ -12,7 +12,7 @@
 // the old filename stub; migrating it onto this real scanner adapter is a
 // tracked follow-up, explicitly out of scope for the Library Upload stream.
 import { Worker } from 'bullmq';
-import { Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import type { LibraryScanJobData } from '@ga10/shared';
 import { redis } from '../redis';
 import { prisma } from '../prisma';

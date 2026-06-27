@@ -1,5 +1,5 @@
 import { Worker } from 'bullmq';
-import { Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import { faker } from '@faker-js/faker';
 import { redis } from '../redis';
 import { prisma } from '../prisma';

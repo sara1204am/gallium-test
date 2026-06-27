@@ -1,5 +1,6 @@
 'use client';
-import React, { useMemo, useRef, useState, useCallback, useEffect } from 'react';
+import type React from 'react';
+import { useMemo, useRef, useState, useCallback, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   DndContext,
