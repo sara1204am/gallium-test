@@ -29,9 +29,8 @@ export interface TeamMember {
 // Seeded with the current contributors. Edit names/roles/groups freely; the
 // "Dev"/"QA" entries below are sample placeholders to fill in.
 export const TEAM: readonly TeamMember[] = [
-  { name: 'Abel Gallo Ruiz', role: 'Tech Lead', group: 'core', github: 'abelgalloruiz' },
-  { name: 'Sara', role: 'Software Developer', group: 'core', github: 'sara1204am' },
-  { name: 'Denis', role: 'Software Developer', group: 'core' },
+  { name: 'Abel Gallo', role: 'Software Developer', group: 'core', github: 'abelgalloruiz' },
+  { name: 'Sara Acha', role: 'Software Developer', group: 'core', github: 'sara1204am' },
   { name: 'John Doe', role: 'Software Developer', group: 'dev' },
   { name: 'QA Engineer', role: 'Quality Assurance', group: 'qa' },
 ] as const;
