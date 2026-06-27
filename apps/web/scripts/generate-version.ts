@@ -20,9 +20,10 @@ if (!SEMVER.test(version)) {
   throw new Error(`generate-version: version.txt is not strict semver: "${version}"`);
 }
 
-// Build metadata baked alongside the version. The commit comes from git (CI
-// checks out with `fetch-depth: 0`, so HEAD resolves); both degrade gracefully
-// to 'dev'/'' when git is unavailable so a non-CI build never fails here.
+// Build metadata baked alongside the version. The build date is always the
+// current time; the commit comes from git (CI checks out with `fetch-depth: 0`,
+// so HEAD resolves) and degrades gracefully to 'dev' when git is unavailable, so
+// a non-CI build never fails here.
 const buildDate = new Date().toISOString();
 let commit = 'dev';
 try {

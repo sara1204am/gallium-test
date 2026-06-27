@@ -1,14 +1,8 @@
 // Client helpers for the platform version.
-import { APP_VERSION, BUILD_DATE, GIT_COMMIT } from '@/lib/version.generated';
+import { APP_VERSION } from '@/lib/version.generated';
 
 /** Version baked into THIS client bundle at build time. */
 export const BUNDLE_VERSION = APP_VERSION;
-
-/** ISO timestamp of when THIS bundle was built (empty string if unavailable). */
-export const BUNDLE_BUILD_DATE = BUILD_DATE;
-
-/** Short git commit THIS bundle was built from ('dev' outside CI). */
-export const BUNDLE_COMMIT = GIT_COMMIT;
 
 /**
  * Fetch the version the SERVER is currently running (public `/api/version`).
