@@ -66,9 +66,15 @@
   },
   "pnpm": {
     "comment-ioredis": "Pin ioredis to a single version; the lockfile otherwise resolves both 5.10.1 and 5.11.0, which makes bullmq's Queue.add() name generic fail typecheck repo-wide on a fresh install.",
+    "comment-security": "ws/undici/form-data/hono/tmp forced to patched versions for the high-severity advisories in docs/quality-audit-2026-06-27.md (F1). All transitive — no direct dependants.",
     "overrides": {
       "ioredis": "5.10.1",
-      "@playwright/test": "1.60.0"
+      "@playwright/test": "1.60.0",
+      "ws": ">=8.21.0",
+      "undici": ">=7.28.0",
+      "form-data": ">=4.0.6",
+      "hono": ">=4.12.25",
+      "tmp": ">=0.2.6"
     }
   }
 }
