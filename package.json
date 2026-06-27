@@ -16,6 +16,8 @@
     "typecheck": "pnpm -r --no-bail typecheck",
     "lint": "pnpm -r --no-bail lint",
     "test": "pnpm -r --no-bail test",
+    "test:coverage": "pnpm --filter @ga10/web test:coverage",
+    "quality": "pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm dlx knip --no-progress && pnpm audit --prod",
     "test:e2e": "pnpm --filter @ga10/web test:e2e",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md}\"",

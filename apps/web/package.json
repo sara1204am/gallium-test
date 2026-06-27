@@ -35,6 +35,7 @@
     "start": "NODE_ENV=production dotenv -e ../../.env -- next start -p 3650",
     "storybook": "storybook dev -p 6006",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:e2e": "dotenv -e ../../.env -- playwright test",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
