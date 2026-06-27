@@ -48,6 +48,9 @@ removed and now renders a "moved" notice.
     `AboutVersionStatus.tsx` (live update-available check via
     `@/hooks/useVersionStatus`, with an up-to-date / update-available pill +
     reload action).
+  - `_lib/` — dependency-free pure helpers (`formatBuildDate`, `initialsFor`)
+    extracted from the components so they are unit-testable in isolation
+    (co-located `*.test.ts`).
 
 ## Conventions
 

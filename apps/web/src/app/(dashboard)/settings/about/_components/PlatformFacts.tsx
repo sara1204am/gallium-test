@@ -1,18 +1,13 @@
 import { getTranslations } from 'next-intl/server';
 
+import { formatBuildDate } from '../_lib/format';
+
 interface PlatformFactsProps {
   version: string;
   buildDate: string;
   commit: string;
   environment: string;
   languageCount: number;
-}
-
-function formatBuildDate(buildDate: string): string {
-  if (!buildDate) return '—';
-  const parsed = new Date(buildDate);
-  if (Number.isNaN(parsed.getTime())) return '—';
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(parsed);
 }
 
 export async function PlatformFacts({

@@ -1,16 +1,5 @@
+import { initialsFor } from '../_lib/initials';
 import type { TeamMember } from '../team';
-
-// Up to two initials: first letter of the first word + first letter of the last
-// word (uppercased); a single word yields just its first letter. Mirrors the
-// logic in src/components/UserAvatar.
-function initialsFor(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return '';
-  const first = (words.at(0) ?? '').charAt(0);
-  if (words.length === 1) return first.toUpperCase();
-  const last = (words.at(-1) ?? '').charAt(0);
-  return (first + last).toUpperCase();
-}
 
 export function TeamMemberCard({ member }: { member: TeamMember }) {
   const initials = initialsFor(member.name);
