@@ -1,8 +1,9 @@
-export type QueryFn = (params: Record<string, unknown>, userId: string) => Promise<unknown[]>;
-
 import type { ParameterDef } from '@ga10/shared';
 import { beneficiaryDetail } from './beneficiary-detail';
 import { beneficiaryList } from './beneficiary-list';
+import type { QueryFn } from './types';
+
+export type { QueryFn } from './types';
 
 export const whitelistedQueries: Record<string, QueryFn> = {
   'beneficiary-detail': beneficiaryDetail,

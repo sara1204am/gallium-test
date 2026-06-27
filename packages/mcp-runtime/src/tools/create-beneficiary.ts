@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { McpToolDef } from './index.js';
+import type { McpToolDef } from './types.js';
 
 const schema = {
   firstName: z.string().min(1).max(255),

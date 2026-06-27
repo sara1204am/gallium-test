@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { McpToolDef } from './index.js';
+import type { McpToolDef } from './types.js';
 import { officeWhere } from './office-scope.js';
 
 const schema = {
