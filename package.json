@@ -17,6 +17,8 @@
     "lint": "pnpm -r --no-bail lint",
     "test": "pnpm -r --no-bail test",
     "test:coverage": "pnpm --filter @ga10/web test:coverage",
+    "test:integration": "pnpm --filter @ga10/web test:integration",
+    "db:test:setup": "pnpm --filter @ga10/web db:test:setup",
     "quality": "pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm dlx knip --no-progress --no-exit-code && pnpm audit --prod --audit-level high",
     "test:e2e": "pnpm --filter @ga10/web test:e2e",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",

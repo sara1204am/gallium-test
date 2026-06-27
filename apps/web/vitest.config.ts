@@ -16,6 +16,9 @@ export default defineConfig({
     // Co-located source tests (`src/**`) plus the Sync v2 security/unit suites
     // that live under `tests/unit/**` (AUTH-002/005/006/008 + future phases).
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'tests/**/*.test.ts', 'tests/**/*.test.tsx'],
+    // Integration tests (real test DB) run via vitest.integration.config.ts, not
+    // the fast unit suite.
+    exclude: ['**/node_modules/**', '**/*.integration.test.ts'],
     globals: false,
     coverage: {
       provider: 'v8',

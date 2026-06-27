@@ -1,0 +1,69 @@
+name: Integration Tests (Repository / DB)
+
+on:
+  # Repository-layer integration tests drive real Prisma against a Postgres
+  # service container. Like E2E, this is a heavier job — it gates the release PR
+  # (dev → master) and runs on demand. Feature PRs into `dev` stay on the fast
+  # gates; the full integration suite runs on the dev → master release PR.
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    name: Repository integration
+    # GitHub-hosted VM so `services:` containers are reachable on localhost.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        # pgvector image — the baseline migration runs CREATE EXTENSION vector.
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: ga10
+          POSTGRES_PASSWORD: ga10dev
+          POSTGRES_DB: ga10_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL_TEST: postgresql://ga10:ga10dev@localhost:5433/ga10_test?schema=public
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Prisma generate
+        working-directory: apps/web
+        env:
+          DATABASE_URL: ${{ env.DATABASE_URL_TEST }}
+        run: pnpm exec prisma generate
+
+      - name: Migrate test DB
+        working-directory: apps/web
+        env:
+          DATABASE_URL: ${{ env.DATABASE_URL_TEST }}
+        run: pnpm exec prisma migrate deploy
+
+      - name: Run integration tests
+        working-directory: apps/web
+        run: pnpm exec vitest run --config vitest.integration.config.ts
