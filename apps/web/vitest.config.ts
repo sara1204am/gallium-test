@@ -29,7 +29,17 @@ export default defineConfig({
       // measure ~290k lines it was never meant to cover. Scope it to the
       // server/business/HTTP layers instead.
       include: ['src/server/**', 'src/lib/**', 'src/app/api/**'],
-      exclude: ['**/*.test.{ts,tsx}', '**/*.d.ts', '**/*.types.ts'],
+      exclude: [
+        '**/*.test.{ts,tsx}',
+        '**/*.d.ts',
+        '**/*.types.ts',
+        // Untestable by unit tests — binary/React render engines (golden-file
+        // territory, exercised via E2E) and a pure ISO-data constant list.
+        // Coverage measures TESTABLE code.
+        'src/server/reports/engine/docx-engine.ts',
+        'src/server/reports/engine/frontend-engine.ts',
+        'src/lib/constants/countries.ts',
+      ],
       // Operational RATCHET — set just under current UNIT coverage so the gate
       // passes and can only move UP. Repository-layer coverage is gated
       // separately by vitest.integration.config.ts (real test DB); COMBINED
