@@ -49,7 +49,7 @@ beforeEach(() => {
   vi.mocked(acl.enforce).mockReset().mockResolvedValue(true);
   vi.mocked(llmClient.llm).mockReturnValue({ complete: mockComplete } as never);
   mockComplete.mockReset();
-  Object.values(prisma).forEach((m) => Object.values(m).forEach((fn) => (fn as ReturnType<typeof vi.fn>).mockReset?.()));
+  Object.values(prisma).forEach((m) => { Object.values(m).forEach((fn) => { (fn as ReturnType<typeof vi.fn>).mockReset?.(); }); });
   vi.mocked(publishPrompt.responseSchema.safeParse).mockReset();
   vi.mocked(dedupePrompt.responseSchema.safeParse).mockReset();
 });

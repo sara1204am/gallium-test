@@ -37,7 +37,7 @@ const input: CreateSubscriptionInput = {
 };
 
 beforeEach(() => {
-  Object.values(sub).forEach((m) => m.mockReset());
+  Object.values(sub).forEach((m) => { m.mockReset(); });
   tpl.findUnique.mockReset();
   tplVersion.findUnique.mockReset();
   scheduleSubscription.mockReset().mockResolvedValue(undefined);

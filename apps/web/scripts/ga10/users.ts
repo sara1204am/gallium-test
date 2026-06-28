@@ -40,11 +40,9 @@ function printTable<T extends Record<string, string>>(columns: (keyof T & string
     Math.max(c.length, ...rows.map((r) => String(r[c] ?? '').length)),
   );
   const sep = '  ';
-  // biome-ignore lint/style/noNonNullAssertion: widths and columns have the same length; i is always within bounds
   console.log(columns.map((c, i) => c.padEnd(widths[i]!)).join(sep));
   console.log(widths.map((w) => '─'.repeat(w)).join(sep));
   for (const row of rows) {
-    // biome-ignore lint/style/noNonNullAssertion: widths and columns have the same length; i is always within bounds
     console.log(columns.map((c, i) => String(row[c] ?? '').padEnd(widths[i]!)).join(sep));
   }
 }
