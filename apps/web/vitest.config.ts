@@ -33,9 +33,9 @@ export default defineConfig({
       // Operational RATCHET — set just under current UNIT coverage so the gate
       // passes and can only move UP. Repository-layer coverage is gated
       // separately by vitest.integration.config.ts (real test DB); COMBINED
-      // unit+integration scoped coverage is ~59% lines / 76% branches / 70%
+      // unit+integration scoped coverage is ~61% lines / 77% branches / 71%
       // functions (see docs/quality-audit-2026-06-27.md). North-star: 70/60/60.
-      thresholds: { lines: 47, branches: 68, functions: 55 },
+      thresholds: { lines: 50, branches: 70, functions: 57 },
     },
   },
   resolve: {

@@ -148,27 +148,36 @@ A dedicated push raised scoped web coverage via a unit sweep plus a new reposito
 
 | Web scoped (`src/server` + `src/lib` + `src/app/api`) | Audit baseline | After push |
 |---|---|---|
-| Lines | 30.7% | **58.7%** |
-| Branches | 65% | **76.4%** |
-| Functions | 43% | **70.2%** |
+| Lines | 30.7% | **60.8%** |
+| Branches | 65% | **76.9%** |
+| Functions | 43% | **71.3%** |
 
-- **Unit sweep** (+~820 tests across 3 waves): API route handlers, `lib/api` client wrappers, and the remaining
-  0% services — lifting the unit-only number to **48.4%** lines.
+| Worker (`src/**`) | Audit baseline | After push |
+|---|---|---|
+| Lines | 11.9% | **39.9%** |
+| Branches | 43.8% | **58.8%** |
+| Functions | 30.1% | **61.3%** |
+
+- **Unit sweep** (+~1000 tests across 4 waves): API route handlers (incl. beneficiaries/portal/admin/catalogs/
+  dms/library), `lib/api` client wrappers, and the remaining 0% services — unit-only web is now **50.5%** lines.
 - **Integration harness** (new infra): `vitest.integration.config.ts` + `src/test/integration.ts`
   (`withRollback`, repos take a `tx` first arg) + a `DATABASE_URL_TEST` test DB (`pnpm db:test:setup`, reuses the
   dev pgvector container) + `.github/workflows/integration.yml`. Drives **real Prisma** (incl. pgvector + raw SQL).
 - **Repository integration tests** (+287 tests, 47 files): repository layer **13% → 81%** lines / **96%** functions
-  — the driver of the combined jump. Functions (70.2%) and branches (76.4%) now meet/exceed the north-star.
-- Ratchets raised: unit gate **47/68/55**, integration gate **78/70/90**. `pnpm quality` stays green.
+  — the driver of the combined web jump.
+- **Worker job sweep** (+~78 tests, 16 jobs): BullMQ-handler unit tests (translation-ai, agent, report-*,
+  bug-report-*, anonymizer, whisper, parse-doc, embed-library, helpdesk, push-fanout, library-scan, …) — worker
+  lines **11.9% → 39.9%**, functions **30% → 61%**.
+- Ratchets raised: unit **50/70/57**, integration **78/70/90**, worker **39/57/60**. `pnpm quality` stays green.
 
-**Remaining gap:** lines at 58.7% (vs the 70% north-star). The lever is the API-route long-tail (still the
-weakest unit layer at ~30%) — incremental from here. **Worker** coverage push (Phase 4) was deferred (subagent
-capacity); worker stays at ~11.9% with the email-idempotency fix + existing job tests.
+**Result vs north-star:** web functions (71.3%) and branches (76.9%) **exceed** 70/60; web lines at **60.8%** and
+worker lines at 39.9% are the remaining gaps. Further gains are the API-route + worker long-tail — incremental
+from here, no new infra needed.
 
 ### Revised Coverage dimension
-Coverage **18 → 21 / 30** — proportional `min(actual/threshold,1)` vs 70/60/60 over web+worker:
-web combined 0.84 / 1.0 / 1.0, worker 0.17 / 0.73 / 0.50 → mean 0.71 → **21**.
-**Total score: 85 → 88 / 100.**
+Coverage **18 → 27 / 30** — proportional `min(actual/threshold,1)` vs 70/60/60 over web+worker:
+web combined 0.87 / 1.0 / 1.0, worker 0.57 / 0.98 / 1.0 → mean 0.90 → **27**.
+**Total score: 85 → 94 / 100.**
 
 ---
 
