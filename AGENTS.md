@@ -69,11 +69,9 @@ Regardless of context:
   - `add-translation-key` — add a translation key (or set) and propagate to all languages.
   - `add-websocket-event` — add a typed WebSocket event (server emit + client consume) over raw `ws`.
   - `convert-form-to-modal` — convert a standalone add/edit form page into the Modal Forms pattern (`@modal` slot).
-  - `new-agents-md` — create an `AGENTS.md` for a directory that lacks one.
   - `new-composite-module` — scaffold a parent + 1-N child module end-to-end (DB → API → pages → nav → i18n → ACL), cloning `beneficiaries`.
   - `new-field-type` — add a new field type to the Ga10Forms engine.
   - `new-module` — add a new feature module (entity domain) end-to-end across the stack.
-  - `new-module-agents-md` — create the per-module `AGENTS.md` right after `new-module` scaffolds it.
   - `new-page` — add a new page (route) to the Next.js App Router.
   - `rebrand-platform` — re-brand the platform (colors, logo, favicon, name, theme presets).
   - `ai-styling-assistant` — change colors, branding, the staff theme, the login screen, or the beneficiary portal look.
@@ -94,7 +92,7 @@ Regardless of context:
   - `docker-dev-reset` — full reset of the local dev stack (postgres + redis + minio).
   - `refactor-knip-deps` — `knip`-driven dead-dependency removal with verification.
   - `read-sentry-issue` — Sentry triage with the project stack context (Next.js 16 + worker + Prisma).
-  - `document-module` — generate or refresh an `AGENTS.md` for an existing module.
+  - `document-module` — create or refresh an `AGENTS.md` for any directory (lacks one / drifted / right after `new-module` scaffolds it).
   - `build-agent-task` — multi-step Anthropic agent task with Zod-typed tools.
   - `understand-module` — 1-page map of an existing module (files, entry points, public API, risks, owner).
 

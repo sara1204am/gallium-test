@@ -1,6 +1,6 @@
 ---
 name: document-module
-description: Generate or refresh the AGENTS.md for an existing module (services, components, route groups, worker handlers). Project-specific because it knows the AGENTS.md template the project uses (Purpose / What lives here / Conventions / Related rules / Related skills / Don't), the cross-linking convention (entry-point → consuming page → related ADR), and the 80–150 line target. Complements `new-module-agents-md` (which only runs right after `new-module` scaffolds a module). Use when a module is un-documented, drifted from reality, or has been recently refactored.
+description: Create or refresh the AGENTS.md for any directory — a module that lacks one, an existing one that has drifted from reality, or a dir that `new-module` / `new-composite-module` just scaffolded. Project-specific because it knows the AGENTS.md template the project uses (Purpose / What lives here / Conventions / Related rules / Related skills / Don't), the per-module placeholder template (`_templates/module-AGENTS.md.template`), the cross-linking convention (entry-point → consuming page → related ADR), and the 80–150 line target. Triggers on 'document this module', 'add an AGENTS.md for X', 'this dir has no AGENTS.md', 'the AGENTS.md is out of date', and right after scaffolding a new module.
 ---
 
 # Document Module
@@ -9,8 +9,10 @@ Generate or refresh the `AGENTS.md` for a single directory. Read-only against so
 
 ## When to Use
 
-- A teammate asks "where do I change X?" and the directory has no `AGENTS.md`.
-- A module was refactored and the existing `AGENTS.md` is out of date (entry point moved, new tests added, file renamed).
+- A teammate asks "where do I change X?" and the directory has no `AGENTS.md` — **create** one.
+- A module was refactored and the existing `AGENTS.md` is out of date (entry point moved, new tests added, file renamed) — **refresh** it.
+- Right after `new-module` / `new-composite-module` scaffolds a feature module directory — seed its `AGENTS.md` from the per-module template (see "Scaffold mode" below).
+- Any new directory with nontrivial code (a new layer, service group, or module) that lacks an `AGENTS.md`.
 - After a big merge that touched 10+ files in one module — re-read the module, regenerate.
 - Periodic audit: `find apps packages -name AGENTS.md -size -1k` flags under-documented modules.
 
@@ -83,6 +85,16 @@ Generate or refresh the `AGENTS.md` for a single directory. Read-only against so
    ```
 8. **Cross-link from the parent** — if the parent `AGENTS.md` has a "What lives here" section, append the module with a one-liner. Do not rewrite the parent.
 
+### Scaffold mode (right after `new-module` / `new-composite-module`)
+
+When a feature module under `apps/web/src/app/(dashboard)/<plural>/` was just scaffolded, start from the project's placeholder template instead of a blank file:
+
+1. Copy `_templates/module-AGENTS.md.template` to `apps/web/src/app/(dashboard)/<plural>/AGENTS.md`.
+2. Replace placeholders: `{{Name}}` (PascalCase), `{{name}}` (camelCase), `{{plural}}` (plural lowercase), `{{Tier}}` (1/2/3), `{{Roles}}` (comma-separated role list with default access).
+3. Customise the "Scope" section with a real one-line description of the entity; edit any route/file/page section that diverges from the standard pattern.
+4. Update the parent `apps/web/src/app/(dashboard)/AGENTS.md` index to include the module.
+5. Run `pnpm orchestration:generate` so the module is registered in `orchestration-config.md`. If the auto-inferred tier is wrong, add an `orchestration:` YAML frontmatter block at the top of the new `AGENTS.md` and re-run. Verify with `pnpm orchestration:check` (exits 0) and confirm no `{{` placeholders remain.
+
 ## Project Conventions
 
 - **80–150 lines is the target.** Past 200, you're duplicating source code — link to it instead.
@@ -102,5 +114,5 @@ Generate or refresh the `AGENTS.md` for a single directory. Read-only against so
 ## Reference
 
 - Project template: see `apps/web/src/server/services/beneficiaries/AGENTS.md` (if it exists) or any well-documented module
-- New-module counterpart: `.claude/skills/new-module-agents-md/SKILL.md`
-- New-AGENTS.md template: `.claude/skills/new-agents-md/SKILL.md`
+- Per-module placeholder template: `_templates/module-AGENTS.md.template`
+- Scaffolders that chain into this skill: `.claude/skills/new-module/SKILL.md`, `.claude/skills/new-composite-module/SKILL.md`
