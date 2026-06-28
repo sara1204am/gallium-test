@@ -39,6 +39,10 @@ export default defineConfig({
         'src/server/reports/engine/docx-engine.ts',
         'src/server/reports/engine/frontend-engine.ts',
         'src/lib/constants/countries.ts',
+        // BullMQ producer definitions — thin `new Queue(name, { connection })` +
+        // job-data types, no business logic (the web counterpart of the worker's
+        // excluded queue singletons).
+        'src/server/queues/**',
       ],
       // Operational RATCHET — set just under current UNIT coverage so the gate
       // passes and can only move UP. Repository-layer coverage is gated
