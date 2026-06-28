@@ -13,9 +13,20 @@
 //   • Same seed + same schema ⇒ identical output (deterministic re-rolls).
 //   • Different seeds ⇒ different output (with high probability).
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FormField } from '@ga10/shared';
 import { generateSampleValues } from './preview-samples';
+
+// Date/datetime sample fields anchor to `Date.now()`, so the generator is only
+// deterministic GIVEN a fixed clock. Freeze it so the "same seed → identical
+// output" assertions can't straddle a millisecond boundary (was an intermittent
+// flake under busy full-suite runs).
+beforeEach(() => {
+  vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const SCHEMA: FormField[] = [
   { name: '__sec', type: 'section', label: 'Personal' },
