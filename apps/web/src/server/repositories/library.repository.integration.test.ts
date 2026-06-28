@@ -273,10 +273,10 @@ describeIntegration('library.repository (integration)', () => {
       const all = await repo.findItemsByEmbedding(tx as never, { vectorStr: vec, limit: 5 });
       expect(all.map((r) => r.id)).toContain(it.id);
 
-      const scoped = await repo.findItemsByEmbedding(tx as never, { vectorStr: vec, limit: 5, officeId: 'lib-off-emb' });
+      const scoped = await repo.findItemsByEmbedding(tx as never, { vectorStr: vec, limit: 5, officeIds: ['lib-off-emb'] });
       expect(scoped.map((r) => r.id)).toContain(it.id);
 
-      const otherOffice = await repo.findItemsByEmbedding(tx as never, { vectorStr: vec, limit: 5, officeId: 'lib-off-none' });
+      const otherOffice = await repo.findItemsByEmbedding(tx as never, { vectorStr: vec, limit: 5, officeIds: ['lib-off-none'] });
       expect(otherOffice.map((r) => r.id)).not.toContain(it.id);
     });
   });

@@ -1,8 +1,16 @@
+import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
 
-const HTML = `<!DOCTYPE html>
+// Stamp the per-request CSP nonce (set by middleware on `x-nonce`) on every
+// <script>. Under the prod CSP (`script-src 'self' 'nonce-...' 'strict-dynamic'`)
+// non-nonced scripts are blocked; with 'strict-dynamic' the nonced CDN <script src>
+// is trusted and may load Swagger UI's further scripts. In dev the middleware may
+// not have run, so the nonce can be absent — fall back to omitting the attribute.
+function buildHtml(nonce: string | null): string {
+  const nonceAttr = nonce ? ` nonce="${nonce}"` : '';
+  return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -17,8 +25,8 @@ const HTML = `<!DOCTYPE html>
 </head>
 <body>
   <div id="swagger-ui"></div>
-  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
-  <script>
+  <script${nonceAttr} src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script${nonceAttr}>
     SwaggerUIBundle({
       url: '/openapi.json',
       dom_id: '#swagger-ui',
@@ -37,9 +45,11 @@ const HTML = `<!DOCTYPE html>
   </script>
 </body>
 </html>`;
+}
 
-export function GET() {
-  return new NextResponse(HTML, {
+export async function GET() {
+  const nonce = (await headers()).get('x-nonce');
+  return new NextResponse(buildHtml(nonce), {
     headers: { 'content-type': 'text/html; charset=utf-8' },
   });
 }

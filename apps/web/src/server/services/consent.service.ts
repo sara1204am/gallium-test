@@ -1,4 +1,5 @@
 import type { ConsentAudience } from '@prisma/client';
+import DOMPurify from 'isomorphic-dompurify';
 import type { RequestContext } from '../http/context';
 import { ForbiddenError, NotFoundError, ConflictError } from '../http/errors';
 import { enforce } from '../auth/acl';
@@ -20,6 +21,18 @@ import {
   setAgreementActive,
   setDefaultTranslation,
 } from '../repositories/consent.repository';
+
+// Server-side HTML allow-list — mirrors components/consent/lib.ts (which is a
+// client-only module: it's imported by the 'use client' consent UI). The
+// server layer must not import client modules, so the allow-list is duplicated
+// here. WYSIWYG/AI HTML is persisted, so it must be sanitized on write, not
+// only on render.
+const ALLOWED_TAGS = ['h1', 'h2', 'h3', 'p', 'ul', 'ol', 'li', 'strong', 'em', 'b', 'i', 'a', 'br'];
+const ALLOWED_ATTR = ['href', 'target', 'rel'];
+
+function sanitizeContent(raw: string | undefined): string {
+  return DOMPurify.sanitize(raw ?? '', { ALLOWED_TAGS, ALLOWED_ATTR });
+}
 
 async function requireConsentRead(ctx: RequestContext): Promise<void> {
   const roles = ctx.user?.roles ?? [];
@@ -86,7 +99,8 @@ export async function addTranslationService(
   await requireConsentWrite(ctx);
   const ag = await findAgreementById(ctx.prisma, id);
   if (!ag) throw new NotFoundError('consent_not_found');
-  return addTranslation(ctx.prisma, { agreementId: id, ...data });
+  const content = sanitizeContent(data.content);
+  return addTranslation(ctx.prisma, { agreementId: id, ...data, content });
 }
 
 export async function setDefaultTranslationService(

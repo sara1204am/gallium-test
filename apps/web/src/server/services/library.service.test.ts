@@ -4,6 +4,11 @@ import * as repo from '../repositories/library.repository';
 
 vi.mock('../auth/acl', () => ({ enforce: vi.fn() }));
 
+// office-scope's descendant expansion — passthrough (no descendants in fixtures).
+vi.mock('../repositories/office.repository', () => ({
+  getOfficeIdsWithDescendants: vi.fn((_p: unknown, ids: string[]) => Promise.resolve(ids)),
+}));
+
 vi.mock('../repositories/library.repository', () => ({
   findAllItems: vi.fn(),
   findItemById: vi.fn(),
@@ -62,6 +67,7 @@ import {
   confirmFileUpload,
   publishItem,
   archiveItem,
+  updateItemService,
   deleteItemService,
   getDownloadUrl,
   listAttachments,
@@ -337,5 +343,78 @@ describe('library.service — attachments', () => {
   it('detachLibraryItem throws ForbiddenError when write denied', async () => {
     vi.mocked(acl.enforce).mockResolvedValue(false);
     await expect(detachLibraryItem(ctx, ROLES, 'att1')).rejects.toBeInstanceOf(ForbiddenError);
+  });
+});
+
+// SEC-01 — IDOR: by-id access must be office-scoped. A user scoped to office A
+// must not be able to read/mutate an item that belongs to office B. The repo's
+// `findItemById` enforces `officeId IN (officeIds)`; here we mock it to return
+// null for the out-of-scope lookup (mirroring the DB filter) and assert the
+// service surfaces a 404 and passes the resolved scope to the repo.
+describe('library.service — office-scope (SEC-01 IDOR)', () => {
+  // A scoped (non-admin) user: holds read+write but NOT the `library:*` admin
+  // action, so `resolveOfficeScope` resolves to their office allowlist.
+  const scopedCtx = {
+    ...ctx,
+    user: { id: 'u2', email: 's@b.com', roles: ['editor'], officeIds: ['officeA'] },
+  };
+  const scopedRoles = ['editor'];
+
+  // enforce(roles, 'library:*', 'admin') → false (scoped); everything else true.
+  function scopedEnforce(): void {
+    vi.mocked(acl.enforce).mockImplementation(
+      (_roles: string[], _resource: string, action: string) => Promise.resolve(action !== 'admin'),
+    );
+  }
+
+  it('getItem returns NotFound for an item belonging to another office', async () => {
+    scopedEnforce();
+    // Repo filters by officeId IN (officeA); a B-owned item is invisible → null.
+    vi.mocked(repo.findItemById).mockResolvedValue(null);
+    await expect(getItem(scopedCtx, scopedRoles, 'libB')).rejects.toBeInstanceOf(NotFoundError);
+    expect(repo.findItemById).toHaveBeenCalledWith(scopedCtx.prisma, 'libB', { officeIds: ['officeA'] });
+  });
+
+  it('updateItemService returns NotFound for an item belonging to another office', async () => {
+    scopedEnforce();
+    vi.mocked(repo.findItemById).mockResolvedValue(null);
+    await expect(
+      updateItemService(scopedCtx, scopedRoles, 'libB', { name: 'x' } as never),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    expect(repo.findItemById).toHaveBeenCalledWith(scopedCtx.prisma, 'libB', { officeIds: ['officeA'] });
+    expect(repo.updateItem).not.toHaveBeenCalled();
+  });
+
+  it('getItem succeeds for an in-scope item (scope passed to repo)', async () => {
+    scopedEnforce();
+    vi.mocked(repo.findItemById).mockResolvedValue({ ...fakeRow, officeId: 'officeA' });
+    vi.mocked(repo.lastAccessedAt).mockResolvedValue(null);
+    vi.mocked(repo.isFavorited).mockResolvedValue(false);
+    const result = await getItem(scopedCtx, scopedRoles, 'lib1');
+    expect(result.id).toBe('lib1');
+    expect(repo.findItemById).toHaveBeenCalledWith(scopedCtx.prisma, 'lib1', { officeIds: ['officeA'] });
+  });
+
+  it('admin resolves to undefined scope and can access any item', async () => {
+    // admin holds the `library:*` admin action → resolveOfficeScope === undefined.
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.findItemById).mockResolvedValue({ ...fakeRow, officeId: 'officeB' });
+    vi.mocked(repo.lastAccessedAt).mockResolvedValue(null);
+    vi.mocked(repo.isFavorited).mockResolvedValue(false);
+    const result = await getItem(ctx, ROLES, 'libB');
+    expect(result.id).toBe('lib1');
+    // undefined scope = no office filter; admin sees cross-office.
+    expect(repo.findItemById).toHaveBeenCalledWith(ctx.prisma, 'libB', { officeIds: undefined });
+  });
+
+  it('listItems narrows a client officeId outside scope to the caller scope', async () => {
+    scopedEnforce();
+    vi.mocked(repo.findAllItems).mockResolvedValue({ items: [], nextCursor: null, total: 0 });
+    // Client asks for officeB (not in scope) → narrowed back to the full scope [officeA].
+    await listItems(scopedCtx, scopedRoles, { limit: 20, officeId: 'officeB' } as never);
+    expect(repo.findAllItems).toHaveBeenCalledWith(
+      scopedCtx.prisma,
+      expect.objectContaining({ officeIds: ['officeA'] }),
+    );
   });
 });

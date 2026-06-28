@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { withAuth } from '@/server/http/with-auth';
 import { json } from '@/server/http/response';
+import { checkReportDownloadRate } from '@/server/auth/rate-limit';
 import { getReportDownload } from '@/server/services/report-generated.service';
 
 export const runtime = 'nodejs';
@@ -8,6 +9,9 @@ export const dynamic = 'force-dynamic';
 
 export const GET = withAuth<{ jobId: string }>(async ({ params, claims }) => {
   const { jobId } = await params;
+
+  // Cap bulk download/exfiltration per user (throws RateLimitError → 429).
+  await checkReportDownloadRate(claims.sub);
 
   const result = await getReportDownload(jobId, { userId: claims.sub, roles: claims.roles });
   if (!result.ready) {

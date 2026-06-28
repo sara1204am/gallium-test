@@ -352,6 +352,30 @@ export async function checkLibraryUploadRate(userId: string): Promise<void> {
   }
 }
 
+// ─── Report download (per-user) ──────────────────────────────────────────────
+// The authenticated report-download endpoint streams a generated file to an
+// authorized user. Without a cap, a single account can enumerate/exfiltrate
+// reports in bulk. 60 downloads per user per hour — same magnitude as the
+// library upload bucket, generous for normal use but a brake on automation.
+// Throughput limiter: fail-open is acceptable (the route still enforces
+// per-report authorization), matching `checkLibraryUploadRate` / QuickLink.
+export const reportDownloadPerUser = new RateLimiterRedis({
+  storeClient: redis,
+  keyPrefix: 'rl:report-download:user',
+  points: 60,
+  duration: 60 * 60, // 1 hour
+  blockDuration: 60 * 60,
+});
+
+export async function checkReportDownloadRate(userId: string): Promise<void> {
+  try {
+    await reportDownloadPerUser.consume(userId);
+  } catch (rejRes: unknown) {
+    const r = rejRes as { msBeforeNext?: number };
+    throw new RateLimitError(Math.ceil((r.msBeforeNext ?? 3600_000) / 1000));
+  }
+}
+
 // ─── Portal v2 auth (spec §9.3) ───────────────────────────────────────────────
 // Each limiter mirrors one row of the rate-limit table. Keys are caller-chosen
 // (IP, IP+username, email, beneficiaryId) per the "Por" column. All throw a

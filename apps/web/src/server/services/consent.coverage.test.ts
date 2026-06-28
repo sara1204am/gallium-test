@@ -1,3 +1,6 @@
+// @vitest-environment jsdom
+// jsdom env so isomorphic-dompurify (used by the SEC-04 sanitization in the
+// service) runs against a real window instead of lazily loading jsdom itself.
 // Coverage gap tests for consent.service — targets the exported functions the
 // existing consent.service.test.ts does not exercise:
 //   setDefaultTranslationService, deleteTranslationService,

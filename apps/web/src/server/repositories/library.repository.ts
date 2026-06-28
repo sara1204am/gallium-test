@@ -94,7 +94,12 @@ export async function findAllItems(
     /** Multiselect: filter by any of these scan statuses (e.g. ['CLEAN', 'PENDING']). */
     scanStatus?: string[];
     categoryCt?: string;
-    officeId?: string;
+    /**
+     * Multitenancy office allowlist. `undefined` (admin) skips the office
+     * filter; `[]` matches nothing (fail-closed). Set by the service from the
+     * caller's resolved office scope.
+     */
+    officeIds?: string[];
     tags?: string[];
     /** Viewer id — used to compute the per-item `favorited` flag. */
     userId?: string;
@@ -111,7 +116,7 @@ export async function findAllItems(
       : opts.status ? { status: opts.status } : {}),
     ...(opts.scanStatus && opts.scanStatus.length > 0 ? { scanStatus: { in: opts.scanStatus } } : {}),
     ...(opts.categoryCt ? { categoryCt: opts.categoryCt } : {}),
-    ...(opts.officeId ? { officeId: opts.officeId } : {}),
+    ...(opts.officeIds ? { officeId: { in: opts.officeIds } } : {}),
     ...(opts.search
       ? { name: { contains: opts.search, mode: 'insensitive' as const } }
       : {}),
@@ -227,9 +232,16 @@ export async function findTop(
 export async function findItemById(
   prisma: PrismaClient,
   id: string,
+  opts: { officeIds?: string[] } = {},
 ): Promise<LibraryFullRow | null> {
   return prisma.library.findFirst({
-    where: { id, softDelete: false },
+    where: {
+      id,
+      softDelete: false,
+      // Multitenancy: a scoped caller may only resolve an item inside its office
+      // allowlist. `undefined` (admin) skips the filter; `[]` matches nothing.
+      ...(opts.officeIds ? { officeId: { in: opts.officeIds } } : {}),
+    },
     select: FULL_SELECT,
   }) as Promise<LibraryFullRow | null>;
 }
@@ -607,13 +619,18 @@ export async function findItemsByEmbedding(
   params: {
     vectorStr: string;
     limit: number;
-    officeId?: string;
+    /**
+     * Multitenancy office allowlist. `undefined` (admin) skips the office
+     * filter; a non-empty list filters `office_id = ANY(...)`; `[]` matches
+     * nothing (fail-closed).
+     */
+    officeIds?: string[];
   },
 ): Promise<LibraryListRow[]> {
   type Row = LibraryListRow & { score: number };
   let rows: Row[];
 
-  if (params.officeId) {
+  if (params.officeIds) {
     rows = await prisma.$queryRaw<Row[]>(
       Prisma.sql`
         SELECT id, name, description, type, file_name AS "fileName", file_size AS "fileSize",
@@ -627,7 +644,7 @@ export async function findItemsByEmbedding(
         WHERE  soft_delete = false
           AND  status      = 'published'
           AND  embedding   IS NOT NULL
-          AND  office_id   = ${params.officeId}
+          AND  office_id   = ANY(${params.officeIds})
         ORDER  BY embedding <=> ${params.vectorStr}::vector
         LIMIT  ${params.limit}
       `,
