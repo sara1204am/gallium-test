@@ -1,3 +1,6 @@
+// @vitest-environment jsdom
+// jsdom env so isomorphic-dompurify (used by the SEC-04 sanitization in the
+// service) runs against a real window instead of lazily loading jsdom itself.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as acl from '../auth/acl';
 import * as repo from '../repositories/consent.repository';
@@ -177,5 +180,43 @@ describe('consent.service — acceptances list + pending', () => {
     ] as never);
     const rows = await listPendingService(ctx, 'ag1');
     expect(rows).toEqual([{ id: 'u2', name: 'Amara Okafor', type: 'user', role: 'Editor', email: 'a@x.org' }]);
+  });
+});
+
+// SEC-04: WYSIWYG/AI HTML is persisted, so it must be sanitized server-side on
+// write (not only on render). These would fail without sanitizeContent().
+describe('consent.service — content sanitization on write (SEC-04)', () => {
+  // Capture the `content` the service hands to the repository.
+  async function persistedContent(content: string): Promise<string> {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(repo.findAgreementById).mockResolvedValue(fakeAg as never);
+    vi.mocked(repo.addTranslation).mockImplementation(async (_p, data) => data as never);
+    await addTranslationService(ctx, 'ag1', { lang: 'en', defaultLang: true, title: 'T', content });
+    const call = vi.mocked(repo.addTranslation).mock.calls.at(-1);
+    return (call?.[1] as { content: string }).content;
+  }
+
+  it('strips <script> before persisting', async () => {
+    const stored = await persistedContent('<p>Hi</p><script>alert(1)</script>');
+    expect(stored).not.toContain('<script');
+    expect(stored).not.toContain('alert(1)');
+    expect(stored).toContain('<p>Hi</p>');
+  });
+
+  it('strips onerror= event handlers', async () => {
+    const stored = await persistedContent('<img src=x onerror="alert(1)">');
+    expect(stored).not.toContain('onerror');
+    expect(stored).not.toContain('alert(1)');
+  });
+
+  it('drops javascript: scheme links', async () => {
+    const stored = await persistedContent('<a href="javascript:alert(1)">x</a>');
+    expect(stored).not.toContain('javascript:');
+  });
+
+  it('keeps allowed formatting tags and safe hrefs', async () => {
+    const stored = await persistedContent('<h2>Title</h2><a href="https://ok.test">link</a>');
+    expect(stored).toContain('<h2>Title</h2>');
+    expect(stored).toContain('https://ok.test');
   });
 });
