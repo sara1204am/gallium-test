@@ -37,7 +37,7 @@
 				"noConfusingVoidType": "warn"
 			},
 			"style": {
-				"noNonNullAssertion": "off",
+				"noNonNullAssertion": "warn",
 				"useImportType": "warn",
 				"useTemplate": "warn",
 				"useNodejsImportProtocol": "off"
