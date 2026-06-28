@@ -1,5 +1,5 @@
-import type { HelpdeskAdapter, HelpdeskTicketInput, HelpdeskTicketResult } from './index';
-import { PRIORITY_MAP } from './index';
+import type { HelpdeskAdapter, HelpdeskTicketInput, HelpdeskTicketResult } from './types';
+import { PRIORITY_MAP } from './types';
 
 export class FreshdeskAdapter implements HelpdeskAdapter {
   private readonly auth: string;

@@ -5,7 +5,7 @@
 //   link/embed     → embed name+description → aiSummary (brief)
 import { Worker } from 'bullmq';
 import { Prisma } from '@prisma/client';
-import { Readable } from 'node:stream';
+import type { Readable } from 'node:stream';
 import pdfParse from 'pdf-parse';
 import mammoth from 'mammoth';
 import Tesseract from 'tesseract.js';

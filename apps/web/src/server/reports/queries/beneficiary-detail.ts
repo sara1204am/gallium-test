@@ -1,7 +1,7 @@
 import { prisma } from '@/server/prisma';
 import { ForbiddenError, NotFoundError } from '@/server/http/errors';
 import { resolveReportOfficeScope } from '../office-scope';
-import type { QueryFn } from './index';
+import type { QueryFn } from './types';
 
 export const beneficiaryDetail: QueryFn = async (params, userId) => {
   const id = params['id'];

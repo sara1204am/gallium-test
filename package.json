@@ -16,6 +16,10 @@
     "typecheck": "pnpm -r --no-bail typecheck",
     "lint": "pnpm -r --no-bail lint",
     "test": "pnpm -r --no-bail test",
+    "test:coverage": "pnpm --filter @ga10/web test:coverage",
+    "test:integration": "pnpm --filter @ga10/web test:integration",
+    "db:test:setup": "pnpm --filter @ga10/web db:test:setup",
+    "quality": "pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm dlx knip --no-progress --no-exit-code && pnpm audit --prod --audit-level high",
     "test:e2e": "pnpm --filter @ga10/web test:e2e",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md}\"",
@@ -66,9 +70,15 @@
   },
   "pnpm": {
     "comment-ioredis": "Pin ioredis to a single version; the lockfile otherwise resolves both 5.10.1 and 5.11.0, which makes bullmq's Queue.add() name generic fail typecheck repo-wide on a fresh install.",
+    "comment-security": "ws/undici/form-data/hono/tmp forced to patched versions for the high-severity advisories in docs/quality-audit-2026-06-27.md (F1). All transitive — no direct dependants.",
     "overrides": {
       "ioredis": "5.10.1",
-      "@playwright/test": "1.60.0"
+      "@playwright/test": "1.60.0",
+      "ws": ">=8.21.0",
+      "undici": ">=7.28.0",
+      "form-data": ">=4.0.6",
+      "hono": ">=4.12.25",
+      "tmp": ">=0.2.6"
     }
   }
 }

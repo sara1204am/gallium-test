@@ -3,7 +3,8 @@ import { withAuth } from '@/server/http/with-auth';
 import type { AuthedHandlerContext } from '@/server/http/with-auth';
 import { json } from '@/server/http/response';
 import Papa from 'papaparse';
-import * as XLSX from 'xlsx';
+import type ExcelJS from 'exceljs';
+import { loadWorkbook, worksheetToObjects, sheetNames } from '@/server/xlsx-read';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -42,17 +43,13 @@ function inferType(values: unknown[]): 'number' | 'date' | 'boolean' | 'text' {
   return 'text';
 }
 
-function sheetToRows(ws: XLSX.WorkSheet, useHeader: boolean): {
+function sheetToRows(ws: ExcelJS.Worksheet): {
   columns: string[];
   rows: Record<string, unknown>[];
   warnings: string[];
 } {
   const warnings: string[] = [];
-  const rawArr = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, {
-    header: useHeader ? undefined : 1,
-    defval: null,
-    raw: false,
-  }) as Record<string, unknown>[];
+  const rawArr = worksheetToObjects(ws, { defval: null }) as Record<string, unknown>[];
 
   const nonEmpty = rawArr.filter((r) => Object.values(r).some((v) => v !== null && v !== ''));
   const omitted = rawArr.length - nonEmpty.length;
@@ -116,22 +113,22 @@ export const POST = withAuth(async (c: AuthedHandlerContext) => {
 
   // ── XLSX / XLS ─────────────────────────────────────────────────────────────
   if (ext === 'xlsx' || ext === 'xls') {
-    const wb = XLSX.read(buffer, { type: 'buffer', cellDates: true });
-    const sheets = wb.SheetNames;
+    const wb = await loadWorkbook(buffer);
+    const sheets = sheetNames(wb);
 
     if (sheets.length === 0) {
       return json({ error: 'El archivo no contiene hojas' }, 422);
     }
 
     const selected = sheetName && sheets.includes(sheetName) ? sheetName : sheets[0]!;
-    const ws = wb.Sheets[selected];
+    const ws = wb.getWorksheet(selected);
     if (!ws) return json({ error: `Hoja "${selected}" no encontrada` }, 422);
 
-    const { columns, rows, warnings: sheetWarnings } = sheetToRows(ws, true);
+    const { columns, rows, warnings: sheetWarnings } = sheetToRows(ws);
     warnings.push(...sheetWarnings);
 
-    // Total rows (without preview limit)
-    const totalRows = (XLSX.utils.sheet_to_json(ws, { header: 1 }) as unknown[]).length - 1;
+    // Total data rows (excluding the header), without the preview limit.
+    const totalRows = Math.max(0, ws.rowCount - 1);
 
     return json({
       sheets,

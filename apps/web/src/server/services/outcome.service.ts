@@ -77,7 +77,7 @@ async function requireOutcomeRead(ctx: RequestContext): Promise<void> {
   throw new ForbiddenError('outcome_read_denied');
 }
 
-export { requireOutcomeWrite as requireOutcomeWrite, requireOutcomeRead as requireOutcomeRead };
+export { requireOutcomeWrite, requireOutcomeRead };
 
 // ── Beneficiary measurement queries ──────────────────────────────────────────
 

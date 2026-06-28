@@ -1,6 +1,6 @@
-import * as XLSX from 'xlsx';
 import Papa from 'papaparse';
 import type { FileEncoding, FileFormat } from '@ga10/shared/schemas/import-registry';
+import { loadWorkbook, worksheetToObjects } from '@/server/xlsx-read';
 
 export type ParsedRow = Record<string, string>;
 
@@ -34,26 +34,27 @@ export function parseCsvFile(buf: Buffer, encoding: FileEncoding = 'utf-8'): Par
   return { rows: data, columns, total: data.length, parseErrors };
 }
 
-export function parseXlsxFile(buf: Buffer): ParserResult {
-  const wb = XLSX.read(buf, { type: 'buffer' });
-  const sheetName = wb.SheetNames[0];
-  if (!sheetName) {
+export async function parseXlsxFile(buf: Buffer): Promise<ParserResult> {
+  const wb = await loadWorkbook(buf);
+  const sheet = wb.worksheets[0];
+  if (!sheet) {
     return { rows: [], columns: [], total: 0, parseErrors: [{ line: 0, message: 'Empty workbook' }] };
   }
-  const sheet = wb.Sheets[sheetName];
-  if (!sheet) {
-    return { rows: [], columns: [], total: 0, parseErrors: [{ line: 0, message: 'Sheet not found' }] };
-  }
-  const rows = XLSX.utils.sheet_to_json<ParsedRow>(sheet, { defval: '' });
+  // Stringify cell values to honour the `Record<string, string>` row contract.
+  const rows: ParsedRow[] = worksheetToObjects(sheet, { defval: '' }).map((row) => {
+    const out: ParsedRow = {};
+    for (const [k, v] of Object.entries(row)) out[k] = v == null ? '' : String(v);
+    return out;
+  });
   const columns = rows[0] ? Object.keys(rows[0]) : [];
   return { rows, columns, total: rows.length, parseErrors: [] };
 }
 
-export function parseContactFile(
+export async function parseContactFile(
   buf: Buffer,
   format: 'csv' | 'xlsx',
   encoding: FileEncoding = 'utf-8',
-): ParserResult {
+): Promise<ParserResult> {
   if (format === 'csv') return parseCsvFile(buf, encoding);
   return parseXlsxFile(buf);
 }

@@ -1,6 +1,7 @@
 'use client';
 // [WIZ-EPIC]
-import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import type React from 'react';
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { Dialog } from 'primereact/dialog';
 import { InputText } from 'primereact/inputtext';

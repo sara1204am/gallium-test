@@ -1,5 +1,5 @@
 // No-op adapter for dev/CI environments without a real helpdesk.
-import type { HelpdeskAdapter, HelpdeskTicketInput, HelpdeskTicketResult } from './index';
+import type { HelpdeskAdapter, HelpdeskTicketInput, HelpdeskTicketResult } from './types';
 
 export class NullAdapter implements HelpdeskAdapter {
   async submit(ticket: HelpdeskTicketInput): Promise<HelpdeskTicketResult> {

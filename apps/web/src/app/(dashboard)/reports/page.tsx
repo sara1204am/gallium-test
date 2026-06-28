@@ -1,6 +1,7 @@
 'use client';
 // [WIZ-EPIC] converted to client to manage wizard modal state
-import React, { useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';

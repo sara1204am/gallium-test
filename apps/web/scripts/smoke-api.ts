@@ -190,7 +190,6 @@ async function phase6_recovery_codes_generate(): Promise<string | null> {
   const codes = (r.body as { codes?: string[] }).codes;
   if (Array.isArray(codes) && codes.length === 8 && codes.every((c) => /^[A-Z0-9]{16}$/.test(c))) {
     pass('codes shape', `8 × 16-char base32`);
-    // biome-ignore lint/style/noNonNullAssertion: codes.length === 8 checked above; index 0 is always defined
     return codes[0]!;
   }
   fail('codes shape', `got ${JSON.stringify(codes)}`);

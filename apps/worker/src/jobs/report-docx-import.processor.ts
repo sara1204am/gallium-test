@@ -1,5 +1,5 @@
 import type { Job } from 'bullmq';
-import { Readable } from 'node:stream';
+import type { Readable } from 'node:stream';
 import { getFile, putFile } from '../storage';
 import { prisma } from '../prisma';
 import { hub } from '../ws/hub';

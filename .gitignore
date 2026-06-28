@@ -63,3 +63,8 @@ docs/superpowers/plans/*
 # ai:start local state + generated reports
 .ai-start-state.json
 ai-start-*.md
+
+# Stryker mutation testing output
+.stryker-tmp/
+apps/web/.stryker-tmp/
+apps/web/reports/mutation/

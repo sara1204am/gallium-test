@@ -6,7 +6,7 @@ import { logger } from '../logger';
 import { getFile } from '../storage';
 // pdf-parse and mammoth are CJS; import via createRequire for ESM compat
 import { createRequire } from 'node:module';
-import { Readable } from 'node:stream';
+import type { Readable } from 'node:stream';
 
 const require = createRequire(import.meta.url);
 // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment

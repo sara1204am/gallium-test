@@ -121,24 +121,29 @@ async function exportToXlsx(
   const workbook = new ExcelJS.Workbook();
   const headers = buildHeaders(params);
 
+  // Define columns (which creates the bolded header row) BEFORE appending data.
+  // Assigning `sheet.columns` AFTER `addRow` makes exceljs write the headers over
+  // row 1, clobbering the first data row — the non-combined branch lost data.
+  const columnDefs = headers.map((h) => ({ header: h, key: h, width: Math.max(h.length * 2, 15) }));
+
   if (params.combined) {
     for (const cat of exportData) {
       const sheet = workbook.addWorksheet(cat.catalogCode.slice(0, 31));
-      const headerRow = sheet.addRow(headers);
-      headerRow.font = { bold: true };
+      sheet.columns = columnDefs;
+      sheet.getRow(1).font = { bold: true };
       for (const row of cat.items) {
         sheet.addRow(headers.map((h) => row[h] ?? ''));
       }
-      sheet.columns = headers.map((h) => ({ header: h, key: h, width: Math.max(h.length * 2, 15) }));
     }
   } else {
     const first = exportData[0];
     if (!first) return { data: '', mimeType: 'text/csv', fileName: 'export.csv' };
     const sheet = workbook.addWorksheet(first.catalogCode.slice(0, 31));
+    sheet.columns = columnDefs;
+    sheet.getRow(1).font = { bold: true };
     for (const row of first.items) {
       sheet.addRow(headers.map((h) => row[h] ?? ''));
     }
-    sheet.columns = headers.map((h) => ({ header: h, key: h, width: Math.max(h.length * 2, 15) }));
   }
 
   const buffer = await workbook.xlsx.writeBuffer();
