@@ -47,6 +47,7 @@ import {
   checkPortalMagicLinkRate,
   checkPortalOtpSendRate,
   checkLibraryUploadRate,
+  checkReportDownloadRate,
   checkPortalSignupRate,
   checkPortalLoginRate,
   checkPortalForgotPasswordRate,
@@ -182,6 +183,13 @@ describe('simple consume-or-throw guards', () => {
   it('checkLibraryUploadRate throws when exhausted', async () => {
     lim('rl:library-upload:user').consume.mockRejectedValue(rejection());
     await expect(checkLibraryUploadRate('u1')).rejects.toBeInstanceOf(RateLimitError);
+  });
+
+  it('checkReportDownloadRate passes with budget and throws when exhausted', async () => {
+    await expect(checkReportDownloadRate('u1')).resolves.toBeUndefined();
+    expect(lim('rl:report-download:user').consume).toHaveBeenCalledWith('u1');
+    lim('rl:report-download:user').consume.mockRejectedValue(rejection());
+    await expect(checkReportDownloadRate('u1')).rejects.toBeInstanceOf(RateLimitError);
   });
 });
 
