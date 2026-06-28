@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { RequestContext } from '../http/context';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../http/errors';
 import { enforce } from '../auth/acl';
+import { resolveOfficeScope, narrowOfficeScope } from '../auth/office-scope';
 import { storage } from '../storage';
 import {
   createMultipartUpload,
@@ -153,6 +154,14 @@ const ALLOWED_MIME_PREFIXES = [
 
 // ─── ACL helpers ─────────────────────────────────────────────────────────────
 
+/**
+ * Multitenancy resource for office-scope resolution. Library rows carry an
+ * `officeId`; a scoped caller may only resolve items inside its office
+ * allowlist. An `admin`-action holder (cross-office/superadmin) resolves to
+ * `undefined` (no filter). See `dms.service.ts` for the reference pattern.
+ */
+const LIBRARY_RESOURCE = 'library:*';
+
 async function requireRead(roles: string[]): Promise<void> {
   if (!(await enforce(roles, 'library:*', 'read'))) throw new ForbiddenError('library_read_denied');
 }
@@ -211,6 +220,12 @@ export async function listItems(
 ): Promise<{ items: LibraryItemDto[]; nextCursor: string | null; total: number }> {
   await requireRead(roles);
 
+  // Multitenancy: never trust a client-supplied `officeId`. Narrow it to the
+  // caller's office allowlist — a scoped user requesting an out-of-scope office
+  // falls back to their full scope; an admin (`undefined`) keeps the filter.
+  const scope = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const scopedOfficeIds = narrowOfficeScope(scope, query.officeId);
+
   // Semantic NL search takes precedence over keyword search when `q` is present.
   if (query.q) {
     const vector = await embed(query.q).catch((err) => {
@@ -221,13 +236,17 @@ export async function listItems(
       const items = await findItemsByEmbedding(ctx.prisma, {
         vectorStr: fmtVector(vector),
         limit: query.limit ?? 50,
-        officeId: query.officeId,
+        officeIds: scopedOfficeIds,
       });
       return { items: items.map(toDto), nextCursor: null, total: items.length };
     }
   }
 
-  const result = await findAllItems(ctx.prisma, { ...query, userId: ctx.user?.id });
+  const result = await findAllItems(ctx.prisma, {
+    ...query,
+    officeIds: scopedOfficeIds,
+    userId: ctx.user?.id,
+  });
   return { ...result, items: result.items.map(toDto) };
 }
 
@@ -237,7 +256,8 @@ export async function getItem(
   id: string,
 ): Promise<LibraryItemFullDto> {
   await requireRead(roles);
-  const row = await findItemById(ctx.prisma, id);
+  const officeIds = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const row = await findItemById(ctx.prisma, id, { officeIds });
   if (!row) throw new NotFoundError('library_not_found');
   const [lastAccessed, favorited] = await Promise.all([
     lastAccessedAt(ctx.prisma, id),
@@ -327,7 +347,8 @@ export async function confirmFileUpload(
   id: string,
 ): Promise<LibraryItemFullDto> {
   await requireWrite(roles);
-  const row = await findItemById(ctx.prisma, id);
+  const officeIds = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const row = await findItemById(ctx.prisma, id, { officeIds });
   if (!row) throw new NotFoundError('library_not_found');
   if (!row.fileKey) throw new ValidationError({ id: ['not a file item'] });
 
@@ -345,7 +366,7 @@ export async function confirmFileUpload(
     },
   });
 
-  const updated = await findItemById(ctx.prisma, id);
+  const updated = await findItemById(ctx.prisma, id, { officeIds });
   return toFullDto(updated ?? { ...row, scanStatus: 'PENDING' });
 }
 
@@ -573,7 +594,8 @@ export async function completeMultipartUpload(
   if (session.status !== 'active') throw new ValidationError({ session: ['session_not_active'] });
   if (session.createdBy !== ctx.user?.id) throw new ForbiddenError('session_forbidden');
 
-  const row = await findItemById(ctx.prisma, session.libraryId);
+  const officeIds = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const row = await findItemById(ctx.prisma, session.libraryId, { officeIds });
   if (!row) throw new NotFoundError('library_not_found');
 
   // S3 CompleteMultipartUpload.
@@ -606,7 +628,7 @@ export async function completeMultipartUpload(
     },
   });
 
-  const updated = await findItemById(ctx.prisma, session.libraryId);
+  const updated = await findItemById(ctx.prisma, session.libraryId, { officeIds });
   return toFullDto(updated ?? { ...row, scanStatus: 'PENDING' });
 }
 
@@ -701,7 +723,8 @@ export async function replaceFileInit(
 ): Promise<ReplaceInitResult> {
   await requireWrite(roles);
 
-  const existing = await findItemById(ctx.prisma, libraryId);
+  const officeIds = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const existing = await findItemById(ctx.prisma, libraryId, { officeIds });
   if (!existing) throw new NotFoundError('library_not_found');
   if (!existing.fileKey) throw new ValidationError({ id: ['not a file item'] });
 
@@ -804,7 +827,8 @@ export async function restoreVersion(
 ): Promise<LibraryItemFullDto> {
   await requireWrite(roles);
 
-  const existing = await findItemById(ctx.prisma, libraryId);
+  const officeIds = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const existing = await findItemById(ctx.prisma, libraryId, { officeIds });
   if (!existing) throw new NotFoundError('library_not_found');
   if (!existing.fileKey) throw new ValidationError({ id: ['not a file item'] });
 
@@ -850,7 +874,7 @@ export async function restoreVersion(
     },
   });
 
-  const updated = await findItemById(ctx.prisma, libraryId);
+  const updated = await findItemById(ctx.prisma, libraryId, { officeIds });
   return toFullDto(updated!);
 }
 
@@ -861,7 +885,8 @@ export async function updateItemService(
   input: LibraryUpdateInput,
 ): Promise<LibraryItemFullDto> {
   await requireWrite(roles);
-  const existing = await findItemById(ctx.prisma, id);
+  const officeIds = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const existing = await findItemById(ctx.prisma, id, { officeIds });
   if (!existing) throw new NotFoundError('library_not_found');
   const row = await updateItem(ctx.prisma, id, { ...input, updatedBy: ctx.user?.id });
   return toFullDto(row);
@@ -873,7 +898,8 @@ export async function publishItem(
   id: string,
 ): Promise<void> {
   await requireWrite(roles);
-  const row = await findItemById(ctx.prisma, id);
+  const officeIds = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const row = await findItemById(ctx.prisma, id, { officeIds });
   if (!row) throw new NotFoundError('library_not_found');
   if (row.status === 'archived') throw new ValidationError({ status: ['cannot re-publish archived item'] });
   await setStatus(ctx.prisma, id, 'published', ctx.user?.id ?? '');
@@ -890,7 +916,8 @@ export async function archiveItem(
   id: string,
 ): Promise<void> {
   await requireAdmin(roles);
-  const row = await findItemById(ctx.prisma, id);
+  const officeIds = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const row = await findItemById(ctx.prisma, id, { officeIds });
   if (!row) throw new NotFoundError('library_not_found');
   await setStatus(ctx.prisma, id, 'archived', ctx.user?.id ?? '');
 }
@@ -901,7 +928,8 @@ export async function unarchiveItem(
   id: string,
 ): Promise<void> {
   await requireAdmin(roles);
-  const row = await findItemById(ctx.prisma, id);
+  const officeIds = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const row = await findItemById(ctx.prisma, id, { officeIds });
   if (!row) throw new NotFoundError('library_not_found');
   await setStatus(ctx.prisma, id, 'draft', ctx.user?.id ?? '');
 }
@@ -912,7 +940,8 @@ export async function unpublishItem(
   id: string,
 ): Promise<void> {
   await requireWrite(roles);
-  const row = await findItemById(ctx.prisma, id);
+  const officeIds = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const row = await findItemById(ctx.prisma, id, { officeIds });
   if (!row) throw new NotFoundError('library_not_found');
   await setStatus(ctx.prisma, id, 'draft', ctx.user?.id ?? '');
 }
@@ -923,7 +952,8 @@ export async function deleteItemService(
   id: string,
 ): Promise<void> {
   await requireAdmin(roles);
-  const row = await findItemById(ctx.prisma, id);
+  const officeIds = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const row = await findItemById(ctx.prisma, id, { officeIds });
   if (!row) throw new NotFoundError('library_not_found');
   await softDeleteItem(ctx.prisma, id);
   await logAccess(ctx.prisma, {
@@ -960,7 +990,8 @@ export async function enableQuickLink(
   id: string,
 ): Promise<QuickLinkResult> {
   await requireWrite(roles);
-  const row = await findItemById(ctx.prisma, id);
+  const officeIds = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const row = await findItemById(ctx.prisma, id, { officeIds });
   if (!row) throw new NotFoundError('library_not_found');
   if (row.status !== 'published') {
     throw new ValidationError({ status: ['item must be published before enabling a public link'] });
@@ -983,7 +1014,8 @@ export async function disableQuickLink(
   id: string,
 ): Promise<void> {
   await requireWrite(roles);
-  const row = await findItemById(ctx.prisma, id);
+  const officeIds = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const row = await findItemById(ctx.prisma, id, { officeIds });
   if (!row) throw new NotFoundError('library_not_found');
   await setQuickLink(ctx.prisma, id, null);
 }
@@ -1050,7 +1082,8 @@ export async function getDownloadUrl(
   id: string,
 ): Promise<{ url: string; filename: string }> {
   await requireRead(roles);
-  const row = await findItemById(ctx.prisma, id);
+  const officeIds = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const row = await findItemById(ctx.prisma, id, { officeIds });
   if (!row) throw new NotFoundError('library_not_found');
   if (!row.fileKey) throw new ValidationError({ id: ['not a downloadable item'] });
   // Hardened gate: only CLEAN files (DESIGN §2 + §7 download gate D7).
@@ -1079,7 +1112,8 @@ export async function logViewService(
   actionType: string,
 ): Promise<void> {
   await requireRead(roles);
-  const row = await findItemById(ctx.prisma, id);
+  const officeIds = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const row = await findItemById(ctx.prisma, id, { officeIds });
   if (!row) throw new NotFoundError('library_not_found');
   await Promise.all([
     actionType === 'view' ? incrementView(ctx.prisma, id) : Promise.resolve(),
@@ -1165,7 +1199,8 @@ export async function toggleFavorite(
   const userId = ctx.user?.id;
   if (!userId) throw new ForbiddenError('auth_required');
 
-  const row = await findItemById(ctx.prisma, id);
+  const officeIds = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const row = await findItemById(ctx.prisma, id, { officeIds });
   if (!row) throw new NotFoundError('library_not_found');
 
   if (on) await addFavorite(ctx.prisma, userId, id);
@@ -1196,7 +1231,8 @@ export async function getStats(
   days = 30,
 ): Promise<LibraryStats> {
   await requireRead(roles);
-  const row = await findItemById(ctx.prisma, id);
+  const officeIds = await resolveOfficeScope(ctx, LIBRARY_RESOURCE);
+  const row = await findItemById(ctx.prisma, id, { officeIds });
   if (!row) throw new NotFoundError('library_not_found');
 
   const sparse = await dailyAccessCounts(ctx.prisma, id, days);
