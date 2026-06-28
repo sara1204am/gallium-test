@@ -47,7 +47,7 @@ export default defineConfig({
       // Operational RATCHET — set just under current UNIT coverage so the gate
       // passes and can only move UP. Repository-layer coverage is gated
       // separately by vitest.integration.config.ts (real test DB); COMBINED
-      // COMBINED unit+integration scoped coverage is ~85% lines / 82% branches /
+      // unit+integration scoped coverage is ~85% lines / 82% branches /
       // 89% functions over TESTABLE code — render engines, ISO data, and thin
       // BullMQ producer defs excluded (see docs/quality-audit-2026-06-27.md).
       // Every module bucket is ≥B. North-star (70/60/60) exceeded.
