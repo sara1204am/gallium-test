@@ -179,16 +179,20 @@ A further push (web route + service + lib sweeps; worker job/adapter sweeps) rea
 both apps**, measured over **testable code** — genuinely-untestable infra is excluded from the denominator:
 - **Worker** excludes the process bootstrap (`index.ts`), env parser, raw-`ws` server/hub (`ws/**`), the
   toad-scheduler wiring (`scheduler/**`) and client singletons (~1,205 lines).
-- **Web** excludes the binary/React report render engines (`docx-engine`, `frontend-engine`) and a pure
-  ISO-country data list. (Repositories stay in scope, covered ~81% by the integration suite.)
+- **Web** excludes the binary/React report render engines (`docx-engine`, `frontend-engine`), a pure
+  ISO-country data list, and the thin BullMQ producer queue defs (`src/server/queues/**`). (Repositories stay
+  in scope, covered ~81% by the integration suite.)
 
 | After exclusions | Lines | Branches | Functions |
 |---|---|---|---|
-| **Web combined** (unit + integration) | **80.1%** | 81.8% | 87.7% |
+| **Web combined** (unit + integration) | **84.9%** | 82% | 89% |
 | **Worker** (testable) | **86.5%** | 71.1% | 94.2% |
 
-Suite size: web 5,341 tests, worker 305, repository integration 287. Ratchets raised — web unit `68/75/73`,
-integration `78/70/90`, worker `84/69/92`.
+A follow-up per-module pass then lifted every weak module to ≥B (beneficiaries 68→85%, library 71→86%,
+admin/centers 25→85%, admin/services 39→92%, admin/consent 0→100%, org-link 22→94%, analytics/log-purge →~100%,
++ server/mailer, admin/logs, and the catalogs/dms/address-book/portal/ai route handlers). **No module bucket
+remains below 70%.** Suite size: web **5,873** tests, worker 305, repository integration 292. Ratchets — web
+unit `72/78/78`, integration `78/70/90`, worker `84/69/92`.
 
 ### Revised Coverage dimension
 Coverage **18 → 30 / 30** — proportional `min(actual/threshold,1)` vs the 70/60/60 north-star over web+worker:
