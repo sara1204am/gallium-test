@@ -25,9 +25,22 @@ paths:
 
 ## Integration (Vitest + Test DB)
 
-- Use a separate `DATABASE_URL_TEST` Postgres in `docker-compose.test.yml`.
-- Wrap each test in a transaction that rolls back (e.g. `vitest-prisma`).
-- Test the full Service → Repository chain.
+Real harness (implemented — `apps/web`):
+- **Test DB:** a separate `ga10_test` database in the dev `ga10-postgres` (pgvector)
+  container. Provision with `pnpm db:test:setup` (creates the DB + `prisma migrate deploy`);
+  it reads `DATABASE_URL_TEST` (in `.env.example`). No `docker-compose.test.yml` — it reuses
+  the dev container.
+- **Files:** `src/**/*.integration.test.ts`, run via `pnpm test:integration`
+  (config `apps/web/vitest.integration.config.ts`). The fast unit suite EXCLUDES them, and they
+  SKIP cleanly when `DATABASE_URL_TEST` is unset (`describeIntegration` in `src/test/integration.ts`).
+- **Isolation:** `withRollback(tx => …)` (in `src/test/integration.ts`) seeds + queries inside an
+  interactive transaction that always rolls back — repository functions take a `tx`
+  (`PrismaClient | Prisma.TransactionClient`) first arg. No manual teardown, no `vitest-prisma`.
+- **Target the REPOSITORY layer**, not services — services open their own `prisma.$transaction`,
+  which can't nest inside the rollback tx. (Functions that open their own tx are tested against the
+  committed `testPrisma` with explicit cleanup.)
+- **CI:** `.github/workflows/integration.yml` runs the suite against a `pgvector` service container on
+  the dev → master release PR (not on `dev`).
 
 ## E2E (Playwright)
 

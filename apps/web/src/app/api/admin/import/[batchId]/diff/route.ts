@@ -11,7 +11,12 @@ export const dynamic = 'force-dynamic';
 const diffQuerySchema = z.object({
   cursor: z.string().max(50).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
-  recompute: z.enum(['true', 'false']).default('false'),
+  // Query value is a string; transform to a real boolean so `!input.recompute`
+  // works (otherwise `'false'` is truthy and the stored-diff path is unreachable).
+  recompute: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
 });
 
 export const GET = withAuth<{ batchId: string }>(async ({ req, ctx, claims, params }) => {

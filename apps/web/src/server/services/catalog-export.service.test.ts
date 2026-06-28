@@ -139,11 +139,7 @@ describe('exportCatalogs — JSON', () => {
 });
 
 describe('exportCatalogs — XLSX', () => {
-  it('writes a workbook buffer with the header columns (single-sheet path)', async () => {
-    // ponytail: the non-combined branch sets `sheet.columns` AFTER addRow, which
-    // resets the sheet to the header row only — data rows are dropped. We assert
-    // the observable output (a valid workbook + header) and flag the source bug
-    // rather than asserting a behaviour the code doesn't actually produce.
+  it('writes a workbook with the header + data rows (single-sheet path)', async () => {
     findManyMock.mockResolvedValue([item()]);
     const res = await exportCatalogs(ctx, { ...baseParams, format: 'xlsx' });
     expect(res.mimeType).toBe(
@@ -155,9 +151,14 @@ describe('exportCatalogs — XLSX', () => {
     const ExcelJS = await import('exceljs');
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load((res.data as Uint8Array).buffer as ArrayBuffer);
+    const ws = wb.worksheets[0]!;
     // row.values is 1-indexed, so index 0 is empty.
-    const header = (wb.worksheets[0]!.getRow(1).values as unknown[]).slice(1);
+    const header = (ws.getRow(1).values as unknown[]).slice(1);
     expect(header).toEqual(['code', 'label', 'sort_order', 'active']);
+    // Regression guard: the data row must survive (it was clobbered when
+    // `sheet.columns` was assigned AFTER addRow).
+    expect(ws.rowCount).toBe(2);
+    expect((ws.getRow(2).values as unknown[]).slice(1)).toEqual(['active', 'Active', 1, true]);
   });
 
   it('combined XLSX adds one worksheet per catalog with a bold header row', async () => {

@@ -65,15 +65,14 @@ describe('GET /api/admin/import/[batchId]/diff', () => {
     computeRowDiff.mockReset().mockReturnValue({ email: { from: null, to: 'a@b.com' } });
   });
 
-  // NOTE: the route's `recompute` is a string ('true'|'false'); `if (!input.recompute)`
-  // is therefore always false (a non-empty string is truthy), so the handler always
-  // takes the recompute branch. These two cases pin that actual behavior.
-  it('returns recomputed diffs (200) with the default query', async () => {
+  it('returns the STORED diffJson (200) by default (recompute=false)', async () => {
     const res = await callGet();
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.diffs[0]).toMatchObject({ rowId: 'r1', diff: { email: { from: null, to: 'a@b.com' } } });
-    expect(computeRowDiff).toHaveBeenCalled();
+    // The schema transforms recompute to a boolean, so the default takes the
+    // stored-diff path (no recompute) — regression guard for the prior string bug.
+    expect(body.diffs[0]).toMatchObject({ rowId: 'r1', diff: { email: { from: 'x', to: 'y' } } });
+    expect(computeRowDiff).not.toHaveBeenCalled();
   });
 
   it('recomputes diffs when recompute=true', async () => {

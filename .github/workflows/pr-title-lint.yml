@@ -20,8 +20,13 @@ name: PR title lint
 on:
   pull_request:
     # Title can change after open/reopen and on edit — re-check on each.
+    # Policy: evaluations run ONLY on PRs to master (no CI on dev). NOTE: this
+    # title lint was designed for feature→dev squash PRs (the title becomes the
+    # dev commit subject the changelog parses, D19) — on master PRs (a merge) the
+    # per-feature commit subjects drive the changelog instead, so this is now a
+    # lighter check on the release-PR title only.
     types: [opened, edited, reopened, synchronize]
-    branches: [dev]
+    branches: [master]
 
 permissions:
   pull-requests: read
