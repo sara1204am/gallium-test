@@ -142,6 +142,36 @@ both `vitest.config.ts` is set just under current coverage so it can only move u
 
 ---
 
+## Coverage push — toward the 70% north-star (2026-06-27)
+
+A dedicated push raised scoped web coverage via a unit sweep plus a new repository **integration harness**.
+
+| Web scoped (`src/server` + `src/lib` + `src/app/api`) | Audit baseline | After push |
+|---|---|---|
+| Lines | 30.7% | **58.7%** |
+| Branches | 65% | **76.4%** |
+| Functions | 43% | **70.2%** |
+
+- **Unit sweep** (+~820 tests across 3 waves): API route handlers, `lib/api` client wrappers, and the remaining
+  0% services — lifting the unit-only number to **48.4%** lines.
+- **Integration harness** (new infra): `vitest.integration.config.ts` + `src/test/integration.ts`
+  (`withRollback`, repos take a `tx` first arg) + a `DATABASE_URL_TEST` test DB (`pnpm db:test:setup`, reuses the
+  dev pgvector container) + `.github/workflows/integration.yml`. Drives **real Prisma** (incl. pgvector + raw SQL).
+- **Repository integration tests** (+287 tests, 47 files): repository layer **13% → 81%** lines / **96%** functions
+  — the driver of the combined jump. Functions (70.2%) and branches (76.4%) now meet/exceed the north-star.
+- Ratchets raised: unit gate **47/68/55**, integration gate **78/70/90**. `pnpm quality` stays green.
+
+**Remaining gap:** lines at 58.7% (vs the 70% north-star). The lever is the API-route long-tail (still the
+weakest unit layer at ~30%) — incremental from here. **Worker** coverage push (Phase 4) was deferred (subagent
+capacity); worker stays at ~11.9% with the email-idempotency fix + existing job tests.
+
+### Revised Coverage dimension
+Coverage **18 → 21 / 30** — proportional `min(actual/threshold,1)` vs 70/60/60 over web+worker:
+web combined 0.84 / 1.0 / 1.0, worker 0.17 / 0.73 / 0.50 → mean 0.71 → **21**.
+**Total score: 85 → 88 / 100.**
+
+---
+
 ## Deliverables in this branch
 
 - `docs/quality-audit-2026-06-27.md` — this report.

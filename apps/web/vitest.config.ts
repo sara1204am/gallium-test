@@ -30,12 +30,12 @@ export default defineConfig({
       // server/business/HTTP layers instead.
       include: ['src/server/**', 'src/lib/**', 'src/app/api/**'],
       exclude: ['**/*.test.{ts,tsx}', '**/*.d.ts', '**/*.types.ts'],
-      // Operational RATCHET — set just under the current measured coverage so the
-      // gate passes and can only move UP (raise these as coverage climbs). The
-      // long-term NORTH-STAR remains lines:70 / branches:60 / functions:60 (see
-      // docs/quality-audit-2026-06-27.md). The services test sweep lifted the
-      // scoped layers to ~34.5% lines / ~67% branches / ~46% functions.
-      thresholds: { lines: 33, branches: 64, functions: 45 },
+      // Operational RATCHET — set just under current UNIT coverage so the gate
+      // passes and can only move UP. Repository-layer coverage is gated
+      // separately by vitest.integration.config.ts (real test DB); COMBINED
+      // unit+integration scoped coverage is ~59% lines / 76% branches / 70%
+      // functions (see docs/quality-audit-2026-06-27.md). North-star: 70/60/60.
+      thresholds: { lines: 47, branches: 68, functions: 55 },
     },
   },
   resolve: {

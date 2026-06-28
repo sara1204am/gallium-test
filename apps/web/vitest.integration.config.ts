@@ -22,6 +22,9 @@ export default defineConfig({
       reporter: ['text-summary', 'json-summary'],
       include: ['src/server/repositories/**'],
       exclude: ['**/*.test.{ts,tsx}', '**/*.d.ts'],
+      // Ratchet just under current repository coverage (81% lines / 72% branches
+      // / 96% functions) — only moves up as more repo integration tests land.
+      thresholds: { lines: 78, branches: 70, functions: 90 },
     },
   },
   resolve: {
