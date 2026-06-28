@@ -156,13 +156,21 @@ test('generate-version: writes the committed constant from version.txt', () => {
   }
 });
 
-test('generate-version: byte-for-byte reproducible (same input → identical output)', () => {
+test('generate-version: reproducible content (same input → identical APP_VERSION/GIT_COMMIT)', () => {
   const a = seedGenRoot('7.8.9\n');
   const b = seedGenRoot('7.8.9\n');
+  // BUILD_DATE is the wall-clock build time by design (see generate-version.ts),
+  // so it is the one line that legitimately differs between two runs — normalize
+  // it, then assert the rest is byte-for-byte identical.
+  const stripBuildDate = (s) =>
+    s.replace(/^export const BUILD_DATE = '[^']*';$/m, "export const BUILD_DATE = '<volatile>';");
   try {
     assert.equal(runGenerate(a).status, 0);
     assert.equal(runGenerate(b).status, 0);
-    assert.equal(readFileSync(genOut(a), 'utf8'), readFileSync(genOut(b), 'utf8'));
+    assert.equal(
+      stripBuildDate(readFileSync(genOut(a), 'utf8')),
+      stripBuildDate(readFileSync(genOut(b), 'utf8')),
+    );
   } finally {
     rmSync(a, { recursive: true, force: true });
     rmSync(b, { recursive: true, force: true });
