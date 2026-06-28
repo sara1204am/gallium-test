@@ -14,6 +14,10 @@ vi.mock('../ai/embedding', () => ({ embed: vi.fn(), fmtVector: vi.fn(() => '[0,1
 const streamMock = vi.fn();
 vi.mock('../ai/client', () => ({ llm: () => ({ stream: streamMock }) }));
 vi.mock('../repositories/library.repository', () => ({ findItemById: vi.fn(), logAccess: vi.fn() }));
+// office-scope's descendant expansion — passthrough (no descendants in fixtures).
+vi.mock('../repositories/office.repository', () => ({
+  getOfficeIdsWithDescendants: vi.fn((_p: unknown, ids: string[]) => Promise.resolve(ids)),
+}));
 vi.mock('../repositories/library-chunk.repository', () => ({
   findSimilarChunks: vi.fn(),
   findRelatedLibraryItems: vi.fn(),
@@ -120,5 +124,44 @@ describe('getRelatedItems', () => {
       ctx.prisma,
       expect.objectContaining({ libraryId: 'lib-1', vectorStr: '[0,1]', officeId: 'o1' }),
     );
+  });
+});
+
+// SEC-01 IDOR: the RAG Q&A and related-items paths must resolve the item inside
+// the caller's office scope — a scoped (non-admin) user must not read an item
+// belonging to another office. enforce(..., 'admin') is false for the scoped
+// user, so resolveOfficeScope yields their office allowlist; the repo (mocked)
+// returns null for the out-of-scope lookup, mirroring the DB office filter.
+describe('library-ask — office-scope (SEC-01 IDOR)', () => {
+  const scopedCtx = { ...ctx, user: { id: 'u2', roles: ['editor'], officeIds: ['officeA'] } };
+
+  function scopedEnforce(): void {
+    vi.mocked(acl.enforce).mockImplementation(
+      (_roles: string[], _resource: string, action: string) => Promise.resolve(action !== 'admin'),
+    );
+  }
+
+  it('askLibraryItem returns NotFound and passes the scope for an out-of-office item', async () => {
+    scopedEnforce();
+    vi.mocked(libRepo.findItemById).mockResolvedValue(null as never);
+    await expect(askLibraryItem(scopedCtx as never, ['editor'], 'libB', askInput)).rejects.toBeInstanceOf(
+      NotFoundError,
+    );
+    expect(libRepo.findItemById).toHaveBeenCalledWith(scopedCtx.prisma, 'libB', { officeIds: ['officeA'] });
+  });
+
+  it('getRelatedItems returns NotFound and passes the scope for an out-of-office item', async () => {
+    scopedEnforce();
+    vi.mocked(libRepo.findItemById).mockResolvedValue(null as never);
+    await expect(getRelatedItems(scopedCtx as never, ['editor'], 'libB')).rejects.toBeInstanceOf(NotFoundError);
+    expect(libRepo.findItemById).toHaveBeenCalledWith(scopedCtx.prisma, 'libB', { officeIds: ['officeA'] });
+  });
+
+  it('admin resolves to an undefined scope (no office filter)', async () => {
+    vi.mocked(acl.enforce).mockResolvedValue(true);
+    vi.mocked(libRepo.findItemById).mockResolvedValue({ name: 'Doc', officeId: 'oB' } as never);
+    vi.mocked(chunkRepo.findSimilarChunks).mockResolvedValue([]);
+    await askLibraryItem(ctx as never, ['admin'], 'libB', askInput);
+    expect(libRepo.findItemById).toHaveBeenCalledWith(ctx.prisma, 'libB', { officeIds: undefined });
   });
 });
