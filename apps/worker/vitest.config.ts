@@ -10,9 +10,9 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     globals: false,
     // Operational RATCHET — set just under current measured coverage so the gate
-    // passes and can only move up. A job-handler unit-test sweep lifted the worker
-    // to ~40% lines / 59% branches / 61% functions. North-star 70/60/60
-    // (docs/quality-audit-2026-06-27.md).
+    // passes and can only move up. Job/adapter/service unit sweeps lifted the
+    // worker (testable scope, infra excluded below) to ~86% lines / 71% branches
+    // / 94% functions. North-star 70/60/60 (docs/quality-audit-2026-06-27.md).
     coverage: {
       provider: 'v8',
       reporter: ['text-summary', 'json-summary'],
@@ -35,7 +35,7 @@ export default defineConfig({
         'src/bull-board.ts',
         'src/mcp-runtime.ts',
       ],
-      thresholds: { lines: 39, branches: 57, functions: 60 },
+      thresholds: { lines: 84, branches: 69, functions: 92 },
     },
   },
   resolve: {
