@@ -14,7 +14,7 @@ local one before editing that module**. This file is only the section index.
 - **i18n**: each module has its own next-intl namespace (e.g. `adminBugReports`,
   `adminLogs`, `adminAiUsage`); see the local doc. No hardcoded user-visible strings.
 - When you add or remove a module here, add/remove its row below and create its
-  local `AGENTS.md` (skill `new-module-agents-md`).
+  local `AGENTS.md` (skill `document-module`).
 
 ## Modules (most have their own AGENTS.md — read it before editing)
 

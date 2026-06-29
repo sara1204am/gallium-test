@@ -84,7 +84,7 @@ matches the shape you need.
 - `new-composite-module` — parent + 1-N child module, cloned from `beneficiaries`.
 - `new-page` — add one route to the App Router.
 - `convert-form-to-modal` — turn a `new/` or `edit/` page into the `@modal` intercepting pattern.
-- `new-module-agents-md` / `document-module` — generate or refresh a module's AGENTS.md.
+- `document-module` — generate or refresh a module's AGENTS.md.
 
 ## Don't
 
