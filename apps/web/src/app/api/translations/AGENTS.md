@@ -28,6 +28,9 @@ Translation Manager admin API: translation keys, languages, version history, imp
 | POST | `versions/publish` | `versions.service` |
 | POST | `versions/[id]/restore` | `versions.service` |
 | POST | `versions/[id]/retry-sync` | `versions.service` |
+| GET | `published-version` | `versions.service` |
+
+> `published-version` is the only route with no role gate (any authenticated user); every other route is `withAuth` + `roles: ['admin','developer']`. Dashboard clients poll it to detect a new publish and prompt a reload.
 
 ## History
 
