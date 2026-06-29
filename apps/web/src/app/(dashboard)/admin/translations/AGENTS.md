@@ -161,7 +161,6 @@ Module entry points:
   (translated strings passed in). Replaces all `window.confirm` in the module.
 - `_components/table/MobileKeyCards.tsx` — compact per-key card list shown at
   ≤767px in place of the desktop `KeyTable` (`.tm-table-mobile-cards`).
-- `_components/table/CodeCopyCell.tsx` — desktop-only copyable `Code` column.
 - `translations.css` — module-scoped CSS variables (`--tm-*`) plus the shared
   structural classes every route consumes: `.tm-hscroll` (contain wide tables),
   `.tm-tabs` (mobile-scrollable tab bar), `.tm-table-desktop`/`.tm-table-mobile-cards`,
