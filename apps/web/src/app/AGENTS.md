@@ -10,8 +10,11 @@ Route groups:
   here; many have their own per-module `AGENTS.md` — read it before editing.
 - `(portal)/` — beneficiary / person-account portal (a separate auth surface).
 - `auth/`, `login/`, `signup/`, `forgot-password/`, `reset-password/`, `invitation/`,
-  `accept-invite/` — unauthenticated auth flows.
+  `accept-invite/`, `verify/` — unauthenticated auth flows (`_auth/` holds the
+  shared staff-auth wrappers — see its `AGENTS.md`).
 - `f/` — public token-gated form access.
+- `public-reports/[slug]/` — public token-gated report viewing.
+- `serwist/[path]/` — Serwist PWA service-worker asset route.
 - `api/` — Route Handlers (REST).
 - `layout.tsx`, `global-error.tsx`, `not-found.tsx`, `globals.css` — app shell + globals.
 

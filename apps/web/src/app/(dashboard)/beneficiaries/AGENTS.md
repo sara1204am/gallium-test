@@ -7,20 +7,28 @@ Staff-facing CRUD + 360° detail workspace for the people the program serves.
 ```
 beneficiaries/
 ├── page.tsx                       List page (DataBrowser via BeneficiaryListClient)
-├── beneficiary-list-client.tsx    DataBrowser wiring (fetch, bulk, row actions)
+├── beneficiary-list-client.tsx    DataBrowser wiring (fetch, bulk, row actions) + owns the
+│                                  programmatic create modal (opened via BENEFICIARY_CREATE_EVENT)
+├── NewBeneficiaryButton.tsx       Header "Add" button — dispatches BENEFICIARY_CREATE_EVENT
 ├── _browser-schema.tsx            BENEFICIARY_COLUMNS / FILTERS (incl. display-only Tags)
-├── new/ · [id]/edit/             Full-page form fallbacks (modal interceptors live in @modal/)
+├── new/ · [id]/edit/ · [id]/add-center/   Full-page form fallbacks (FormPageShell) for
+│                                  hard-nav / deep-link / no-JS. Soft-nav uses programmatic
+│                                  FormModalShell modals, NOT @modal routes (none exist here).
 └── [id]/
-    ├── page.tsx                   Detail orchestrator — 7-tab workspace + notes overlay
+    ├── page.tsx                   Detail orchestrator — 14 static tabs + dynamic per-center
+    │                              (enrollment_<uuid>) tabs + notes overlay + edit/add-center modals
     ├── beneficiary-detail.css     Bespoke visuals (timeline line, note flash, placement tint)
     ├── BeneficiaryDetailHeader.tsx
-    ├── tabs/                      SummaryTab, FormsTab, DocumentsTab, AlertsTab, ReportsTab, HistoryTab
-    │                              + ChangeDetailsModal, history-utils (op meta / diff extraction / day bucket)
+    ├── tabs/                      Summary, People, Forms, Documents, Alerts, Reports, History,
+    │                              Enrollments, Pathways, RequiredDocs, Hours, Donations, Outcomes,
+    │                              Center (per-enrollment) + ChangeDetailsModal, FormFillModal,
+    │                              history-utils (op meta / diff extraction / day bucket)
     ├── notes/                     useNotesController, NotesOverlay, StickyNote, NoteEditor, NotesTab, OfficeShareBar, note-colors
-    └── forms/                     Existing REQ-26 forms-assignment management page
+    └── forms/                     Forms-assignment management page
 ```
 
-Shared leaves in `components/beneficiaries/` (TagChip, BeneficiaryAvatar, StatusBadge, tag-color).
+Shared leaves in `components/beneficiaries/` (TagChip, BeneficiaryAvatar, StatusBadge, tag-color,
+BeneficiaryFormEngine, AddCenterForm, LogActivityDialog, beneficiary-form-schema, useBeneficiaryCatalogs).
 
 ## Backend (this module's slice)
 
