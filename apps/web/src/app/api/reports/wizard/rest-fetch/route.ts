@@ -2,19 +2,21 @@
 import { withAuth } from '@/server/http/with-auth';
 import type { AuthedHandlerContext } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
-import { validateDatasourceUrl } from '@/server/reports/datasource-resolver';
+import { validateDatasourceUrl, safeFetch } from '@/server/reports/datasource-resolver';
 import { z } from 'zod';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const schema = z.object({
-  url: z.string().url(),
-  method: z.enum(['GET', 'POST']).optional().default('GET'),
-  headers: z.record(z.string()).optional().default({}),
-  params: z.record(z.string()).optional().default({}),
-  body: z.string().optional(),
-});
+const schema = z
+  .object({
+    url: z.string().url(),
+    method: z.enum(['GET', 'POST']).optional().default('GET'),
+    headers: z.record(z.string()).optional().default({}),
+    params: z.record(z.string()).optional().default({}),
+    body: z.string().optional(),
+  })
+  .strict();
 
 // SSRF protection runs in EVERY environment (no NODE_ENV gate). Delegates to the
 // hardened, host-parsing validator in datasource-resolver (IPv6/numeric/private
@@ -89,7 +91,10 @@ export const POST = withAuth(async (c: AuthedHandlerContext) => {
       headers['Content-Type'] = 'application/json';
     }
 
-    const res = await fetch(interpolatedUrl, {
+    // safeFetch re-validates every redirect Location against SSRF (redirect:'manual'),
+    // closing the "public URL 302s to 127.0.0.1" bypass that raw fetch (redirect:
+    // 'follow') allowed (RPT-P1-003).
+    const res = await safeFetch(interpolatedUrl, {
       method,
       headers,
       body: method === 'POST' ? interpolatedBody : undefined,

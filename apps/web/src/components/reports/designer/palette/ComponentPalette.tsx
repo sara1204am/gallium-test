@@ -28,6 +28,9 @@ interface Props {
   signaturePlaced?: boolean;
   /** Called when the user tries to add a second signature field (for a toast). */
   onBlockedAdd?: () => void;
+  /** Called after a click-add with the new element id, so the canvas can scroll
+   *  to where it was placed (the centered position). */
+  onElementClickAdded?: (elementId: string) => void;
 }
 
 // ── Mini SVG previews ─────────────────────────────────────────────────────────
@@ -233,7 +236,7 @@ function PaletteItem({
 
 // ── Main Component ────────────────────────────────────────────────────────────
 
-export function ComponentPalette({ pageId, dispatch, signaturePlaced = false, onBlockedAdd }: Props) {
+export function ComponentPalette({ pageId, dispatch, signaturePlaced = false, onBlockedAdd, onElementClickAdded }: Props) {
   const t = useTranslations('reports.designer.palette');
 
   function isDisabled(et: ElementTypeConfig): boolean {
@@ -255,19 +258,22 @@ export function ComponentPalette({ pageId, dispatch, signaturePlaced = false, on
   function handleClick(et: ElementTypeConfig) {
     if (!pageId) return;
     if (isDisabled(et)) { onBlockedAdd?.(); return; }
+    const id = crypto.randomUUID();
     dispatch({
       type: 'ADD_ELEMENT',
       pageId,
+      center: true, // click-add → place at the center of the sheet
       element: {
-        id: crypto.randomUUID(),
+        id,
         type: et.type,
-        x: 72, y: 8,
+        x: 72, y: 8, // overridden by the reducer's centering
         w: et.w, h: et.h,
         locked: false, visible: true,
         props: et.defaultProps,
         ...(et.defaultStyle ? { style: et.defaultStyle } : {}),
       },
     });
+    onElementClickAdded?.(id);
   }
 
   function handleDragStart(e: React.DragEvent, et: ElementTypeConfig) {

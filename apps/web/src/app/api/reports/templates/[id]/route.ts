@@ -7,9 +7,9 @@ export const dynamic = 'force-dynamic';
 
 // Returns name + datasources + declared parameters so wizards can render the
 // param inputs the report actually requires (params live at the report level).
-export const GET = withAuth<{ id: string }>(async ({ params }) => {
+export const GET = withAuth<{ id: string }>(async ({ params, claims }) => {
   const { id } = await params;
-  const template = await getTemplateForParams(id);
+  const template = await getTemplateForParams(id, { userId: claims.sub, roles: claims.roles });
   return json(template);
 }, { csrf: false });
 

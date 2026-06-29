@@ -71,6 +71,9 @@ export default function TemplatesTable({ templates }: Props) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [transitioningId, setTransitioningId] = useState<string | null>(null);
+  // Row whose "Edit" is navigating to the (heavy) designer route — shows a spinner
+  // on that button so the click gives immediate feedback during navigation.
+  const [navigatingId, setNavigatingId] = useState<string | null>(null);
   // Template being generated via the on-demand param dialog.
   const [genFor, setGenFor] = useState<TemplateRow | null>(null);
   // Template whose generation/signature activity log is open.
@@ -94,7 +97,7 @@ export default function TemplatesTable({ templates }: Props) {
   // True while ANY row action is in flight. We lock every button across the table
   // until it resolves, so the user can't fire a second action (e.g. approve another
   // row) before the first completes — the list re-fetches on success.
-  const anyBusy = deletingId !== null || togglingId !== null || transitioningId !== null;
+  const anyBusy = deletingId !== null || togglingId !== null || transitioningId !== null || navigatingId !== null;
 
   async function handleTogglePublish(tmpl: TemplateRow) {
     setTogglingId(tmpl.id);
@@ -251,11 +254,12 @@ export default function TemplatesTable({ templates }: Props) {
       <div className="flex items-center gap-2">
         <Link
           href={`/reports/designer/${tmpl.id}`}
+          onClick={() => setNavigatingId(tmpl.id)}
           aria-disabled={anyBusy}
           tabIndex={anyBusy ? -1 : undefined}
           style={anyBusy ? { pointerEvents: 'none' } : undefined}
         >
-          <Button label={t('edit')} icon="pi pi-file-edit" size="small" outlined disabled={anyBusy} />
+          <Button label={t('edit')} icon="pi pi-file-edit" size="small" outlined loading={navigatingId === tmpl.id} disabled={anyBusy} />
         </Link>
 
         {/* On-demand generation with a parameter prompt — available for

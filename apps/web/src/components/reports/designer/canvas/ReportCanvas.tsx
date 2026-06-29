@@ -54,6 +54,17 @@ interface ReportCanvasProps {
   onDropNewElement?: (element: CanvasElement, pageId: string) => void;
   clipboard?: CanvasElement[] | null;
   datasources?: Datasource[];
+  /** When set, the canvas pans so this element is centered in the viewport
+   *  (used after a click-add from the palette). */
+  scrollToElementId?: string | null;
+  /** Called once the scroll-to has been handled, so the parent can clear it. */
+  onScrolledToElement?: () => void;
+  /** "Pick an element" mode: dim the sheet; the next element click is picked. */
+  picking?: boolean;
+  /** Called with the id of the element clicked while picking. */
+  onPicked?: (elementId: string) => void;
+  /** Called when the user cancels picking (Escape / click on empty area). */
+  onCancelPick?: () => void;
 }
 
 export function ReportCanvas({
@@ -69,6 +80,11 @@ export function ReportCanvas({
   onDropNewElement,
   clipboard,
   datasources = [],
+  scrollToElementId,
+  onScrolledToElement,
+  picking = false,
+  onPicked,
+  onCancelPick,
 }: ReportCanvasProps) {
   const t = useTranslations('reports.designer.canvas');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -149,6 +165,11 @@ export function ReportCanvas({
   }
 
   const currentPage = canvasState.pages.find((p) => p.id === canvasState.selectedPageId) ?? canvasState.pages[0];
+  // 1-based index of the page on screen, so a page-number element shows the real
+  // page it sits on (e.g. "2 de 3"), not a hardcoded "1". Header/footer print on
+  // every page, but the designer shows one at a time — use the visible page.
+  const pageNumberIndex = Math.max(1, canvasState.pages.findIndex((p) => p.id === currentPage?.id) + 1);
+  const totalPages = canvasState.pages.length;
   const pageDim = currentPage ? getPageDimensions(currentPage) : { w: 595, h: 842 };
   const pageWidthPx = pageDim.w * PT_TO_PX * zoom;
   const pageHeightPx = pageDim.h * PT_TO_PX * zoom;
@@ -191,6 +212,30 @@ export function ReportCanvas({
     return () => el.removeEventListener('wheel', onWheel);
   }, [zoom, onZoomChange]);
 
+  // Scroll-to-element: after a click-add the palette signals the new element id;
+  // pan the canvas so that element is centered in the viewport. Measured from the
+  // real DOM rect so it's correct regardless of header/footer offsets and zoom.
+  useEffect(() => {
+    if (!scrollToElementId) return;
+    const viewport = containerRef.current;
+    if (!viewport) { onScrolledToElement?.(); return; }
+    const raf = requestAnimationFrame(() => {
+      const node = viewport.querySelector<HTMLElement>(`[data-element-id="${scrollToElementId}"]`);
+      if (node) {
+        const nodeRect = node.getBoundingClientRect();
+        const vpRect = viewport.getBoundingClientRect();
+        const nodeCenterX = nodeRect.left + nodeRect.width / 2 - vpRect.left;
+        const nodeCenterY = nodeRect.top + nodeRect.height / 2 - vpRect.top;
+        setPan((prev) => ({
+          x: prev.x + (vpRect.width / 2 - nodeCenterX),
+          y: prev.y + (vpRect.height / 2 - nodeCenterY),
+        }));
+      }
+      onScrolledToElement?.();
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [scrollToElementId, onScrolledToElement]);
+
   const handleMouseDown = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (spaceDown) {
       setIsPanning(true);
@@ -199,11 +244,13 @@ export function ReportCanvas({
     }
     // Start bounding box selection (click on empty canvas)
     if ((e.target as HTMLElement).closest('.canvas-element')) return;
+    // Clicking empty space while picking cancels the pick (no bbox selection).
+    if (picking) { onCancelPick?.(); return; }
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect) return;
     selStart.current = { x: e.clientX - rect.left - pan.x, y: e.clientY - rect.top - pan.y };
     dispatch({ type: 'SET_SELECTION', elementIds: [] });
-  }, [spaceDown, pan, dispatch]);
+  }, [spaceDown, pan, dispatch, picking, onCancelPick]);
 
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (isPanning && panStart.current) {
@@ -287,6 +334,8 @@ export function ReportCanvas({
   }, [zoom, gridConfig, dispatch]);
 
   const handleSelect = useCallback((elementId: string, multi: boolean) => {
+    // In "pick an element" mode, the next click resolves the pick (and ends it).
+    if (picking) { onPicked?.(elementId); return; }
     const current = canvasState.selectedElementIds;
     if (multi) {
       const next = current.includes(elementId)
@@ -296,7 +345,15 @@ export function ReportCanvas({
     } else {
       dispatch({ type: 'SET_SELECTION', elementIds: [elementId] });
     }
-  }, [canvasState.selectedElementIds, dispatch]);
+  }, [canvasState.selectedElementIds, dispatch, picking, onPicked]);
+
+  // Cancel pick mode on Escape.
+  useEffect(() => {
+    if (!picking) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancelPick?.(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [picking, onCancelPick]);
 
   const viewportRef = containerRef;
   const headerZone = canvasState.header?.enabled ? canvasState.header : null;
@@ -418,6 +475,7 @@ export function ReportCanvas({
                           pageDimensions={{ w: pageDim.w, h: headerZone.height }}
                         >
                           <ElementRenderer element={el} mode="design" mockData={mockData}
+                            pageIndex={pageNumberIndex} totalPages={totalPages}
                             onUpdate={(patch) => dispatch({ type: 'UPDATE_ELEMENT', pageId: '__header__', elementId: el.id, patch })}
                           />
                         </CanvasElementHost>
@@ -497,6 +555,17 @@ export function ReportCanvas({
                 {/* Smart guides */}
                 <SmartGuides guides={smartGuides} canvasWidth={pageWidthPx} canvasHeight={pageHeightPx} />
 
+                {/* "Pick an element" dim overlay — covers the page so every element
+                    reads as dimmed; the hovered element pops above it (see host).
+                    pointerEvents:none so hover/click still reach the elements. */}
+                {picking && (
+                  <div style={{ position: 'absolute', inset: 0, background: 'rgba(17,24,39,0.45)', zIndex: 500, pointerEvents: 'none' }}>
+                    <div style={{ position: 'absolute', top: 8, left: '50%', transform: 'translateX(-50%)', background: 'var(--color-primary, #2563eb)', color: '#fff', fontSize: 11, fontWeight: 600, padding: '4px 12px', borderRadius: 999, whiteSpace: 'nowrap' }}>
+                      <i className="pi pi-bullseye" style={{ fontSize: 11, marginRight: 5 }} />{t('pickHint')}
+                    </div>
+                  </div>
+                )}
+
                 {/* Elements */}
                 {currentPage?.elements.map((el) => (
                   el.visible && (
@@ -507,6 +576,7 @@ export function ReportCanvas({
                       zoom={zoom}
                       isSelected={canvasState.selectedElementIds.includes(el.id)}
                       isHovered={hoveredElementId === el.id}
+                      picking={picking}
                       dispatch={dispatch}
                       onSelect={handleSelect}
                       onHover={onHoverElement}
@@ -519,6 +589,7 @@ export function ReportCanvas({
                       pageDimensions={pageDim}
                     >
                       <ElementRenderer element={el} mode="design" mockData={mockData}
+                        pageIndex={pageNumberIndex} totalPages={totalPages}
                         onUpdate={(patch) => dispatch({ type: 'UPDATE_ELEMENT', pageId: currentPage.id, elementId: el.id, patch })}
                       />
                     </CanvasElementHost>
@@ -596,6 +667,7 @@ export function ReportCanvas({
                           pageDimensions={{ w: pageDim.w, h: footerZone.height }}
                         >
                           <ElementRenderer element={el} mode="design" mockData={mockData}
+                            pageIndex={pageNumberIndex} totalPages={totalPages}
                             onUpdate={(patch) => dispatch({ type: 'UPDATE_ELEMENT', pageId: '__footer__', elementId: el.id, patch })}
                           />
                         </CanvasElementHost>

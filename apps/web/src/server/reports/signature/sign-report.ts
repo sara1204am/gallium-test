@@ -21,6 +21,8 @@ export interface SignReportInput {
   imageDataUrl: string;
   area: SignatureArea;
   signerName: string;
+  /** Signer role / "cargo" — optional, entered in the sign modal. */
+  signerRole?: string;
   reason?: string;
 }
 
@@ -53,9 +55,18 @@ export async function signReport(input: SignReportInput): Promise<SignReportResu
       ? (await resolveUserName(userId)) ?? input.signerName
       : input.signerName;
 
+  const signerRole = input.signerRole?.trim() || null;
+
   const unsigned = await streamToBuffer(await storage.get(report.filePath));
 
-  const withImage = await embedSignatureImage(unsigned, { imageDataUrl, area });
+  // Draw the signer name (+ optional role) as caption text under the signature
+  // image, so both are visible in the generated PDF — not just in the PKI metadata.
+  const withImage = await embedSignatureImage(unsigned, {
+    imageDataUrl,
+    area,
+    signerName,
+    signerRole,
+  });
 
   const reason = input.reason ?? settings.defaultSignReason ?? `Firmado por ${signerName}`;
   const { signedPdf, hash } = await signPdfReport(withImage, {
@@ -82,6 +93,8 @@ export async function signReport(input: SignReportInput): Promise<SignReportResu
       signedFilePath: report.filePath,
       signedHash: hash,
       signerUserId: userId,
+      signerName,
+      signerRole,
       completedAt: now,
     },
     create: {
@@ -92,6 +105,8 @@ export async function signReport(input: SignReportInput): Promise<SignReportResu
       signedFilePath: report.filePath,
       signedHash: hash,
       signerUserId: userId,
+      signerName,
+      signerRole,
       createdBy: userId,
       completedAt: now,
     },

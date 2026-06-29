@@ -33,6 +33,8 @@ interface CanvasElementHostProps {
   onContextMenu?: (e: React.MouseEvent, elementId: string, pageId: string) => void;
   snapSize: number;
   pageDimensions: { w: number; h: number }; // in pt
+  /** "Pick an element" mode: this element pops above the dim overlay when hovered. */
+  picking?: boolean;
   children: React.ReactNode;
 }
 
@@ -54,6 +56,7 @@ export const CanvasElementHost = React.memo(function CanvasElementHost({
   onContextMenu,
   snapSize,
   pageDimensions,
+  picking = false,
   children,
 }: CanvasElementHostProps) {
   const t = useTranslations('reports.designer.canvas');
@@ -148,6 +151,7 @@ export const CanvasElementHost = React.memo(function CanvasElementHost({
     // biome-ignore lint/a11y/useAriaPropsSupportedByRole: dnd-kit's {...attributes} sets role="button" at runtime, which supports aria-label
     <div
       ref={setNodeRef}
+      data-element-id={element.id}
       className={[
         'canvas-element',
         isSelected ? 'canvas-element--selected' : '',
@@ -161,8 +165,12 @@ export const CanvasElementHost = React.memo(function CanvasElementHost({
         width: px(currentW),
         height: px(currentH),
         transform: isDragging ? `translate(${translateX}px, ${translateY}px)` : undefined,
-        zIndex: isSelected ? 10 : 1,
-        outline: isHovered && !isSelected ? '1px solid var(--color-primary, #6366f1)' : undefined,
+        // While picking, the hovered element pops ABOVE the dim overlay (zIndex 500).
+        zIndex: picking && isHovered ? 600 : isSelected ? 10 : 1,
+        outline: picking && isHovered
+          ? '2px solid var(--color-primary, #6366f1)'
+          : isHovered && !isSelected ? '1px solid var(--color-primary, #6366f1)' : undefined,
+        cursor: picking ? 'pointer' : undefined,
         boxSizing: 'border-box',
       }}
       onClick={(e) => {

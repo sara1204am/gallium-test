@@ -263,13 +263,12 @@ function ColorRulesEditor({
       {list.map((rule, i) => (
         <div key={i} style={{ border: '1px solid var(--color-border)', borderRadius: 6, padding: 6, display: 'flex', flexDirection: 'column', gap: 6, background: 'var(--color-surface, #fafafa)' }}>
           <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-            <input
-              type="color"
-              value={rule.color || '#000000'}
-              onChange={(e) => update(i, { color: e.target.value })}
-              style={{ width: H, height: H, padding: 2, border: '1px solid var(--color-border)', borderRadius: 4, cursor: 'pointer', flexShrink: 0 }}
+            <ColorField
+              value={rule.color}
+              swatchDefault="#000000"
+              containerStyle={{ flex: 1, minWidth: 0 }}
+              onCommit={(v) => update(i, { color: v ?? '' })}
             />
-            <InputText value={rule.color ?? ''} onChange={(e) => update(i, { color: e.target.value })} style={{ ...txtStyle, fontFamily: 'monospace' }} />
             <button
               type="button"
               onClick={() => remove(i)}
@@ -482,37 +481,11 @@ function SortableColumnRow({
           )}
           <label style={labelStyle}>
             <span>{t('textColor')}</span>
-            <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-              <input
-                type="color"
-                value={col.color ?? '#000000'}
-                onChange={(e) => onUpdate({ color: e.target.value })}
-                style={{ width: H, height: H, padding: 2, border: '1px solid var(--color-border)', borderRadius: 4, cursor: 'pointer', flexShrink: 0 }}
-              />
-              <InputText
-                value={col.color ?? ''}
-                onChange={(e) => onUpdate({ color: e.target.value || undefined })}
-                placeholder={t('inheritPlaceholder')}
-                style={{ ...txtStyle, fontFamily: 'monospace' }}
-              />
-            </div>
+            <ColorField value={col.color} swatchDefault="#000000" placeholder={t('inheritPlaceholder')} onCommit={(v) => onUpdate({ color: v })} />
           </label>
           <label style={labelStyle}>
             <span>{t('cellBackground')}</span>
-            <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-              <input
-                type="color"
-                value={col.backgroundColor ?? '#ffffff'}
-                onChange={(e) => onUpdate({ backgroundColor: e.target.value })}
-                style={{ width: H, height: H, padding: 2, border: '1px solid var(--color-border)', borderRadius: 4, cursor: 'pointer', flexShrink: 0 }}
-              />
-              <InputText
-                value={col.backgroundColor ?? ''}
-                onChange={(e) => onUpdate({ backgroundColor: e.target.value || undefined })}
-                placeholder={t('transparentPlaceholder')}
-                style={{ ...txtStyle, fontFamily: 'monospace' }}
-              />
-            </div>
+            <ColorField value={col.backgroundColor} swatchDefault="#ffffff" placeholder={t('transparentPlaceholder')} onCommit={(v) => onUpdate({ backgroundColor: v })} />
           </label>
           {/* Conditional text color — rules authored like the Data/Formula builder
               (raw / guided / AI). First matching rule wins; else the static color. */}
@@ -701,7 +674,6 @@ function ShapeInspector({ el, pageId, dispatch, t }: { el: CanvasElement; pageId
   const rotation = Number((el.props as { rotation?: unknown }).rotation ?? 0) || 0;
   const st = el.style ?? {};
   const isLine = shape === 'line';
-  const swatch: React.CSSProperties = { width: H, height: H, padding: 2, border: '1px solid var(--color-border)', borderRadius: 4, cursor: 'pointer', flexShrink: 0 };
   const kindOptions = [
     { label: t('shapeRectangle'), value: 'rectangle' },
     { label: t('shapeEllipse'), value: 'ellipse' },
@@ -729,19 +701,13 @@ function ShapeInspector({ el, pageId, dispatch, t }: { el: CanvasElement; pageId
       {!isLine && (
         <label style={labelStyle}>
           <span>{t('fill')}</span>
-          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-            <input type="color" value={st.backgroundColor ?? '#ffffff'} onChange={(e) => updateStyle({ backgroundColor: e.target.value })} style={swatch} />
-            <InputText value={st.backgroundColor ?? ''} onChange={(e) => updateStyle({ backgroundColor: e.target.value || undefined })} placeholder={t('noFill')} style={{ ...txtStyle, fontFamily: 'monospace' }} />
-          </div>
+          <ColorField value={st.backgroundColor} swatchDefault="#ffffff" placeholder={t('noFill')} onCommit={(v) => updateStyle({ backgroundColor: v })} />
         </label>
       )}
 
       <label style={labelStyle}>
         <span>{t('borderColor')}</span>
-        <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-          <input type="color" value={st.borderColor ?? '#111827'} onChange={(e) => updateStyle({ borderColor: e.target.value })} style={swatch} />
-          <InputText value={st.borderColor ?? ''} onChange={(e) => updateStyle({ borderColor: e.target.value || undefined })} style={{ ...txtStyle, fontFamily: 'monospace' }} />
-        </div>
+        <ColorField value={st.borderColor} swatchDefault="#111827" onCommit={(v) => updateStyle({ borderColor: v })} />
       </label>
 
       <label style={labelStyle}>
@@ -871,6 +837,54 @@ function PresetChip({ preset, onApply, t }: { preset: StylePreset; onApply: (p: 
   );
 }
 
+// Color input that does NOT dispatch on every drag frame. A native
+// <input type="color"> fires onChange continuously while the user drags inside
+// the picker; committing each frame re-rendered the whole canvas and flooded the
+// undo history, which lagged the design. Local state drives the live swatch/hex;
+// the store is updated only once the drag settles (debounced) or focus leaves
+// (onBlur) — one canvas re-render, one history entry.
+function ColorField({ value, swatchDefault, placeholder, onCommit, containerStyle }: {
+  value: string | undefined;
+  swatchDefault: string;
+  placeholder?: string;
+  onCommit: (v: string | undefined) => void;
+  containerStyle?: React.CSSProperties;
+}) {
+  const [local, setLocal] = useState(value ?? '');
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Re-sync when the selection or the value changes from outside (e.g. a preset).
+  useEffect(() => { setLocal(value ?? ''); }, [value]);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  function commit(v: string) {
+    if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+    if (v !== (value ?? '')) onCommit(v || undefined);
+  }
+  function scheduleCommit(v: string) {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => commit(v), 150);
+  }
+
+  return (
+    <div style={{ display: 'flex', gap: 6, alignItems: 'center', ...containerStyle }}>
+      <input
+        type="color"
+        value={local || swatchDefault}
+        onChange={(e) => { setLocal(e.target.value); scheduleCommit(e.target.value); }}
+        onBlur={(e) => commit(e.target.value)}
+        style={{ width: H, height: H, padding: 2, border: '1px solid var(--color-border)', borderRadius: 4, cursor: 'pointer', flexShrink: 0 }}
+      />
+      <InputText
+        value={local}
+        onChange={(e) => setLocal(e.target.value)}
+        onBlur={(e) => commit(e.target.value)}
+        placeholder={placeholder}
+        style={{ ...txtStyle, fontFamily: 'monospace' }}
+      />
+    </div>
+  );
+}
+
 function StyleTab({ el, pageId, dispatch, datasources, t }: { el: CanvasElement; pageId: string; dispatch: React.Dispatch<CanvasAction>; datasources?: Datasource[]; t: T }) {
   const s = el.style ?? {};
 
@@ -879,7 +893,21 @@ function StyleTab({ el, pageId, dispatch, datasources, t }: { el: CanvasElement;
   }
 
   function applyPreset(preset: StylePreset) {
-    dispatch({ type: 'UPDATE_ELEMENT', pageId, elementId: el.id, patch: { style: { ...s, ...preset.style } } });
+    // A preset fully defines the typographic look of an element, so the keys it does
+    // NOT set must be cleared (not shallow-merged). Otherwise switching e.g. from
+    // "highlight" (which sets backgroundColor) to a heading preset (which doesn't)
+    // would leave the old background behind instead of resetting to transparent.
+    const ps = preset.style;
+    const next = {
+      ...s,
+      fontSize: ps.fontSize,
+      fontWeight: ps.fontWeight,
+      fontStyle: ps.fontStyle,
+      color: ps.color,
+      backgroundColor: ps.backgroundColor,
+      textAlign: ps.textAlign,
+    };
+    dispatch({ type: 'UPDATE_ELEMENT', pageId, elementId: el.id, patch: { style: next } });
   }
 
   // Conditional text color for text elements — same authoring (raw/guided/AI) and
@@ -950,27 +978,11 @@ function StyleTab({ el, pageId, dispatch, datasources, t }: { el: CanvasElement;
       </label>
       <label style={labelStyle}>
         <span>{t('textColor')}</span>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <input
-            type="color"
-            value={s.color ?? '#000000'}
-            onChange={(e) => updateStyle({ color: e.target.value })}
-            style={{ width: H, height: H, padding: 2, border: '1px solid var(--color-border)', borderRadius: 4, cursor: 'pointer', flexShrink: 0 }}
-          />
-          <InputText value={s.color ?? '#000000'} onChange={(e) => updateStyle({ color: e.target.value })} style={{ ...txtStyle, fontFamily: 'monospace' }} />
-        </div>
+        <ColorField value={s.color} swatchDefault="#000000" onCommit={(v) => updateStyle({ color: v })} />
       </label>
       <label style={labelStyle}>
         <span>{t('backgroundColor')}</span>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <input
-            type="color"
-            value={s.backgroundColor ?? '#ffffff'}
-            onChange={(e) => updateStyle({ backgroundColor: e.target.value })}
-            style={{ width: H, height: H, padding: 2, border: '1px solid var(--color-border)', borderRadius: 4, cursor: 'pointer', flexShrink: 0 }}
-          />
-          <InputText value={s.backgroundColor ?? ''} onChange={(e) => updateStyle({ backgroundColor: e.target.value })} placeholder={t('transparentPlaceholder')} style={{ ...txtStyle, fontFamily: 'monospace' }} />
-        </div>
+        <ColorField value={s.backgroundColor} swatchDefault="#ffffff" placeholder={t('transparentPlaceholder')} onCommit={(v) => updateStyle({ backgroundColor: v })} />
       </label>
       <label style={labelStyle}>
         <span>{t('borderWidth')}</span>
@@ -1059,6 +1071,11 @@ function ExpressionBuilder({
   const [aiLoading,  setAiLoading]  = useState(false);
   const [aiError,    setAiError]    = useState<string | null>(null);
   const [aiHint,     setAiHint]     = useState<string | null>(null);
+  // The AI's generated expression, held PENDING until the user explicitly accepts
+  // it. Generating no longer auto-applies to the element — the reviewer couldn't
+  // tell whether a formula had been produced, so generate and apply are now
+  // distinct steps (Aceptar / Descartar).
+  const [aiResult,   setAiResult]   = useState<string | null>(null);
 
   const allFields = [...new Set([...fields, ...SPECIAL_FIELDS])];
   const fieldOpts = allFields.map((f) => ({ label: f, value: f }));
@@ -1090,9 +1107,23 @@ function ExpressionBuilder({
         const d = data.error?.details;
         throw new Error(typeof d === 'string' ? d : `Error ${res.status}`);
       }
-      if (data.expression) { onChange(data.expression); setAiHint(data.explanation ?? null); }
+      // Hold the result pending — the user accepts or discards it explicitly below.
+      if (data.expression) { setAiResult(data.expression); setAiHint(data.explanation ?? null); }
     } catch (e) { setAiError(e instanceof Error ? e.message : String(e)); }
     finally { setAiLoading(false); }
+  }
+
+  function acceptAi() {
+    if (aiResult) onChange(aiResult);
+    setAiResult(null);
+    // Switch to the raw editor so the applied expression is visible and editable —
+    // unambiguous confirmation that it was accepted.
+    setActiveMode('raw');
+  }
+
+  function discardAi() {
+    setAiResult(null);
+    setAiHint(null);
   }
 
   const TAB_W = 28;
@@ -1224,7 +1255,7 @@ function ExpressionBuilder({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 10px', background: '#faf5ff', borderRadius: 7, border: '1px solid #e9d5ff' }}>
           <textarea
             value={aiPrompt}
-            onChange={(e) => setAiPrompt(e.target.value)}
+            onChange={(e) => { setAiPrompt(e.target.value); setAiResult(null); }}
             placeholder={exprType === 'formula' ? t('aiFormulaPlaceholder') : t('aiConditionPlaceholder')}
             rows={2}
             style={{
@@ -1255,6 +1286,24 @@ function ExpressionBuilder({
               {aiLoading ? t('generating') : t('generate')}
             </button>
           </div>
+
+          {/* Pending result — generating does NOT apply automatically; the user
+              accepts or discards it here so it's clear an expression was produced. */}
+          {aiResult && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '7px 8px', background: '#fff', borderRadius: 6, border: '1px solid #c4b5fd' }}>
+              <span style={{ fontSize: 9, fontWeight: 700, color: '#7c3aed', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{t('aiGeneratedLabel')}</span>
+              <code style={{ fontSize: 11, color: '#4c1d95', background: '#f5f3ff', padding: '3px 6px', borderRadius: 4, wordBreak: 'break-all', fontFamily: 'monospace' }}>{aiResult}</code>
+              <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                <button type="button" onClick={discardAi} style={{ fontSize: 11, fontWeight: 600, color: '#6b7280', background: 'none', border: '1px solid var(--color-border)', borderRadius: 5, padding: '4px 10px', cursor: 'pointer' }}>
+                  {t('aiDiscard')}
+                </button>
+                <button type="button" onClick={acceptAi} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 600, color: '#fff', background: 'linear-gradient(135deg,#7c3aed,#6366f1)', border: 'none', borderRadius: 5, padding: '4px 12px', cursor: 'pointer' }}>
+                  <i className="pi pi-check" style={{ fontSize: 10 }} />
+                  {t('aiAccept')}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1836,19 +1885,11 @@ function ElementTab({
             )}
             <label style={labelStyle}>
               <span>{t('mainColor')}</span>
-              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <input
-                  type="color"
-                  value={String(el.props['baseColor'] ?? '#2563eb')}
-                  onChange={(e) => updateProps({ baseColor: e.target.value })}
-                  style={{ width: 22, height: 22, padding: 2, border: '1px solid var(--color-border)', borderRadius: 4, cursor: 'pointer', flexShrink: 0 }}
-                />
-                <InputText
-                  value={String(el.props['baseColor'] ?? '#2563eb')}
-                  onChange={(e) => updateProps({ baseColor: e.target.value })}
-                  style={{ ...txtStyle, fontFamily: 'monospace' }}
-                />
-              </div>
+              <ColorField
+                value={String(el.props['baseColor'] ?? '#2563eb')}
+                swatchDefault="#2563eb"
+                onCommit={(v) => updateProps({ baseColor: v ?? '#2563eb' })}
+              />
             </label>
             <label style={labelStyle}>
               <span>{t('showLegend')}</span>
@@ -1970,26 +2011,8 @@ function ElementTab({
         </div>
       );
 
-    case 'signature-field':
-      return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 8 }}>
-          <label style={labelStyle}>
-            <span>{t('signerRole')}</span>
-            <InputText value={String(el.props['signerRole'] ?? '')} onChange={(e) => updateProps({ signerRole: e.target.value })} style={txtStyle} />
-          </label>
-          <label style={labelStyle}>
-            <span>{t('docusealRequired')}</span>
-            <ToggleButton
-              checked={el.props['required'] !== false}
-              onChange={(e) => updateProps({ required: e.value })}
-              onLabel={t('yes')}
-              offLabel={t('no')}
-              style={{ width: 'fit-content' }}
-            />
-          </label>
-          <p style={{ fontSize: 11, color: 'var(--color-text-secondary)', margin: 0 }}>{t('docusealFieldHint')}</p>
-        </div>
-      );
+    // signature-field has no Element section (excluded above): its name + role are
+    // entered when signing, not authored here.
 
     case 'number':
       return (
@@ -2249,10 +2272,15 @@ export function PropertiesPanel({ selectedElements, pageId, dispatch, firstRende
               ...(STYLE_TAB_TYPES.has(el.type)
                 ? { style: { header: t('tabStyle'), node: <StyleTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} t={t} /> } }
                 : {}),
-              ...(el.type !== 'table' && el.type !== 'pivot' && el.type !== 'chart' && el.type !== 'image' && el.type !== 'signature-field'
+              ...(el.type !== 'table' && el.type !== 'pivot' && el.type !== 'chart' && el.type !== 'image' && el.type !== 'signature-field' && el.type !== 'page-number'
                 ? { data: { header: t('tabData'), node: <DataTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} t={t} /> } }
                 : {}),
-              element: { header: t('tabElement'), node: <ElementTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} onUpdateDatasource={onUpdateDatasource} t={t} /> },
+              // page-number has no element-specific properties (it auto-numbers).
+              // signature-field's name + role are entered when signing (sign modal),
+              // not authored here — so both have no Element section.
+              ...(el.type !== 'page-number' && el.type !== 'signature-field'
+                ? { element: { header: t('tabElement'), node: <ElementTab el={el} pageId={pageId} dispatch={dispatch} datasources={datasources} onUpdateDatasource={onUpdateDatasource} t={t} /> } }
+                : {}),
             };
             const orderedKeys = orderKeys.filter((k) => k in sectionNodes);
             return (

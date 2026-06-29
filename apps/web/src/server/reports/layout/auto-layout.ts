@@ -9,22 +9,21 @@ import { computeColumnWidths } from './column-widths';
 // starts a new one. This is what eliminates the overlap problem — the AI never
 // produces coordinates, the engine does, and the engine cannot overlap.
 
-// ─── Page geometry (A4 portrait, pt) ─────────────────────────────────────────────
-const PAGE_W = 595;
-const PAGE_H = 842;
+// ─── Page geometry (pt) ──────────────────────────────────────────────────────────
+// PAGE/PRINT dimensions are derived per-call from the requested page size +
+// orientation inside buildCanvasFromSpec. ROW_H/KPI_H/CHART_H/GAP are derived from
+// the requested density. These are the size/density-independent constants.
 const MARGIN = 40;
-const PRINT_X = MARGIN;
-const PRINT_W = PAGE_W - MARGIN * 2;      // 515
-const PRINT_TOP = MARGIN;                  // 40
-const PRINT_BOTTOM = PAGE_H - MARGIN;      // 802
-const GAP = 16;                            // vertical gap between blocks
 const COL_GAP = 12;                        // horizontal gap between side-by-side items
 const HEADER_H = 50;
 const FOOTER_H = 30;
 
-const ROW_H = 22;                          // table/detail row height
-const KPI_H = 56;
-const CHART_H = 200;
+// Base page sizes in pt (portrait). Landscape swaps width/height.
+const PAGE_SIZES: Record<string, [number, number]> = {
+  A4: [595, 842],
+  Letter: [612, 792],
+  Legal: [612, 1008],
+};
 
 export interface AutoLayoutColumn {
   key: string;
@@ -42,6 +41,12 @@ export interface AutoLayoutOptions {
   datasourceId: string;
   /** Single-record (detail) reports bind text by field; multi-row use tables/charts. */
   rowMode?: 'single' | 'multiple';
+  /** Page orientation for the generated pages (default 'portrait'). */
+  orientation?: 'portrait' | 'landscape';
+  /** Page size (default 'A4'). */
+  pageSize?: 'A4' | 'Letter' | 'Legal';
+  /** Vertical density: 'compact' shrinks rows/cards/gaps (default 'comfortable'). */
+  density?: 'comfortable' | 'compact';
 }
 
 const DARK = '#1f2937';
@@ -49,6 +54,24 @@ const GRAY = '#6b7280';
 
 export function buildCanvasFromSpec(spec: LayoutSpec, opts: AutoLayoutOptions): CanvasState {
   const primary = spec.primaryColor ?? '#4f46e5';
+
+  // Page geometry, derived from page size + orientation. The block renderers below
+  // close over these locals.
+  const orientation: 'portrait' | 'landscape' = opts.orientation === 'landscape' ? 'landscape' : 'portrait';
+  const pageSize = opts.pageSize ?? 'A4';
+  const [baseW, baseH] = PAGE_SIZES[pageSize] ?? PAGE_SIZES.A4!;
+  const [PAGE_W, PAGE_H] = orientation === 'landscape' ? [baseH, baseW] : [baseW, baseH];
+  const PRINT_X = MARGIN;
+  const PRINT_W = PAGE_W - MARGIN * 2;
+  const PRINT_TOP = MARGIN;
+  const PRINT_BOTTOM = PAGE_H - MARGIN;
+
+  // Density-driven block metrics (the renderers close over these).
+  const compact = opts.density === 'compact';
+  const GAP = compact ? 10 : 16;     // vertical gap between blocks
+  const ROW_H = compact ? 18 : 22;   // table/detail row height
+  const KPI_H = compact ? 46 : 56;
+  const CHART_H = compact ? 160 : 200;
   const typeOf = new Map(opts.columns.map((c) => [c.key, c.type] as const));
   const getType = (f: string): ColumnKind | undefined => typeOf.get(f);
 
@@ -73,7 +96,7 @@ export function buildCanvasFromSpec(spec: LayoutSpec, opts: AutoLayoutOptions): 
   const newPage = () => {
     pages.push({
       id: `page_${pages.length + 1}`,
-      size: 'A4', orientation: 'portrait',
+      size: pageSize, orientation,
       margins: { top: MARGIN, right: MARGIN, bottom: MARGIN, left: MARGIN },
       elements: current,
     });

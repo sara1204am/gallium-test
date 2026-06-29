@@ -21,7 +21,9 @@ export const ELEMENT_TYPES: ElementTypeConfig[] = [
     label: 'Texto',
     description: 'Texto estático o vinculado a un campo',
     icon: 'pi pi-align-left',
-    defaultProps: { content: 'Texto nuevo' },
+    // No default content — a new text starts empty (shows only its placeholder on
+    // the canvas) so the author isn't left deleting a "Texto nuevo" string.
+    defaultProps: { content: '' },
     w: 150, h: 30,
   },
   {
@@ -29,7 +31,9 @@ export const ELEMENT_TYPES: ElementTypeConfig[] = [
     label: 'Número',
     description: 'Valor numérico con formato (decimales, separador, prefijo…)',
     icon: 'pi pi-sort-numeric-up',
-    defaultProps: { value: 0, decimals: 2, thousandsSeparator: true, prefix: '', suffix: '', showSign: false },
+    // No default value — a new number starts empty (shows its placeholder, not "0");
+    // the formatting defaults still apply once a value/binding is set.
+    defaultProps: { decimals: 2, thousandsSeparator: true, prefix: '', suffix: '', showSign: false },
     w: 120, h: 30,
   },
   {
@@ -69,7 +73,9 @@ export const ELEMENT_TYPES: ElementTypeConfig[] = [
     label: 'Código QR',
     description: 'QR generado desde un valor o campo',
     icon: 'pi pi-qrcode',
-    defaultProps: { value: '[QR sin configurar]', errorCorrection: 'M' },
+    // No default value — a new QR starts empty (the lint flags it until a value,
+    // field or formula is set).
+    defaultProps: { errorCorrection: 'M' },
     w: 80, h: 80,
   },
   {
@@ -77,7 +83,8 @@ export const ELEMENT_TYPES: ElementTypeConfig[] = [
     label: 'Código de barras',
     description: 'Barcode CODE128 u otros formatos',
     icon: 'pi pi-barcode',
-    defaultProps: { value: '123456789', format: 'CODE128', showText: true },
+    // No default value — a new barcode starts empty (lint-flagged until configured).
+    defaultProps: { format: 'CODE128', showText: true },
     w: 160, h: 60,
   },
   {

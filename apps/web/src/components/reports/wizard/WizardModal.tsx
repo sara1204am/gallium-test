@@ -1,12 +1,12 @@
 'use client';
 // [WIZ-EPIC]
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Dialog } from 'primereact/dialog';
 import { Button } from 'primereact/button';
 import { useTranslations } from 'next-intl';
 import { getCsrfToken } from '@/lib/api/client';
-import type { WizardData, DsType } from './wizard.types';
+import { WIZARD_PREVIEW_BTN_ID, type WizardData, type DsType } from './wizard.types';
 import { WizardStepName } from './WizardStepName';
 import { WizardStepDsType } from './WizardStepDsType';
 import { WizardStepStatic } from './WizardStepStatic';
@@ -157,6 +157,9 @@ export default function WizardModal({ open, onClose }: Props) {
   // True while the final step is creating the template (empty or AI). Locks all
   // navigation/close controls so the user can't leave mid-creation.
   const [creating, setCreating] = useState(false);
+  // Configure step (2): the Next button stays enabled, but advancing requires a
+  // loaded preview. This flag drives the inline "click Ver datos first" hint.
+  const [previewHint, setPreviewHint] = useState(false);
 
   const patch = useCallback((updates: Partial<WizardData>) => {
     setData((prev) => ({ ...prev, ...updates }));
@@ -172,7 +175,7 @@ export default function WizardModal({ open, onClose }: Props) {
     onClose();
   }
 
-  async function handleFinish(canvasJson: unknown | null) {
+  async function handleFinish(canvasJson: unknown | null, aiMeta?: { explain: unknown; payload: unknown }) {
     setFinishError(null);
     const csrf = getCsrfToken();
     const res = await fetch('/api/reports/wizard/finish', {
@@ -191,6 +194,11 @@ export default function WizardModal({ open, onClose }: Props) {
       throw new Error(errData.error?.code ?? `Error ${res.status}`);
     }
     const { id } = await res.json() as { id: string };
+    // Hand off the AI proposal (explanation + regenerate payload) to the designer,
+    // keyed by the new template id; the designer reads + clears it on mount.
+    if (aiMeta) {
+      try { sessionStorage.setItem(`ga10-report-ai-proposal:${id}`, JSON.stringify(aiMeta)); } catch { /* sessionStorage unavailable */ }
+    }
     // Keep the wizard (and its "Creando plantilla…" spinner) on screen while the
     // designer route loads — navigating to it unmounts this modal. Closing first
     // left a blank gap between the modal disappearing and the designer appearing.
@@ -211,8 +219,33 @@ export default function WizardModal({ open, onClose }: Props) {
     return true;
   }
 
+  // Step 2 advances only once a preview has populated rawData + columns.
+  const previewLoaded = (data.rawData?.length ?? 0) > 0 && (data.columns?.length ?? 0) > 0;
+
+  // Hide the hint as soon as a preview lands or the user leaves the configure step.
+  useEffect(() => {
+    if (previewLoaded || step !== 2) setPreviewHint(false);
+  }, [previewLoaded, step]);
+
   function handleNext() {
     if (!validate()) return;
+    // Configure step: don't hard-disable Next (unintuitive). If the user hasn't
+    // loaded a preview yet, surface a hint and pull focus to the "Ver datos"
+    // button instead of silently doing nothing.
+    if (step === 2 && !previewLoaded) {
+      setPreviewHint(true);
+      requestAnimationFrame(() => {
+        const btn = document.getElementById(WIZARD_PREVIEW_BTN_ID);
+        if (!btn) return;
+        btn.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        btn.focus();
+        // Brief glow to invite the click, then fade out.
+        btn.style.transition = 'box-shadow 0.3s ease';
+        btn.style.boxShadow = '0 0 0 4px rgba(37,99,235,0.4)';
+        window.setTimeout(() => { btn.style.boxShadow = ''; }, 1800);
+      });
+      return;
+    }
     setStep((s) => s + 1);
   }
 
@@ -223,10 +256,8 @@ export default function WizardModal({ open, onClose }: Props) {
   const canAdvance =
     step === 0 ? data.name.trim().length >= 3 :
     step === 1 ? !!data.dsType :
-    // Step 2: require a successful preview — rawData + columns must be populated
-    step === 2 ? (
-      (data.rawData?.length ?? 0) > 0 && (data.columns?.length ?? 0) > 0
-    ) :
+    // Step 2: keep Next enabled; handleNext nudges to load a preview first.
+    step === 2 ? true :
     step === 3 ? (data.columns ?? []).some((c) => c.visible) :
     true;
 
@@ -251,6 +282,11 @@ export default function WizardModal({ open, onClose }: Props) {
       {finishError && (
         <div style={{ fontSize: 12, color: 'var(--color-danger, #dc2626)', background: 'color-mix(in srgb, var(--color-danger) 14%, var(--color-surface, #fff))', padding: '6px 12px', borderRadius: 6 }}>
           <i className="pi pi-times-circle" style={{ marginRight: 6 }} />{finishError}
+        </div>
+      )}
+      {previewHint && step === 2 && (
+        <div style={{ fontSize: 12, color: 'var(--color-warning, #b45309)', background: 'color-mix(in srgb, var(--color-warning) 16%, var(--color-surface, #fff))', border: '1px solid color-mix(in srgb, var(--color-warning) 40%, transparent)', padding: '6px 12px', borderRadius: 6 }}>
+          <i className="pi pi-exclamation-triangle" style={{ marginRight: 6 }} />{t('nav.previewRequired')}
         </div>
       )}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -350,9 +386,9 @@ export default function WizardModal({ open, onClose }: Props) {
             data={data}
             onUpdate={patch}
             onBusyChange={setCreating}
-            onFinish={async (canvasJson) => {
+            onFinish={async (canvasJson, aiMeta) => {
               try {
-                await handleFinish(canvasJson);
+                await handleFinish(canvasJson, aiMeta);
               } catch (err) {
                 setFinishError(err instanceof Error ? err.message : tm('createError'));
               }

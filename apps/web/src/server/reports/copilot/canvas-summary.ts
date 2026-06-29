@@ -15,6 +15,9 @@ interface ElementSummary {
   chartType?: string;
   role?: string; // semantic tag (e.g. 'kpi') — lets the AI target "los kpi"
   bg?: string;   // current background fill — lets the AI target "el fondo"
+  // Table/pivot columns (compact) — lets the AI color cells per column ("bg" is the
+  // current per-column backgroundColor; the AI must WRITE it as "backgroundColor").
+  columns?: Array<{ field: string; header: string; width?: number; bg?: string }>;
 }
 
 function summarizeElement(el: CanvasElement, zone: ElementSummary['zone']): ElementSummary {
@@ -30,6 +33,14 @@ function summarizeElement(el: CanvasElement, zone: ElementSummary['zone']): Elem
   if (typeof el.props['role'] === 'string') s.role = el.props['role'] as string;
   const bg = el.style?.['backgroundColor'];
   if (typeof bg === 'string') s.bg = bg;
+  if ((el.type === 'table' || el.type === 'pivot') && Array.isArray(el.props['columns'])) {
+    s.columns = (el.props['columns'] as Record<string, unknown>[]).slice(0, 20).map((c) => ({
+      field: String(c['field'] ?? c['key'] ?? ''),
+      header: String(c['header'] ?? c['label'] ?? ''),
+      ...(typeof c['width'] === 'number' ? { width: c['width'] as number } : {}),
+      ...(typeof c['backgroundColor'] === 'string' ? { bg: c['backgroundColor'] as string } : {}),
+    }));
+  }
   return s;
 }
 

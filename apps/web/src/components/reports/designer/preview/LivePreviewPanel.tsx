@@ -2,8 +2,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
-import { applyCalcColumns, type CanvasState, type Datasource, type ParameterDef } from '@ga10/shared';
+import { applyCalcColumns, evaluateConditional, type CanvasState, type Datasource, type ParameterDef } from '@ga10/shared';
 import { ElementRenderer } from '../elements/ElementRenderer';
+import { boundRow } from '../elements/binding';
 import { ParamControl } from '../../subscription/controls/ParamControl';
 import { getCsrfToken } from '@/lib/api/client';
 
@@ -275,6 +276,9 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   const currentPage = canvasState.pages.find((p) => p.id === canvasState.selectedPageId) ?? canvasState.pages[0];
+  // The page-number element reflects the page it sits on; the preview shows one
+  // page at a time, so use the visible page's 1-based index.
+  const pageNumberIndex = Math.max(1, canvasState.pages.findIndex((p) => p.id === currentPage?.id) + 1);
   const [pw, ph] = PAGE_SIZES_PT[currentPage?.size ?? 'A4'] ?? [595, 842];
   const pageW = (currentPage?.orientation === 'landscape' ? ph! : pw!) * PT_TO_PX;
   const pageH = (currentPage?.orientation === 'landscape' ? pw! : ph!) * PT_TO_PX;
@@ -477,14 +481,19 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
               const bandTop = where === 'footer' ? pageH - bandH : 0;
               return (
                 <div key={where} style={{ position: 'absolute', top: bandTop, left: 0, width: pageW, height: bandH, overflow: 'hidden' }}>
-                  {zone.elements.map((el) => (
+                  {zone.elements.map((el) => {
+                    // Display condition: hide the element when its condition is falsy,
+                    // matching both PDF engines (evaluated against its datasource row).
+                    if (!evaluateConditional(el.conditionalExpr, boundRow(el, resolvedData))) return null;
+                    return (
                     <div
                       key={el.id}
                       style={{ position: 'absolute', left: el.x * PT_TO_PX, top: el.y * PT_TO_PX, width: el.w * PT_TO_PX, height: el.h * PT_TO_PX }}
                     >
-                      <ElementRenderer element={el} mode="preview" mockData={resolvedData} pageIndex={1} totalPages={canvasState.pages.length} />
+                      <ElementRenderer element={el} mode="preview" mockData={resolvedData} pageIndex={pageNumberIndex} totalPages={canvasState.pages.length} />
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               );
             })}
@@ -496,6 +505,9 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
               const headerOffsetPx = hz && hz.enabled !== false ? (hz.height ?? 40) * PT_TO_PX : 0;
               return elements.map((el) => {
               if (!el.visible) return null;
+              // Display condition: hide the element when its condition is falsy,
+              // matching both PDF engines (evaluated against its datasource row).
+              if (!evaluateConditional(el.conditionalExpr, boundRow(el, resolvedData))) return null;
               const isSelected = selectedElementIds.includes(el.id);
               const dsId = el.props['datasourceId'] as string | undefined;
               const hasMissingData = (el.binding && dsId && !resolvedData[dsId]) || (dsId && !resolvedData[dsId]);
@@ -522,7 +534,7 @@ export function LivePreviewPanel({ canvasState, selectedElementIds, templateId, 
                     element={el}
                     mode="preview"
                     mockData={resolvedData}
-                    pageIndex={1}
+                    pageIndex={pageNumberIndex}
                     totalPages={canvasState.pages.length}
                   />
                 </div>

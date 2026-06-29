@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
-import { translateCanvasLabels } from '@ga10/shared';
+import { translateCanvasLabels, ROLES } from '@ga10/shared';
 import type { CanvasState, ParameterDef } from '@ga10/shared';
 import type { AccessClaims } from '@/server/auth/jwt';
-import { NotFoundError, ValidationError } from '@/server/http/errors';
+import { NotFoundError, ValidationError, ForbiddenError } from '@/server/http/errors';
 import { prisma } from '@/server/prisma';
 import { redis } from '@/server/redis';
 import { safeGetMessages } from '@/server/reports/locale-messages';
@@ -306,12 +306,21 @@ export async function generateReport(claims: AccessClaims, input: GenerateReport
  * Generation job status: the persisted GeneratedReport row joined with the live
  * BullMQ job state/progress. Throws if no report is tracking `jobId`.
  */
-export async function getJobStatus(jobId: string) {
+export async function getJobStatus(jobId: string, auth: { userId: string; roles: string[] }) {
   const report = await prisma.generatedReport.findFirst({
     where: { jobId },
-    select: { id: true, status: true, hash: true, errorMessage: true, engine: true },
+    select: { id: true, status: true, hash: true, errorMessage: true, engine: true, requestedBy: true },
   });
   if (!report) throw new NotFoundError(`Job ${jobId}`);
+
+  // IDOR guard (RPT-P1-001): scope to owner-or-admin like /download/[jobId]. The
+  // `hash` returned below IS the public-download capability token, so a non-owner
+  // must never reach it — fail with 403 before exposing any of the row. Both the
+  // 'admin' role and the top role super_admin (ROLES.SUPER_ADMIN) get full access.
+  const isAdmin = auth.roles.includes(ROLES.ADMIN) || auth.roles.includes(ROLES.SUPER_ADMIN);
+  if (!isAdmin && report.requestedBy !== auth.userId) {
+    throw new ForbiddenError('not_your_report');
+  }
 
   // Also check the actual BullMQ job state for live progress
   const job = await reportGenerateQueue.getJob(jobId);

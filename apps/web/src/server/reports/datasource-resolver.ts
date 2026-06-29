@@ -108,7 +108,7 @@ export function validateDatasourceUrl(url: string): void {
  * against SSRF before following it (closes the "public URL 302s to 127.0.0.1"
  * bypass). Mirrors the standard fetch contract for the cases used here.
  */
-async function safeFetch(url: string, init: RequestInit): Promise<Response> {
+export async function safeFetch(url: string, init: RequestInit): Promise<Response> {
   let currentUrl = url;
   const MAX_REDIRECTS = 5;
   for (let i = 0; i <= MAX_REDIRECTS; i++) {

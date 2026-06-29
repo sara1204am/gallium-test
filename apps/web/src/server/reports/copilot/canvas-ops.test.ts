@@ -37,6 +37,20 @@ describe('applyCanvasOps (copilot patch applier)', () => {
     expect(a.props).toEqual({ content: 'a', color: 'red' });
   });
 
+  it('merges table columns by field — a partial column patch keeps existing config', () => {
+    const c = canvas();
+    c.pages[0]!.elements.push({ id: 'tbl', type: 'table', x: 0, y: 0, w: 400, h: 200, locked: false, visible: true, style: {}, props: { columns: [
+      { field: 'total', header: 'Total', width: 120, format: 'currency' },
+      { field: 'name', header: 'Name', width: 200 },
+    ] } });
+    // Colour only the "total" cells — must NOT drop its format/width nor the other column.
+    const r = applyCanvasOps(c, [{ op: 'update', id: 'tbl', patch: { props: { columns: [{ field: 'total', backgroundColor: '#0000ff' }] } } }]);
+    const cols = r.canvas.pages[0]!.elements.find((e) => e.id === 'tbl')!.props['columns'] as Record<string, unknown>[];
+    expect(cols).toHaveLength(2);
+    expect(cols.find((x) => x['field'] === 'total')).toEqual({ field: 'total', header: 'Total', width: 120, format: 'currency', backgroundColor: '#0000ff' });
+    expect(cols.find((x) => x['field'] === 'name')).toEqual({ field: 'name', header: 'Name', width: 200 });
+  });
+
   it('removes an element by id', () => {
     const r = applyCanvasOps(canvas(), [{ op: 'remove', id: 'b' }]);
     expect(r.canvas.pages[0]!.elements.map((e) => e.id)).toEqual(['a']);
@@ -72,6 +86,21 @@ describe('applyCanvasOps (copilot patch applier)', () => {
     const c = canvas();
     applyCanvasOps(c, [{ op: 'update', id: 'a', patch: { x: 500 } }]);
     expect(c.pages[0]!.elements.find((e) => e.id === 'a')!.x).toBe(0);
+  });
+
+  it('emits a readable change per applied op (for the proposal preview)', () => {
+    const r = applyCanvasOps(canvas(), [
+      { op: 'update', id: 'a', patch: { w: 200, style: { color: '#f00' } } },
+      { op: 'add', zone: 'page', element: { type: 'chart', x: 0, y: 0, w: 100, h: 80, props: {} } },
+      { op: 'remove', id: 'b' },
+    ]);
+    expect(r.changes).toHaveLength(3);
+    const edit = r.changes[0]!;
+    expect(edit.kind).toBe('edit');
+    expect(edit.elementType).toBe('text');
+    expect(edit.aspects).toEqual(expect.arrayContaining(['size', 'color']));
+    expect(r.changes[1]).toEqual({ kind: 'add', elementType: 'chart' });
+    expect(r.changes[2]).toEqual({ kind: 'remove', elementType: 'text' });
   });
 });
 

@@ -6,7 +6,7 @@ import { Toast } from 'primereact/toast';
 import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 import { DatasourceModal } from '@/components/reports/data-builder/DatasourceModal';
 import type { CanvasState, CanvasElement, Datasource, ParameterDef } from '@ga10/shared';
-import { hasSignatureField, lintCanvas } from '@ga10/shared';
+import { hasSignatureField, lintCanvas, parseEnvelope } from '@ga10/shared';
 import { LintPanel } from './lint/LintPanel';
 import { CommandPalette, type PaletteCommand } from './CommandPalette';
 import { useReportCanvas } from '@/hooks/useReportCanvas';
@@ -16,9 +16,10 @@ import { DesignerToolbar } from './toolbar/DesignerToolbar';
 import { DataLineagePanel } from './lineage/DataLineagePanel';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
 import { DesignerOnboarding } from './DesignerOnboarding';
+import { AiProposalDrawer } from './AiProposalDrawer';
 import { useReportKeyboard } from '@/hooks/useReportKeyboard';
 import { ComponentPalette } from './palette/ComponentPalette';
-import { CopilotCommandBox } from './copilot/CopilotCommandBox';
+import { AiAssistantDrawer } from './AiAssistantDrawer';
 import { normalizedDatasourceId } from './datasource-binding';
 
 // Heavy panels code-split out of the initial designer bundle. PropertiesPanel
@@ -47,6 +48,10 @@ interface DesignerWorkspaceProps {
   onPublish?: () => Promise<string | void>;
   onUnpublish?: () => Promise<void>;
 }
+
+// Own confirm group so confirmDialog() targets ONLY this designer's scoped
+// <ConfirmDialog>, not the app-wide unscoped ones (e.g. the bug reporter).
+const DESIGNER_CONFIRM_GROUP = 'reports-designer-confirm';
 
 export function DesignerWorkspace({
   templateId,
@@ -105,6 +110,12 @@ export function DesignerWorkspace({
   const lint = useMemo(() => lintCanvas(canvasState, datasources), [canvasState, datasources]);
   const [showLint, setShowLint] = useState(false);
   const [showCommands, setShowCommands] = useState(false);
+  const [showAssistant, setShowAssistant] = useState(false);
+  // "Pick an element" mode requested from the AI assistant (dim the sheet → click one).
+  const [pickingElement, setPickingElement] = useState(false);
+  // After a click-add, the palette sets the new element id here so the canvas
+  // scrolls to its (centered) position; cleared once handled.
+  const [scrollTargetId, setScrollTargetId] = useState<string | null>(null);
 
   const toastRef = useRef<Toast>(null);
   const prevSelectedRef = useRef<number>(0);
@@ -169,7 +180,7 @@ export function DesignerWorkspace({
     prevSelectedRef.current = selectedElements.length;
   }, [selectedElements.length]);
 
-  const handleSave = useCallback(async () => {
+  const doSave = useCallback(async () => {
     setSaveStatus('saving');
     try {
       await onSaveCanvas(canvasState, datasources);
@@ -184,19 +195,28 @@ export function DesignerWorkspace({
         sticky: true,
       });
     }
-  }, [canvasState, datasources, onSaveCanvas]);
+  }, [canvasState, datasources, onSaveCanvas, t]);
 
-  const handlePublish = useCallback(async () => {
-    // Re-entrancy guard: ignore clicks while a publish is already running, so a
-    // rapid double/triple click bumps the version only ONCE.
-    if (!onPublish || publishingRef.current) return;
-    // Client-side lint gate: block publish on hard errors and surface them. The
-    // server enforces the same check (2C) as the real safety net.
-    if (lint.errorCount > 0) {
-      setShowLint(true);
-      toastRef.current?.show({ severity: 'warn', detail: t('lintBlocked'), life: 4000 });
+  // Saving a draft that still has pending lint validations asks for confirmation
+  // first (accept → save, cancel → abort). A clean canvas saves directly.
+  const handleSave = useCallback(() => {
+    if (lint.issues.length > 0) {
+      confirmDialog({
+        group: DESIGNER_CONFIRM_GROUP,
+        header: t('confirmTitle'),
+        message: t('confirmSaveMessage'),
+        icon: 'pi pi-exclamation-triangle',
+        acceptLabel: t('confirmAcceptSave'),
+        rejectLabel: t('cancel'),
+        accept: () => { void doSave(); },
+      });
       return;
     }
+    void doSave();
+  }, [lint, doSave, t]);
+
+  const doPublish = useCallback(async () => {
+    if (!onPublish) return;
     publishingRef.current = true;
     setPublishing(true);
     try {
@@ -226,7 +246,33 @@ export function DesignerWorkspace({
       publishingRef.current = false;
       setPublishing(false);
     }
-  }, [onPublish, onSaveCanvas, canvasState, datasources, saveStatus, t, lint]);
+  }, [onPublish, onSaveCanvas, canvasState, datasources, saveStatus, t]);
+
+  const handlePublish = useCallback(() => {
+    // Re-entrancy guard: ignore clicks while a publish is already running.
+    if (!onPublish || publishingRef.current) return;
+    // Hard gate: validation ERRORS block publish and are surfaced (the server
+    // enforces the same check as the real safety net).
+    if (lint.errorCount > 0) {
+      setShowLint(true);
+      toastRef.current?.show({ severity: 'warn', detail: t('lintBlocked'), life: 4000 });
+      return;
+    }
+    // Soft validations (warnings) → confirm before publishing with them pending.
+    if (lint.warningCount > 0) {
+      confirmDialog({
+        group: DESIGNER_CONFIRM_GROUP,
+        header: t('confirmTitle'),
+        message: t('confirmPublishMessage'),
+        icon: 'pi pi-exclamation-triangle',
+        acceptLabel: t('confirmAcceptPublish'),
+        rejectLabel: t('cancel'),
+        accept: () => { void doPublish(); },
+      });
+      return;
+    }
+    void doPublish();
+  }, [onPublish, lint, doPublish, t]);
 
   const handleUnpublish = useCallback(async () => {
     if (!onUnpublish) return;
@@ -256,6 +302,67 @@ export function DesignerWorkspace({
   const notifySignatureBlocked = useCallback(() => {
     toastRef.current?.show({ severity: 'warn', detail: t('docusealSignatureOnlyOne'), life: 3000 });
   }, [t]);
+
+  // Stable so ReportCanvas's scroll effect doesn't re-fire on unrelated renders.
+  const handleScrolledToElement = useCallback(() => setScrollTargetId(null), []);
+
+  // ── Export / import canvas JSON ───────────────────────────────────────────────
+  // Shared apply path (used by the toolbar import + the AI assistant JSON import):
+  // swap the canvas (undoable) and restore datasources, marking the doc unsaved.
+  const applyImportedCanvas = useCallback((cs: CanvasState, ds: Datasource[]) => {
+    dispatch({ type: 'REPLACE_CANVAS', canvas: cs });
+    setDatasources(ds);
+    setSaveStatus('unsaved');
+  }, [dispatch]);
+
+  const handleExportJson = useCallback(() => {
+    const envelope = {
+      generator: 'Gallium Reports Canvas',
+      version: '1',
+      exportedAt: new Date().toISOString(),
+      templateName,
+      schemaVersion: canvasState.schemaVersion,
+      canvasState,
+      datasources,
+    };
+    const slug = (templateName || 'reporte').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'reporte';
+    const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug}_canvas.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toastRef.current?.show({ severity: 'success', detail: t('exported'), life: 2000 });
+  }, [canvasState, datasources, templateName, t]);
+
+  const handleImportJson = useCallback((file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = parseEnvelope(String(reader.result ?? ''));
+      if (!res.ok) {
+        const key = res.error === 'invalid_json' ? 'importErrInvalidJson' : res.error === 'unsupported_version' ? 'importErrVersion' : 'importErrSchema';
+        toastRef.current?.show({ severity: 'error', detail: t(key), sticky: true });
+        return;
+      }
+      // Destructive (datasources aren't on the canvas undo stack) → confirm first.
+      confirmDialog({
+        group: DESIGNER_CONFIRM_GROUP,
+        header: t('importConfirmTitle'),
+        message: t('importConfirmMessage'),
+        icon: 'pi pi-exclamation-triangle',
+        acceptLabel: t('importConfirmAccept'),
+        rejectLabel: t('cancel'),
+        accept: () => {
+          applyImportedCanvas(res.canvasState, res.datasources);
+          toastRef.current?.show({ severity: 'success', detail: t('imported'), life: 2500 });
+        },
+      });
+    };
+    reader.readAsText(file);
+  }, [applyImportedCanvas, t]);
 
   const handleSelectElement = useCallback((id: string, multi: boolean) => {
     const current = canvasState.selectedElementIds;
@@ -331,7 +438,7 @@ export function DesignerWorkspace({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', position: 'relative' }}>
       <Toast ref={toastRef} />
-      <ConfirmDialog />
+      <ConfirmDialog group={DESIGNER_CONFIRM_GROUP} />
 
       {/* Toolbar */}
       <DesignerToolbar
@@ -352,22 +459,23 @@ export function DesignerWorkspace({
         canPublish={canPublish}
         onShowShortcuts={() => setShowShortcuts(true)}
         datasources={datasources}
-      />
-
-      {/* AI copilot: natural-language canvas editing (applies validated ops). */}
-      <CopilotCommandBox
-        canvasState={canvasState}
-        onApply={(next) => dispatch({ type: 'REPLACE_CANVAS', canvas: next })}
+        onToggleAssistant={() => setShowAssistant((v) => !v)}
+        assistantOpen={showAssistant}
+        onExportJson={handleExportJson}
+        onImportJson={handleImportJson}
       />
 
       {/* Main area: palette + layers + canvas + properties */}
       <div style={{ flex: 1, overflow: 'hidden', display: 'flex' }}>
-        <ComponentPalette
-          pageId={effectivePageId}
-          dispatch={dispatch}
-          signaturePlaced={signaturePlaced}
-          onBlockedAdd={notifySignatureBlocked}
-        />
+        <div data-onboarding="toolbar-elements" style={{ display: 'flex', height: '100%', flexShrink: 0 }}>
+          <ComponentPalette
+            pageId={effectivePageId}
+            dispatch={dispatch}
+            signaturePlaced={signaturePlaced}
+            onBlockedAdd={notifySignatureBlocked}
+            onElementClickAdded={setScrollTargetId}
+          />
+        </div>
         <LayersPanel
           elements={effectiveElements}
           selectedIds={canvasState.selectedElementIds}
@@ -382,7 +490,7 @@ export function DesignerWorkspace({
               beside it (like Components/Layers), so it can be made thinner. */}
           <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', display: 'flex' }}>
             <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', minWidth: 0 }}>
-              <div style={{ flex: 1, overflow: 'hidden', display: 'flex', minWidth: 0, position: 'relative' }}>
+              <div data-onboarding="canvas" style={{ flex: 1, overflow: 'hidden', display: 'flex', minWidth: 0, position: 'relative' }}>
                 <ReportCanvas
                   canvasState={canvasState}
                   dispatch={dispatch}
@@ -402,6 +510,11 @@ export function DesignerWorkspace({
                   }}
                   clipboard={clipboard}
                   datasources={datasources}
+                  scrollToElementId={scrollTargetId}
+                  onScrolledToElement={handleScrolledToElement}
+                  picking={pickingElement}
+                  onPicked={(id) => { dispatch({ type: 'SET_SELECTION', elementIds: [id] }); setPickingElement(false); }}
+                  onCancelPick={() => setPickingElement(false)}
                 />
 
                 {/* Preview panel — absolute overlay on the canvas's right edge so it
@@ -425,6 +538,20 @@ export function DesignerWorkspace({
                     </div>
                   </div>
                 )}
+
+                {/* AI assistant — toggleable right-side drawer (prompt, proposal,
+                    errors, document import + per-session action history). */}
+                <AiAssistantDrawer
+                  canvasState={canvasState}
+                  templateId={templateId}
+                  onApply={(next) => dispatch({ type: 'REPLACE_CANVAS', canvas: next })}
+                  visible={showAssistant}
+                  onClose={() => { setShowAssistant(false); setPickingElement(false); }}
+                  pickingElement={pickingElement}
+                  onRequestPick={() => setPickingElement(true)}
+                  onImportCanvas={applyImportedCanvas}
+                  datasources={datasources}
+                />
               </div>
 
               {/* Data lineage (bottom panel) */}
@@ -443,14 +570,16 @@ export function DesignerWorkspace({
           </div>
 
           {/* Right: Properties — fixed-width collapsible panel (manages its own width) */}
-          <PropertiesPanel
-            selectedElements={selectedElements}
-            pageId={effectivePageId}
-            dispatch={dispatch}
-            firstRender={propertiesFirstRender}
-            datasources={datasources}
-            onUpdateDatasource={(ds) => setDatasources((prev) => prev.map((d) => (d.id === ds.id ? ds : d)))}
-          />
+          <div data-onboarding="properties-panel" style={{ display: 'flex', height: '100%', flexShrink: 0 }}>
+            <PropertiesPanel
+              selectedElements={selectedElements}
+              pageId={effectivePageId}
+              dispatch={dispatch}
+              firstRender={propertiesFirstRender}
+              datasources={datasources}
+              onUpdateDatasource={(ds) => setDatasources((prev) => prev.map((d) => (d.id === ds.id ? ds : d)))}
+            />
+          </div>
         </div>
       </div>
 
@@ -507,6 +636,9 @@ export function DesignerWorkspace({
         placeholder={tc('placeholder')}
         emptyText={tc('empty')}
       />
+
+      {/* AI proposal panel — shown when arriving from the wizard's AI path */}
+      <AiProposalDrawer templateId={templateId} />
 
       {/* Modals */}
       <KeyboardShortcutsModal visible={showShortcuts} onHide={() => setShowShortcuts(false)} />

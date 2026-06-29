@@ -64,7 +64,13 @@ docs/superpowers/plans/*
 .ai-start-state.json
 ai-start-*.md
 
+# Local-only dev/QA artifacts (never committed)
+dbhub.toml
+login-state.png
+apps/web/package-lock.json
+
 # Stryker mutation testing output
 .stryker-tmp/
 apps/web/.stryker-tmp/
 apps/web/reports/mutation/
+
