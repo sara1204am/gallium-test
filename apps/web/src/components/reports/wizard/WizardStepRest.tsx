@@ -177,7 +177,7 @@ export function WizardStepRest({ data, onUpdate }: Props) {
   }
 
   function handleMethodChange(newMethod: 'GET' | 'POST') {
-    let nextHeaders = [...headersList];
+    const nextHeaders = [...headersList];
     if (newMethod === 'POST') {
       const hasContentType = nextHeaders.some((h) => h.key.toLowerCase() === 'content-type');
       if (!hasContentType) {

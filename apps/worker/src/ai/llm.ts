@@ -1,7 +1,7 @@
 // Minimal LLM completion client for the worker. Uses the unified AI config
 // (AI_KEY/AI_BASE_URL/AI_MODEL) via the OpenAI-compatible SDK — any provider/
 // model works without code changes.
-import OpenAI from 'openai';
+import type OpenAI from 'openai';
 import { env } from '../env';
 import { buildAiClient } from './openai-client';
 

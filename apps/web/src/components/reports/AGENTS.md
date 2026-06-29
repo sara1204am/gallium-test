@@ -7,7 +7,13 @@
 
 ```
 components/reports/
+├── ReportsHubHelp.tsx     reports-hub contextual guide dialog
+├── ReportsTableShell.tsx  shared DataTable chrome for the list pages
+├── LazyTemplateThumbnail.tsx  list thumbnail (lazy page-0 elements)
+├── format-version.ts      display-only template version formatting
 ├── designer/              the visual Report Designer (canvas studio)
+│   │                      entry: DesignerWorkspace; CommandPalette (Ctrl+K),
+│   │                      DesignerOnboarding, KeyboardShortcutsModal
 │   ├── canvas/            ReportCanvas (page frame, grid, guides, marquee) +
 │   │                      CanvasElementHost (per-element select / drag / resize)
 │   ├── elements/          per-type renderers + ElementRenderer (router) +
@@ -25,21 +31,23 @@ components/reports/
 │   │                      DocumentPreviewOverlay, useDocumentImport)
 │   ├── layers/            LayersPanel — element tree + z-order
 │   ├── lineage/           DataLineagePanel — datasource → element bindings
+│   ├── lint/              LintPanel — pre-publish issues (from `lintCanvas`)
 │   ├── preview/           LivePreviewPanel
-│   └── presets/           header/footer preset builders
+│   └── presets/           header/footer + layout preset builders
 ├── data-builder/          datasource / query builder UI
 ├── wizard/                report-creation wizard (+ shared/)
 ├── marketplace/           publish / import templates
 ├── subscription/          scheduled-report subscriptions (+ controls/)
 ├── broadcasting/          bulk broadcast UI
 ├── viewer/                generated-report viewer
+├── signature/             inline signing UI (pad / typed / pdf.js preview)
 └── verify/                public PKI signature-verification UI
 ```
 
 ## Conventions
 
 - **Client components.** All reports UI is `'use client'` (state, refs, drag-and-drop). The `app/(dashboard)/reports/*` route files are thin server wrappers.
-- **Canvas model.** A template is a `CanvasState` (pages → positioned elements) from `@ga10/shared` (`types/reports.ts`). Each element has `type`, `x/y/w/h`, `style?`, `props`. The bands-based `ReportCanvas` in `report-canvas.ts` is **legacy/separate** — designer + export use `CanvasState`. Never redefine these types.
+- **Canvas model.** A template is a `CanvasState` (pages → positioned elements) from `@ga10/shared` (`types/reports.ts`). Each element has `type`, `x/y/w/h`, `style?`, `props`. The interactive canvas is `designer/canvas/ReportCanvas.tsx` (dnd-kit); designer + export both work on `CanvasState`. Never redefine these types.
 - **State.** The designer runs on the `useReportCanvas` reducer (`@/hooks/useReportCanvas`). Components **dispatch** actions (`ADD_ELEMENT`, `UPDATE_ELEMENT`, `MOVE/RESIZE_ELEMENT`, `ALIGN_ELEMENTS`, `CHANGE_Z_ORDER`, `REPLACE_CANVAS`, `UNDO`/`REDO`, …); they never mutate canvas state directly. History (undo/redo) is built in.
 - **Data / mutations.** Fetch through the route handlers; every mutation sends `x-csrf-token` via `getCsrfToken()` from `@/lib/api/client`. Don't bypass CSRF.
 - **i18n.** All visible text via `useTranslations('reports.*')`. Keys live under `reports` in `apps/web/messages/*.json` (all 7 locales).

@@ -6,6 +6,13 @@ const schema = z.object({
   WS_PATH: z.string().default('/ws'),
   REDIS_URL: z.string().url(),
   DATABASE_URL: z.string().url(),
+  // IMP-3: staff/portal JWT secret split. The WS upgrade verifier
+  // (ws/verify-token.ts) signs/verifies the STAFF audience, so it prefers
+  // JWT_SECRET_STAFF and falls back to the legacy shared JWT_SECRET during the
+  // Tier 1 deprecation window. Both are optional; the verifier resolves the
+  // effective secret as `JWT_SECRET_STAFF ?? JWT_SECRET`.
+  JWT_SECRET_STAFF: z.string().min(32).optional(),
+  JWT_SECRET_PORTAL: z.string().min(32).optional(),
   JWT_SECRET: z.string().min(32),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error']).default('info'),
   SMTP_HOST: z.string().default('localhost'),

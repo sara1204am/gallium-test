@@ -1,6 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 import { parseCsvFile, parseXlsxFile } from './data-import-parser.service';
+
+/** Build an .xlsx buffer from an array of header-keyed row objects. */
+async function xlsxBuffer(rows: Record<string, string | number>[]): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Sheet1');
+  const headers = Object.keys(rows[0] ?? {});
+  ws.addRow(headers);
+  for (const r of rows) ws.addRow(headers.map((h) => r[h]));
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
 
 describe('parseCsvFile', () => {
   it('parses UTF-8 CSV content', () => {
@@ -41,20 +51,26 @@ describe('parseCsvFile', () => {
 });
 
 describe('parseXlsxFile', () => {
-  it('parses a basic XLSX workbook', () => {
-    const wb = XLSX.utils.book_new();
-    const data = [
+  it('parses a basic XLSX workbook', async () => {
+    const buf = await xlsxBuffer([
       { name: 'Alice', age: '30' },
       { name: 'Bob', age: '25' },
-    ];
-    const ws = XLSX.utils.json_to_sheet(data);
-    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-    const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+    ]);
 
-    const result = parseXlsxFile(buf);
+    const result = await parseXlsxFile(buf);
     expect(result.total).toBe(2);
     expect(result.columns).toEqual(['name', 'age']);
     expect(result.rows[0]?.name).toBe('Alice');
     expect(result.rows[1]?.age).toBe('25');
+  });
+
+  it('returns an empty result for a workbook with only a header row', async () => {
+    const wb = new ExcelJS.Workbook();
+    wb.addWorksheet('Sheet1').addRow(['name', 'age']);
+    const buf = Buffer.from(await wb.xlsx.writeBuffer());
+
+    const result = await parseXlsxFile(buf);
+    expect(result.total).toBe(0);
+    expect(result.columns).toEqual([]);
   });
 });

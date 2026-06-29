@@ -68,3 +68,9 @@ ai-start-*.md
 dbhub.toml
 login-state.png
 apps/web/package-lock.json
+
+# Stryker mutation testing output
+.stryker-tmp/
+apps/web/.stryker-tmp/
+apps/web/reports/mutation/
+

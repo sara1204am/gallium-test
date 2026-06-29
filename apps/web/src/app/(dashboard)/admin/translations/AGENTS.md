@@ -32,17 +32,23 @@ API (admin-gated):
 - `GET /api/translations/keys/check-unique`
 - `GET/POST /api/translations/languages`, `PATCH/DELETE …/[id]`
 - `GET /api/translations/versions`, `POST …/publish`, `GET …/diff`,
-  `POST …/[id]/restore`, `POST …/[id]/retry-sync`
+  `GET/POST …/[id]` (read/?), `POST …/[id]/restore`, `POST …/[id]/retry-sync`
+- `GET /api/translations/published-version` — highest on-disk PUBLISHED version
+  (no role gate; every dashboard client polls it to detect a publish + prompt reload).
 - `GET /api/translations/history`, `POST …/[id]/revert`
-- `GET/POST /api/translations/notifications`, `PATCH …/read-all`
 - `GET /api/translations/settings`, `PUT …/settings`, `POST …/rerun-bootstrap`
 - `POST /api/translations/import` (analyze), `POST …/confirm` (apply)
 - `GET /api/translations/export`
-- `POST /api/translations/ai/generate`, `…/generate-one`, `…/suggest`, `…/validate`,
-  `…/explain-key/[id]`, `…/suggest-description`, `…/suggest-namespace`,
-  `…/check-lengths`, `…/check-placeholders`,
-  `POST/GET …/check-tone/[lang]` (POST enqueues; GET reads the Redis tone cache),
-  `…/run-all-checks`, `…/bulk-review/[batchId]`, `…/jobs/[jobId]`
+- AI is a small route set — the per-capability calls were consolidated:
+  - `POST /api/translations/ai/jobs` — single envelope endpoint, `{ kind, …payload }`
+    where `kind ∈ {generate-batch, check-placeholders, check-tone, run-all-checks}`;
+    returns `{ batchId, jobId }`. `GET …/jobs/[jobId]` polls status.
+  - `GET/POST /api/translations/ai/check-tone/[lang]` (POST enqueues; GET reads the Redis tone cache).
+  - `GET /api/translations/ai/batches/[id]` — staged batch (bulk-review candidates).
+  - `GET /api/translations/ai/config` — AI-configured flag (gates the 503 path).
+  - `GET /api/translations/ai/sync`.
+  > NOTE: `EditPanel` still fetches `/api/translations/ai/explain-key/[id]`, but that
+  > route file does not exist — dead client call, not a documented endpoint.
 - `GET /api/translations/sync`
 - `GET /api/translations/docs` — internal MDX docs feed (endpoint retained; the former `DocsSidebar` consumer was removed).
 
@@ -76,6 +82,8 @@ Prisma tables (all prefixed `translation_*`):
 
 AI batches and the latest tone-check result live in Redis (no persistent tables).
 - `translation_notification` — in-app notifications (sync OK / failed, etc.).
+  Table exists + worker writes rows; there is currently NO `/api/translations/notifications`
+  route or `notifications.service.ts` (consumer was removed).
 - `translation_module_settings` — singleton row (bootstrap flag, AI context).
 
 See `apps/web/prisma/schema.prisma`.
@@ -91,7 +99,6 @@ All under `apps/web/src/server/services/translations/`:
 - `history.service.ts` — read-only history listing.
 - `import.service.ts` / `export.service.ts` — JSON / ZIP I/O.
 - `settings.service.ts` — singleton settings row.
-- `notifications.service.ts` — in-app notification queue.
 - `sync.service.ts` — `reloadFromSource()` (JSON → DB non-destructive merge; manual).
   NOTE: the worker's `post-publish-sync` no longer writes `messages/*.json`; the
   app reads from the DB at request time (see Runtime model above).
@@ -121,15 +128,16 @@ All under `apps/web/src/server/services/translations/`:
 - Queue name: `translation-ai`.
 - Worker: `apps/worker/src/jobs/translation-ai.job.ts` (dispatcher pattern).
 - Job kinds:
-  - `post-publish-sync` — writes `messages/<lang>.json` after a publish.
+  - `post-publish-sync` — marks the version `syncStatus=COMPLETED`, broadcasts
+    `translations:published`, and drops a bell notification per user. It does **not**
+    write `messages/<lang>.json` anymore (the app reads the published catalog from the
+    DB at request time; the JSON files are a committed build fallback only).
   - `generate-translations` — fills missing values for a target language (was `batch-translate`).
   - `apply-bulk-review` — persists an approved subset of a generate batch.
   - `check-placeholders` — placeholder-integrity audit (emits an `AI_CHECK_DONE` notification).
   - `check-tone` — full-language tone sweep; the latest result is cached in
     Redis (`tm:tone:<lang>`) and read back by `ToneConsistencyDialog`.
   - `run-all-checks` — fan-out of placeholders + lengths + tone per active lang.
-- Cleanup: `apps/worker/src/scheduler/translation-version-prune.ts` —
-  daily, drops snapshots older than `VERSION_RETENTION_DAYS` (default 365).
 
 ## Critical files
 
@@ -153,7 +161,6 @@ Module entry points:
   (translated strings passed in). Replaces all `window.confirm` in the module.
 - `_components/table/MobileKeyCards.tsx` — compact per-key card list shown at
   ≤767px in place of the desktop `KeyTable` (`.tm-table-mobile-cards`).
-- `_components/table/CodeCopyCell.tsx` — desktop-only copyable `Code` column.
 - `translations.css` — module-scoped CSS variables (`--tm-*`) plus the shared
   structural classes every route consumes: `.tm-hscroll` (contain wide tables),
   `.tm-tabs` (mobile-scrollable tab bar), `.tm-table-desktop`/`.tm-table-mobile-cards`,
@@ -171,8 +178,9 @@ regression gate (desktop + mobile 375×812 matrix, no-500 / no-overflow / axe).
 2. Optimistic lock via `updatedAt` returns 409 on conflict.
 3. `POST /api/translations/versions/publish` promotes drafts, snapshots them
    into `translation_version.snapshotData` JSON, enqueues `post-publish-sync`.
-4. Worker writes `messages/<lang>.json` per active language, emits
-   `tm:sync` over WS, persists a `translation_notification` row.
+4. Worker marks the version `COMPLETED`, broadcasts `translations:published` over
+   WS (clients prompt a reload), and drops a per-user bell notification. It does
+   not rewrite `messages/*.json` (DB-first; see Runtime model).
 
 ### Import → Diff → Apply
 1. `POST /api/translations/import` parses uploaded JSON, returns a diff (added /
@@ -181,11 +189,11 @@ regression gate (desktop + mobile 375×812 matrix, no-500 / no-overflow / axe).
 3. `POST /api/translations/import/confirm` writes the chosen rows as drafts.
 
 ### AI batch → Review → Persist
-1. UI calls `POST /api/translations/ai/generate` (or another AI endpoint).
-2. Service queues a job and returns `{ batchId, jobId }`.
+1. UI calls `POST /api/translations/ai/jobs` with `{ kind: 'generate-batch', … }`.
+2. The route queues a job and returns `{ batchId, jobId }`.
 3. Worker writes proposed values to Redis under `tm:bulk-review:<batchId>`.
 4. UI polls `GET /api/translations/ai/jobs/[jobId]`; on completion, opens
-   `AIBulkReviewDialog` / `ReviewCandidatesWizard`.
+   `AIBulkReviewDialog`.
 5. Approved rows persist via the regular key endpoints.
 
 ## Rules to follow when editing

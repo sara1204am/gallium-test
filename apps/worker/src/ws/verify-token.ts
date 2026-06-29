@@ -11,12 +11,15 @@ export interface WsClaims {
   officeIds: string[];
 }
 
-const secret = new TextEncoder().encode(env.JWT_SECRET);
+// SEC-02/SEC-03: verify against the STAFF secret (falling back to the legacy
+// shared JWT_SECRET) and enforce the staff audience, so a portal-audience token
+// signed with the same shared secret can no longer open the staff WS channel.
+const secret = new TextEncoder().encode(env.JWT_SECRET_STAFF ?? env.JWT_SECRET);
 
 export async function verifyWsToken(token: string): Promise<WsClaims> {
   let payload: import('jose').JWTPayload;
   try {
-    ({ payload } = await jwtVerify(token, secret, { algorithms: ['HS256'] }));
+    ({ payload } = await jwtVerify(token, secret, { algorithms: ['HS256'], audience: 'staff' }));
   } catch (e: unknown) {
     const reason =
       e instanceof joseErrors.JWTExpired

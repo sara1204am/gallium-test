@@ -31,7 +31,7 @@ export const POST = withAuth<{ batchId: string }>(async ({ ctx, claims, params }
   const buf = Buffer.concat(chunks);
 
   const fmt = detectFileFormat(batch.fileName);
-  const parsed = fmt === 'xlsx' ? parseXlsxFile(buf) : parseCsvFile(buf);
+  const parsed = await (fmt === 'xlsx' ? parseXlsxFile(buf) : parseCsvFile(buf));
   const sample = parsed.rows.slice(0, SAMPLE_LIMIT);
 
   const fields = discoverEntityFields(batch.entityType);

@@ -23,10 +23,11 @@ offices/
 │   ├── NodePreviewDialog.tsx # 480px preview on row click (canonical AppDialog @/components/ui/AppDialog)
 │   └── QuickAddDialog.tsx    # 400px quick child create (canonical AppDialog @/components/ui/AppDialog)
 └── hooks/
-    └── useTreeState.ts       # expand/collapse + client-side search (filteredIds, ancestor auto-expand, restore-on-clear)
+    ├── useTreeState.ts       # expand/collapse + client-side search (filteredIds, ancestor auto-expand, restore-on-clear)
+    └── useTreeState.test.ts  # unit tests for the hook
 ```
 
-Shared, cross-feature pieces live in `src/components/offices/`: `badges.tsx` (TypeBadge/CodeBadge/StatusBadge/StatusDot), `HoursDisplay.tsx`, `HoursEditor.tsx`, `IconPicker.tsx`, `SkeletonRows.tsx`, `OfficeStats.tsx`, `OfficeForm.tsx` (3-tab form), `office-types.ts` (OFFICE_TYPE_LABELS/OPTIONS, TYPE_COLORS, getOfficePath).
+Shared, cross-feature pieces live in `src/components/offices/`: `badges.tsx` (TypeBadge/CodeBadge/StatusBadge/StatusDot), `HoursDisplay.tsx`, `HoursEditor.tsx`, `IconPicker.tsx`, `SkeletonRows.tsx`, `OfficeStats.tsx`, `OfficeForm.tsx` (3-tab form), `OfficeEditDialog.tsx` (controlled edit dialog — there is no edit route), `OfficeRelations.tsx`, `office-types.ts` (OFFICE_TYPE_LABELS/OPTIONS, TYPE_COLORS, getOfficePath).
 
 ## Conventions
 

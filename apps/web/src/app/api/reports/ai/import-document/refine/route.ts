@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { NextResponse, type NextRequest } from 'next/server';
+import type { NextResponse, NextRequest } from 'next/server';
 import { recognizedSpecSchema } from '@ga10/shared';
 import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';

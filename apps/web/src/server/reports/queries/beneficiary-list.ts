@@ -1,7 +1,7 @@
 import { prisma } from '@/server/prisma';
 import { ForbiddenError } from '@/server/http/errors';
 import { resolveReportOfficeScope } from '../office-scope';
-import type { QueryFn } from './index';
+import type { QueryFn } from './types';
 
 const SELECT = {
   id: true,

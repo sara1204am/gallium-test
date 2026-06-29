@@ -2,7 +2,7 @@
 
 **SERVER-ONLY** — never imported from a `'use client'` file.
 
-> Prisma data-access layer (~50 `*.repository.ts`). **One file per Prisma
+> Prisma data-access layer (~60 `*.repository.ts`). **One file per Prisma
 > model.** Functions take a `PrismaClient` (or `Tx`) as the first arg, return
 > Prisma rows, and encapsulate the `include`/`where`/`orderBy` patterns —
 > row→DTO mapping happens in the calling **service**, not here. Grouped index,
@@ -16,7 +16,12 @@
   `invitation.repository.ts`, `user-configuration.repository.ts`,
   `user-ai-settings.repository.ts`.
 - **Beneficiaries** — `beneficiary.repository.ts`,
-  `beneficiary-note.repository.ts`.
+  `beneficiary-note.repository.ts`, `beneficiary-contact.repository.ts`.
+- **Casework / outcomes (Casper)** — `case-analytics.repository.ts`,
+  `outcome.repository.ts`, `outcome-analytics.repository.ts`,
+  `session.repository.ts`, `pathway.repository.ts`, `service.repository.ts`,
+  `center.repository.ts`, `center-enrollment.repository.ts`,
+  `enrollment-note.repository.ts`, `engagement.repository.ts`.
 - **Forms & catalogs** — `form.repository.ts`, `form-response.repository.ts`,
   `catalog.repository.ts`, `consent.repository.ts`. The rebuilt Form Engine has
   its **own subdir with its own AGENTS.md** → `form-engine/` (`fe_*` authoring
@@ -24,7 +29,8 @@
   (`keys/values/languages/versions/history/settings/notifications.repo.ts`).
 - **Offices & alerts** — `office.repository.ts`,
   `office-ai-settings.repository.ts`, `alert.repository.ts`,
-  `notification.repository.ts`, `push-subscription.repository.ts`.
+  `notification.repository.ts`, `push-subscription.repository.ts`,
+  `org-link.repository.ts`.
 - **Documents / library / DMS** — `dms.repository.ts`,
   `dms-chunk.repository.ts`, `library.repository.ts`,
   `library-chunk.repository.ts`, `address-book.repository.ts`,
@@ -40,7 +46,8 @@
 - **Anonymizer** — `anonymizer.repository.ts`,
   `anonymizer-preset.repository.ts`.
 - **Platform / ops** — `system-setting.repository.ts`,
-  `system-log.repository.ts`, `bug-report.repository.ts`.
+  `system-log.repository.ts`, `monitoring-log.repository.ts`,
+  `bug-report.repository.ts`.
 
 ## Conventions
 

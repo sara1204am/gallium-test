@@ -1801,6 +1801,79 @@
         "statusDenied": "Notifications are blocked. Allow them in your browser settings to enable.",
         "statusUnsupported": "This browser does not support push notifications.",
         "statusError": "Something went wrong. Please try again."
+      },
+      "navAbout": "حول",
+      "about": {
+        "title": "حول",
+        "subtitle": "معلومات المنصة والإصدار.",
+        "versionLabel": "الإصدار",
+        "environmentLabel": "البيئة",
+        "upToDate": "محدّث",
+        "updateAvailable": "يتوفر إصدار جديد",
+        "reload": "أعد التحميل للتحديث",
+        "tagline": "منصة إدارة الحالات الموحَّدة.",
+        "versionChip": "الإصدار {version}",
+        "facts": {
+          "buildDate": "تاريخ الإصدار",
+          "commit": "الالتزام",
+          "languages": "اللغات"
+        },
+        "techStack": {
+          "title": "مبنية باستخدام",
+          "subtitle": "التقنية التي تشغّل المنصة."
+        },
+        "capabilities": {
+          "title": "ماذا تفعل",
+          "subtitle": "كل ما تجمعه المنصة معًا.",
+          "caseManagement": {
+            "title": "إدارة الحالات",
+            "desc": "تتبّع المستفيدين والحالات والنشاط من البداية إلى النهاية."
+          },
+          "forms": {
+            "title": "نماذج ديناميكية",
+            "desc": "أنشئ ونشر نماذج مخصصة لجمع البيانات."
+          },
+          "reports": {
+            "title": "التقارير ولوحات المعلومات",
+            "desc": "حوّل البيانات إلى تقارير قابلة للمشاركة ولوحات معلومات حية."
+          },
+          "ai": {
+            "title": "مساعد الذكاء الاصطناعي",
+            "desc": "اقتراحات ذكية وبحث وأتمتة عبر التطبيق."
+          },
+          "offline": {
+            "title": "يعمل دون اتصال",
+            "desc": "واصل العمل دون اتصال؛ تتم مزامنة التغييرات لاحقًا."
+          },
+          "documents": {
+            "title": "معالجة المستندات",
+            "desc": "التعرف الضوئي على الحروف والتحليل وإخفاء البيانات الشخصية للملفات المرفوعة."
+          },
+          "i18n": {
+            "title": "متعدد اللغات",
+            "desc": "مترجَم بالكامل إلى سبع لغات."
+          },
+          "security": {
+            "title": "الأمان والتدقيق",
+            "desc": "التحكم في الوصول حسب الأدوار وسجل تدقيق كامل."
+          }
+        },
+        "team": {
+          "title": "الفريق",
+          "subtitle": "الأشخاص الذين يبنون المنصة ويختبرونها.",
+          "groups": {
+            "core": "الأساسي",
+            "dev": "التطوير",
+            "qa": "ضمان الجودة"
+          }
+        },
+        "links": {
+          "title": "الموارد",
+          "changelog": "سجل التغييرات",
+          "releases": "الإصدارات",
+          "support": "الدعم"
+        },
+        "copyright": "© {year} {name} · v{version}"
       }
     },
     "sync": {
@@ -4050,7 +4123,8 @@
         "stat3Value": "تحدث",
         "stat3Label": "مع مساعدك في أي وقت"
       }
-    }
+    },
+    "version": "الإصدار {version}"
   },
   "common": {
     "appName": "غاليوم",
@@ -4793,7 +4867,10 @@
     "profile": {
       "settings": "الإعدادات",
       "signOut": "تسجيل الخروج",
-      "account": "الحساب"
+      "account": "الحساب",
+      "version": "الإصدار {version}",
+      "updateAvailable": "يتوفر إصدار جديد",
+      "reload": "إعادة التحميل"
     },
     "theme": {
       "title": "السمة",

@@ -1,5 +1,6 @@
 'use client';
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import type React from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { InputNumber } from 'primereact/inputnumber';

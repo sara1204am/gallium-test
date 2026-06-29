@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 
 interface TabDef {
   href: string;
-  labelKey: 'navProfile' | 'navSecurity' | 'navPushNotifications' | 'navBugReports';
+  labelKey: 'navProfile' | 'navSecurity' | 'navPushNotifications' | 'navBugReports' | 'navAbout';
   icon: string;
 }
 
@@ -15,6 +15,7 @@ const TABS: TabDef[] = [
   { href: '/settings/security', labelKey: 'navSecurity', icon: 'pi pi-shield' },
   { href: '/settings/push-notifications', labelKey: 'navPushNotifications', icon: 'pi pi-bell' },
   { href: '/settings/bug-reports', labelKey: 'navBugReports', icon: 'pi pi-bug' },
+  { href: '/settings/about', labelKey: 'navAbout', icon: 'pi pi-info-circle' },
 ];
 
 /**

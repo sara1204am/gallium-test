@@ -1,10 +1,10 @@
 // Contact export serialiser. Converts AddressBookRow[] to the requested format.
 // Formats: csv, xlsx, vcf, json, gmail-csv, outlook-csv.
 //
-// xlsx uses SheetJS (xlsx package). csv/gmail-csv/outlook-csv use papaparse.
+// xlsx uses exceljs. csv/gmail-csv/outlook-csv use papaparse.
 // vcf delegates to vcard.ts. json uses JSON.stringify.
 
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 import Papa from 'papaparse';
 import type { AddressBookRow } from '@/server/repositories/address-book.repository';
 import { serialiseVCardCollection, coerceVCardEmails, coerceVCardPhones } from './vcard';
@@ -149,10 +149,11 @@ export async function exportContacts(
 
     case 'xlsx': {
       const data = rows.map(toGenericRow);
-      const ws = XLSX.utils.json_to_sheet(data, { header: CSV_FIELDS as unknown as string[] });
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Contacts');
-      const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet('Contacts');
+      ws.columns = (CSV_FIELDS as unknown as string[]).map((f) => ({ header: f, key: f }));
+      ws.addRows(data);
+      const buf = Buffer.from(await wb.xlsx.writeBuffer());
       return {
         content: buf,
         mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -200,10 +201,10 @@ export async function exportContacts(
 /** Returns a blank template (headers only) for the requested format. */
 export async function exportTemplate(format: 'csv' | 'xlsx' = 'csv'): Promise<ExportResult> {
   if (format === 'xlsx') {
-    const ws = XLSX.utils.aoa_to_sheet([CSV_FIELDS as unknown as string[]]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Contacts');
-    const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Contacts');
+    ws.addRow(CSV_FIELDS as unknown as string[]);
+    const buf = Buffer.from(await wb.xlsx.writeBuffer());
     return {
       content: buf,
       mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

@@ -3072,6 +3072,79 @@
         "statusDenied": "Notifications are blocked. Allow them in your browser settings to enable.",
         "statusUnsupported": "This browser does not support push notifications.",
         "statusError": "Something went wrong. Please try again."
+      },
+      "navAbout": "About",
+      "about": {
+        "title": "About",
+        "subtitle": "Platform information and version.",
+        "versionLabel": "Version",
+        "environmentLabel": "Environment",
+        "upToDate": "Up to date",
+        "updateAvailable": "A new version is available",
+        "reload": "Reload to update",
+        "tagline": "The unified case-management platform.",
+        "versionChip": "Version {version}",
+        "facts": {
+          "buildDate": "Build date",
+          "commit": "Commit",
+          "languages": "Languages"
+        },
+        "techStack": {
+          "title": "Built with",
+          "subtitle": "The technology powering the platform."
+        },
+        "capabilities": {
+          "title": "What it does",
+          "subtitle": "Everything the platform brings together.",
+          "caseManagement": {
+            "title": "Case management",
+            "desc": "Track beneficiaries, cases and activity end to end."
+          },
+          "forms": {
+            "title": "Dynamic forms",
+            "desc": "Build and publish custom data-collection forms."
+          },
+          "reports": {
+            "title": "Reports & dashboards",
+            "desc": "Turn data into shareable reports and live dashboards."
+          },
+          "ai": {
+            "title": "AI assistant",
+            "desc": "Smart suggestions, search and automation across the app."
+          },
+          "offline": {
+            "title": "Offline-first",
+            "desc": "Keep working without a connection; changes sync later."
+          },
+          "documents": {
+            "title": "Document processing",
+            "desc": "OCR, parsing and PII anonymization for uploads."
+          },
+          "i18n": {
+            "title": "Multilingual",
+            "desc": "Fully translated across seven languages."
+          },
+          "security": {
+            "title": "Security & audit",
+            "desc": "Role-based access control and a complete audit trail."
+          }
+        },
+        "team": {
+          "title": "The team",
+          "subtitle": "The people building and testing the platform.",
+          "groups": {
+            "core": "Core",
+            "dev": "Development",
+            "qa": "Quality Assurance"
+          }
+        },
+        "links": {
+          "title": "Resources",
+          "changelog": "Changelog",
+          "releases": "Releases",
+          "support": "Support"
+        },
+        "copyright": "© {year} {name} · v{version}"
       }
     },
     "sync": {
@@ -5174,7 +5247,8 @@
         "portal_account_suspended": "Your account is suspended. Contact your office.",
         "generic": "Please try again or request a new link."
       }
-    }
+    },
+    "version": "Version {version}"
   },
   "common": {
     "appName": "Gallium",
@@ -6312,7 +6386,10 @@
     "profile": {
       "settings": "Settings",
       "signOut": "Sign out",
-      "account": "Account"
+      "account": "Account",
+      "version": "Version {version}",
+      "updateAvailable": "New version available",
+      "reload": "Reload"
     },
     "theme": {
       "title": "Theme",

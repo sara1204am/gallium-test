@@ -25,6 +25,7 @@ marketplace/
   - `GET /api/admin/marketplace/[id]` — detail (assignments, duplicateOf, upgradeAvailable)
   - `POST /api/admin/marketplace` — publish (`{ formDefinitionId, title? }`, runs AI signals)
   - `POST /api/admin/marketplace/[id]/assign` — `{ scopeKind: office|role|portal|global, scopeValue }`
+  - `GET /api/admin/marketplace/[id]/export` — download the listing as a `.ga10form` (browser nav, not fetch)
   - `POST /api/admin/marketplace/import` — import a `.ga10form`
 - **Server:** `marketplace.service.ts` (`listMarketplace`/`getListing`/`publishListing`/
   `assignListing`/`importListing`) → gates on Casbin **`form:*`** (read/write), not a

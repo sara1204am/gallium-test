@@ -1801,6 +1801,79 @@
         "statusDenied": "Notifications are blocked. Allow them in your browser settings to enable.",
         "statusUnsupported": "This browser does not support push notifications.",
         "statusError": "Something went wrong. Please try again."
+      },
+      "navAbout": "À propos",
+      "about": {
+        "title": "À propos",
+        "subtitle": "Informations sur la plateforme et version.",
+        "versionLabel": "Version",
+        "environmentLabel": "Environnement",
+        "upToDate": "À jour",
+        "updateAvailable": "Une nouvelle version est disponible",
+        "reload": "Recharger pour mettre à jour",
+        "tagline": "La plateforme unifiée de gestion de cas.",
+        "versionChip": "Version {version}",
+        "facts": {
+          "buildDate": "Date de compilation",
+          "commit": "Commit",
+          "languages": "Langues"
+        },
+        "techStack": {
+          "title": "Construit avec",
+          "subtitle": "La technologie qui propulse la plateforme."
+        },
+        "capabilities": {
+          "title": "Ce qu'elle fait",
+          "subtitle": "Tout ce que la plateforme réunit.",
+          "caseManagement": {
+            "title": "Gestion de cas",
+            "desc": "Suivez les bénéficiaires, les cas et l'activité de bout en bout."
+          },
+          "forms": {
+            "title": "Formulaires dynamiques",
+            "desc": "Créez et publiez des formulaires de collecte de données personnalisés."
+          },
+          "reports": {
+            "title": "Rapports et tableaux de bord",
+            "desc": "Transformez les données en rapports partageables et tableaux de bord en direct."
+          },
+          "ai": {
+            "title": "Assistant IA",
+            "desc": "Suggestions intelligentes, recherche et automatisation dans toute l'application."
+          },
+          "offline": {
+            "title": "Hors ligne d'abord",
+            "desc": "Continuez à travailler sans connexion ; les modifications se synchronisent plus tard."
+          },
+          "documents": {
+            "title": "Traitement des documents",
+            "desc": "OCR, analyse et anonymisation des données personnelles pour les téléversements."
+          },
+          "i18n": {
+            "title": "Multilingue",
+            "desc": "Entièrement traduit en sept langues."
+          },
+          "security": {
+            "title": "Sécurité et audit",
+            "desc": "Contrôle d'accès basé sur les rôles et une piste d'audit complète."
+          }
+        },
+        "team": {
+          "title": "L'équipe",
+          "subtitle": "Les personnes qui construisent et testent la plateforme.",
+          "groups": {
+            "core": "Cœur",
+            "dev": "Développement",
+            "qa": "Assurance qualité"
+          }
+        },
+        "links": {
+          "title": "Ressources",
+          "changelog": "Journal des modifications",
+          "releases": "Versions",
+          "support": "Support"
+        },
+        "copyright": "© {year} {name} · v{version}"
       }
     },
     "sync": {
@@ -4050,7 +4123,8 @@
         "stat3Value": "Discutez",
         "stat3Label": "avec votre assistant à tout moment"
       }
-    }
+    },
+    "version": "Version {version}"
   },
   "common": {
     "appName": "Gallium",
@@ -4793,7 +4867,10 @@
     "profile": {
       "settings": "Paramètres",
       "signOut": "Se déconnecter",
-      "account": "Compte"
+      "account": "Compte",
+      "version": "Version {version}",
+      "updateAvailable": "Nouvelle version disponible",
+      "reload": "Recharger"
     },
     "theme": {
       "title": "Thème",

@@ -66,12 +66,14 @@ export const POST = withPortalAuth(async ({ req, claims, params }) => { ... });
 | GET | `/api/portal/dashboard` | Dashboard summary data |
 | GET | `/api/portal/forms` | List assigned forms |
 | GET | `/api/portal/forms/[id]` | Form detail |
-| PATCH | `/api/portal/forms/[id]/draft` | Save draft submission |
+| PUT | `/api/portal/forms/[id]/draft` | Save draft submission |
 | POST | `/api/portal/forms/[id]/submit` | Submit form |
 | GET | `/api/portal/documents` | List beneficiary documents |
+| POST | `/api/portal/documents` | Upload document (metadata; CSRF) |
 | GET | `/api/portal/documents/[id]` | Document detail |
-| GET | `/api/portal/dms/[id]` | Proxy DMS file download |
-| POST | `/api/portal/dms` | Upload document |
+| DELETE | `/api/portal/documents/[id]` | Delete own document |
+| GET | `/api/portal/dms` | List own DMS index (OTP required, no CSRF) |
+| GET | `/api/portal/dms/[id]` | Presigned DMS file download (OTP required) |
 | GET | `/api/portal/library` | List library items |
 | GET | `/api/portal/library/[id]` | Library item detail |
 | POST | `/api/portal/library/[id]/favorite` | Toggle favorite |

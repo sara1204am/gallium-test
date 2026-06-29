@@ -2,7 +2,7 @@
 
 **SERVER-ONLY** — never imported from a `'use client'` file.
 
-> Business-logic layer (~100 `*.service.ts`). One module per domain. Services
+> Business-logic layer (~135 `*.service.ts`). One module per domain. Services
 > receive the request `ctx` (or a `PrismaClient`), call repositories, throw
 > typed `HttpError`s, and return DTOs. They have **no HTTP knowledge** and route
 > handlers never skip them to hit Prisma. This is a grouped index, not a
@@ -14,10 +14,21 @@
   `auth-refresh.service.ts`, `account-lockout.service.ts`,
   `password-reset.service.ts`, `passkey.service.ts`,
   `passkey-recovery.service.ts`, `invite.service.ts`, `admin-user.service.ts`,
-  `user-profile.service.ts`.
+  `user-profile.service.ts`, `session.service.ts`, `reauth.service.ts`.
 - **Beneficiaries** — `beneficiary.service.ts`, `beneficiary-note.service.ts`,
   `beneficiary-history.service.ts`, `beneficiary-alert.service.ts`,
-  `beneficiary-form.service.ts`, `beneficiary-form-response.service.ts`.
+  `beneficiary-form.service.ts`, `beneficiary-form-response.service.ts`,
+  `beneficiary-case.service.ts`, `beneficiary-status.service.ts`,
+  `beneficiary-contact.service.ts`, `beneficiary-search.service.ts`,
+  `beneficiary-access.ts`, `case-code.ts`.
+- **Case management (Casper domain)** — `center.service.ts`,
+  `center-enrollment.service.ts`, `center-catalog.service.ts`,
+  `activity.service.ts`, `activity-event.service.ts`, `pathway.service.ts`,
+  `service.service.ts`, `engagement.service.ts`, `enrollment-note.service.ts`,
+  `outcome.service.ts`, `outcome-extraction.service.ts`,
+  `org-link.service.ts`, `org-picker.service.ts`, `donation.service.ts`,
+  `donation-item.service.ts`, `required-doc.service.ts`, `doc-type.service.ts`,
+  `assignable-workers.service.ts`, `analytics.service.ts`, `inbox.service.ts`.
 - **Forms & catalogs** — `form.service.ts`, `standalone-forms.service.ts`,
   `catalog.service.ts` (+ `catalog-ai/-import/-export`), `consent.service.ts`
   (+ `consent-ai.service.ts`), `schema-studio.service.ts`. The rebuilt Form
@@ -38,10 +49,18 @@
 - **AI surfaces** — `ai.service.ts`, `ai-agent.service.ts`,
   `ai-insights.service.ts`, `ai-anomaly.service.ts`,
   `ai-ask-document.service.ts`, `ai-contextual-help.service.ts`,
-  `ai-voice-fill.service.ts`, `ai-budget.service.ts`. Subdirs: `forge/`
+  `ai-voice-fill.service.ts`. Subdirs: `forge/`
   (4-stage AI codegen → always Draft), `translations/` (Translation Manager),
-  `notifications/`.
-- **Reports** — `report-template.service.ts`, `report-generate.service.ts`.
+  `notifications/`, `form-engine/` (forms engine business logic), `_list/`
+  (shared Entity-List-Toolkit helpers).
+- **Reports** — `report-template.service.ts`, `report-generate.service.ts`
+  (+ `report-generate-public.service.ts`, `report-generated.service.ts`),
+  `report-acl.service.ts`, `report-api-key.service.ts`,
+  `report-broadcasting.service.ts`, `report-subscription.service.ts`,
+  `report-history.service.ts`, `report-import.service.ts`,
+  `report-marketplace.service.ts`, `report-metrics.service.ts`,
+  `report-pki.service.ts`, `report-v1-api.service.ts`. (Heavier report engine
+  internals live under `src/server/reports/`.)
 - **Portal** — `portal.service.ts`, `portal-auth.service.ts`,
   `person-account.service.ts` (magic-link + OTP), and the per-area
   `portal-{dashboard,documents,forms,calendar,certificates,library,
@@ -54,7 +73,9 @@
   `entity-log.service.ts`, `health.service.ts`, `telemetry.service.ts`,
   `search.service.ts`, `geocoding.service.ts`, `sms.service.ts` (Vonage;
   `SMS_PROVIDER=stub` in dev), `bug-report.service.ts`,
-  `marketplace.service.ts`, `client-events.service.ts`.
+  `marketplace.service.ts`, `client-events.service.ts`,
+  `ai-usage.service.ts`, `monitoring-log.service.ts`,
+  `infra-metrics.service.ts`, `log-purge.service.ts`.
 
 ## Conventions
 

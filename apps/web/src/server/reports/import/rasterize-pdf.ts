@@ -8,7 +8,7 @@
 //   - Sets useWorkerFetch to false
 // No manual worker setup or global polyfills are required.
 
-import { Canvas, createCanvas } from '@napi-rs/canvas';
+import { type Canvas, createCanvas } from '@napi-rs/canvas';
 
 export interface RasterizedPdf {
   pageCount: number;

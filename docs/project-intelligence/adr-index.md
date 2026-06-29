@@ -7,9 +7,11 @@
 
 | ADR | Title | Status | Date |
 |---|---|---|---|
-| ADR-0043 | System settings governs portal login | accepted | 2026-06-10 |
-| ADR-0042 | Beneficiary Portal v2 Architecture | accepted | 2026-06-09 |
+| ADR-015 | Translation Manager rebuild | accepted (implemented) | 2026-05-28 |
 | ADR-014 | Zinc-pattern CI/CD pipeline with GitHub Actions | accepted | 2026-05-28 |
+| ADR-016 | Vision provider chain — Claude primary, OpenAI fallback | accepted | 2026-06-03 |
+| ADR-015 | Document import → editable template via rasterize-then-vision | accepted | 2026-06-03 |
+| ADR-014 | Report Designer canvas as the report-template model | accepted | 2026-06-03 |
 | ADR-013 | `unified_application_log` for centralized monitoring | accepted | 2026-05-20 |
 | ADR-012 | Form Engine supersedes Form Builder v3 | accepted | 2026-05 (active migration) |
 | ADR-011 | Dynamic Report Query Builder | accepted | 2026-05 |

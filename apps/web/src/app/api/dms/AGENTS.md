@@ -1,6 +1,6 @@
 # AGENTS.md — apps/web/src/app/api/dms
 
-Document Management System: upload (presign + confirm), download, versioning, parsing, soft-delete/restore, and bulk operations. Every route is `withAuth` and delegates to `dms.service`.
+Document Management System: upload (presign + confirm), download, versioning, parsing, soft-delete/restore, and bulk operations. Every route is `withAuth`; most delegate to `dms.service` (the `[id]/parse` route is the exception — it enqueues `parseDocQueue` and touches `ctx.prisma.dms` directly).
 
 ## Routes
 

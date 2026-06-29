@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import type { RequestContext } from '../../http/context';
 import { ForbiddenError, NotFoundError } from '../../http/errors';
 import { enforce } from '../../auth/acl';

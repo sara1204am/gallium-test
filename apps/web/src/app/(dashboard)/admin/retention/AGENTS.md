@@ -22,7 +22,7 @@ retention/
   - `POST /api/admin/retention` — create (`{ model, label, days, action:'delete', enabled }`).
   - `PATCH /api/admin/retention/[id]` — toggle `enabled`.
   - `DELETE /api/admin/retention/[id]`.
-- Gated in-handler to `super_admin` / `admin` roles (`ForbiddenError` otherwise); mutations require CSRF.
+- Gated in-handler (`ForbiddenError` otherwise): `GET` allows `super_admin` or `admin`; all mutations (`POST` create, `PATCH`, `DELETE`) are **`super_admin` only**. Mutations require CSRF.
 - Prisma models: `retention_policy` and `retention_audit_log` (purge run history, queried via `findFirst` orderBy `ranAt`).
 - `model` is constrained to a fixed `SUPPORTED_MODELS` enum, duplicated in both the client and the route: `comms_log`, `audit_access_log`, `entity_audit_log`, `ai_prompt_log`, `dms_log`, `retention_audit_log`. Keep the two lists in sync.
 

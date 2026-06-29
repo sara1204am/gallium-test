@@ -1,35 +1,15 @@
-// Swappable helpdesk adapter interface + factory.
+// Swappable helpdesk adapter factory. The contract types + severity map live in
+// `./types` (extracted to avoid an index ↔ adapter import cycle).
 // Set HELPDESK_PROVIDER=freshdesk|zendesk|none in worker env.
 
-export interface HelpdeskTicketInput {
-  subject: string;
-  description: string;
-  severity: 'low' | 'medium' | 'high';
-  attachments?: Array<{ name: string; buffer: Buffer; mime: string }>;
-}
-
-export interface HelpdeskTicketResult {
-  externalId: string | number;
-  url?: string;
-}
-
-export interface HelpdeskAdapter {
-  submit(ticket: HelpdeskTicketInput): Promise<HelpdeskTicketResult>;
-}
-
-// ─── Severity mapping ─────────────────────────────────────────────────────────
-
-export const PRIORITY_MAP: Record<'low' | 'medium' | 'high', number> = {
-  low: 1,
-  medium: 2,
-  high: 3,
-};
+export type { HelpdeskTicketInput, HelpdeskTicketResult, HelpdeskAdapter } from './types';
+export { PRIORITY_MAP } from './types';
 
 export { FreshdeskAdapter } from './freshdesk';
 export { ZendeskAdapter } from './zendesk';
 export { NullAdapter } from './null';
 
-import type { HelpdeskAdapter as IHelpdeskAdapter } from './index';
+import type { HelpdeskAdapter as IHelpdeskAdapter } from './types';
 
 export function createHelpdeskAdapter(env: {
   HELPDESK_PROVIDER?: string;
