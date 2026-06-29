@@ -12,6 +12,38 @@ Format based on Keep a Changelog; versions follow SemVer.
 > pipeline keys its first-run guard on "no `v*` tag" to cut `v0.1.0` once, then
 > bumps patch (`0.1.1`, `0.1.2`, …) on every later deploy.
 
+## [0.1.1] — 2026-06-29
+
+> **Areas touched:** /admin/reports, /reports
+
+### Features
+- **reports:** visual before/after preview for AI edit proposals ([`7d95117c`](https://github.com/TutatorDev/gallium-10/commit/7d95117c))
+- **reports:** canvas JSON import/export with schema validation ([`06e939cd`](https://github.com/TutatorDev/gallium-10/commit/06e939cd))
+- **reports:** designer AI assistant drawer + canvas export/import refinement ([`c07df789`](https://github.com/TutatorDev/gallium-10/commit/c07df789))
+- **reports:** signature cargo, designer add-component UX, wizard AI layout config ([`0bd2a4a7`](https://github.com/TutatorDev/gallium-10/commit/0bd2a4a7))
+- **reports:** confirm save/publish when validations are pending ([`bb498d8c`](https://github.com/TutatorDev/gallium-10/commit/bb498d8c))
+- **reports:** designer lint — outside-margin, empty-value, empty-pivot ([`247cbe23`](https://github.com/TutatorDev/gallium-10/commit/247cbe23))
+- **reports:** new text/number/qr/barcode elements start empty ([`5e532723`](https://github.com/TutatorDev/gallium-10/commit/5e532723))
+
+### Bug Fixes
+- widen GeneratedReport.requestedBy to VarChar(100) (P2000 on subscription job) ([`f07e4daa`](https://github.com/TutatorDev/gallium-10/commit/f07e4daa))
+- **reports:** address PR #39 validation nits (strict schemas, ROLES const, input caps) ([`76d1cb56`](https://github.com/TutatorDev/gallium-10/commit/76d1cb56)) [#39](https://github.com/TutatorDev/gallium-10/issues/39)
+- **reports:** address PR #39 review (red tests + server/lib import + i18n) ([`47d805d2`](https://github.com/TutatorDev/gallium-10/commit/47d805d2)) [#39](https://github.com/TutatorDev/gallium-10/issues/39)
+- **reports:** close QA P2 findings (audit, api-key seed, 400s, access scoping) ([`644418ee`](https://github.com/TutatorDev/gallium-10/commit/644418ee))
+- **reports:** close QA P1 security findings (IDOR, SSRF, super_admin, edge auth) ([`0a73fa8b`](https://github.com/TutatorDev/gallium-10/commit/0a73fa8b))
+- **reports:** designer onboarding tour, templates edit loader, i18n placeholder ([`c6b56db6`](https://github.com/TutatorDev/gallium-10/commit/c6b56db6))
+- **reports:** scalar element formulas, display conditions, color picker + i18n ([`bc8be123`](https://github.com/TutatorDev/gallium-10/commit/bc8be123))
+
+<details>
+<summary>Internal changes</summary>
+
+### Chores
+- **i18n:** remove orphan legacy dashboardPages.reports namespace ([`eade0112`](https://github.com/TutatorDev/gallium-10/commit/eade0112))
+
+</details>
+
+_Contributors: sara1204am_
+
 ## [0.1.0] — 2026-06-26
 
 Initial release of **Gallium** — a full-stack case-management and program-operations
@@ -109,4 +141,5 @@ automatically from conventional commits.
 - Global semantic search and a data browser with AI-assisted columns, filters and summaries.
 - Background-job platform (BullMQ) powering reports, documents, notifications, imports, translations and outcome extraction.
 
+[0.1.1]: https://github.com/TutatorDev/gallium-10/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/TutatorDev/gallium-10/releases/tag/v0.1.0
