@@ -2,8 +2,9 @@
 
 > Form Engine is Gallium's form-authoring studio. This directory holds the React
 > rewrite that replaced Form Builder v3, faithful to the Claude Design prototype
-> (`tmp/form_engine/`). The front-end has three screens — **Dashboard**,
-> **Workbench**, **Editor** (reached from the Workbench). Catalog authoring is
+> (`tmp/form_engine/`). The front-end has four screens — **Dashboard**,
+> **Workbench**, **Editor** (reached from the Workbench), and **Responses**
+> (`/workbench/[id]/responses`, the admin response browser). Catalog authoring is
 > NOT a screen: it lives inside the Editor as the `CatalogPicker` modal opened
 > from the Basics tab of any choice field. The Services + Reviewer **back end**
 > (repositories / services / API + the approve endpoint + the catalog
@@ -20,14 +21,16 @@ components/form-engine/
 ├── form-engine.css         module-scoped design system (tokens under `.fe-scope`)
 ├── hooks/
 │   ├── useFormEngine.ts     TanStack Query hooks + `formEngineKeys` over /api/form-engine/*
-│   └── useWorkbenchIngestProgress.ts  live analyze/translate WS progress map
+│   ├── useWorkbenchIngestProgress.ts  live analyze/translate WS progress map
+│   └── useMediaQuery.ts     SSR-safe matchMedia for Workbench/Editor responsive layout
 ├── shell/                  section chrome (server-safe except client bits)
 │   ├── SectionHeader.tsx    breadcrumb + H1 + subtitle + actions/nav slots
 │   ├── FormEngineBreadcrumb.tsx
 │   ├── FormEngineNav.tsx    horizontal sub-tabs (ONLY Dashboard + Workbench)
 │   ├── HeaderActions.tsx    client: Docs dropdown + "Publish to runtime" button
 │   ├── DocsDropdown.tsx     client: documentation shortcuts popover
-│   └── DocsModal.tsx        client: per-topic article modal launched from DocsDropdown
+│   ├── DocsModal.tsx        client: per-topic article modal launched from DocsDropdown
+│   └── docs-modal/          DocsModal building blocks + per-topic `docs-content.tsx`
 ├── ui/                     reusable presentational primitives
 │   ├── Pill                 tone'd label + optional dot (prototype atom)
 │   ├── Stat                 label-over-value (optional left rule)
@@ -41,32 +44,46 @@ components/form-engine/
 ├── dashboard/              /admin/form-engine — project + components + templates + publish
 │   ├── Dashboard.tsx        screen (overview + per-component form counts + active-forms stat)
 │   ├── ProjectCard / ComponentsSection / TemplatesSection / PublishCard
+│   ├── PivotStatusBadge     pivot data-source refresh-status Tag (per form)
 │   ├── NewComponentDialog   useCreateComponent(); TemplatesSection → useSeedFromTemplate()
 ├── workbench/              /admin/form-engine/workbench — master-detail + upload
 │   ├── Workbench.tsx        screen (reads ?component / ?service)
 │   ├── WorkbenchList / WorkbenchDetail / UploadDropzone
+│   ├── AddFormMenu          "+ Add form" dropdown (upload / blank / template)
+│   ├── CreateBlankFormDialog / WorkbenchTemplateModal
 ├── editor/                 /admin/form-engine/editor/[formUid] — visual schema editor
 │   ├── FormEngineEditor.tsx screen: toolbar over 3-pane splitter + drawers
 │   ├── editor-data.ts       editor-scoped composition over useFormEngine hooks
 │   ├── useFormSchema.ts     in-memory EditorElement[] mirror + debounced autosave
-│   ├── field-element.ts / ai-errors.ts  helpers
+│   ├── field-element.ts / ai-errors.ts / group-tree.ts  helpers
+│   ├── rename-refs.ts       ref-aware key rename across expressions
+│   ├── preview-samples.ts   sample-value generator for the Preview drawer
 │   ├── StructureTree / CenterPanel / FieldList(+Row) / TableColumnsPanel
-│   ├── EditorToolbar / AddFieldMenu / AiDialogs
+│   ├── EditorToolbar / AddFieldModal / AiDialogs
+│   ├── ExpressionBuilder    visual expr builder (Test + Apply, used by ExprField)
+│   ├── ProfilesTab / ProfileConfigDialog  conditional-display profiles (drawer)
 │   ├── CatalogPicker        in-editor modal (replaces the standalone Catalogs)
+│   ├── catalog-picker/      CatalogPicker internals (Library/Create tabs, render preview)
 │   ├── PreviewDrawer / HistoryDrawer
 │   └── field-detail/        per-field detail panel (5 tabs)
 │       ├── FieldDetailPanel
 │       ├── BasicsTab / SettingsTab / ValidationTab / LogicTab / StyleTab
-│       ├── SectionDetail
+│       ├── SectionDetail / ExprField / LangRow
 │       ├── field-settings.ts  per-type Settings controls registry
-│       ├── AiExpressionButton / ImproveFieldButton  (AI helpers)
+│       ├── AiExpressionButton / ImproveFieldButton / AIDescribePopover  (AI helpers)
 │       └── i18n-bridge.ts
+├── responses/             /admin/form-engine/workbench/[id]/responses — response browser
+│   ├── ResponsesBrowser.tsx  screen: per-form submitted responses (admin)
+│   ├── ResponseDetail / AmendmentTimeline
+│   ├── AmendButton / AmendDialog   correction-with-audit flow
+│   └── ExportButton / ExportDialog
 └── __tests__/             cross-cutting RTL tests + test-utils
 ```
 
-Each screen dir has its own `index.ts` barrel (private to its route) and a
-co-located `<area>.css`. Screen barrels are NOT re-exported by the top-level
-`index.ts` — only the shared hooks/shell/ui are public.
+The dashboard/workbench/editor screen dirs each have a private `index.ts` barrel
+and a co-located `<area>.css`; `responses/` is imported directly (no barrel).
+Screen barrels are NOT re-exported by the top-level `index.ts` — only the shared
+hooks/shell/ui are public.
 
 ## Conventions
 

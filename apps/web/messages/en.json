@@ -3119,6 +3119,79 @@
         "statusDenied": "Notifications are blocked. Allow them in your browser settings to enable.",
         "statusUnsupported": "This browser does not support push notifications.",
         "statusError": "Something went wrong. Please try again."
+      },
+      "navAbout": "About",
+      "about": {
+        "title": "About",
+        "subtitle": "Platform information and version.",
+        "versionLabel": "Version",
+        "environmentLabel": "Environment",
+        "upToDate": "Up to date",
+        "updateAvailable": "A new version is available",
+        "reload": "Reload to update",
+        "tagline": "The unified case-management platform.",
+        "versionChip": "Version {version}",
+        "facts": {
+          "buildDate": "Build date",
+          "commit": "Commit",
+          "languages": "Languages"
+        },
+        "techStack": {
+          "title": "Built with",
+          "subtitle": "The technology powering the platform."
+        },
+        "capabilities": {
+          "title": "What it does",
+          "subtitle": "Everything the platform brings together.",
+          "caseManagement": {
+            "title": "Case management",
+            "desc": "Track beneficiaries, cases and activity end to end."
+          },
+          "forms": {
+            "title": "Dynamic forms",
+            "desc": "Build and publish custom data-collection forms."
+          },
+          "reports": {
+            "title": "Reports & dashboards",
+            "desc": "Turn data into shareable reports and live dashboards."
+          },
+          "ai": {
+            "title": "AI assistant",
+            "desc": "Smart suggestions, search and automation across the app."
+          },
+          "offline": {
+            "title": "Offline-first",
+            "desc": "Keep working without a connection; changes sync later."
+          },
+          "documents": {
+            "title": "Document processing",
+            "desc": "OCR, parsing and PII anonymization for uploads."
+          },
+          "i18n": {
+            "title": "Multilingual",
+            "desc": "Fully translated across seven languages."
+          },
+          "security": {
+            "title": "Security & audit",
+            "desc": "Role-based access control and a complete audit trail."
+          }
+        },
+        "team": {
+          "title": "The team",
+          "subtitle": "The people building and testing the platform.",
+          "groups": {
+            "core": "Core",
+            "dev": "Development",
+            "qa": "Quality Assurance"
+          }
+        },
+        "links": {
+          "title": "Resources",
+          "changelog": "Changelog",
+          "releases": "Releases",
+          "support": "Support"
+        },
+        "copyright": "© {year} {name} · v{version}"
       }
     },
     "sync": {
@@ -5221,7 +5294,8 @@
         "portal_account_suspended": "Your account is suspended. Contact your office.",
         "generic": "Please try again or request a new link."
       }
-    }
+    },
+    "version": "Version {version}"
   },
   "common": {
     "appName": "Gallium",
@@ -6359,7 +6433,10 @@
     "profile": {
       "settings": "Settings",
       "signOut": "Sign out",
-      "account": "Account"
+      "account": "Account",
+      "version": "Version {version}",
+      "updateAvailable": "New version available",
+      "reload": "Reload"
     },
     "theme": {
       "title": "Theme",
@@ -7611,8 +7688,7 @@
         "submitToastErrorDetail": "Sample values failed validation — see inline errors.",
         "regenerate": "Regenerate",
         "regenerateHint": "Generate a fresh set of sample values",
-        "expand": "Expand",
-        "collapse": "Collapse",
+        "close": "Close",
         "copy": "Copy",
         "copied": "Copied",
         "device": {
@@ -7876,22 +7952,6 @@
         "rawLabel": "Raw expression",
         "rawHint": "Use $'{ref}' variables and formula.js functions."
       },
-      "theme": {
-        "open": "Theme",
-        "title": "Editor theme",
-        "subtitle": "Re-skin the Form Engine workspace. Settings are stored on this device.",
-        "accent": "Accent color",
-        "background": "Background",
-        "bgWarm": "Warm",
-        "bgCool": "Cool",
-        "bgPaper": "Paper",
-        "reset": "Reset",
-        "indigo": "Indigo",
-        "teal": "Teal",
-        "amber": "Amber",
-        "rose": "Rose",
-        "neutral": "Neutral"
-      },
       "aiDisabledToast": "AI capabilities are disabled in this workspace.",
       "linkedColumn": {
         "label": "Linked column",
@@ -8123,6 +8183,7 @@
       "restoreThisVersion": "Restore this version",
       "addFieldHint": "Pick a field type to add it to the end of the form.",
       "addMenu": {
+        "title": "Add a field",
         "group": {
           "basic": "Basic",
           "choice": "Choice",
@@ -8133,6 +8194,12 @@
         "sectionTitle": "Section break",
         "sectionHint": "Group the fields that follow."
       },
+      "section": {
+        "content": "Content",
+        "logicValidation": "Logic & validation",
+        "appearance": "Appearance"
+      },
+      "emptyGroup": "Empty group — drag fields here.",
       "columnBindings": "Bound to {count} field(s)",
       "aiPhase8Note": "AI generation is coming in a later release. This dialog is a preview of the experience.",
       "suggestConfidence": "{pct}% confidence",
@@ -8150,7 +8217,9 @@
         "scopeIdRequired": "Scope is required.",
         "unknownError": "Something went wrong.",
         "confirmYes": "Yes",
-        "confirmNo": "No"
+        "confirmNo": "No",
+        "scopeIdPlaceholder": "Select…",
+        "scopeIdEmpty": "No options found."
       },
       "catalogPicker": {
         "title": "Field options source",
@@ -8190,6 +8259,7 @@
       },
       "container": {
         "row": "Row",
+        "column": "Column",
         "accordion": "Accordion",
         "tabs": "Tabs",
         "wizard": "Wizard",
@@ -10924,6 +10994,9 @@
   },
   "insights": {
     "nav": "Insights",
+    "common": {
+      "print": "Print / PDF"
+    },
     "caseloadSnapshot": {
       "title": "Caseload Snapshot",
       "loadError": "Could not load caseload data.",
@@ -11133,5 +11206,11 @@
         "none": "(none)"
       }
     }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "subtitle": "The page you’re looking for doesn’t exist or has been moved.",
+    "goToDashboard": "Go to dashboard",
+    "goBack": "Go back"
   }
 }

@@ -18,28 +18,30 @@ export async function enqueueFoo(data: FooJobData) { return fooQueue.add('foo', 
 
 Use a deterministic `jobId` for idempotent retries (see
 `translation-ai.queue.ts → enqueuePostPublishSync`). Multi-kind queues dispatch
-by `job.data.kind` (see `translation-ai.queue.ts`, `data-import.queue.ts`).
+by `job.data.kind` (see `translation-ai.queue.ts`).
 
 ## Critical files (grouped by domain)
 
 - **Core infra** — `email.queue.ts`, `notification.queue.ts`,
   `push-fanout.queue.ts`, `system-settings.queue.ts`,
   `sync-telemetry-cleanup.producer.ts` (scheduled retention cleanup),
-  `entity-audit.queue.ts`.
+  `entity-audit.queue.ts`. `monitored.ts` lists `MONITORED_QUEUES` (the queues
+  surfaced in the admin queue dashboard — not a producer).
 - **AI / embeddings** — `agent.queue.ts`, `translation-ai.queue.ts` (multi-kind),
   `contact-embed.queue.ts`, `contact-enrich.queue.ts`,
   `contact-smart-tag.queue.ts`, `contact-followup-score.queue.ts`,
   `embed-beneficiary.queue.ts`, `embed-library.queue.ts`,
-  `embed-dms-chunk.queue.ts`.
+  `embed-dms-chunk.queue.ts`, `embed-search.queue.ts`.
 - **Documents / media** — `ocr.queue.ts`, `parse-doc.queue.ts`,
   `whisper.queue.ts`, `dms-scan.queue.ts`, `library-scan.queue.ts`.
-- **Data import** — `data-import.queue.ts`, `data-import-validate.queue.ts`,
+- **Data import** — `data-import-validate.queue.ts`,
   `data-import-execute.queue.ts`.
 - **Form engine** — `form-engine-analyze.queue.ts`,
   `form-engine-translate.queue.ts`, `form-engine-export.queue.ts`,
   `form-engine-pivot-refresh.queue.ts`.
-- **Reports** — `report.queue.ts`, `report-pdf.queue.ts`,
-  `report-summary.queue.ts`, `report-render-definition.queue.ts`.
+- **Reports** — `report-generate.queue.ts` (PDF/DOCX render),
+  `report-broadcast.queue.ts`, `report-subscription.queue.ts` (scheduled runs),
+  `report-docx-import.queue.ts` (LibreOffice DOCX→PDF for AI import).
 - **Bug reports / helpdesk** — `bug-report-ai.queue.ts`,
   `bug-report-pdf.queue.ts`, `bug-report-analytics.queue.ts`,
   `helpdesk.queue.ts`.

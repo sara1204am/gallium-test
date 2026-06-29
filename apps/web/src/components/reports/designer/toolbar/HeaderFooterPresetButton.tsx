@@ -1,5 +1,6 @@
 'use client';
-import React, { useRef } from 'react';
+import type React from 'react';
+import { useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from 'primereact/button';
 import { OverlayPanel } from 'primereact/overlaypanel';

@@ -1,6 +1,6 @@
 import { Worker, UnrecoverableError } from 'bullmq';
 import { Prisma } from '@prisma/client';
-import { Readable } from 'node:stream';
+import type { Readable } from 'node:stream';
 import { redis } from '../redis';
 import { prisma } from '../prisma';
 import { logger } from '../logger';

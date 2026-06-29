@@ -152,7 +152,7 @@ export function ConsentTranslationEditor(props: TranslationEditorProps) {
             <ToolBtn cmd="insertUnorderedList" icon="list" label={t('editor.bulletList')} on={active.ul} />
             <ToolBtn cmd="insertOrderedList" icon="sort-numeric-down" label={t('editor.numberList')} on={active.ol} />
             <span className="cx-ww-sep" />
-            <button type="button" className="cx-ww-btn" title={t('editor.link')} onMouseDown={(e) => { e.preventDefault(); const url = window.prompt('Link URL:', 'https://'); if (url) exec('createLink', url); }}><Icon name="link" /></button>
+            <button type="button" className="cx-ww-btn" title={t('editor.link')} onMouseDown={(e) => { e.preventDefault(); const url = window.prompt('Link URL:', 'https://'); if (url && /^https?:\/\//i.test(url)) exec('createLink', url); }}><Icon name="link" /></button>
             <button type="button" className="cx-ww-btn" title={t('editor.clear')} onMouseDown={(e) => { e.preventDefault(); exec('removeFormat'); }}><Icon name="eraser" /></button>
           </div>
           <div

@@ -1,16 +1,16 @@
 'use client';
 
-// Form Engine — Editor History drawer (spec §6.5).
+// Form Engine — Editor History modal.
 //
-// A right-side drawer listing the saved version snapshots (newest first), each
-// showing `v{n}` + a CURRENT badge for the live version + the saved datetime +
-// an optional label, with a Restore action. Restoring is delegated upward
-// (`onRestore`) — the editor performs the restore mutation and re-seeds its
-// working copy. An empty state covers forms with no versions yet.
+// A centered modal (`AppDialog`) listing the saved version snapshots (newest
+// first), each showing `v{n}` + a CURRENT badge for the live version + the
+// saved datetime + an optional label, with a Restore action. Restoring is
+// delegated upward (`onRestore`) — the editor performs the restore mutation and
+// re-seeds its working copy. An empty state covers forms with no versions yet.
 
 import { useTranslations } from 'next-intl';
-import { Sidebar } from 'primereact/sidebar';
 import { Button } from 'primereact/button';
+import { AppDialog } from '@/components/ui/AppDialog';
 import type { FormVersionMeta } from '@/lib/api/form-engine';
 
 export interface HistoryDrawerProps {
@@ -49,17 +49,19 @@ export function HistoryDrawer({
   const t = useTranslations('formEngine.editor');
 
   return (
-    <Sidebar
+    <AppDialog
       visible={visible}
       onHide={onHide}
-      position="right"
-      className="fe-ed-drawer"
-      style={{ width: 'min(460px, 100vw)' }}
       header={t('history')}
+      modal
+      dismissableMask
+      className="fe-modal"
+      contentClassName="fe-modal-content"
+      style={{ width: 'min(560px, 92vw)' }}
     >
-      {/* PrimeReact's Sidebar portals to <body>, so the `.fe-scope`-prefixed
-       * editor styles (empty-state spacing, version rows) require this wrapper
-       * to match inside the portaled subtree. */}
+      {/* The Dialog portals to <body>, so the `.fe-scope`-prefixed editor styles
+       * (empty-state spacing, version rows) require this wrapper to match inside
+       * the portaled subtree. */}
       <div className="fe-scope fe-ed-versions">
         {loading ? (
           <div className="fe-ed-state">
@@ -101,6 +103,6 @@ export function HistoryDrawer({
           })
         )}
       </div>
-    </Sidebar>
+    </AppDialog>
   );
 }

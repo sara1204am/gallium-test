@@ -100,7 +100,7 @@ Seed `<parent>:*` and `<child>:*` policies for the chosen roles in the casbin se
 ## Step 7 — Docs + orchestration
 
 - The generator already cloned the module `AGENTS.md`; update its Scope/relations
-  to describe the parent + child (or re-run `new-module-agents-md`).
+  to describe the parent + child (or re-run `document-module`).
 - Update the parent `apps/web/src/app/(dashboard)/AGENTS.md` index.
 - `pnpm orchestration:generate`.
 

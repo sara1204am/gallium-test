@@ -1848,6 +1848,79 @@
         "statusDenied": "Notifications are blocked. Allow them in your browser settings to enable.",
         "statusUnsupported": "This browser does not support push notifications.",
         "statusError": "Something went wrong. Please try again."
+      },
+      "navAbout": "Sobre",
+      "about": {
+        "title": "Sobre",
+        "subtitle": "Informações da plataforma e versão.",
+        "versionLabel": "Versão",
+        "environmentLabel": "Ambiente",
+        "upToDate": "Atualizado",
+        "updateAvailable": "Uma nova versão está disponível",
+        "reload": "Recarregar para atualizar",
+        "tagline": "A plataforma unificada de gestão de casos.",
+        "versionChip": "Versão {version}",
+        "facts": {
+          "buildDate": "Data de compilação",
+          "commit": "Commit",
+          "languages": "Idiomas"
+        },
+        "techStack": {
+          "title": "Construído com",
+          "subtitle": "A tecnologia que move a plataforma."
+        },
+        "capabilities": {
+          "title": "O que faz",
+          "subtitle": "Tudo o que a plataforma reúne.",
+          "caseManagement": {
+            "title": "Gestão de casos",
+            "desc": "Acompanhe beneficiários, casos e atividade de ponta a ponta."
+          },
+          "forms": {
+            "title": "Formulários dinâmicos",
+            "desc": "Crie e publique formulários personalizados de recolha de dados."
+          },
+          "reports": {
+            "title": "Relatórios e painéis",
+            "desc": "Transforme dados em relatórios partilháveis e painéis em tempo real."
+          },
+          "ai": {
+            "title": "Assistente de IA",
+            "desc": "Sugestões inteligentes, pesquisa e automação em toda a aplicação."
+          },
+          "offline": {
+            "title": "Offline em primeiro lugar",
+            "desc": "Continue a trabalhar sem ligação; as alterações sincronizam mais tarde."
+          },
+          "documents": {
+            "title": "Processamento de documentos",
+            "desc": "OCR, análise e anonimização de dados pessoais nos carregamentos."
+          },
+          "i18n": {
+            "title": "Multilíngue",
+            "desc": "Totalmente traduzido em sete idiomas."
+          },
+          "security": {
+            "title": "Segurança e auditoria",
+            "desc": "Controlo de acesso baseado em funções e um registo de auditoria completo."
+          }
+        },
+        "team": {
+          "title": "A equipa",
+          "subtitle": "As pessoas que constroem e testam a plataforma.",
+          "groups": {
+            "core": "Núcleo",
+            "dev": "Desenvolvimento",
+            "qa": "Garantia de qualidade"
+          }
+        },
+        "links": {
+          "title": "Recursos",
+          "changelog": "Registo de alterações",
+          "releases": "Versões",
+          "support": "Suporte"
+        },
+        "copyright": "© {year} {name} · v{version}"
       }
     },
     "sync": {
@@ -4097,7 +4170,8 @@
         "stat3Value": "Converse",
         "stat3Label": "com seu assistente a qualquer hora"
       }
-    }
+    },
+    "version": "Versão {version}"
   },
   "common": {
     "appName": "Gallium",
@@ -4840,7 +4914,10 @@
     "profile": {
       "settings": "Configurações",
       "signOut": "Sair",
-      "account": "Conta"
+      "account": "Conta",
+      "version": "Versão {version}",
+      "updateAvailable": "Nova versão disponível",
+      "reload": "Recarregar"
     },
     "theme": {
       "title": "Tema",
@@ -5325,8 +5402,6 @@
         "submitToastErrorDetail": "[TODO] Sample values failed validation — see inline errors.",
         "regenerate": "[TODO] Regenerate",
         "regenerateHint": "[TODO] Generate a fresh set of sample values",
-        "expand": "[TODO] Expand",
-        "collapse": "[TODO] Collapse",
         "copy": "[TODO] Copy",
         "copied": "[TODO] Copied",
         "device": {
@@ -5339,7 +5414,8 @@
         "dataType": "[TODO] Type",
         "seedLabel": "[TODO] seed",
         "boolYes": "[TODO] Yes",
-        "boolNo": "[TODO] No"
+        "boolNo": "[TODO] No",
+        "close": "[TODO] Close"
       },
       "restore": "[TODO] Restore",
       "backToLatest": "[TODO] Back to latest",
@@ -5613,7 +5689,8 @@
         },
         "searchPlaceholder": "[TODO] Search field types…",
         "sectionTitle": "[TODO] Section break",
-        "sectionHint": "[TODO] Group the fields that follow."
+        "sectionHint": "[TODO] Group the fields that follow.",
+        "title": "[TODO] Add a field"
       },
       "columnBindings": "[TODO] Bound to {count} field(s)",
       "aiPhase8Note": "[TODO] AI generation is coming in a later release. This dialog is a preview of the experience.",
@@ -5843,22 +5920,6 @@
         "previewSampleAnswer": "[TODO] Sample answer",
         "iconSuggestions": "[TODO] Suggested icons"
       },
-      "theme": {
-        "open": "[TODO] Theme",
-        "title": "[TODO] Editor theme",
-        "subtitle": "[TODO] Re-skin the Form Engine workspace. Settings are stored on this device.",
-        "accent": "[TODO] Accent color",
-        "background": "[TODO] Background",
-        "bgWarm": "[TODO] Warm",
-        "bgCool": "[TODO] Cool",
-        "bgPaper": "[TODO] Paper",
-        "reset": "[TODO] Reset",
-        "indigo": "[TODO] Indigo",
-        "teal": "[TODO] Teal",
-        "amber": "[TODO] Amber",
-        "rose": "[TODO] Rose",
-        "neutral": "[TODO] Neutral"
-      },
       "aiDisabledToast": "[TODO] AI capabilities are disabled in this workspace.",
       "exprBuilderOpen": "[TODO] Builder",
       "exprTest": "[TODO] Test expression",
@@ -5912,7 +5973,9 @@
         "scopeIdRequired": "[TODO] Scope is required.",
         "unknownError": "[TODO] Something went wrong.",
         "confirmYes": "[TODO] Yes",
-        "confirmNo": "[TODO] No"
+        "confirmNo": "[TODO] No",
+        "scopeIdPlaceholder": "Selecionar…",
+        "scopeIdEmpty": "Nenhuma opção encontrada."
       },
       "container": {
         "row": "[TODO] Row",
@@ -5920,8 +5983,15 @@
         "tabs": "[TODO] Tabs",
         "wizard": "[TODO] Wizard",
         "childCount": "[TODO] {count, plural, one {# field} other {# fields}}",
-        "ungroup": "[TODO] Ungroup"
-      }
+        "ungroup": "[TODO] Ungroup",
+        "column": "[TODO] Column"
+      },
+      "section": {
+        "content": "[TODO] Content",
+        "logicValidation": "[TODO] Logic & validation",
+        "appearance": "[TODO] Appearance"
+      },
+      "emptyGroup": "[TODO] Empty group — drag fields here."
     },
     "sample": {
       "section": {
@@ -11205,6 +11275,15 @@
         "archived": "[TODO] Archived",
         "none": "[TODO] (none)"
       }
+    },
+    "common": {
+      "print": "[TODO] Print / PDF"
     }
+  },
+  "notFound": {
+    "title": "Página não encontrada",
+    "subtitle": "A página que você procura não existe ou foi movida.",
+    "goToDashboard": "Ir para o painel",
+    "goBack": "Voltar"
   }
 }

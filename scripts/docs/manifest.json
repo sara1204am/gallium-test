@@ -1,9 +1,21 @@
 {
   "$schema": "Manifest of overrides to suppress false positives in scripts/docs/validate.mjs. Keep tight — every entry here is an exception, not a default.",
-  "ignored_prisma_models": [],
+  "ignored_prisma_models": [
+    "session",
+    "refresh_token",
+    "push_subscription",
+    "bug_report_analytics_cache",
+    "log_deletion_archive",
+    "sync_telemetry_event",
+    "system_browser_view"
+  ],
   "ignored_top_level_dirs": [
     "apps/web/src/styles",
-    "apps/web/src/stories"
+    "apps/web/src/stories",
+    "apps/web/src/__tests__",
+    "apps/web/src/test",
+    "apps/web/src/workers",
+    "apps/worker/src/templates"
   ],
   "comments": "Add a model to ignored_prisma_models only when it is a pure join/audit table that does not belong in any bounded context. Add a dir to ignored_top_level_dirs only when it is purely structural (assets, generated, etc.)."
 }

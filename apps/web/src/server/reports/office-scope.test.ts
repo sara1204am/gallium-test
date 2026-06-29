@@ -30,6 +30,23 @@ describe('resolveReportOfficeScope', () => {
     expect(scope.isAdmin).toBe(true);
   });
 
+  it('matches the canonical role names (super_admin with underscore, not the legacy typo)', async () => {
+    // Regression: the admin check spelled the role inline as `'superadmin'`
+    // (no underscore), so every super_admin resolved as a scoped non-admin and
+    // report queries threw `office_access_denied`. The query MUST target the
+    // canonical `role.name` literals from packages/shared/src/roles.ts.
+    findFirst.mockResolvedValue(null);
+    findMany.mockResolvedValue([]);
+    await resolveReportOfficeScope('some-user');
+    expect(findFirst).toHaveBeenCalledTimes(1);
+    const { where } = findFirst.mock.calls[0]?.[0] as {
+      where: { role: { name: { in: string[] } } };
+    };
+    expect(where.role.name.in).toContain('super_admin');
+    expect(where.role.name.in).toContain('admin');
+    expect(where.role.name.in).not.toContain('superadmin');
+  });
+
   it('scopes a non-admin user to their office memberships', async () => {
     findFirst.mockResolvedValue(null);
     findMany.mockResolvedValue([{ officeId: 'office-A' }, { officeId: 'office-B' }]);

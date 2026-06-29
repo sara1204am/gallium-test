@@ -1,3 +1,0 @@
--- This directory holds a one-shot TypeScript backfill script (not a schema migration).
--- An empty migration.sql is required so Prisma does not error with P3015.
--- The actual backfill ran via: tsx prisma/migrations/backfill/2026-06-18-casper-ab-backfill.ts

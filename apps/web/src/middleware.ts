@@ -57,9 +57,28 @@ function buildCsp(nonce: string): string {
     // strips every inline style. script-src keeps its nonce + strict-dynamic —
     // that is the XSS-critical directive and is unaffected.
     `style-src 'self' 'unsafe-inline'`,
-    `img-src 'self' data: blob: https:`,
+    // img-src: presigned MinIO GET URLs (avatars, DMS/image previews) are loaded
+    // as <img>. In prod MINIO_PUBLIC_ENDPOINT is https (covered by `https:`); in
+    // local dev MinIO is http://localhost:9200 — a DISTINCT origin from the app at
+    // :3650 — so dev must allow the localhost http origin or every MinIO-backed
+    // <img> is blocked. Targeted localhost (not blanket `http:`) and port-wildcard
+    // so it survives the host MinIO port changing (9100→9200, …).
+    IS_DEV
+      ? `img-src 'self' data: blob: https: http://localhost:* http://127.0.0.1:*`
+      : `img-src 'self' data: blob: https:`,
     `font-src 'self' data:`,
-    IS_DEV ? `connect-src 'self' ws: wss: https:` : `connect-src 'self' wss: https:`,
+    // connect-src: the DMS upload PUTs the file directly to a presigned MinIO URL
+    // via XHR (and other fetches hit `/api` = 'self' + the ws:// sync socket). In
+    // prod the MinIO public endpoint is https (covered by `https:`); in local dev
+    // it is http://localhost:9200, a distinct origin from the app — without the
+    // explicit localhost http allowance the browser BLOCKS the upload PUT and it
+    // fails at the network layer ("Upload failed during transfer. Try again.").
+    // This regressed when Next 16 began running middleware (and thus the CSP)
+    // under `next dev`; pre-16 the policy was never enforced in dev. Same class of
+    // dev-only regression as the style-src note above.
+    IS_DEV
+      ? `connect-src 'self' ws: wss: https: http://localhost:* http://127.0.0.1:*`
+      : `connect-src 'self' wss: https:`,
     `object-src 'none'`,
     `base-uri 'self'`,
     `form-action 'self'`,
@@ -152,13 +171,20 @@ const PORTAL_PUBLIC_PATHS = [
 const STAFF_COOKIE = 'ga10_token';
 const PORTAL_COOKIE = 'ga10_portal_token';
 
-// JWT_SECRET is statically inlined at build time by Next.js, so this binding
-// is captured at module init and the edge worker doesn't need to re-read
-// process.env on every request.
-// TODO(IMP-3, Tier 2): split into JWT_SECRET_STAFF and JWT_SECRET_PORTAL
-// here too, so the edge gate verifies with the same secret the Node runtime
-// used to sign. For Tier 1 the legacy JWT_SECRET is shared (dev only).
-const secret = new TextEncoder().encode(process.env.JWT_SECRET ?? '');
+// IMP-3 — verify each audience with its OWN secret, mirroring the signers:
+// staff tokens are signed with JWT_SECRET_STAFF (jwt.ts) and portal tokens
+// with JWT_SECRET_PORTAL (portal-jwt.ts), each falling back to the legacy
+// shared JWT_SECRET. We replicate that fallback precedence here so the edge
+// gate verifies with the same secret the Node runtime used to sign — and so
+// secret rotation works (a token minted under either the new or the legacy
+// secret still verifies). Both bindings are read from process.env at module
+// init; the values are resolved at runtime under Next 16.
+const staffSecret = new TextEncoder().encode(
+  process.env.JWT_SECRET_STAFF ?? process.env.JWT_SECRET ?? '',
+);
+const portalSecret = new TextEncoder().encode(
+  process.env.JWT_SECRET_PORTAL ?? process.env.JWT_SECRET ?? '',
+);
 
 function isPublic(pathname: string): boolean {
   if (pathname === '/' || pathname === '/favicon.ico') return true;
@@ -183,6 +209,7 @@ function isPortalRoute(pathname: string): boolean {
 }
 
 async function verifyToken(token: string, audience: 'staff' | 'portal'): Promise<boolean> {
+  const secret = audience === 'portal' ? portalSecret : staffSecret;
   if (secret.length === 0) return false;
   try {
     await jwtVerify(token, secret, { algorithms: ['HS256'], audience });

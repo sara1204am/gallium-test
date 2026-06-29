@@ -88,6 +88,22 @@ jobs:
         working-directory: apps/worker
         run: pnpm build
 
+  docs:
+    name: Docs & orchestration gate
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Docs check (AUTO blocks + Prisma/dir drift)
+        run: pnpm docs:check
+      - name: Orchestration config check
+        run: pnpm orchestration:check
+
   # NOTE: the "Hardcoded strings guard" job was consolidated into the ga10-doctor
   # "repo health scan" workflow to reduce per-PR check count.
 

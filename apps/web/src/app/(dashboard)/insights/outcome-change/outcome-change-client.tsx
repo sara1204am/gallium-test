@@ -19,6 +19,7 @@ import { Column } from 'primereact/column';
 import { Chart as ChartJS, registerables } from 'chart.js';
 import { fetchOutcomeChangeByIndicator } from '@/lib/api/analytics';
 import type { ChartData } from '@ga10/shared';
+import { InsightsScaffold } from '../_lib/insights-scaffold';
 
 ChartJS.register(...registerables);
 
@@ -120,7 +121,7 @@ export function OutcomeChangeClient() {
   const chartHeight = Math.max(200, (data?.labels.length ?? 0) * 32 + 40);
 
   return (
-    <div>
+    <InsightsScaffold>
       {/* Horizontal bar chart */}
       <h2 style={S.sectionTitle}>{t('chartTitle')}</h2>
       <div style={{ height: chartHeight, marginBottom: 28 }}>
@@ -157,7 +158,7 @@ export function OutcomeChangeClient() {
           )}
         />
       </DataTable>
-    </div>
+    </InsightsScaffold>
   );
 }
 

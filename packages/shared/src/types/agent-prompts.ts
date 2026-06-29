@@ -1,6 +1,11 @@
 // AI Agent system prompt (shared between web service and worker).
 
-const WRITE_ROLES = ['superadmin', 'admin', 'editor'];
+import { ROLES } from '../roles';
+
+// Canonical role.name literals — the superadmin role is `super_admin`
+// (underscore). The legacy `'superadmin'` typo excluded every super_admin
+// from write actions (treated as READ-ONLY by the assistant).
+const WRITE_ROLES: string[] = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.EDITOR];
 
 const BASE_PROMPT = `
 You are Gallium AI, an assistant embedded in a beneficiary-management platform.

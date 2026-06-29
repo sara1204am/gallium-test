@@ -48,7 +48,7 @@ system-settings/
 ## Backend
 
 - API: `app/api/admin/system-settings/route.ts` — `GET` all (super_admin), wrapped in `withAuth({ roles: [ROLES.SUPER_ADMIN] })`.
-- API: `app/api/admin/system-settings/[section]/route.ts` — `GET` / `PUT` per section (themes, language, branding, login, consent); each `PUT` is Zod-validated by `server/http/schemas/system-settings.ts` and delegates to `put*` service functions.
+- API: `app/api/admin/system-settings/[section]/route.ts` — `PUT` per section. Sections: `themes`, `language`, `branding`, `login`, `portal` (each via a dedicated `put*`), plus the runtime sections `uploads`, `search`, `ux`, `performance`, `localization` (all via the generic `putRuntimeSection`). Each `PUT` is Zod-validated by `server/http/schemas/system-settings.ts`; an unknown section throws `unknown_section`. (No `consent` section.)
 - API: `app/api/admin/system-settings/upload/route.ts` — `POST` (multipart, `field` from a Zod enum) + `DELETE` (by key). On favicon upload, enqueues `enqueueFaviconResize` in the `system-settings` BullMQ queue.
 - Layering (Controller→Service→Repository):
   - `server/services/system-settings.service.ts` — `getAllSystemSettings` (now includes a `runtime` block), `putThemes/putLanguage/putBranding/putLogin/putPortal`, and `putRuntimeSection` (generic for uploads/search/ux/performance/localization). **Every `put*` wraps its upserts in `prisma.$transaction` and writes an audit row** (`auditSettingChange`, see Audit below).
@@ -58,15 +58,15 @@ system-settings/
   - `server/system-settings/upload.ts` — `uploadSystemAsset` (MIME whitelist, max bytes, sanitized filename, file-type magic check via `file-type`, `isomorphic-dompurify` for SVG), `deleteSystemAsset`.
   - `server/system-settings/constants.ts` — `SYSTEM_SETTING_KEYS` (canonical key list) + `UPLOAD_ALLOWED_MIMES` + `UPLOAD_MAX_BYTES` + `UploadField` type.
   - `server/queues/system-settings.queue.ts` — favicon resize producer (consumed by `apps/worker/src/jobs/favicon-resize.job.ts`).
-  - `server/http/schemas/system-settings.ts` — Zod schemas: `themesUpdateSchema`, `languageUpdateSchema`, `brandingUpdateSchema`, `loginUpdateSchema`, `uploadFieldSchema`.
+  - `server/http/schemas/system-settings.ts` — Zod schemas: `themesUpdateSchema`, `languageUpdateSchema`, `brandingUpdateSchema`, `loginUpdateSchema`, `portalUpdateSchema`, the runtime-section schemas (`uploadsUpdateSchema`, `searchUpdateSchema`, `uxUpdateSchema`, `performanceUpdateSchema`, `localizationUpdateSchema`), and `uploadFieldSchema`.
 - Service test: `server/services/system-settings.service.test.ts` (covers every PUT path + audit log writes).
 
 ## Storage & cache
 
 - All settings live in the `system_setting` table (key/value: `theme_default`, `theme_mode`, `theme_custom` (JSON), `default_locale`, `branding_logo_h`, `branding_logo_v`, `branding_favicon`, `branding_favicon_sizes` (JSON), `branding_preset`, `platform_name`, `login_layout`, `login_solid_color`, `login_overlay_text`, `login_images` (JSON)).
-- Uploads go to MinIO/S3 under `system/{logo-h,logo-v,favicon,login-images,consent-banner}/`.
-- Read-side cache: Redis, 60 s TTL (see `i18n/request.ts` cache helper); invalidate-on-write is wired in the service layer.
-- Public read API (no auth, used by `/login` and `/consent` pre-paint): `/api/public/system-settings` — see `app/api/public/system-settings/route.ts` (cached server-side via `revalidate: 0` + Redis).
+- Uploads go to MinIO/S3 under `system/{logo-h,logo-v,favicon,login-images}/` (see `UPLOAD_PREFIXES` in `upload.ts` / `UPLOAD_FIELDS` = `logoH`/`logoV`/`favicon`/`loginImage`).
+- Read-side cache: a single Redis entry `system:settings:v1`, 60 s TTL (`REDIS_CACHE_KEY` / `REDIS_CACHE_TTL_SECONDS` in `constants.ts`, shared by `runtime.ts` and `getAllSystemSettings`); invalidate-on-write is wired in the service layer.
+- There is **no** `/api/public/system-settings` route. The `/login` pre-paint reads settings server-side via `getSystemLoginConfig`/`getSystemBranding` in `app/_auth/AuthScreen.tsx` (both wrapped in `.catch(() => null)` so a read failure degrades to defaults).
 
 ## Audit
 
@@ -79,7 +79,7 @@ system-settings/
 - **Auth:** this module is **superadmin-only**. The layout calls `notFound()` (not 403) on non-superadmin — by design, to avoid disclosing existence. The grid card on `/admin` is the only public-surface entry; it is shown to every authenticated admin, but clicking through to a non-superadmin hits `notFound()`.
 - **No-store on client fetches:** the polish commits `fddbbab` / `c46545a` set `cache: 'no-store'` on the client branding/theme fetchers, so the superadmin sees their own writes immediately.
 - **Favicon resize:** upload returns the raw key; the favicon variant generation (32×32, 192×192, 512×512) is async via the `system-settings` BullMQ queue. The UI shows the resized URLs once `branding_favicon_sizes` is updated.
-- **Login / Consent pre-paint:** both pages SSR their styles from `/api/public/system-settings` so the first paint matches the configured layout (no theme flash). WebSocket `system:settings-updated` broadcasts invalidate cached reads in connected clients.
+- **Login pre-paint:** `/login` SSRs its layout/branding via `getSystemLoginConfig`/`getSystemBranding` (server functions, not a public API) in `app/_auth/AuthScreen.tsx`, so the first paint matches the configured layout (no theme flash). Invalidation is the shared Redis key (`system:settings:v1`) cleared on write — there is no settings-specific WebSocket broadcast.
 
 ## Tests
 

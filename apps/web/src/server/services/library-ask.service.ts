@@ -4,6 +4,7 @@ import type { RequestContext } from '../http/context';
 import { readPrisma } from '../db/read-client';
 import { ForbiddenError, NotFoundError } from '../http/errors';
 import { enforce } from '../auth/acl';
+import { resolveOfficeScope } from '../auth/office-scope';
 import { embed, fmtVector } from '../ai/embedding';
 import { llm } from '../ai/client';
 import { findItemById, logAccess } from '../repositories/library.repository';
@@ -32,7 +33,10 @@ export async function askLibraryItem(
     throw new ForbiddenError('library_read_denied');
   }
 
-  const item = await findItemById(ctx.prisma, libraryId);
+  // Multitenancy (SEC-01): resolve the item inside the caller's office scope so
+  // a scoped user can't run RAG Q&A over an out-of-office document.
+  const officeIds = await resolveOfficeScope(ctx, 'library:*');
+  const item = await findItemById(ctx.prisma, libraryId, { officeIds });
   if (!item) throw new NotFoundError('library_not_found');
 
   const lastUserMessage = input.messages.slice().reverse().find((m) => m.role === 'user');
@@ -95,7 +99,10 @@ export async function getRelatedItems(
     throw new ForbiddenError('library_read_denied');
   }
 
-  const item = await findItemById(ctx.prisma, libraryId);
+  // Multitenancy (SEC-01): gate the item by the caller's office scope before
+  // surfacing its existence/name and related items.
+  const officeIds = await resolveOfficeScope(ctx, 'library:*');
+  const item = await findItemById(ctx.prisma, libraryId, { officeIds });
   if (!item) throw new NotFoundError('library_not_found');
 
   // Fetch the item's embedding via raw SQL (Prisma can't read Unsupported fields).

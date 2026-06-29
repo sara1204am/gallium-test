@@ -12,7 +12,6 @@ import { ActiveFilterChips } from './filters/ActiveFilterChips';
 import { ColumnsPanel } from './panels/ColumnsPanel';
 import { BulkEditDialog } from './panels/BulkEditDialog';
 import { Toolbar } from './toolbar/Toolbar';
-import { TableView } from './table/TableView';
 import { DataTablePrimeView } from './table/DataTablePrimeView';
 import { ContextMenu } from './table/ContextMenu';
 import type {
@@ -50,7 +49,6 @@ import { useToast } from '@/context/ToastContext';
 import { useUxSettings } from '@/context/UxSettingsContext';
 import { formatCount } from '@/lib/format/datetime';
 import { useInfiniteQuery, useIsFetching, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import { Paginator, type PaginatorPageChangeEvent } from 'primereact/paginator';
 
 // Client-side evaluation of per-column header filters (FN9). A value is either a
 // single value (equality) or a `{ from, to }` range (numeric when both ends
@@ -141,8 +139,6 @@ interface Props<R extends Row> {
   highlightRules?: RowHighlightRule<R>[];
   enableBulkEdit?: boolean;
   enablePdfExport?: boolean;
-  /** Use PrimeReact DataTable instead of the custom table view. */
-  usePrimeDataTable?: boolean;
   /**
    * Slim, read-only-friendly mode: forces paginated scrolling (avoids the
    * infinite-scroll skeleton that can squeeze the flex table to 0 height) and
@@ -203,7 +199,6 @@ export function DataBrowser<R extends Row>({
   highlightRules = [],
   enableBulkEdit = false,
   enablePdfExport = true,
-  usePrimeDataTable = true,
   serverFilter = false,
   serverExportEndpoint,
   minimal = false,
@@ -1092,7 +1087,7 @@ export function DataBrowser<R extends Row>({
           </div>
           <BackToTop show={cardScroll.show} onClick={cardScroll.toTop} />
         </div>
-      ) : usePrimeDataTable ? (
+      ) : (
         <DataTablePrimeView
           title={title}
           moduleId={moduleId}
@@ -1158,61 +1153,6 @@ export function DataBrowser<R extends Row>({
           setSelected={setSelected}
           setColumns={setColumns}
         />
-      ) : (
-        <TableView
-          title={title}
-          moduleId={moduleId}
-          density={density}
-          rowKey={rowKey}
-          pinnedCols={pinnedCols}
-          unpinnedCols={unpinnedCols}
-          visibleCols={visibleCols}
-          colSpan={colSpan}
-          displayedRows={displayedRows}
-          tableItems={tableItems}
-          virtualRows={virtualRows}
-          sort={sort}
-          toggleSort={toggleSort}
-          selected={selected}
-          allSelected={allSelected}
-          toggleRow={toggleRow}
-          toggleAll={toggleAll}
-          hasCheckboxCol={hasCheckboxCol}
-          hasExpandableRows={hasExpandableRows}
-          rowActions={rowActions}
-          highlightRules={highlightRules}
-          loading={loading}
-          isEmpty={isEmpty}
-          error={error}
-          loadingMore={scrollMode === 'infinite' && dataQuery.isFetchingNextPage}
-          hasMore={scrollMode === 'infinite' && !!dataQuery.hasNextPage && effectiveViewMode !== 'kanban'}
-          onLoadMore={() => void dataQuery.fetchNextPage()}
-          infiniteSentinelRef={scrollMode === 'infinite' && effectiveViewMode !== 'kanban' ? sentinelRef : undefined}
-          colFilters={colFilters}
-          onColFilter={columnFiltersEnabled ? onColFilter : undefined}
-          isStale={isStale}
-          enableVirtual={enableVirtual}
-          containerRef={containerRef}
-          paddingTop={paddingTop}
-          paddingBottom={paddingBottom}
-          rowHeight={rowHeight}
-          collapsedGroups={collapsedGroups}
-          setCollapsedGroups={setCollapsedGroups}
-          expandedRows={expandedRows}
-          setExpandedRows={setExpandedRows}
-          renderExpandedRow={renderExpandedRow}
-          summaryRow={summaryRow}
-          summaryRowVisible={summaryRowVisible}
-          summaryCells={summaryCells}
-          commitEdit={commitEdit}
-          hasOnUpdate={!!onUpdate}
-          onRowClick={onRowClick}
-          startColumnResize={startColumnResize}
-          setContextMenu={setContextMenu}
-          setOpenMenu={setOpenMenu}
-          emptyState={EmptyState}
-          onRetry={() => void dataQuery.refetch()}
-        />
       )}
 
       {/* ── Footer ── */}
@@ -1220,33 +1160,13 @@ export function DataBrowser<R extends Row>({
         {/* The total is shown inside the PrimeReact paginator's CurrentPageReport
             ("1–25 of N") when paginated, so the loose footer count is only shown
             for non-paginated views to avoid duplicating it. */}
-        {total !== undefined && !(scrollMode === 'paginate' && effectiveViewMode !== 'kanban' && usePrimeDataTable) && (
+        {total !== undefined && !(scrollMode === 'paginate' && effectiveViewMode !== 'kanban') && (
           <span className={cl.footerCount}>{t('footer.total', { count: formatCount(total) })}</span>
         )}
         {filterGroups.length > 0 && (
           <span className={cl.footerCount}>
             {t('footer.afterFilters', { shown: displayedRows.length, total: rows.length })}
           </span>
-        )}
-
-        {/* Pagination — PrimeReact Basic paginator (prev / report / next). Data is
-            cursor-loaded sequentially, so advancing fetches the next page. */}
-        {scrollMode === 'paginate' && effectiveViewMode !== 'kanban' && !usePrimeDataTable && (
-          <Paginator
-            first={currentPage * pageSize}
-            rows={pageSize}
-            totalRecords={total ?? rows.length + (dataQuery.hasNextPage ? pageSize : 0)}
-            template="PrevPageLink CurrentPageReport NextPageLink"
-            className="ml-auto border-0 bg-transparent p-0"
-            onPageChange={(e: PaginatorPageChangeEvent) => {
-              const target = e.page;
-              if (target > loadedPagesCount - 1 && dataQuery.hasNextPage) {
-                void dataQuery.fetchNextPage().then(() => setCurrentPage(target));
-              } else {
-                setCurrentPage(target);
-              }
-            }}
-          />
         )}
 
         {loading && rows.length === 0 && (

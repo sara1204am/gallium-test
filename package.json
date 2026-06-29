@@ -1,6 +1,6 @@
 {
   "name": "ga10-demo",
-  "version": "0.1.6",
+  "version": "0.1.0",
   "private": true,
   "description": "Gallium monorepo — Next.js full-stack migration",
   "packageManager": "pnpm@9.15.0",
@@ -16,6 +16,10 @@
     "typecheck": "pnpm -r --no-bail typecheck",
     "lint": "pnpm -r --no-bail lint",
     "test": "pnpm -r --no-bail test",
+    "test:coverage": "pnpm --filter @ga10/web test:coverage",
+    "test:integration": "pnpm --filter @ga10/web test:integration",
+    "db:test:setup": "pnpm --filter @ga10/web db:test:setup",
+    "quality": "pnpm typecheck && pnpm lint && pnpm test:coverage && pnpm dlx knip --no-progress --no-exit-code && pnpm audit --prod --audit-level high",
     "test:e2e": "pnpm --filter @ga10/web test:e2e",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md}\"",
@@ -51,7 +55,10 @@
     "docs:check": "node scripts/docs/generate.mjs --check",
     "docs:test": "node --test scripts/docs/generate.test.mjs",
     "version:current": "node -e \"process.stdout.write(require('node:fs').readFileSync('version.txt','utf8').trim())\"",
-    "version:test": "node --test scripts/bump-version.test.mjs scripts/bump-version.io.test.mjs",
+    "version:test": "node --test scripts/bump-version.test.mjs scripts/bump-version.io.test.mjs scripts/generate-changelog.test.mjs scripts/verify-release.test.mjs",
+    "changelog": "node scripts/generate-changelog.mjs",
+    "changelog:test": "node --test scripts/generate-changelog.test.mjs",
+    "release:rehearsal": "node scripts/release-rehearsal.mjs",
     "release:patch": "node scripts/bump-version.mjs patch",
     "release:minor": "node scripts/bump-version.mjs minor",
     "release:major": "node scripts/bump-version.mjs major"
@@ -63,9 +70,17 @@
   },
   "pnpm": {
     "comment-ioredis": "Pin ioredis to a single version; the lockfile otherwise resolves both 5.10.1 and 5.11.0, which makes bullmq's Queue.add() name generic fail typecheck repo-wide on a fresh install.",
+    "comment-security": "ws/undici/form-data/hono/tmp forced to patched versions for the high-severity advisories in docs/quality-audit-2026-06-27.md (F1). All transitive — no direct dependants.",
+    "comment-undici": "undici capped below 8: jsdom@28 (via isomorphic-dompurify) requires the v7 internal undici/lib/handler/wrap-handler.js, which v8 removed; an uncapped '>=7.28.0' resolved undici@8 and broke `next build` at page-data collection.",
+    "comment-location": "These overrides are mirrored in pnpm-workspace.yaml. pnpm 9.x (the pinned packageManager) reads them HERE; pnpm 10+ ignores this field and reads pnpm-workspace.yaml. Keep both blocks identical.",
     "overrides": {
       "ioredis": "5.10.1",
-      "@playwright/test": "1.60.0"
+      "@playwright/test": "1.60.0",
+      "ws": ">=8.21.0",
+      "undici": ">=7.28.0 <8",
+      "form-data": ">=4.0.6",
+      "hono": ">=4.12.25",
+      "tmp": ">=0.2.6"
     }
   }
 }

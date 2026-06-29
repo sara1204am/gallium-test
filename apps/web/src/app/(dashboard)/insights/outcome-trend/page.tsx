@@ -9,7 +9,7 @@ export default async function OutcomeTrendPage() {
   return (
     <main style={styles.page}>
       <header style={styles.header}>
-        <p style={styles.crumb}>
+        <p className="ins-crumb" style={styles.crumb}>
           <Link href="/">Gallium</Link> / <Link href="/insights">Insights</Link> / {t('title')}
         </p>
         <div style={styles.titleRow}>
@@ -17,7 +17,7 @@ export default async function OutcomeTrendPage() {
         </div>
         <p style={styles.desc}>{t('description')}</p>
       </header>
-      <div style={styles.body}>
+      <div className="ins-page-body" style={styles.body}>
         <OutcomeTrendClient />
       </div>
     </main>
@@ -31,5 +31,7 @@ const styles: Record<string, React.CSSProperties> = {
   titleRow: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
   title: { margin: 0, fontSize: 22, fontWeight: 600 },
   desc: { margin: '4px 0 0', fontSize: 13, color: 'var(--color-muted)' },
-  body: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'auto', paddingBottom: 24 },
+  // overflow:hidden — the InsightsScaffold inside owns the scroll so the report
+  // controls dock and only the content below them scrolls.
+  body: { flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' },
 };

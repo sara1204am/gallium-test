@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { loginSchema, type LoginFormValues } from '@ga10/shared';
 import { ApiError, login, logout, me, type AuthUser } from '@/lib/api/auth';
+import { getCsrfToken } from '@/lib/api/client';
 import { useConnectivityStore } from '@/store/connectivityStore';
 import { clearSessionExpired } from '@/lib/auth/session-expired';
 import { postSessionStarted } from '@/lib/auth/session-channel';
@@ -109,6 +110,14 @@ export function LoginForm() {
     // also invalidate the access token, but the store is the single source
     // of truth in the meantime.
     if (useConnectivityStore.getState().status === 'session_expired') {
+      return;
+    }
+    // No session indicator cookie => the visitor is logged out. Skip the probe
+    // entirely so a fresh /login visit doesn't fire `GET /api/auth/me` and log
+    // an unsuppressable "401 (Unauthorized)" in the browser console. The CSRF
+    // cookie (`ga10_csrf`) is client-readable and only set after login, so its
+    // presence is a reliable "might have a session" gate.
+    if (getCsrfToken() === null) {
       return;
     }
     me()

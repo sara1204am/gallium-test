@@ -7,7 +7,7 @@
 // The shape is the LU-0 `FileScanner` contract; the `library-scan` job depends
 // only on the `scanner` export below, never on which concrete scanner is live.
 
-import { Readable } from 'node:stream';
+import type { Readable } from 'node:stream';
 import { createScanner, isCleanReply } from 'clamdjs';
 import { env } from './env';
 

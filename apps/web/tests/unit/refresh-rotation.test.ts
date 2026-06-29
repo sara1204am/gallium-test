@@ -16,6 +16,7 @@ const repo = {
   createRefreshToken: vi.fn(),
   findByTokenHash: vi.fn(),
   revokeIfActive: vi.fn(),
+  revokeIfActiveWithReplacement: vi.fn(),
   revokeFamily: vi.fn(),
   revokeAllForUser: vi.fn(),
 };
@@ -23,6 +24,8 @@ vi.mock('@/server/repositories/refresh-token.repository', () => ({
   createRefreshToken: (...a: unknown[]) => repo.createRefreshToken(...a),
   findByTokenHash: (...a: unknown[]) => repo.findByTokenHash(...a),
   revokeIfActive: (...a: unknown[]) => repo.revokeIfActive(...a),
+  revokeIfActiveWithReplacement: (...a: unknown[]) =>
+    repo.revokeIfActiveWithReplacement(...a),
   revokeFamily: (...a: unknown[]) => repo.revokeFamily(...a),
   revokeAllForUser: (...a: unknown[]) => repo.revokeAllForUser(...a),
 }));
@@ -72,6 +75,7 @@ function liveRow(over: Partial<Record<string, unknown>> = {}) {
     expiresAt: new Date(Date.now() + 86_400_000),
     revokedAt: null,
     revokedReason: null,
+    replacedByHash: null,
     ...over,
   };
 }
@@ -79,6 +83,8 @@ function liveRow(over: Partial<Record<string, unknown>> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   repo.createRefreshToken.mockResolvedValue(liveRow());
+  // Default: the winner's optimistic UPDATE succeeds (1 row flipped).
+  repo.revokeIfActiveWithReplacement.mockResolvedValue(1);
 });
 
 describe('generateRefreshToken', () => {
@@ -100,20 +106,24 @@ describe('generateRefreshToken', () => {
 });
 
 describe('rotateRefreshToken — happy path', () => {
-  it('revokes the old token (reason=rotated) and issues a new one in the same family', async () => {
+  it('revokes the old token (reason=rotated) with the new-token chain link and issues a new one in the same family', async () => {
     repo.findByTokenHash.mockResolvedValue(liveRow());
-    repo.revokeIfActive.mockResolvedValue(1); // won the race
+    repo.revokeIfActiveWithReplacement.mockResolvedValue(1); // won the race
 
     const out = await rotateRefreshToken(prisma, 'old-token', ctx);
 
     expect(out.userId).toBe('user-1');
     expect(out.familyId).toBe('fam-1');
-    expect(repo.revokeIfActive).toHaveBeenCalledWith(
+    // The old row is revoked AND stamped with the hash of the returned token
+    // (the rotation-chain link).
+    expect(repo.revokeIfActiveWithReplacement).toHaveBeenCalledWith(
       tx,
       hashToken('old-token'),
+      hashToken(out.token),
       'rotated',
       expect.any(Date),
     );
+    expect(repo.revokeIfActive).not.toHaveBeenCalled();
     expect(repo.createRefreshToken).toHaveBeenCalledTimes(1);
     expect(repo.revokeFamily).not.toHaveBeenCalled();
   });
@@ -157,7 +167,9 @@ describe('rotateRefreshToken — concurrency', () => {
     // Both callers see a live row...
     repo.findByTokenHash.mockResolvedValue(liveRow());
     // ...but only the winner flips revoked_at (count===1); loser sees count===0.
-    repo.revokeIfActive.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+    repo.revokeIfActiveWithReplacement
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(0);
 
     const winner = await rotateRefreshToken(prisma, 'shared', ctx);
     expect(winner.token).toBeTruthy();
@@ -202,6 +214,83 @@ describe('rotateRefreshToken — concurrency', () => {
     await expect(rotateRefreshToken(prisma, 'stale-rotated', ctx)).rejects.toBeInstanceOf(
       CompromiseDetectedError,
     );
+    expect(repo.revokeFamily).toHaveBeenCalledWith(tx, 'fam-1', 'compromised', expect.any(Date));
+    expect(repo.createRefreshToken).not.toHaveBeenCalled();
+  });
+});
+
+describe('rotateRefreshToken — chain-aware reuse detection', () => {
+  it('a reused rotated token whose replacement is STILL ACTIVE mints a sibling (no compromise) past the time grace but within the chain window', async () => {
+    // The presented token was rotated ~60s ago: past REFRESH_ROTATION_GRACE_SEC
+    // (default 30s) so the time-grace fallback does NOT apply, but still within
+    // the bounded chain window (ROTATION_CHAIN_MAX_MS = 10x the grace = ~5min).
+    // It carries a `replacedByHash` link and the replacement row is still active
+    // (alive chain head) — a legit duplicate/retry on a slow client, not theft.
+    // Follow the chain → mint a sibling, family NOT revoked.
+    repo.findByTokenHash.mockImplementation(async (_db: unknown, hash: string) => {
+      if (hash === 'replacement-hash') {
+        return liveRow({ id: 'rt-2', tokenHash: 'replacement-hash' }); // active
+      }
+      return liveRow({
+        revokedAt: new Date(Date.now() - 60_000), // 60s ago: past grace, within chain window
+        revokedReason: 'rotated',
+        replacedByHash: 'replacement-hash',
+      });
+    });
+
+    const out = await rotateRefreshToken(prisma, 'reused-but-chain-alive', ctx);
+
+    expect(out.token).toBeTruthy();
+    expect(out.familyId).toBe('fam-1');
+    expect(repo.revokeFamily).not.toHaveBeenCalled();
+    expect(repo.createRefreshToken).toHaveBeenCalledTimes(1);
+  });
+
+  it('a reused rotated token with an ALIVE chain head but rotated LONG ago (past the chain window) is theft → family revoked', async () => {
+    // Security bound: an alive chain head proves the session is alive, not that
+    // this token wasn't stolen. A replay an hour after rotation is past
+    // ROTATION_CHAIN_MAX_MS, so the chain check must NOT save it — it is treated
+    // as stolen-token replay and the family is revoked.
+    repo.findByTokenHash.mockImplementation(async (_db: unknown, hash: string) => {
+      if (hash === 'replacement-hash') {
+        return liveRow({ id: 'rt-2', tokenHash: 'replacement-hash' }); // still active
+      }
+      return liveRow({
+        revokedAt: new Date(Date.now() - 3_600_000), // an hour ago: past the chain window
+        revokedReason: 'rotated',
+        replacedByHash: 'replacement-hash',
+      });
+    });
+
+    await expect(
+      rotateRefreshToken(prisma, 'reused-chain-alive-but-old', ctx),
+    ).rejects.toBeInstanceOf(CompromiseDetectedError);
+    expect(repo.revokeFamily).toHaveBeenCalledWith(tx, 'fam-1', 'compromised', expect.any(Date));
+    expect(repo.createRefreshToken).not.toHaveBeenCalled();
+  });
+
+  it('a reused rotated token whose replacement is ALSO revoked AND outside the grace is theft → family revoked', async () => {
+    // Same shape, but the chain head is dead (revoked) and we are outside the
+    // time grace — neither benign condition holds, so this is genuine replay.
+    repo.findByTokenHash.mockImplementation(async (_db: unknown, hash: string) => {
+      if (hash === 'replacement-hash') {
+        return liveRow({
+          id: 'rt-2',
+          tokenHash: 'replacement-hash',
+          revokedAt: new Date(Date.now() - 1_800_000), // replacement also revoked
+          revokedReason: 'rotated',
+        });
+      }
+      return liveRow({
+        revokedAt: new Date(Date.now() - 3_600_000), // outside grace
+        revokedReason: 'rotated',
+        replacedByHash: 'replacement-hash',
+      });
+    });
+
+    await expect(
+      rotateRefreshToken(prisma, 'reused-chain-dead', ctx),
+    ).rejects.toBeInstanceOf(CompromiseDetectedError);
     expect(repo.revokeFamily).toHaveBeenCalledWith(tx, 'fam-1', 'compromised', expect.any(Date));
     expect(repo.createRefreshToken).not.toHaveBeenCalled();
   });

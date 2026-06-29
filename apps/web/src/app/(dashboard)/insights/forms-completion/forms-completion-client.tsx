@@ -11,6 +11,7 @@ import type { ChartData } from '@ga10/shared';
 import type { CaseKpisDto } from '@/lib/api/analytics';
 import { fetchFormStatusBreakdown, fetchCaseKpis } from '@/lib/api/analytics';
 import { localizeChart } from '../_lib/localize-labels';
+import { InsightsScaffold } from '../_lib/insights-scaffold';
 
 ChartJS.register(...registerables);
 
@@ -128,7 +129,7 @@ export function FormsCompletionClient() {
   }
 
   return (
-    <div>
+    <InsightsScaffold>
       {/* KPI row */}
       <div style={{ display: 'flex', gap: 12, marginBottom: 24, flexWrap: 'wrap' }}>
         <KpiTile label={t('kpi.pending')} value={kpiValues.pending} />
@@ -175,6 +176,6 @@ export function FormsCompletionClient() {
           </DataTable>
         </div>
       </div>
-    </div>
+    </InsightsScaffold>
   );
 }

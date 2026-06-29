@@ -11,7 +11,11 @@ commands and workspace import rules.
 - `lib/` — Client-side libraries: API clients, Dexie/offline, sync, formatters. See `lib/AGENTS.md`.
 - `context/` — React context providers. See `context/AGENTS.md`.
 - `i18n/` — next-intl request configuration. See `i18n/AGENTS.md`.
+- `store/` — Zustand client stores (connectivity, dirty-state, event buffer, etc.).
+- `styles/` — Global CSS / theme + modal/toast skins.
+- `workers/` — Browser Web Workers (OPFS, sync, upload). See `workers/AGENTS.md`.
 - `server/` — Server-only code. See `server/AGENTS.md`.
+- `middleware.ts` — Next.js edge middleware (auth/audience routing). `sw.ts` — Serwist PWA service worker source.
 
 ## The one hard boundary
 

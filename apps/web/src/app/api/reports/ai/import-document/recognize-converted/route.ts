@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { Readable } from 'node:stream';
-import { type NextRequest, NextResponse } from 'next/server';
+import type { Readable } from 'node:stream';
+import type { NextRequest, NextResponse } from 'next/server';
 import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
 import { consumeRateLimit } from '@/server/http/rate-limit';

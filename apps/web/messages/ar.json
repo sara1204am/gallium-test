@@ -1848,6 +1848,79 @@
         "statusDenied": "Notifications are blocked. Allow them in your browser settings to enable.",
         "statusUnsupported": "This browser does not support push notifications.",
         "statusError": "Something went wrong. Please try again."
+      },
+      "navAbout": "حول",
+      "about": {
+        "title": "حول",
+        "subtitle": "معلومات المنصة والإصدار.",
+        "versionLabel": "الإصدار",
+        "environmentLabel": "البيئة",
+        "upToDate": "محدّث",
+        "updateAvailable": "يتوفر إصدار جديد",
+        "reload": "أعد التحميل للتحديث",
+        "tagline": "منصة إدارة الحالات الموحَّدة.",
+        "versionChip": "الإصدار {version}",
+        "facts": {
+          "buildDate": "تاريخ الإصدار",
+          "commit": "الالتزام",
+          "languages": "اللغات"
+        },
+        "techStack": {
+          "title": "مبنية باستخدام",
+          "subtitle": "التقنية التي تشغّل المنصة."
+        },
+        "capabilities": {
+          "title": "ماذا تفعل",
+          "subtitle": "كل ما تجمعه المنصة معًا.",
+          "caseManagement": {
+            "title": "إدارة الحالات",
+            "desc": "تتبّع المستفيدين والحالات والنشاط من البداية إلى النهاية."
+          },
+          "forms": {
+            "title": "نماذج ديناميكية",
+            "desc": "أنشئ ونشر نماذج مخصصة لجمع البيانات."
+          },
+          "reports": {
+            "title": "التقارير ولوحات المعلومات",
+            "desc": "حوّل البيانات إلى تقارير قابلة للمشاركة ولوحات معلومات حية."
+          },
+          "ai": {
+            "title": "مساعد الذكاء الاصطناعي",
+            "desc": "اقتراحات ذكية وبحث وأتمتة عبر التطبيق."
+          },
+          "offline": {
+            "title": "يعمل دون اتصال",
+            "desc": "واصل العمل دون اتصال؛ تتم مزامنة التغييرات لاحقًا."
+          },
+          "documents": {
+            "title": "معالجة المستندات",
+            "desc": "التعرف الضوئي على الحروف والتحليل وإخفاء البيانات الشخصية للملفات المرفوعة."
+          },
+          "i18n": {
+            "title": "متعدد اللغات",
+            "desc": "مترجَم بالكامل إلى سبع لغات."
+          },
+          "security": {
+            "title": "الأمان والتدقيق",
+            "desc": "التحكم في الوصول حسب الأدوار وسجل تدقيق كامل."
+          }
+        },
+        "team": {
+          "title": "الفريق",
+          "subtitle": "الأشخاص الذين يبنون المنصة ويختبرونها.",
+          "groups": {
+            "core": "الأساسي",
+            "dev": "التطوير",
+            "qa": "ضمان الجودة"
+          }
+        },
+        "links": {
+          "title": "الموارد",
+          "changelog": "سجل التغييرات",
+          "releases": "الإصدارات",
+          "support": "الدعم"
+        },
+        "copyright": "© {year} {name} · v{version}"
       }
     },
     "sync": {
@@ -4097,7 +4170,8 @@
         "stat3Value": "تحدث",
         "stat3Label": "مع مساعدك في أي وقت"
       }
-    }
+    },
+    "version": "الإصدار {version}"
   },
   "common": {
     "appName": "غاليوم",
@@ -4840,7 +4914,10 @@
     "profile": {
       "settings": "الإعدادات",
       "signOut": "تسجيل الخروج",
-      "account": "الحساب"
+      "account": "الحساب",
+      "version": "الإصدار {version}",
+      "updateAvailable": "يتوفر إصدار جديد",
+      "reload": "إعادة التحميل"
     },
     "theme": {
       "title": "السمة",
@@ -5325,8 +5402,6 @@
         "submitToastErrorDetail": "[TODO] Sample values failed validation — see inline errors.",
         "regenerate": "[TODO] Regenerate",
         "regenerateHint": "[TODO] Generate a fresh set of sample values",
-        "expand": "[TODO] Expand",
-        "collapse": "[TODO] Collapse",
         "copy": "[TODO] Copy",
         "copied": "[TODO] Copied",
         "device": {
@@ -5339,7 +5414,8 @@
         "dataType": "[TODO] Type",
         "seedLabel": "[TODO] seed",
         "boolYes": "[TODO] Yes",
-        "boolNo": "[TODO] No"
+        "boolNo": "[TODO] No",
+        "close": "[TODO] Close"
       },
       "restore": "[TODO] Restore",
       "backToLatest": "[TODO] Back to latest",
@@ -5613,7 +5689,8 @@
         },
         "searchPlaceholder": "[TODO] Search field types…",
         "sectionTitle": "[TODO] Section break",
-        "sectionHint": "[TODO] Group the fields that follow."
+        "sectionHint": "[TODO] Group the fields that follow.",
+        "title": "[TODO] Add a field"
       },
       "columnBindings": "[TODO] Bound to {count} field(s)",
       "aiPhase8Note": "[TODO] AI generation is coming in a later release. This dialog is a preview of the experience.",
@@ -5843,22 +5920,6 @@
         "previewSampleAnswer": "[TODO] Sample answer",
         "iconSuggestions": "[TODO] Suggested icons"
       },
-      "theme": {
-        "open": "[TODO] Theme",
-        "title": "[TODO] Editor theme",
-        "subtitle": "[TODO] Re-skin the Form Engine workspace. Settings are stored on this device.",
-        "accent": "[TODO] Accent color",
-        "background": "[TODO] Background",
-        "bgWarm": "[TODO] Warm",
-        "bgCool": "[TODO] Cool",
-        "bgPaper": "[TODO] Paper",
-        "reset": "[TODO] Reset",
-        "indigo": "[TODO] Indigo",
-        "teal": "[TODO] Teal",
-        "amber": "[TODO] Amber",
-        "rose": "[TODO] Rose",
-        "neutral": "[TODO] Neutral"
-      },
       "aiDisabledToast": "[TODO] AI capabilities are disabled in this workspace.",
       "exprBuilderOpen": "[TODO] Builder",
       "exprTest": "[TODO] Test expression",
@@ -5912,7 +5973,9 @@
         "scopeIdRequired": "[TODO] Scope is required.",
         "unknownError": "[TODO] Something went wrong.",
         "confirmYes": "[TODO] Yes",
-        "confirmNo": "[TODO] No"
+        "confirmNo": "[TODO] No",
+        "scopeIdPlaceholder": "اختر…",
+        "scopeIdEmpty": "لم يتم العثور على خيارات."
       },
       "container": {
         "row": "[TODO] Row",
@@ -5920,8 +5983,15 @@
         "tabs": "[TODO] Tabs",
         "wizard": "[TODO] Wizard",
         "childCount": "[TODO] {count, plural, one {# field} other {# fields}}",
-        "ungroup": "[TODO] Ungroup"
-      }
+        "ungroup": "[TODO] Ungroup",
+        "column": "[TODO] Column"
+      },
+      "section": {
+        "content": "[TODO] Content",
+        "logicValidation": "[TODO] Logic & validation",
+        "appearance": "[TODO] Appearance"
+      },
+      "emptyGroup": "[TODO] Empty group — drag fields here."
     },
     "sample": {
       "section": {
@@ -11205,6 +11275,15 @@
         "archived": "[TODO] Archived",
         "none": "[TODO] (none)"
       }
+    },
+    "common": {
+      "print": "[TODO] Print / PDF"
     }
+  },
+  "notFound": {
+    "title": "الصفحة غير موجودة",
+    "subtitle": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
+    "goToDashboard": "الذهاب إلى لوحة التحكم",
+    "goBack": "رجوع"
   }
 }
