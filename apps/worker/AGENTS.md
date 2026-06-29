@@ -48,6 +48,6 @@ On SIGTERM:
 
 1. Stop accepting new BullMQ jobs (close workers).
 2. Wait for in-flight jobs to finish (with timeout).
-3. Close socket.io.
+3. Close the `ws` gateway (`wss.close()`).
 4. Disconnect Redis & Prisma.
 5. Exit.
