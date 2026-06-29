@@ -11,6 +11,10 @@ React context providers — app-wide client state that does not belong in a serv
   `success`, `error`, `info`, `warn`, and `undo` methods. The `ToastProvider`
   mounts a single PrimeReact `<Toast>` at `position="top-right"` and is included
   in `apps/web/src/components/Providers.tsx`.
+- `UxSettingsContext.tsx` — app-wide UX runtime defaults from `system_setting`
+  (`disableExternalAvatars`, `pageSizeDefault`, `pageSizeMax`), injected at the
+  root via `Providers`. `useUxSettings()` accessor; values are DEFAULTS — a
+  component passing its own value (or a per-user saved preference) prevails.
 
 ## Toast contract (D3 / D7, refactor-toast-modal.md)
 

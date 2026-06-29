@@ -3,8 +3,10 @@
 Staff dashboard route group. Every authenticated staff-facing screen lives here:
 the operational modules (`beneficiaries`, `address-book`, `dms`, `library`,
 `insights`, `reports`, `log-hours`, `notifications`, `sync`, `validations`,
-`consent`, `welcome`) and the whole `admin/*` console (offices, users,
-catalogs, form-engine, translations, logs, queues, etc.). The portal
+`consent`, `welcome`, `inbox`, `ai`, `settings`) and the whole `admin/*` console
+(offices, users, catalogs, form-engine, translations, logs, queues, plus the
+Casper-domain consoles: centers, activities, pathways, indicators,
+measurement-scales, services, etc.). The portal
 counterpart for beneficiaries is `(portal)` — never mix the two surfaces.
 
 ## Layout
@@ -82,7 +84,7 @@ matches the shape you need.
 - `new-composite-module` — parent + 1-N child module, cloned from `beneficiaries`.
 - `new-page` — add one route to the App Router.
 - `convert-form-to-modal` — turn a `new/` or `edit/` page into the `@modal` intercepting pattern.
-- `new-module-agents-md` / `document-module` — generate or refresh a module's AGENTS.md.
+- `document-module` — generate or refresh a module's AGENTS.md.
 
 ## Don't
 

@@ -25,6 +25,7 @@ server/services/form-engine/
 │                                 indexing into form_field_value, audit log.
 ├── draft.service.ts              partial-response autosave (form_response.status=draft).
 ├── analytics.service.ts          per-form aggregates over form_response/field_value.
+├── profile-config.service.ts     per-profile field overrides (upsert/load/merge/apply).
 ├── templates.service.ts          template library; seeds workbench forms.
 ├── expression-eval.ts            XLSForm/XPath constraint/relevant/calculation
 │                                 structural validator (fail-safe; advisory).

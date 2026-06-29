@@ -25,8 +25,10 @@ Client API: `lib/api/dms.ts`. Delete confirm via `useConfirmDelete` +
 - Service `server/services/dms.service.ts` (+ `dms-attachment.service.ts`,
   `sync-dms.service.ts`); repositories `dms.repository.ts`, `dms-chunk.repository.ts`.
 - Prisma models: `dms`, `dms_version`, `dms_def`, `dms_log`, `dms_chunk`.
-- API under `/api/dms/**`: list/create, `[id]` (get/update/delete/restore,
-  download presign), `bulk` (bulk delete), `summary`.
+- API under `/api/dms/**`: list/create (`route.ts`), `[id]` (GET/PATCH/DELETE —
+  read/update/soft-delete), `[id]/restore` (POST), `[id]/download` (presigned URL),
+  `[id]/versions` (+ `[versionId]/download`), `[id]/parse`, `[id]/confirm`,
+  `bulk` (bulk delete), `summary`.
 
 ## Conventions
 

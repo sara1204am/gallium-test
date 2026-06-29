@@ -25,7 +25,7 @@ Generic AI capabilities (field suggestions, translation, anomaly detection, the 
 
 ### DataBrowser AI (`/api/ai/databrowser/*`)
 
-All `POST`, all `withAuth`. Backed by `ai-databrowser.service` (and `databrowser-stats.service` / `catalog.service` for stats-driven routes).
+All `POST`, all `withAuth`. Backed by `ai-databrowser.service` (`anomaly` and `quality` use `databrowser-stats.service`).
 
 | Path | Purpose |
 |---|---|

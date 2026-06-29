@@ -17,6 +17,8 @@ Server-side reports module. Handles PDF/DOCX generation, PKI signing, scheduled 
 | `ai/` | 6 | Vision recognizer + spec-refine prompts; recognition routed through the provider-policy `runVision` (§19), output coerced + Zod-validated |
 | `layout/` | 6 | Auto-layout: semantic spec → deterministic placement engine (no overlaps) |
 | `copilot/` | 6 | Natural-language canvas ops, applied as validated edit operations over the current `CanvasState` |
+| `signature/` | 2 | Interactive native signing — embed signature field + write `ReportSignature` row (`embed.ts`, `sign-report.ts`) |
+| `settings/` | 5 | Per-org report settings read/write (`get-settings.ts`, `update-settings.ts`) |
 
 ## Import rules
 
@@ -37,7 +39,7 @@ orchestration:
 
 ```
 Route Handler
-  → report.queue (BullMQ producer in src/server/queues/report.queue.ts)
+  → reportGenerateQueue (BullMQ producer in src/server/queues/report-generate.queue.ts)
     → apps/worker report-generate.job.ts (consumer)
       → engine/ render → pki/ sign → S3 upload
         → hub.emit('user:<id>', 'report:done', { jobId, filePath })

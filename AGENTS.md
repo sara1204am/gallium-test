@@ -121,7 +121,7 @@ Read these when starting fresh on a non-trivial change. Update them in the same 
 
 ## Beneficiary Portal v2
 
-Branch: `feat/beneficiary-portal-v2`. Route group: `apps/web/src/app/(portal)/`. All portal pages live under the `/portal` path prefix.
+Route group: `apps/web/src/app/(portal)/` (merged to `dev`). All portal pages live under the `/portal` path prefix, split into `(auth)/` (login) and `(app)/` (authenticated shell) route groups.
 
 Auth: username/password with httpOnly JWT cookies (`aud: "portal"`). The portal token audience is strictly separate from the staff token audience — cross-token access is blocked at the JWT layer. `beneficiaryId` is always sourced from the verified JWT, never from request input.
 

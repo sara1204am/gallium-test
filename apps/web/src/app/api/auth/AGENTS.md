@@ -13,7 +13,7 @@ Most public auth routes use **no `withAuth` wrapper** (the session does not yet 
 | POST | `/api/auth/logout` | public | `auth.service` |
 | GET | `/api/auth/me` | public (reads session) | `auth.service` |
 | POST | `/api/auth/refresh` | public | `auth-refresh.service` |
-| POST | `/api/auth/change-password` | `withAuth` | `auth.service` |
+| POST | `/api/auth/change-password` | `withAuth` | `user-profile.service` |
 | POST | `/api/auth/forgot-password` | public | `password-reset.service` |
 | POST | `/api/auth/reset-password` | public | `password-reset.service` |
 | POST | `/api/auth/accept-invite` | public | `invite.service` |
@@ -34,6 +34,16 @@ Most public auth routes use **no `withAuth` wrapper** (the session does not yet 
 | POST | `recovery/use` | public | `passkey-recovery.service` |
 | POST | `recovery/complete` | public | `passkey-recovery.service` |
 
+## Step-up re-auth (`/api/auth/reauth/*`)
+
+| Method | Path | Guard | Service |
+|---|---|---|---|
+| POST | `reauth` | `withAuth` | `reauth.service` |
+| GET | `reauth/methods` | `withAuth` | `reauth.service` |
+| POST | `reauth/passkey/start` | `withAuth` | `reauth.service` |
+
+Dedicated `reauthPerUser` bucket (10 fails/h/user) so a fat-fingered confirm-modal password never consumes the login lockout.
+
 ## Portal session (`/api/auth/portal/*`)
 
 | Method | Path | Guard | Service |
@@ -46,5 +56,5 @@ Most public auth routes use **no `withAuth` wrapper** (the session does not yet 
 
 ## Notes
 
-- Rate limiters: `loginPerIp`, `loginFailPerEmailIp`, `signupPerIp`, `forgotPasswordPerIp`/`forgotPasswordPerEmail`, `recoveryPerIp`/`recoveryLinkPerEmail`, `portalMagicLinkPerIp`/`portalMagicLinkPerEmail`, `portalOtpSendPerAccount` — all in `@/server/auth/rate-limit.ts`.
+- Rate limiters: `loginPerIp`, `loginFailPerEmailIp`/`loginFailPerEmailGlobal`, `signupPerIp`, `forgotPasswordPerIp`/`forgotPasswordPerEmail`, `recoveryPerIp`/`recoveryLinkPerEmail`, `reauthPerUser`, `portalMagicLinkPerIp`/`portalMagicLinkPerEmail`, `portalOtpSendPerAccount` — all in `@/server/auth/rate-limit.ts`.
 - Portal credential login / logout / signup / verification live under `/api/portal/*` (see `portal/AGENTS.md`); this group covers the staff side plus the portal magic-link/OTP flows.

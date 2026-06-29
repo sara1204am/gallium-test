@@ -1,28 +1,32 @@
 # AGENTS.md — packages/mcp
 
-`@ga10/mcp` — the Model Context Protocol server for the Gallium platform. It exposes
-platform entities and operations as MCP tools so an MCP client can manage the system
-(users, roles, permissions, forms, reports, etc.) from one place.
+`@ga10/mcp` — a **developer-facing** MCP server (stdio transport) that exposes this
+repo's structure to an MCP client (e.g. an AI coding assistant). It is a build-time /
+codebase tool, NOT a runtime platform-management server — it reads the repo on disk
+(`schema.prisma`, AGENTS.md files, source) and never touches the live app or its data.
+For the runtime, in-app MCP over SSE see `packages/mcp-runtime/`.
 
 ## Layout
 
-- `src/tools.ts` — MCP tool definitions: the surface of what can be queried and managed.
-- `src/server.ts` — wires the tools into an MCP server over the protocol transport.
-- `src/cli.ts` — CLI entry point for running the server.
-- Built to `dist/`. See also `packages/mcp-runtime/` for the runtime wiring.
+- `src/tools.ts` — pure tool implementations operating on the repo via `fs`/`path`:
+  `ga10Context` (read a file's nearest AGENTS.md + rules), `ga10Validate` / `ga10Doctor`
+  (lint AGENTS.md coverage), `ga10GetLegacy`, `ga10Schema` (parse Prisma model → Zod
+  sketch), `ga10ApiInventory`, `ga10SearchCodebase`, `ga10RunSkill` (scaffold via skill
+  templates).
+- `src/server.ts` — `McpServer` from `@modelcontextprotocol/sdk`; registers the tools
+  via `server.tool(...)` with Zod input schemas; connects over `StdioServerTransport`.
+- `src/cli.ts` — CLI entry (`ga10` bin) that calls the same tool functions directly.
+- Built to `dist/` (CommonJS). `bin.ga10 → dist/cli.js`, `main → dist/server.js`.
 
 ## Conventions
 
-- Tools call the app's **service layer** / internal API — never raw SQL — so Casbin,
-  office-scoping, validation and audit logging all apply uniformly.
-- Every tool call carries an acting principal and is authorization-checked exactly like
-  an HTTP request.
-- Separate **read** tools from **write** tools; destructive operations require an explicit
-  confirmation step before executing.
-- Never return secrets; never log credentials.
-- No `any` types. Validate every tool input with Zod.
+- Tools are pure repo readers/scaffolders — no DB, no service layer, no network, no
+  live-app calls. They resolve paths against the workspace root.
+- No `any` types. Validate every tool input with Zod (server side).
+- Never print/return file contents that contain secrets; this tool is read-mostly and
+  scaffolds files but does not mutate app state.
 
 ## Read first
 
-- `.claude/rules/security.md`, `.claude/rules/auth-acl.md`
+- `.claude/rules/security.md`
 - `packages/mcp-runtime/AGENTS.md`

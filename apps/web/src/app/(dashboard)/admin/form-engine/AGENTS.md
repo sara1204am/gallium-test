@@ -16,6 +16,7 @@ app/(dashboard)/admin/form-engine/
 ├── layout.tsx                section chrome + auth gate + `.fe-scope` wrapper
 ├── page.tsx                  Dashboard      → <Dashboard />
 ├── workbench/page.tsx        Workbench      → <Workbench />        (Suspense; ?component/?service)
+├── workbench/[id]/responses/page.tsx  Responses → <ResponsesBrowser /> (per-form submissions)
 └── editor/[formUid]/page.tsx Editor         → <FormEngineEditor /> (Suspense)
 ```
 
@@ -50,11 +51,12 @@ scanning `useWorkbenchForms()`.
 
 Backing Route Handlers live under `app/api/form-engine/*`:
 `project`, `components`, `services` (+ `/forms`), `catalogs`, `workbench-forms`
-(+ `/versions`, `/undo`, `/redo`, `/undo-status`, `/approve`), `files`,
-`resolve`, `package`, `publish`, `draft`, `submit`, `analytics`, `templates`,
-`pdf`, and `ai/*` (`analyze`, `translate`, `generate-schema`, `suggest-fields`,
-`improve-field`, `generate-expression`, `generate-constraint-message`,
-`translate-text`, `catalog-review`).
+(per-form sub-routes: `/versions`, `/undo`, `/redo`, `/undo-status`, `/approve`,
+`/responses`, `/data-source`, `/profile-configs`), `files`, `resolve`, `package`,
+`publish`, `draft`, `submit`, `responses`, `analytics`, `templates`, `pdf`,
+`export-dev-kit`, `export-jobs`, and `ai/*` (`analyze`, `translate`,
+`generate-schema`, `suggest-fields`, `improve-field`, `generate-expression`,
+`generate-constraint-message`, `translate-text`, `catalog-review`).
 
 ## Data flow
 

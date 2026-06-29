@@ -19,6 +19,11 @@ removed and now renders a "moved" notice.
     mobile.
   - `SettingsHeader.tsx` — breadcrumb + title + subtitle + `SettingsTabs`; every
     page renders it at the top.
+  - `Pill.tsx` — soft tinted status/label pill (tones neutral/info/success/
+    warn/danger via `var(--color-*)`); lighter than a filled PrimeReact `Tag`.
+  - `styles.ts` — `DARK_INPUT` className helper that forces the dark surface on
+    PrimeReact inputs (lara-light hardcodes the input bg; applied via
+    `className`/`inputClassName`, not global CSS).
 - `profile/` — `page.tsx` + `profile-client.tsx` orchestrator + `_components/`:
   `ProfileNameForm`, `ProfileContactForm` (address/phone/birthDate, **wired**),
   `ProfilePasswordForm` + `PasswordChecklist`, `ProfilePhotoCard`,

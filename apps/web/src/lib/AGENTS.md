@@ -8,14 +8,25 @@ Client-side libraries — browser-safe code shared across components and hooks.
 - `api/` — typed HTTP clients (one file per domain) that call the Route Handlers. This is
   the bridge between client code and the server.
 - `actions/` — Server Action wrappers and client-callable action helpers.
+- `auth/` — client-side session/auth helpers (access-token store, refresh client,
+  session sync across tabs, `public-pages.ts`). No secrets, no JWT signing.
+- `data/` — the `dataRepository` facade (ADR-007); see `data/AGENTS.md`.
 - `db/` — Dexie (IndexedDB): offline cache, suggestion cache.
 - `sync/` — offline sync engine client (outbox, conflict handling).
 - `sw/` — service-worker handler logic extracted for unit testing (push +
   notificationclick branching; sw.ts wires these into the real SW events).
+- `opfs/` — Origin Private File System helpers for staged offline uploads.
+- `upload/` — pure upload state machine driving `useLibraryUpload`.
 - `telemetry/` — batched, opt-in client telemetry (track/flush → /api/telemetry/sync).
 - `catalog/` — catalog lookup helpers.
-- `format/` — locale-aware date / number / name / address / phone formatters.
-- Top-level utilities: `theme.ts`, `phone-format.ts`, `vcard.ts`, `contact-*.ts`.
+- `format/` — locale-aware date / number / language-flag formatters (`datetime`,
+  `language-flags`).
+- `search/`, `dashboard/`, `constants/`, `crypto/`, `utils/` — domain helpers
+  for their respective features.
+- Top-level utilities: `theme.ts` / `theme-utils.ts`, `phone-format.ts`,
+  `vcard.ts`, `contact-completeness.ts` / `contact-export.ts`, `color-contrast.ts`,
+  `nav.ts`, `csrf.ts`, `client-logger.ts`, `resource-utils.ts`,
+  `library-constants.ts`, `version.generated.ts`.
 
 ## Conventions
 

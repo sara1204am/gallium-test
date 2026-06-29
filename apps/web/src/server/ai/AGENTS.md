@@ -18,8 +18,12 @@
 - `embedding.ts` — `embed` / `embedBatch` / `fmtVector` (pgvector literal).
 - `semantic-cache.ts` — Redis-backed cosine-similarity response cache
   (`semanticCacheLookup` / `semanticCacheStore`, 0.95 threshold).
-- `capabilities.ts` — `getAICapabilities` / `isCapabilityEnabled` (reads the
-  `ai_capability` table via the repository — the on/off gate per AI feature).
+- `capabilities.ts` — `getAICapabilities` / `isCapabilityEnabled` — the on/off
+  gate per AI feature. Reads via `repositories/office-ai-settings.repository`
+  (`listAiSettings`), which joins the `ai_capability` definitions with the
+  per-office `office_ai_settings` toggles.
+- `reports-ai-cache.ts` — two-layer (exact Redis + semantic) cache for
+  idempotent NL→output report-AI calls; on miss runs `llm()` and populates both.
 - `user-settings.ts` — per-user BYO settings DTO; the API key is write-only
   (encrypted at rest, never returned — only `hasApiKey`).
 - `tool-registry.ts` — `toolRegistry` (search + execute over nav/agent tools;

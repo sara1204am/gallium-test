@@ -44,7 +44,7 @@ Current counts (SLOC, file totals, module count) live in the `snapshot` field of
 {
   "$schema": "orchestration-config/v1",
   "project": "gallium-10",
-  "generated_at": "2026-06-28",
+  "generated_at": "2026-06-29",
   "defaults": {
     "model": "claude-sonnet-4-6",
     "max_parallel": 4,

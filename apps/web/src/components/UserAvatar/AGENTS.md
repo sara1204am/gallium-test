@@ -6,7 +6,8 @@ of first name, else email) on a primary-colored circle. `size` is `'sm' | 'md' |
 (default `'sm'`). `user` is a `Pick<AuthUser, …>` (`firstName`, `email`, `profileImage`,
 optional `lastName`).
 
-Consumed by `components/AppShell/index.tsx` (sidebar footer) and
+Consumed by the AppShell chrome (`components/AppShell/Panel.tsx` footer,
+`Rail.tsx`, `ProfileMenu.tsx`) and
 `app/(dashboard)/settings/profile/_components/ProfilePhotoCard.tsx`.
 
 Trivial presentational primitive — no state, no data fetching.

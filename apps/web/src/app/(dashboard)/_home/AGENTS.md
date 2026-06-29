@@ -30,6 +30,7 @@ directory (underscore-prefixed so it is NOT itself a route).
     │   │                          #   empty state, duplicate/resize handlers.
     │   ├── WidgetFrame.tsx        # widget card chrome: head (grip/icon/title/AI tag/kebab) + body that
     │   │                          #   resolves data via useWidgetData and renders Loading/Empty/Error/Data.
+    │   ├── DashboardSkeleton.tsx  # full-page loading skeleton while the collection query resolves.
     │   ├── Modal.tsx / ModalHead.tsx  # local modal shell + standard head (icon/title/sub/close).
     │   ├── modals/
     │   │   ├── AddWidgetModal.tsx       # catalog picker: AI banner, search, category chips, Community section.
@@ -72,13 +73,17 @@ directory (underscore-prefixed so it is NOT itself a route).
 
 - **DB:** `dashboard` table (Prisma `model dashboard`, `prisma/schema.prisma`). Migration applied separately
   (see Deferred).
-- **Service/repository:** `src/server/services/dashboard.service.ts` + `dashboard.repository.ts`; Zod schemas in
-  `src/server/http/schemas/dashboard.ts`.
-- **Widget data:** `src/server/services/widget-data.service.ts` — **14 resolvers** with Casbin office-scoping:
-  `kpi.beneficiaries`, `kpi.documents`, `kpi.library`, `kpi.notifications`, `kpi.formCompletion`,
-  `list.recentDocuments`, `list.recentBeneficiaries`, `list.topViewed`, `list.topDownloaded`,
-  `list.formAssignments`, `chart.beneficiariesByOffice`, `chart.beneficiariesByStatus`,
-  `chart.beneficiaryTrend`, `feed.activity`.
+- **Service/repository:** `src/server/services/dashboard.service.ts` + `src/server/repositories/dashboard.repository.ts`;
+  Zod schemas in `src/server/http/schemas/dashboard.ts`.
+- **Widget data:** `src/server/services/widget-data.service.ts` — **27 resolvers** with Casbin office-scoping
+  (kept in sync 1:1 with `DASHBOARD_CATALOG` types). Original five-domain set: `kpi.beneficiaries`,
+  `kpi.documents`, `kpi.library`, `kpi.notifications`, `kpi.formCompletion`, `list.recentDocuments`,
+  `list.recentBeneficiaries`, `list.topViewed`, `list.topDownloaded`, `list.formAssignments`,
+  `chart.beneficiariesByOffice`, `chart.beneficiariesByStatus`, `chart.beneficiaryTrend`, `feed.activity`.
+  Casper additions (cases / outcomes / enrollment / pathway / risk): `kpi.casesActive`,
+  `kpi.enrollmentsActive`, `kpi.formsPendingValidation`, `kpi.avgOutcomeImprovement`, `chart.casesByOffice`,
+  `chart.casesByStatus`, `chart.enrollmentsByService`, `chart.engagementsByPathway`, `chart.riskDistribution`,
+  `chart.riskTrend`, `chart.newIntakesTrend`, `chart.formsFinalizedTrend`, `chart.outcomeChangeByIndicator`.
 - **API:** under `app/api/dashboards/*` — `route.ts` (list/create), `[id]/route.ts` (get/patch/delete),
   `[id]/duplicate/route.ts`, `reorder/route.ts`, `widget-data/route.ts` (POST), `ai-widget/route.ts`.
 
@@ -107,7 +112,7 @@ directory (underscore-prefixed so it is NOT itself a route).
 
 - `packages/shared/src/constants/dashboard-catalog.ts` owns the shared data:
   - **`spanFor(size, cols)`** — column-span mapping (`S→1, M→2, L→3, FULL→cols`, clamped to `cols`).
-  - **`DASHBOARD_CATALOG`** (14 entries) + `CATALOG_BY_TYPE`; default sizes per widget (`defaultSize`).
+  - **`DASHBOARD_CATALOG`** (27 entries) + `CATALOG_BY_TYPE`; default sizes per widget (`defaultSize`).
   - **`DASHBOARD_CATEGORIES`** picker buckets; **`WIDGET_TONES`** palette.
   - **`STARTER_TEMPLATES`** (blank/summary/operations) for the create flow.
   - **`DEFAULT_DASHBOARD_LAYOUT`** + name `"Overview"` / icon `pi-home` — the auto-provisioned default.
