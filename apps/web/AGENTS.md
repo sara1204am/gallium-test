@@ -24,7 +24,7 @@ Next.js 16 App Router app (Turbopack). Full-stack: SSR + Route Handlers + Prisma
 
 ## Commands
 
-- `pnpm dev` — Next.js dev server on :3000.
+- `pnpm dev` — Next.js dev server on :3650.
 - `pnpm build` — Production build.
 - `pnpm prisma:migrate` — Apply migrations.
 - `pnpm db:seed` — Seed local DB.
