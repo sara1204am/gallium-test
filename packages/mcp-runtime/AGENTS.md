@@ -5,7 +5,7 @@ Runtime MCP (Model Context Protocol) server exposed at `GET /mcp` + `POST /mcp/m
 ## Layout
 
 - `src/index.ts` — `mountMcpRuntime(app, opts)` entrypoint. Wires SSE + the tool registry into Express.
-- `src/tools/` — One file per tool. The registry exports `ALL_TOOLS`.
+- `src/tools/` — One file per tool (`get-beneficiary`, `search-beneficiaries`, `create-beneficiary`, `ask-library-item`), plus `office-scope.ts` helper. `index.ts` exports `ALL_TOOLS`.
 - `src/rate-limit.ts` — Redis token-bucket; throws `McpRateLimitError`. The SSE handler translates that to an MCP-structured error so the stream stays open (NOT HTTP 429).
 - `src/audit.ts` — Fire-and-forget `ai_prompt_log` writer with `surface: "mcp-runtime"`.
 - `src/types.ts` — `McpContext`, `McpRuntimeOptions`, and the two structured-error classes.

@@ -32,8 +32,11 @@
 - `sync-version.ts` — Sync v2 rollout gate (`assertSyncV2`, env-only, isolated
   so it stays unit-testable).
 - `audit.ts` — `writeAudit(ctx, entry)` audit-log writer.
+- `list-handler.ts` — `withListHandler(querySchema, listService)`: thin wrapper
+  that parses the list query then delegates to a list service (keyset/filter
+  lists). See `_list/` in repositories + the Entity List Toolkit.
 - `schemas/` — one Zod module per domain (`auth.ts`, `beneficiary.ts`,
-  `office.ts`, `report*.ts`, `sync.ts`, …; ~39 files). All use `.strict()`;
+  `office.ts`, `report.ts`, `sync.ts`, …; ~50 files). All use `.strict()`;
   each exports `*Schema` + inferred input types. Route handlers import these to
   validate body/query/params.
 
