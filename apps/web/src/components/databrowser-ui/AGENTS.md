@@ -9,8 +9,9 @@ The runnable prototype in `tmp/databrowser-2/databrowser-2/` is the visual law.
 - **No PrimeReact** here. Visuals come entirely from `.g-*` classes in
   `src/styles/gallium.css`. Never invent a color/size/radius/shadow not grounded
   in the `--g-*` tokens.
-- Primitives that already exist for Alerts are **re-exported** from
-  `components/alerts/primitives` (Icon, Checkbox, Avatar, Select). Do not fork them.
+- Primitives that already exist for Alerts are **re-exported**: `Icon` from
+  `components/alerts/Icon`, and `Checkbox`/`Avatar`/`Select` from
+  `components/alerts/primitives`. Do not fork them.
 - Primitives missing from Alerts are added here as `.g-*`-styled wrappers:
   Tag, Switch, Segment, IconButton, Menu, Modal, ConfirmDialog, EmptyState,
   ErrorBox, Banner, Skeleton. Toasts reuse the global app `useToast`
