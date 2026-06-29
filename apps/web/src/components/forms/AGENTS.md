@@ -8,7 +8,10 @@ drawer and the `/forms` runtime (and any other page that fills a form).
 
 ```
 forms/
-├── Ga10FormsRenderer.tsx   — top-level: useForm + zodResolver(buildResponseSchema)
+├── Ga10Form.tsx            — the SINGLE public door: thin wrapper over the renderer;
+│                             `formId` XOR `schema`, forwardRef (Ga10FormHandle)
+├── Ga10FormsRenderer.tsx   — internal engine: useForm + zodResolver(buildResponseSchema)
+├── FormNodeRenderer.tsx    — recursive node renderer (container / wizard / array nodes)
 ├── FieldRow.tsx            — per-field wrapper: label, help, error, AI suggest slot
 ├── SuggestButton.tsx       — AI auto-suggest popover (text/textarea only)
 ├── registry.ts             — FieldType → FieldDefinition map ({ component, viewComponent })
@@ -17,16 +20,16 @@ forms/
 ├── useFormBlocks.ts        — runtime calc / show-when / require-when blocks (DSL)
 ├── preview-adapter.ts      — FieldElement[] → FormField[] for the editor live preview
 ├── forms.css               — renderer styles (restyled to the Form Engine redesign)
-├── index.ts                — public exports
+├── index.ts                — public exports (Ga10Form, Ga10FormsRenderer, fieldRegistry, adapters, types)
 ├── pdf/
 │   ├── FormResponsePdf.tsx — print/PDF layout for a submitted response
 │   └── PrintFormButton.tsx — trigger button (uses `print` render mode)
-└── fields/
-    ├── view-helpers.tsx    — shared read-only primitives (ViewText, ViewOption, …)
-    ├── Ga10FormsText / Textarea / Number / Email / Phone
-    ├── Ga10FormsDate / Datetime / Select / Multiselect / Radio / Checkbox / Switch
-    ├── Ga10FormsFile / Image / Signature / Rating / Consent / Matrix / Group
-    └── Ga10FormsRichText / Message / Calculate / Hidden  (new built-ins)
+└── fields/                 — one Ga10Forms<Type>.tsx per registered field, plus
+    │                         view-helpers.tsx (ViewText, ViewOption, …). Current set:
+    ├── Text / Textarea / MaskedText / Password / Number / Slider / Email / Phone
+    ├── Date / Datetime / Time / Select / Autocomplete / Multiselect / Radio / Checkbox / Switch
+    ├── File / Upload / MultipleUpload / Image / Signature / Rating / Consent / Map / Matrix / Group
+    └── RichText / Message / Calculate / Hidden
 ```
 
 ## Contract (strict)

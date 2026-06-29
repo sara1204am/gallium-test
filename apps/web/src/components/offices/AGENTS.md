@@ -18,6 +18,10 @@ full-page fallback.
   for the host modal's dirty-guard. i18n `offices.form`.
 - `OfficeStats.tsx` — detail-page stats card. Fetches `getOfficeStats` (beneficiary +
   document counts, AI budget bar). i18n `dashboardPages.offices`.
+- `OfficeRelations.tsx` — detail-page tabbed "Relaciones" section (users / contacts /
+  documents / beneficiaries), one lazy cursor-paginated table per tab via
+  `getOfficeRelations`; shares the `['office-stats', id]` count query with `OfficeStats`.
+  Controlled `active` tab so the stats cards can deep-link into a tab.
 - `IconPicker.tsx` — emoji icon picker used by `OfficeForm`. i18n
   `dashboardPages.offices.iconPicker`.
 - `HoursEditor.tsx` — structured operating-hours editor (form). i18n

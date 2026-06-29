@@ -15,6 +15,11 @@ from the `auth-modules` prototype and themed by `src/styles/auth.css`.
   `AuthSuccess`, `AuthAlreadyLoggedInBanner`.
 - `Icon.tsx` — self-contained inline SVG set (renders even if PrimeIcons hasn't
   loaded — needed for visual-baseline determinism).
+- `LoginConfigContext.tsx` — `LoginConfigProvider` / `useLoginConfig` carrying the
+  admin sign-in visibility flags (`LoginFeatureFlags`: passkey / forgot / remember /
+  beneficiary). Resolved server-side in `AuthScreen` and passed as serializable props
+  (no per-form fetch).
+- `index.ts` — barrel re-exporting every component, hook and type above.
 - `useRateCountdown.ts` — rate-limit countdown hook (login 45s, others 60s).
 - `pw-rules.ts` — password strength rules; **must mirror** the shared zod
   `passwordSchema` (`@ga10/shared`) — it reuses the very same constants/regexes.

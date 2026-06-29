@@ -21,6 +21,15 @@ interceptors.
   cache) via `listCatalogs`/`listItems` for codes GENDER, GRADE_LEVEL, CITY,
   MARITAL_STATUS, EDUCATION_LEVEL, COUNTRY. Returns locale-aware `options` + a
   code→label `labelOf` resolver. Used by the form, the list table and the detail summary.
+- `AddCenterForm.tsx` — chrome-agnostic body for the "Add Center" enrollment picker (RHF +
+  Zod). Picks a center from those open to the beneficiary's office (excluding existing
+  enrollments), optional reason/recommended-by/notes; calls `enroll` (`@/lib/api/beneficiary`)
+  and on success `router.replace`s to `/beneficiaries/<id>?tab=enrollment_<newId>` (the host
+  `onDone` is NOT called on success). Used by the `add-center` route + `@modal` interceptor.
+- `LogActivityDialog.tsx` — shared dialog for logging an activity event (direct/indirect,
+  specialists, hours, delivery mode, optional group/batch mode via `logActivityBatch`). Pulls
+  centers/activities/workers via `@/lib/api/beneficiary` list helpers; non-blocking
+  find-similar duplicate advisory. Reused across detail + enrollment surfaces.
 - `BeneficiaryAvatar.tsx` — hashed-colour initials avatar (or photo when a presigned url
   is given); size-scaled radius for the large header.
 - `StatusBadge.tsx` — active / inactive / deleted pill, shared by list + detail.

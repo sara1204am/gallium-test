@@ -5,14 +5,19 @@ palette component itself lives one level up at `../CommandPalette.tsx` (mounted 
 `components/Providers.tsx`; opens on ⌘K / Ctrl-K or the `commandpalette:open` CustomEvent
 dispatched from the AppShell topbar).
 
-`navigation-items.ts` exports `NAVIGATION_ITEMS: NavigationItem[]` (`{ id, name,
-description, keywords, href }`) — the searchable destinations. `CommandPalette.tsx`
-imports it and ranks entries by keyword match.
+The searchable destinations now have a **single source of truth** at
+`src/lib/nav.ts` (client-safe). `navigation-items.ts` is a backward-compatible
+re-export: `NAV_ITEMS as NAVIGATION_ITEMS` / `NavItem as NavigationItem`
+(`{ id, name, description, keywords, href, icon? }`). `CommandPalette.tsx`
+imports it and ranks entries by keyword match. Prefer importing from `@/lib/nav`
+directly.
 
-The same shape is duplicated server-side at `src/server/ai/tools/navigation.tools.ts` for
-the AI navigation tool; this client copy exists so the `'use client'` palette never imports
-across the server/client boundary. Keep the two lists in sync when adding routes.
+The server-side AI navigation tool (`src/server/ai/tools/navigation.tools.ts`)
+re-exports the same `@/lib/nav` list (as `NAVIGATION_TOOLS`/`NavigationTool`), so
+there is **no longer a duplicated list to keep in sync** — add new routes in
+`@/lib/nav` only.
 
 ## Critical files
 
-- `navigation-items.ts` — `NavigationItem` interface + `NAVIGATION_ITEMS` array.
+- `navigation-items.ts` — thin re-export of `NAVIGATION_ITEMS`/`NavigationItem`
+  from `@/lib/nav` (the real list lives there).

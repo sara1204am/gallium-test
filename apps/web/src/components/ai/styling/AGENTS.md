@@ -9,14 +9,21 @@ click Apply (or Edit in Admin) for any change to be persisted.
 
 - **`StylingCard.tsx`** — `'use client'`. Renders a preview (swatches for theme,
   logo mockup for branding, mini login/portal mockup for layout scopes) plus
-  an **Apply** button and a deep-link to the relevant Admin tab. Apply calls
-  the existing superadmin-gated endpoint `PUT /api/admin/system-settings/{themes|branding|login|portal}`.
+  an **Apply** button and a deep-link to the relevant Admin tab. Apply persists
+  via `putSection` (`@/lib/api/system-settings`) — the superadmin-gated
+  system-settings save — then invalidates the `['system-settings']` query.
+  Reads current settings via `fetchAllSettings()`; uses `contrastRatio`
+  (`@/lib/color-contrast`) for the theme contrast warning. `SCOPE_TO_ADMIN_TAB`
+  maps each scope to its admin domain route: `theme`/`branding` →
+  `/admin/system-settings/appearance`, `login`/`portal` →
+  `/admin/system-settings/access`.
 - **`payload.ts`** — pure mapping from an LLM-proposed `AgentStyleCard` to the
-  admin PUT payload. Fills in any omitted fields from the current settings
-  (`fetchAllSettings()`) so partial updates work. Validates hex colors and
-  enum values. **This is the only place the AI suggestion meets the server
-  schema** — keeping it pure lets us unit-test the full transformation
-  without a DOM.
+  section update payload. `buildPayload(scope, card, current)` branches on
+  `scope` (`theme` | `branding` | `login`; portal handled inline) and fills any
+  omitted fields from the current settings so partial updates work. Imports only
+  `AgentStyleCard` from `@ga10/shared` (no Zod schema here). **This is the only
+  place the AI suggestion meets the server payload** — keeping it pure lets us
+  unit-test the full transformation without a DOM.
 - **`StylingCard.test.tsx`** + **`payload.test.ts`** — 14 tests covering
   preview rendering, all 4 scopes (theme, branding, login, portal), fallback
   to current settings when the LLM omits fields, invalid hex rejection, and
@@ -37,9 +44,9 @@ rounding through the LLM again.
 3. Add a `Preview` component in `StylingCard.tsx` and a case in the
    `preview` switch.
 4. Add a `buildPayload` branch in `payload.ts` (mirror the existing
-   `themesUpdateSchema` / `loginUpdateSchema` / `portalUpdateSchema` /
-   `brandingUpdateSchema` Zod shape).
-5. Map the new scope to its admin tab in `SCOPE_TO_ADMIN_TAB`.
+   `theme` / `branding` / `login` branches; shape it to the matching
+   `putSection` domain payload).
+5. Map the new scope to its admin domain route in `SCOPE_TO_ADMIN_TAB`.
 6. Add `cards.style.scopeX` to all 7 message files.
 7. Extend `payload.test.ts` + `StylingCard.test.tsx`.
 

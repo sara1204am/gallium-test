@@ -24,12 +24,21 @@ QuickLink security invariants.
 
 - `modals/` — overlay-driven CRUD modals (`AddResourceModal`,
   `EditResourceModal`, `DeleteModal`, `ResourceDetailModal` with prev/next
-  navigation). Opened via the Zustand `useLibraryStore` (`store/library.ts`),
+  navigation). Opened via the Zustand `useLibraryStore` (`@/store/library`),
   not the URL.
 - `cells/` — table/grid cell renderers (`NameCell`, `StatusPill`, `FormatBadge`,
   `CategoryDot`, `TagsRow`, `StarButton`, `PopularityBar`).
 - `ui/` — local primitives (`Modal`, `Field`, `TagField`, `Icon`, `Skeleton`,
   `EmptyState`).
+
+## Other top-level components
+
+List view: `LibraryHeader`, `FilterSidebar`, `ActiveFilterChips`, `SortDropdown`,
+`ResourceTable`, `ResourceGrid`, `ResourceCard`, `BulkActionBar`. Detail view:
+`LibraryEditForm`, `LibraryAssetPreview`, `LibraryScanStatus`,
+`LibraryProgressTracker`, `LibraryCollapsible`, plus the lazy panels
+(`LibraryAIPanel`, `LibraryAskChat`, `LibraryVersionHistory`,
+`LibraryRelatedItems`, `LibraryAccessLog`).
 
 ## Modal pattern
 
