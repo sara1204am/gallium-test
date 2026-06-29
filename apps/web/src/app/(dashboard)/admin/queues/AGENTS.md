@@ -11,7 +11,7 @@ Read-only BullMQ stats board. Embeds in the admin sidebar; no Bull-Board / Arena
 - Pure helpers at `queue-board.helpers.ts`: extracted for unit testing (no React, no
   next-intl, no Node-only imports — keep it that way).
 - Endpoint at `apps/web/src/app/api/admin/queues/route.ts`: GET; returns
-  `{ queues, ts }` for the 11 monitored queues. Reads the registry (below); per queue
+  `{ queues, ts }` for the 12 monitored queues. Reads the registry (below); per queue
   it issues **one** `getJobCounts('active','waiting','delayed','paused','completed','failed')`
   plus `isPaused()`, reusing the producer singletons — no per-request `new Queue()`/`close()`.
 
@@ -27,7 +27,7 @@ This bounded-height chain is REQUIRED — without it the `flex:1 1 0` body colla
 On `< 768px` the table is hidden, cards show, and `.qb-board` opts out (`flex:0 1 auto`) so
 the page scrolls normally.
 
-## Monitored queues (11)
+## Monitored queues (12)
 
 Single source of truth: `apps/web/src/server/queues/monitored.ts` (`MONITORED_QUEUES`),
 which reuses the producer `Queue` singletons. Selection criterion: **operational queues
@@ -38,14 +38,15 @@ with user-facing SLA**, i.e. work the user can wait on and that admins need to t
 | 1 | `email` | `server/queues/email.queue.ts` | `apps/worker` |
 | 2 | `notification` | `server/queues/notification.queue.ts` | `apps/worker` |
 | 3 | `dms-scan` | `server/queues/dms-scan.queue.ts` | `apps/worker` |
-| 4 | `report` | `server/queues/report.queue.ts` | `apps/worker` |
+| 4 | `report-generate` | `server/queues/report-generate.queue.ts` | `apps/worker` |
 | 5 | `embed-beneficiary` | `server/queues/embed-beneficiary.queue.ts` | `apps/worker` |
-| 6 | `embed-dms-chunk` | `server/queues/embed-dms-chunk.queue.ts` | `apps/worker` |
-| 7 | `embed-library` | `server/queues/embed-library.queue.ts` | `apps/worker` |
-| 8 | `entity-audit` | `server/queues/entity-audit.queue.ts` | `apps/worker` |
-| 9 | `system-settings` | `server/queues/system-settings.queue.ts` (favicon resize) | `apps/worker` |
-| 10 | `data-import-validate` | `server/queues/data-import-validate.queue.ts` | `apps/worker` |
-| 11 | `data-import-execute` | `server/queues/data-import-execute.queue.ts` | `apps/worker` |
+| 6 | `embed-search` | `server/queues/embed-search.queue.ts` | `apps/worker` |
+| 7 | `embed-dms-chunk` | `server/queues/embed-dms-chunk.queue.ts` | `apps/worker` |
+| 8 | `embed-library` | `server/queues/embed-library.queue.ts` | `apps/worker` |
+| 9 | `entity-audit` | `server/queues/entity-audit.queue.ts` | `apps/worker` |
+| 10 | `system-settings` | `server/queues/system-settings.queue.ts` (favicon resize) | `apps/worker` |
+| 11 | `data-import-validate` | `server/queues/data-import-validate.queue.ts` | `apps/worker` |
+| 12 | `data-import-execute` | `server/queues/data-import-execute.queue.ts` | `apps/worker` |
 
 **Explicitly excluded** (out of scope of an admin-ops board): AI/embedding inference
 batch workers, scheduler-internal queues, the translation-ai queue, and the **deprecated

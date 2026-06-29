@@ -13,19 +13,27 @@ alerts/
 │                             #   (read/delete), CSV export + PDF toast, push opt-in banner (UI-only), infinite
 │                             #   scroll (8 then +8 via IntersectionObserver), skeleton/error/empty states, AND
 │                             #   the create/detail/edit modals + the single confirm dialog (see below).
-└── modals.tsx                # local <Modal>/<ConfirmDialog> — thin shims over the canonical
-                              #   `AppDialog` (@/components/ui/AppDialog) that preserve the legacy API
-                              #   (open/onClose/size/dirty + ESC/overlay-click close, dirty guard) and the
-                              #   bespoke confirm markup (alert-tone icon, .g-confirm skin).
+├── modals.tsx                # local <Modal>/<ConfirmDialog> — thin shims over the canonical
+│                             #   `AppDialog` (@/components/ui/AppDialog) that preserve the legacy API
+│                             #   (open/onClose/size/dirty + ESC/overlay-click close, dirty guard) and the
+│                             #   bespoke confirm markup (alert-tone icon, .g-confirm skin).
+├── new/page.tsx              # Modal-Forms deep-link fallback (assistant prefill) — see "Exception" below.
+└── alert-list-client.test.tsx
 ```
 
-**Modal-only, state-driven (no route navigation).** `alert-list-client.tsx` holds a `route` state
-(`{kind:'list'} | {kind:'create'} | {kind:'detail',id} | {kind:'edit',id}`); the Create button, row click,
-detail-footer Edit, etc. are all `setRoute` transitions — there are NO `new/[id]/[id]/edit` page routes and NO
-`@modal/(.)admin/alerts/*` interceptors (all deleted). Create/detail/edit render in place via `<Modal size="lg">`
-from `modals.tsx`, with `<AlertForm>` (create/edit) / `<AlertDetailBody>` (detail) as the bodies. The detail
-modal footer is Close / Edit (only if `!sent`) / Mark read / Send now (only if `!sent`) / Delete. ESC +
-overlay-click close, with a discard-changes confirm when the create/edit form is dirty.
+**Modal-only, state-driven (no route navigation) for in-list flows.** `alert-list-client.tsx` holds a `route`
+state (`{kind:'list'} | {kind:'create'} | {kind:'detail',id} | {kind:'edit',id}`); the Create button, row click,
+detail-footer Edit, etc. are all `setRoute` transitions — there are NO `[id]`/`[id]/edit` page routes.
+Create/detail/edit render in place via `<Modal size="lg">` from `modals.tsx`, with `<AlertForm>` (create/edit) /
+`<AlertDetailBody>` (detail) as the bodies. The detail modal footer is Close / Edit (only if `!sent`) /
+Mark read / Send now (only if `!sent`) / Delete. ESC + overlay-click close, with a discard-changes confirm when
+the create/edit form is dirty.
+
+**Exception — the `new/` deep-link route.** A standalone `new/page.tsx` (+ its `@modal/(.)admin/alerts/new`
+interceptor under `(dashboard)/@modal/`) DOES exist: it is the Modal-Forms full-page fallback hit on hard
+navigation / deep link, mainly for the AI assistant's `?title=&content=&scheduledAt=&recipients=` prefill
+(`alertInitialFromParams` in `src/components/alerts/prefill.ts`). Both render the same `<AlertForm>` body. This
+is NOT used by the in-list Create button (that stays state-driven via `setRoute({kind:'create'})`).
 
 **One confirm dialog.** A single `confirm` state object `{title,message,tone,confirmLabel,icon,onConfirm}|null`
 is rendered by ONE `<ConfirmDialog>` (an `AppDialog` carrying the `.g-confirm` skin). Used for delete-one,
@@ -38,7 +46,8 @@ Shared, cross-feature pieces in `src/components/alerts/`: `AlertForm.tsx` (creat
 resolved to real role/office/user names via listRoles/listOffices/listAdminUsers, message, read receipts),
 `RecipientPicker.tsx` (debounced grouped search, broadcast lock, audience hint, portal-to-body dropdown),
 `primitives.tsx` (TypeTag/StatusTag/PriorityPill/Checkbox/Avatar/Select + formatting helpers),
-`Icon.tsx` (stroke-glyph set ported from the prototype), `to-form-initial-data.tsx` (AlertRow → form shape).
+`Icon.tsx` (stroke-glyph set ported from the prototype), `to-form-initial-data.tsx` (AlertRow → form shape),
+`prefill.ts` (`alertInitialFromParams` — assistant query-param prefill, used by the `new/` deep-link route).
 (`AlertDetailActions.tsx` was removed — its actions are now the detail-modal footer in the list client.)
 
 ## Conventions

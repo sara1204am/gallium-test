@@ -9,12 +9,15 @@ Backed by ADR-016 → `docs/project-intelligence/decisions/2026-06-05-unified-im
 
 - `page.tsx` — RSC shell. Auth-gated, calls the service layer to render the wizard.
 - `import-client.tsx` — `'use client'` thin wrapper that mounts `ImportWizard`.
+- `history/` — batch-history route (`page.tsx` + `import-history-client.tsx`) and the `[batchId]/` detail page.
+- `templates/` — saved-mapping management route (`page.tsx` + `import-templates-client.tsx`).
 - `_components/` — Sub-components of the wizard.
   - `ImportWizard.tsx` — owns the 5-step state machine; the only component the wrapper imports.
   - `EncodingSelector.tsx` — `utf-8` / `latin1` / `windows-1252` picker (used at upload time).
   - `ImportDropzone.tsx` — file input + drag-drop; hands the file to the upload hook.
   - `ImportPreviewTable.tsx` — first-N-rows preview shown after upload.
   - `TemplatePicker.tsx` — picks a `data_import_template` to skip manual mapping.
+  - `StrategySelector.tsx` — duplicate-handling picker (`skip` / `overwrite` / `merge` / `error`; `DuplicateStrategy` from shared).
   - `RowDiffCell.tsx` — diff cell rendered inside the preview/mapping tables.
   - `QualityReportPanel.tsx` — Feature B output (completeness, anomalies, type-coercion).
   - `ImportErrorPanel.tsx` — Feature C output (clustered error explanations + fix suggestions).
@@ -73,7 +76,7 @@ All endpoints enforce Casbin scope `data_import:<entityType>` at the entry point
 
 - Sub-components live in `_components/`. The `ImportWizard` is the single export consumed by `import-client.tsx`; deeper sub-components are not re-exported.
 - Never call Prisma from this folder; use the service layer (`apps/web/src/server/services/data-import-*.service.ts`).
-- Never embed `useTranslations` keys without adding them to the matching `messages/<locale>/admin.json` bundle. The wizard uses the `adminPages.import.*` namespace.
+- Never embed `useTranslations` keys without adding them to the matching `messages/<locale>/*` bundle. The wizard uses the `dashboardPages.adminImport` namespace.
 - Rollback is a write path, not a delete-and-forget — the response is a `batchId` whose version-log replay must complete before the UI shows success.
 - AI-feature toggles (header normalization, quality, error explanation, `optOutPii`) live on the batch's `DataImportAiSettings` payload and are sent to the server at upload time. The client never edits them after upload.
 
