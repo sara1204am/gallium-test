@@ -50,7 +50,7 @@ All hooks are `'use client'`, all consume `@/lib/api/admin-import`, and all rout
 ## API client
 
 - `apps/web/src/lib/api/admin-import.ts` — typed wrapper around every Route Handler under `src/app/api/admin/import/`. Exports `getCsrfToken`, `call`, `ApiError` (re-exported from `./client`) plus the per-endpoint functions:
-  - `listTables()`, `uploadBatch(input)`, `validateBatch(batchId, input)`, `confirmBatch(batchId, input)`, `getBatch(batchId)`, `getBatchDiff(batchId)`, `getQualityReport(batchId)`, `explainErrors(batchId)`, `rollbackBatch(batchId)`, `listBatches(filters)`, `listTemplates()`.
+  - `listTables()`, `uploadBatch(input)`, `validateBatch(batchId)`, `confirmBatch(batchId, input)`, `getBatch(batchId)`, `getBatchDiff(batchId)`, `getQualityReport(batchId)`, `explainErrors(batchId)`, `rollbackBatch(batchId)`, `listBatches(filters)`, `listTemplates()`.
 - Every function returns the typed DTOs from `@ga10/shared/schemas/import-registry` (`DataImportValidationReport`, `DataImportQualityReport`, `DataImportErrorExplanation`, etc.). **Do not redefine these types in client code** — re-import from shared.
 
 ## API surface (Route Handlers under `src/app/api/admin/import/`)
