@@ -1,7 +1,7 @@
 # AGENTS.md — apps/worker/src/jobs
 
-BullMQ consumer definitions. ~51 active `Worker` instances (one per queue) plus
-their co-located unit tests and a handful of shared helpers. ~103 files total.
+BullMQ consumer definitions. 39 active `Worker` instances (one per queue) plus
+their co-located unit tests and a handful of shared helpers. 104 files total.
 
 Parent: [`apps/worker/AGENTS.md`](../../AGENTS.md) — process bootstrap, ws gateway,
 scheduler, MCP, env. This file documents only the job consumers.
@@ -64,7 +64,7 @@ Grouped by domain. Queue name | job file | purpose | concurrency.
 | `library-scan` | library-scan.job.ts | antivirus scan of library uploads | 3 |
 | `ocr` | ocr.job.ts | Tesseract OCR → text in MinIO | 1 |
 | `whisper` | whisper.job.ts | OpenAI Whisper audio transcription | 1 |
-| `parse-document` | parse-doc.job.ts | extract structured JSON from PDF/DOCX/XLSX | 2 |
+| `parse-doc` | parse-doc.job.ts | extract structured JSON from PDF/DOCX/XLSX | 2 |
 
 ### AI / embeddings
 | queue | file | purpose | conc |
