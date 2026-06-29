@@ -124,16 +124,22 @@ export function createWizardTemplate(
  * datasource's params + intrinsic query params) so wizards prompt for everything
  * the report actually needs. Throws if absent.
  */
-export async function getTemplateForParams(id: string) {
+export async function getTemplateForParams(id: string, auth: ReportAuth) {
   const template = await prisma.reportTemplate.findFirst({
     where: { id, softDelete: false },
-    select: { id: true, name: true, datasources: true, parameters: true },
+    select: { id: true, name: true, datasources: true, parameters: true, ownerId: true, isPublished: true },
   });
   if (!template) throw new NotFoundError(`Template ${id}`);
 
+  // RPT-P2-004: a published template's params/datasources are readable by any
+  // authenticated user (needed to generate it); an unpublished draft's config is
+  // owner-or-publisher only — otherwise any viewer could read another tenant's
+  // datasources/queryKey/parameters.
+  if (!template.isPublished) await assertOwnerOrPublisher(template.ownerId, auth);
+
   const datasources = (template.datasources as unknown as Datasource[]) ?? [];
   const parameters = effectiveTemplateParameters(datasources, (template.parameters as unknown as ParameterDef[]) ?? []);
-  return { ...template, parameters };
+  return { id: template.id, name: template.name, datasources: template.datasources, parameters };
 }
 
 /** Soft-delete a template. Owner-or-publisher only. Throws if absent/forbidden. */

@@ -92,6 +92,9 @@ export function InlineSignPanel({
   // Resolved from the signature status endpoint (reports settings). Defaults to
   // 'locked' until known, and on the initialArea fast-path (which skips the GET).
   const [signerNameMode, setSignerNameMode] = useState<'locked' | 'open'>('locked');
+  // Signer role / "cargo" — optional, entered here at signing time (it is no longer
+  // authored on the canvas element). Stored with the signature and drawn in the PDF.
+  const [role, setRole] = useState('');
 
   const pageCanvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -216,6 +219,7 @@ export function InlineSignPanel({
           area,
           mode: tab === 'draw' ? 'draw' : 'type',
           signerName: name.trim(),
+          signerRole: role.trim() || undefined,
         }),
       });
       if (!res.ok) throw new Error(`sign ${res.status}`);
@@ -407,6 +411,18 @@ export function InlineSignPanel({
                   </>
                 )}
               </div>
+            </label>
+
+            {/* Signer role / cargo — optional, entered at signing time. */}
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-[var(--color-muted)]">{t('signerRoleLabel')}</span>
+              <input
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                maxLength={120}
+                placeholder={t('signerRolePlaceholder')}
+                className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-sm text-[var(--color-fg)] outline-none focus:border-blue-500 placeholder:text-[var(--color-faint)]"
+              />
             </label>
 
             {/* Segmented tab switch */}

@@ -3177,7 +3177,7 @@ model GeneratedReport {
   signedAt     DateTime? @map("signed_at")
   signerUserId String?   @map("signer_user_id") @db.VarChar(50)
   errorMessage String?   @map("error_message") @db.Text
-  requestedBy  String    @map("requested_by") @db.VarChar(50)
+  requestedBy  String    @map("requested_by") @db.VarChar(100)
   isLocal      Boolean   @default(false) @map("is_local")
   expiresAt    DateTime? @map("expires_at")
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
@@ -3197,6 +3197,10 @@ model ReportSignature {
   templateId        String    @map("template_id") @db.VarChar(50)
   provider          String    @default("native") @db.VarChar(30)
   signerUserId      String?   @map("signer_user_id") @db.VarChar(50)
+  // Native-signature signer identity captured at signing time (the role/"cargo"
+  // is optional). Distinct from submitterName/Email which are third-party only.
+  signerName        String?   @map("signer_name") @db.VarChar(200)
+  signerRole        String?   @map("signer_role") @db.VarChar(120)
   submissionId      String?   @unique @map("submission_id") @db.VarChar(100)
   submitterEmail    String?   @map("submitter_email") @db.VarChar(200)
   submitterName     String?   @map("submitter_name") @db.VarChar(200)

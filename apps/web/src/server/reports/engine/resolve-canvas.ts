@@ -1,4 +1,4 @@
-import type { CanvasElement, CanvasState, CanvasZone } from '@ga10/shared';
+import { evalElementFormula, type CanvasElement, type CanvasState, type CanvasZone } from '@ga10/shared';
 import { resolveElementFormulas, type FormulaContext } from '../formula/engine';
 import { resolveSystemTokens, type SystemContext } from '../formula/functions';
 
@@ -40,13 +40,22 @@ async function resolveElement(
 
   // 1. Evaluate the element formula (if any) into props.text. Binding is cleared
   //    so the renderer shows the computed value rather than the raw bound field.
+  //    The shared, eval-free evaluator handles aggregates (SUM/AVG/… with the
+  //    `ds.field` alias the UI emits) and {{field}} arithmetic so the PDF matches
+  //    the live preview EXACTLY; only system tokens / formula.js / AI fall back to
+  //    the async server engine.
   if (el.formula) {
-    const result = await resolveElementFormulas(el.formula, el.binding, formulaCtx);
-    const value = result.value;
+    const shared = evalElementFormula(el.formula, rows);
+    const value = shared
+      ? shared.value
+      : (await resolveElementFormulas(el.formula, el.binding, formulaCtx)).value;
+    // Bake into BOTH props.text (text element) and props.value (number/qr/barcode),
+    // so the formula result reaches whichever prop each renderer reads. `value` is
+    // kept raw (not stringified) so the number element still formats it.
     next = {
       ...next,
       binding: undefined,
-      props: { ...next.props, text: value != null ? String(value) : '' },
+      props: { ...next.props, text: value != null ? String(value) : '', value: value ?? '' },
     };
   }
 

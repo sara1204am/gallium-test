@@ -23,7 +23,10 @@ components/reports/
 │   │                      Element); Style tab is text-only; ShapeInspector for shapes
 │   ├── toolbar/           DesignerToolbar (align/layers dropdowns, zoom, page,
 │   │                      undo/redo) + HeaderFooterPresetButton
-│   ├── copilot/           AI Assistant: NL canvas editing (CopilotCommandBox) +
+│   ├── AiAssistantDrawer  Side AI panel (prompt + visual proposal preview:
+│   │                      LivePreviewPanel + before/after toggle + changed-element
+│   │                      highlight + AiProposalSummary + impact gating + history)
+│   ├── copilot/           NL canvas editing helpers (AiProposalSummary, canvas-ops) +
 │   │                      document-import (attach chip, error banner, review modal,
 │   │                      DocumentPreviewOverlay, useDocumentImport)
 │   ├── layers/            LayersPanel — element tree + z-order
@@ -54,7 +57,7 @@ components/reports/
 
 **Designer edit:** user action → `dispatch(...)` → `useReportCanvas` → autosave → `POST /api/reports/templates/:id` (canvasJson). Render/preview → `POST /api/reports/generate` → worker `report-generate.job` (engine → PKI sign → S3).
 
-**Document import (AI):** `CopilotCommandBox` attach → `POST /api/reports/ai/import-document`
+**Document import (AI):** `AiAssistantDrawer` attach → `POST /api/reports/ai/import-document`
 → image/PDF recognize **synchronously** (vision in web) **or** DOCX → async worker (LibreOffice→PDF, progress over `ws`) → `POST .../recognize-converted`
 → `DocumentImportReviewPanel` (modal: block list + `DocumentPreviewOverlay` bbox drag/resize + bindings)
 → optional `POST .../refine` (AI) → `POST .../generate` → `REPLACE_CANVAS` (replace) or open the new template.

@@ -372,6 +372,20 @@ describe('renderCanvasHtml', () => {
     expect(html).toContain('>15<'); // row 2
   });
 
+  it('honors a display condition on a NORMAL element (not just the conditional wrapper)', () => {
+    const render = (activo: boolean) => renderCanvasHtml(
+      canvas([page([el({
+        type: 'text',
+        conditionalExpr: '{{activo}} === true',
+        props: { datasourceId: 'ds1', text: 'SOLO SI ACTIVO' },
+      })])]),
+      { ds1: [{ activo }] },
+    );
+    // Condition true → element renders; false → it is hidden entirely.
+    expect(render(true)).toContain('SOLO SI ACTIVO');
+    expect(render(false)).not.toContain('SOLO SI ACTIVO');
+  });
+
   it('renders a qr element with an <img data URI (not empty)', () => {
     const c = canvas([
       page([

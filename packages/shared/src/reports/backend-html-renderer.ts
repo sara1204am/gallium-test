@@ -551,6 +551,9 @@ function elementToHtml(
   totalPages: number,
 ): string {
   if (!el.visible) return '';
+  // Display condition applies to EVERY element type (not just the `conditional`
+  // wrapper): a falsy condition hides the element, matching the live preview.
+  if (!evaluateConditional(el.conditionalExpr, firstRow(el.props['datasourceId'] as string | undefined, data))) return '';
   const css = elementCss(el);
 
   switch (el.type) {

@@ -1,4 +1,4 @@
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 
 export interface SignatureArea {
   x: number;
@@ -11,6 +11,10 @@ export interface SignatureArea {
 export interface EmbedInput {
   imageDataUrl: string;
   area: SignatureArea;
+  /** Signer display name, drawn as a caption under the signature image. */
+  signerName?: string | null;
+  /** Optional signer role ("cargo"), drawn under the name. */
+  signerRole?: string | null;
 }
 
 export async function embedSignatureImage(pdfBuffer: Buffer, input: EmbedInput): Promise<Buffer> {
@@ -29,5 +33,30 @@ export async function embedSignatureImage(pdfBuffer: Buffer, input: EmbedInput):
   const y = height - input.area.y * height - h; // flip top-left -> bottom-left
 
   page.drawImage(img, { x, y, width: w, height: h });
+
+  // Caption: signer name (+ optional role) just below the image, clipped to the
+  // signature width so it stays visually anchored to the drawn signature.
+  const captionLines = [input.signerName?.trim(), input.signerRole?.trim()].filter(
+    (s): s is string => Boolean(s),
+  );
+  if (captionLines.length) {
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const nameSize = 9;
+    const roleSize = 8;
+    let cursorY = y - 2; // start just under the image
+    captionLines.forEach((line, idx) => {
+      const size = idx === 0 ? nameSize : roleSize;
+      cursorY -= size + 1;
+      page.drawText(line, {
+        x,
+        y: cursorY,
+        size,
+        font,
+        color: idx === 0 ? rgb(0.1, 0.1, 0.1) : rgb(0.35, 0.35, 0.35),
+        maxWidth: Math.max(w, 80),
+      });
+    });
+  }
+
   return Buffer.from(await doc.save({ useObjectStreams: false }));
 }

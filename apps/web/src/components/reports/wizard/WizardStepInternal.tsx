@@ -6,7 +6,7 @@ import { Dropdown } from 'primereact/dropdown';
 import { InputText } from 'primereact/inputtext';
 import { Button } from 'primereact/button';
 import { DataPreview } from './shared/DataPreview';
-import type { WizardColumn, WizardData } from './wizard.types';
+import { WIZARD_PREVIEW_BTN_ID, type WizardColumn, type WizardData } from './wizard.types';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -290,6 +290,7 @@ export function WizardStepInternal({ data, onUpdate }: Props) {
           {/* Preview button */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <Button
+              id={WIZARD_PREVIEW_BTN_ID}
               label={previewing ? t('running') : t('viewData')}
               icon={previewing ? 'pi pi-spin pi-spinner' : 'pi pi-play'}
               disabled={previewing}

@@ -70,7 +70,11 @@ describe('POST /api/reports/wizard/ai-generate-layout', () => {
 
     const res = await POST(req(validBody), rctx);
     expect(res.status).toBe(200);
-    const canvas = await res.json();
+    const { canvas, explain } = await res.json();
+
+    // Structured explanation accompanies the canvas (for the proposal panel).
+    expect(explain.summary.length).toBeGreaterThan(0);
+    expect(explain.summary.some((s: { type: string }) => s.type === 'table')).toBe(true);
 
     expect(canvas.schemaVersion).toBe(1);
     expect(canvas.pages.length).toBeGreaterThanOrEqual(1);

@@ -1,7 +1,7 @@
 'use client';
 import React from 'react';
 import { useTranslations } from 'next-intl';
-import { resolvePath, formatNumberValue, resolveConditionalColors, type CanvasElement, type ColorRule } from '@ga10/shared';
+import { resolvePath, formatNumberValue, resolveConditionalColors, evalElementFormula, type CanvasElement, type ColorRule } from '@ga10/shared';
 import { boundRow } from './binding';
 
 interface NumberElementProps {
@@ -26,9 +26,13 @@ export const NumberElement = React.memo(function NumberElement({ element, mode, 
     showSign?: boolean;
   };
 
-  // Bound value wins over the static value (same precedence as TextElement).
+  // Value precedence (same as TextElement): formula > binding > static value.
   const row = boundRow(element, mockData);
-  const rawValue = element.binding ? resolvePath(element.binding, row) : props.value;
+  const dsId = (element.props as { datasourceId?: string }).datasourceId;
+  const formulaRows = (dsId && Array.isArray(mockData[dsId]) ? mockData[dsId] : []) as Record<string, unknown>[];
+  const rawValue = element.formula
+    ? (mode === 'preview' ? (evalElementFormula(element.formula, formulaRows)?.value ?? null) : null)
+    : element.binding ? resolvePath(element.binding, row) : props.value;
 
   const opts = {
     decimals: props.decimals,
@@ -46,7 +50,9 @@ export const NumberElement = React.memo(function NumberElement({ element, mode, 
   // In design mode a bound element with no data yet shows the field token so the
   // canvas isn't misleading (mirrors TextElement).
   const showPlaceholder = formatted === '';
-  const placeholder = element.binding && mode === 'design' ? `{{${element.binding}}}` : t('numberPlaceholder');
+  const placeholder = element.formula && mode === 'design'
+    ? element.formula
+    : element.binding && mode === 'design' ? `{{${element.binding}}}` : t('numberPlaceholder');
 
   return (
     <div

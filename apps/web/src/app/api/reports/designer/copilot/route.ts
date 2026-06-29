@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CanvasState } from '@ga10/shared';
+import { type CanvasState, computeImpact } from '@ga10/shared';
 import { withAuth } from '@/server/http/with-auth';
 import { json, error } from '@/server/http/response';
 import { consumeRateLimit } from '@/server/http/rate-limit';
@@ -25,6 +25,9 @@ const bodySchema = z.object({
   command: z.string().min(1).max(500),
   canvasState: canvasSchema,
   language: z.string().max(10).optional(),
+  // Scope: 'element' restricts edits to the selected element(s); 'page' = whole template.
+  scope: z.enum(['page', 'element']).optional(),
+  selectedElementIds: z.array(z.string()).max(50).optional(),
 }).strict();
 
 export const POST = withAuth(async ({ req, claims }) => {
@@ -41,7 +44,7 @@ export const POST = withAuth(async ({ req, claims }) => {
   const canvas = body.canvasState as unknown as CanvasState;
 
   try {
-    const user = userPrompt({ command: body.command, canvasSummary: summarizeCanvas(canvas), language: body.language });
+    const user = userPrompt({ command: body.command, canvasSummary: summarizeCanvas(canvas), language: body.language, scope: body.scope, selectedElementIds: body.selectedElementIds });
     const completion = await llm().complete({ system: systemPrompt, user, json: true, maxTokens: 2500 });
 
     const raw = completion.text.trim()
@@ -64,21 +67,37 @@ export const POST = withAuth(async ({ req, claims }) => {
       : [];
 
     const ops: CanvasOp[] = [];
-    const parseSkipped: Array<{ op: string; reason: string }> = [];
+    const parseSkipped: Array<{ op: string; id?: string; reason: string }> = [];
     for (const r of rawOps) {
       const p = canvasOpSchema.safeParse(r);
       if (p.success) ops.push(p.data);
       else parseSkipped.push({ op: String((r as { op?: unknown })?.op ?? 'unknown'), reason: 'invalid_op' });
     }
 
+    // Element scope: keep only edits/removes that target the selected element(s);
+    // anything else (adds, theme, or edits to other elements) is out of scope.
+    let scopedOps = ops;
+    if (body.scope === 'element') {
+      const allowed = new Set(body.selectedElementIds ?? []);
+      scopedOps = [];
+      for (const op of ops) {
+        if ((op.op === 'update' || op.op === 'remove') && allowed.has(op.id)) scopedOps.push(op);
+        else parseSkipped.push({ op: op.op, ...('id' in op ? { id: op.id } : {}), reason: 'out_of_scope' });
+      }
+    }
+
     // Apply deterministically over the CURRENT canvas — untouched elements are
     // preserved (no full regeneration). Unknown ids are skipped, not fatal.
-    const result = applyCanvasOps(canvas, ops);
+    const result = applyCanvasOps(canvas, scopedOps);
 
     return json({
       canvasState: result.canvas,
       applied: result.applied,
       skipped: [...result.skipped, ...parseSkipped],
+      // Readable preview of what the command does + its impact level, so the
+      // client can show a proposal and gate by impact before applying.
+      changes: result.changes,
+      impact: computeImpact(result.changes),
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Copilot command failed';

@@ -87,10 +87,13 @@ describe('prisma-audit: office synchronous audit', () => {
     expect(job.diffJson?.data).toEqual({ gradeLevel: 'Grade 9' });
   });
 
-  it('records report_template_v2 heavy JSON fields as a marker, keeping lightweight metadata diffable', async () => {
+  it('records ReportTemplate heavy JSON fields as a marker, keeping lightweight metadata diffable', async () => {
     // canvasJson (the whole visual design) must NOT be stored old+new on every
     // autosave — it is collapsed to '[changed]' in `data` and omitted from
     // `before`, while metadata like name keeps a real old→new diff.
+    // NOTE: $allOperations passes the PRISMA MODEL name (`ReportTemplate`),
+    // not the DB table (`report_template_v2`) — so both AUDITED_MODELS and the
+    // before-state delegate lookup key off the model name.
     const findUnique = vi.fn().mockResolvedValue({
       id: 'tpl-1', name: 'Roster', lifecycleStatus: 'draft',
       canvasJson: { huge: 'a'.repeat(1000) },
@@ -98,13 +101,13 @@ describe('prisma-audit: office synchronous audit', () => {
     const auditCreate = vi.fn().mockResolvedValue({ id: 'log-1' });
     const client = {
       entity_audit_log: { create: auditCreate },
-      report_template_v2: { findUnique },
+      ReportTemplate: { findUnique },
       $extends(ext: any) {
         const hook = ext.query.$allModels.$allOperations;
         return {
-          report_template_v2: {
+          ReportTemplate: {
             update: (args: unknown) =>
-              hook({ model: 'report_template_v2', operation: 'update', args, query: async () => ({ id: 'tpl-1' }) }),
+              hook({ model: 'ReportTemplate', operation: 'update', args, query: async () => ({ id: 'tpl-1' }) }),
           },
         };
       },
@@ -112,7 +115,7 @@ describe('prisma-audit: office synchronous audit', () => {
     const extended = withAuditExtension(client as never) as any;
 
     await auditContext.run({ userId: 'user-9' }, async () => {
-      await extended.report_template_v2.update({
+      await extended.ReportTemplate.update({
         where: { id: 'tpl-1' },
         data: { name: 'Roster 2026', canvasJson: { huge: 'b'.repeat(1000) } },
       });

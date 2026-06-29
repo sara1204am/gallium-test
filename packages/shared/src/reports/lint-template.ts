@@ -1,7 +1,8 @@
 // Pre-publish template lint (#3). A pure, deterministic check over a CanvasState
 // + its datasources that surfaces the problems that silently break a published
 // report: elements positioned off the page, elements overflowing the page edges,
-// data elements with no/broken datasource binding, and misconfigured datasources.
+// elements sitting outside the printable margins, data elements with no/broken
+// datasource binding, and misconfigured datasources.
 //
 // Returns structured issues keyed by a stable `code` — the UI maps each code to a
 // localized message (no user-facing strings live here); `message` is an English
@@ -18,11 +19,14 @@ export type LintSeverity = 'error' | 'warning';
 export type LintCode =
   | 'element-out-of-page'
   | 'element-overflow'
+  | 'element-outside-margin'
+  | 'empty-value'
   | 'missing-datasource'
   | 'broken-datasource'
   | 'empty-datasource'
   | 'missing-binding'
-  | 'empty-table';
+  | 'empty-table'
+  | 'empty-pivot';
 
 export interface LintIssue {
   severity: LintSeverity;
@@ -87,6 +91,31 @@ export function lintCanvas(canvas: CanvasState, datasources: Datasource[]): Lint
           elementId: el.id,
           elementType: el.type,
         });
+        continue;
+      }
+      // Inside the page edges but outside the printable margins (the dashed
+      // safe-area set from the toolbar). Advisory — content in the margin gutter
+      // can be clipped by printers or look misaligned. Skipped when already
+      // off-page/overflowing (those are reported above) so each element gets one
+      // geometry issue.
+      const m = page.margins;
+      if (m) {
+        const outsideMargin =
+          x < m.left - EPS ||
+          y < m.top - EPS ||
+          x + w > pw - m.right + EPS ||
+          y + h > ph - m.bottom + EPS;
+        if (outsideMargin) {
+          issues.push({
+            severity: 'warning',
+            code: 'element-outside-margin',
+            message: `Element is outside the page ${pageNumber} margins.`,
+            pageId: page.id,
+            pageNumber,
+            elementId: el.id,
+            elementType: el.type,
+          });
+        }
       }
     }
   });
@@ -117,7 +146,7 @@ export function lintCanvas(canvas: CanvasState, datasources: Datasource[]): Lint
   // ── Element data bindings ───────────────────────────────────────────────
   for (const el of flattenCanvasElements(canvas)) {
     if (el.visible === false) continue;
-    const needsData = el.type === 'table' || el.type === 'chart' || !!el.binding;
+    const needsData = el.type === 'table' || el.type === 'chart' || el.type === 'pivot' || !!el.binding;
     const dsId = el.props?.['datasourceId'] as string | undefined;
 
     if (dsId && dsId !== DS_PLACEHOLDER && !dsIds.has(dsId)) {
@@ -149,6 +178,47 @@ export function lintCanvas(canvas: CanvasState, datasources: Datasource[]): Lint
       }
     }
 
+    // A scalar element with NO value source at all (no static value, no field
+    // binding, no formula) renders blank — flag it so the author fills it in
+    // instead of shipping an empty field. New elements start empty by design.
+    // Covers text (content), number (value), qr (value/url), barcode (value) and
+    // image (src).
+    if (
+      el.type === 'text' || el.type === 'number' || el.type === 'qr' ||
+      el.type === 'barcode' || el.type === 'image'
+    ) {
+      const hasBindingOrFormula = !!el.binding || !!el.formula;
+      const str = (v: unknown) => typeof v === 'string' && v.trim() !== '';
+      let hasStatic: boolean;
+      switch (el.type) {
+        case 'text':
+          hasStatic = str(el.props?.['content'] ?? el.props?.['text']);
+          break;
+        case 'number': {
+          const v = el.props?.['value'];
+          hasStatic = v !== undefined && v !== null && v !== '';
+          break;
+        }
+        case 'qr':
+          hasStatic = str(el.props?.['value'] ?? el.props?.['url']);
+          break;
+        case 'image':
+          hasStatic = str(el.props?.['src']);
+          break;
+        default: // barcode
+          hasStatic = str(el.props?.['value']);
+      }
+      if (!hasBindingOrFormula && !hasStatic) {
+        issues.push({
+          severity: 'warning',
+          code: 'empty-value',
+          message: 'Element is empty (no value, field or formula).',
+          elementId: el.id,
+          elementType: el.type,
+        });
+      }
+    }
+
     if (el.type === 'table') {
       const cols = el.props?.['columns'];
       if (!Array.isArray(cols) || cols.length === 0) {
@@ -156,6 +226,23 @@ export function lintCanvas(canvas: CanvasState, datasources: Datasource[]): Lint
           severity: 'warning',
           code: 'empty-table',
           message: 'Table has no columns configured.',
+          elementId: el.id,
+          elementType: el.type,
+        });
+      }
+    }
+
+    // A pivot renders blank unless all three axes are set (rowField × colField →
+    // valueField). Flag it like an empty table so the author finishes configuring it.
+    if (el.type === 'pivot') {
+      const rowField = el.props?.['rowField'];
+      const colField = el.props?.['colField'];
+      const valueField = el.props?.['valueField'];
+      if (!rowField || !colField || !valueField) {
+        issues.push({
+          severity: 'warning',
+          code: 'empty-pivot',
+          message: 'Pivot has no row/column/value fields configured.',
           elementId: el.id,
           elementType: el.type,
         });

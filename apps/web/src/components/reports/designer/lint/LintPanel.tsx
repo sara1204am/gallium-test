@@ -19,6 +19,10 @@ function messageFor(issue: LintIssue, t: LintT): string {
       return t('codeOutOfPage', { page: issue.pageNumber ?? 1 });
     case 'element-overflow':
       return t('codeOverflow', { page: issue.pageNumber ?? 1 });
+    case 'element-outside-margin':
+      return t('codeOutsideMargin', { page: issue.pageNumber ?? 1 });
+    case 'empty-value':
+      return t('codeEmptyValue');
     case 'missing-datasource':
       return t('codeMissingDatasource');
     case 'broken-datasource':
@@ -31,6 +35,8 @@ function messageFor(issue: LintIssue, t: LintT): string {
       return t('codeMissingBinding');
     case 'empty-table':
       return t('codeEmptyTable');
+    case 'empty-pivot':
+      return t('codeEmptyPivot');
     default:
       return issue.message;
   }

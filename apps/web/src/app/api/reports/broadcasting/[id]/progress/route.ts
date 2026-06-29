@@ -1,23 +1,18 @@
-import { type NextRequest, NextResponse } from 'next/server';
-import { requireAuth } from '@/server/http/with-auth';
-import { UnauthorizedError } from '@/server/http/errors';
+import { NextResponse } from 'next/server';
+import { ROLES } from '@ga10/shared';
+import { withAuth } from '@/server/http/with-auth';
 import { getBroadcastProgress } from '@/server/services/report-broadcasting.service';
 import IORedis from 'ioredis';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function GET(
-  req: NextRequest,
-  routeCtx: { params: Promise<{ id: string }> },
-): Promise<NextResponse> {
-  try {
-    await requireAuth(req);
-  } catch {
-    throw new UnauthorizedError('token_missing');
-  }
-
-  const { id } = await routeCtx.params;
+// SSE stream of a broadcast's live progress. Role-gated to report admins — same
+// as GET /broadcasting/[id] — instead of the previous bare requireAuth, which let
+// any authenticated editor/viewer/auditor stream another broadcast's sent/failed
+// counts (RPT-P2-003). super_admin passes via the withAuth hard bypass.
+export const GET = withAuth<{ id: string }>(async ({ req, params }) => {
+  const { id } = await params;
 
   const broadcasting = await getBroadcastProgress(id);
 
@@ -93,4 +88,4 @@ export async function GET(
       'X-Accel-Buffering': 'no',
     },
   });
-}
+}, { csrf: false, roles: [ROLES.ADMIN, ROLES.SUPER_ADMIN] });

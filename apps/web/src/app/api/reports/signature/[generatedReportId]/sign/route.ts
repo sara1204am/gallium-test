@@ -18,6 +18,8 @@ const schema = z
     }),
     mode: z.enum(['draw', 'type']),
     signerName: z.string().min(1).max(200),
+    // Signer role / "cargo" — optional, entered in the sign modal.
+    signerRole: z.string().max(120).optional(),
   })
   .strict();
 
@@ -36,6 +38,7 @@ export const POST = withAuth<{ generatedReportId: string }>(async ({ req, params
       imageDataUrl: body.imageDataUrl,
       area: body.area,
       signerName: body.signerName,
+      signerRole: body.signerRole,
     });
     return json(res);
   } catch (e) {

@@ -38,12 +38,35 @@ export function DocumentImportReviewPanel({ spec, busy, onDeleteBlock, onSetBloc
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const blocks = spec.pages.flatMap((p) => p.blocks);
 
+  // Detection summary: counts per block type + an overall confidence level, so the
+  // user gets a quick read of what was recognized before scanning the table.
+  const counts = blocks.reduce<Record<string, number>>((acc, b) => { acc[b.type] = (acc[b.type] ?? 0) + 1; return acc; }, {});
+  const avgConfidence = blocks.length ? blocks.reduce((s, b) => s + b.confidence, 0) / blocks.length : 0;
+  const confLevel = avgConfidence >= 0.75 ? 'High' : avgConfidence >= 0.5 ? 'Medium' : 'Low';
+  const confColor = avgConfidence >= 0.75 ? 'var(--color-success, #16a34a)' : avgConfidence >= 0.5 ? 'var(--color-warning, #f59e0b)' : 'var(--color-danger, #dc2626)';
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', maxHeight: 'min(70vh, 560px)', borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface, #fff)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderBottom: '1px solid var(--color-border)', flexShrink: 0 }}>
         <strong style={{ fontSize: 13 }}>{t('reviewTitle')}</strong>
         <Button text size="small" icon="pi pi-times" aria-label={t('cancel')} onClick={onCancel} disabled={busy} />
       </div>
+
+      {/* Detection summary — what was recognized + overall confidence */}
+      {blocks.length > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '8px 12px', borderBottom: '1px solid var(--color-border)', flexShrink: 0, background: 'var(--color-surface-2, #f9fafb)' }}>
+          <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-secondary)' }}>{t('detectionTitle')}</span>
+          {Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([type, n]) => (
+            <span key={type} style={{ fontSize: 11, padding: '2px 8px', borderRadius: 999, background: 'var(--color-surface)', border: '1px solid var(--color-border)', color: 'var(--color-fg)' }}>
+              {n} {t(`blockTypes.${type}` as Parameters<typeof t>[0])}
+            </span>
+          ))}
+          <span style={{ marginLeft: 'auto', fontSize: 11, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, color: confColor }}>
+            <i className="pi pi-shield" style={{ fontSize: 11 }} />
+            {t('confidenceLabel')}: {t(`confidence${confLevel}` as Parameters<typeof t>[0])}
+          </span>
+        </div>
+      )}
 
       {/* Scrollable content: preview + block list + refine. Bounded so the action
           footer below stays visible no matter how many blocks were detected. */}

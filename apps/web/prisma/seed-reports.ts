@@ -3,6 +3,7 @@
 // subscriptions + broadcasting + document import. Drives /admin/reports + the
 // public /public-reports demo page.
 
+import bcrypt from 'bcryptjs';
 import { ADMIN_USER_ID, HQ_OFFICE_ID, UR, type InputJsonValue, type Prisma, PrismaClient } from './seed-shared';
 
 const prisma = new PrismaClient();
@@ -452,14 +453,20 @@ export async function seedGeneratedReports(): Promise<void> {
     });
   }
 
-  // ReportApiKey: 1 dev key for admin.
+  // ReportApiKey: 1 dev key for admin. The full key below is a KNOWN dev secret so
+  // the seeded "Report as API" key actually authenticates: verifyApiKey looks up by
+  // prefix = key.slice(0, PREFIX_LENGTH=10) and bcrypt-compares the full key, so the
+  // stored prefix MUST be the first 10 chars and keyHash the bcrypt of the full key.
+  // Use it (dev only) as:  x-api-key: sk_dev_reportapikey_for_local_testing_only_0001
   const apiKeyId = 'seed-repkey-admin-0000000000000000000000'.slice(0, 50);
+  const DEV_API_KEY = 'sk_dev_reportapikey_for_local_testing_only_0001';
+  const devApiKeyHash = await bcrypt.hash(DEV_API_KEY, 12);
   await prisma.reportApiKey.upsert({
     where: { id: apiKeyId },
-    update: {},
+    update: { keyHash: devApiKeyHash, prefix: DEV_API_KEY.slice(0, 10) },
     create: {
       id: apiKeyId, name: 'Admin dev key',
-      keyHash: '$2a$12$DEVPLACEHOLDERAPIKEYHASHVALUE0000000000000000', prefix: 'rk_dev_',
+      keyHash: devApiKeyHash, prefix: DEV_API_KEY.slice(0, 10),
       allowedSlugs: ['ficha-beneficiario', 'roster-beneficiarios-oficina'],
       rateLimit: 120, ownerId: UR.admin, expiresAt: new Date(now.getTime() + 90 * 86_400_000),
     },
