@@ -3177,7 +3177,7 @@ model GeneratedReport {
   signedAt     DateTime? @map("signed_at")
   signerUserId String?   @map("signer_user_id") @db.VarChar(50)
   errorMessage String?   @map("error_message") @db.Text
-  requestedBy  String    @map("requested_by") @db.VarChar(50)
+  requestedBy  String    @map("requested_by") @db.VarChar(100)
   isLocal      Boolean   @default(false) @map("is_local")
   expiresAt    DateTime? @map("expires_at")
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
